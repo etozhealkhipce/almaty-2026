@@ -383,7 +383,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // ---- the front wheel up: held, it rises to the balance point and creeps on over it; let go and it sinks. Tapping keeps it there.
   // A bicycle has no strength for more than a couple of seconds; the others go over backwards when he is greedy
   if(!air){const up=lean_&&!nose&&brk<.5&&S>1.5&&!slide.on&&!locked,weak=me.kind==='bike',w=me.wheelie;let rate;
-   if(up)rate=weak?(stunt.wheel>1.7?-.5:w<.5?2.6:0):Math.max(.045+.6*(w-.7)*sp0.lift,Math.min(3.4*sp0.lift*(thr?1:.75),(.8-w)*8));else rate=brk>.3?-3.2:-(.4+1.7*Math.max(0,.82-w));
+   if(up)rate=weak?clamp((.62+.03*Math.sin(T*2.1)-w)*6,-1.5,2.6):Math.max(.045+.6*(w-.7)*sp0.lift,Math.min(3.4*sp0.lift*(thr?1:.75),(.8-w)*8));else rate=brk>.3?-3.2:-(.4+1.7*Math.max(0,.82-w));
    if(!up&&w<=0)wheelUp=0;else wheelUp+=(rate-wheelUp)*ease(rate<wheelUp&&up?12:9,h);
    me.wheelie=Math.max(0,w+wheelUp*h);
    // under power the light front comes up a hand by itself

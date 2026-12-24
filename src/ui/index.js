@@ -7,7 +7,7 @@ import {GROUPS,PLACES,nameOf,noteOf} from '../places-list.js';
 import {t,say3,lang,LANGS,streetName} from '../i18n.js';
 import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
-const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
+const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q','держать: ехать на заднем колесе'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
 const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 /** the language changes: the whole interface is built again, the menu stays open */
 export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
@@ -20,7 +20,7 @@ function make(ctx,map){
  // ---------------- on the picture
  const hud=h('div','hud',root),round=btn('mini',hud,'',()=>setOpen('map'));round.setAttribute('aria-label',t('Открыть карту'));const mc=h('canvas','',round);mc.width=mc.height=360;const mg=mc.getContext('2d');
  const info=h('div','info',hud),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const street=h('div','street',info),way=h('div','way',info);
- const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,k);s.append(' '+t(w))}
+ const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['Q','на заднем колесе'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,k);s.append(' '+t(w))}
  const note=h('div','note',root);note.setAttribute('role','status');show(note,false);
  const say=(a,b='')=>{note.textContent='';h('b','',note,a);if(b)h('span','',note,b);show(note,true);noteT=b?6:3.2};
  // ---------------- the big map

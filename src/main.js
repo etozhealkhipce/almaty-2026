@@ -70,9 +70,9 @@ const TUNE={boost:1.3};
 const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,tune:()=>TUNE,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose});
 const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
 const camera=createCamera({cam,view:solids.view,canopy:solids.canopy,gy,player,bus});
-/** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, F = on and off, C = camera, V = first person,
+/** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
  *  H or the left mouse button = bell, G or the right one = look behind, M = map, Esc = menu. input.press('KeyF') / input.release(code) act as a key. */
-const keys={},input={keys,hop:false,space:false,wheelie:false,grab:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,
+const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
 physics.focus(from.x,from.z);
@@ -120,7 +120,7 @@ function press(code,down){
  else if(code==='KeyC')camera.cycle();else if(code==='KeyV')camera.first();
  else if(player.mode!=='busy'){
   if(code==='KeyH'){bus.emit('horn',{x:player.x,z:player.z});anim('horn');}}}
-const OWN=/^(Arrow|Space|Tab|Key[WASDFCVHGM]|Shift)/;
+const OWN=/^(Arrow|Space|Tab|Key[WASDFCVHGMQ]|Shift)/;
 // with Ctrl held the browser wants W, S and D for itself. S and D can be taken from it, Ctrl+W cannot: it asks before it closes the tab
 addEventListener('beforeunload',e=>{if(on&&(keys.ControlLeft||keys.ControlRight))e.preventDefault()});
 addEventListener('keydown',e=>{if(e.metaKey||e.altKey||e.ctrlKey&&(!on||ctx.ui.blocking||ctx.ui.paused||!OWN.test(e.code)))return;if(on&&OWN.test(e.code))e.preventDefault();if(!e.repeat)press(e.code,true)});
@@ -146,7 +146,7 @@ function controls(){
  const free=on&&!ctx.ui.blocking,k=c=>keys[c]?1:0;
  let x=free?Math.max(-1,Math.min(1,k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'))):0,y=free?Math.max(-1,Math.min(1,k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown'))):0;
  input.throttle=Math.max(0,y);input.brake=Math.max(0,-y);input.steer=-x;
- input.boost=input.run=free&&!!(keys.ShiftLeft||keys.ShiftRight);input.space=free&&!!keys.Space;input.wheelie=false;
+ input.boost=input.run=free&&!!(keys.ShiftLeft||keys.ShiftRight);input.space=free&&!!keys.Space;input.wheelie=free&&!!keys.KeyQ;
  input.hop&&=free;camera.back=free&&(behind||!!keys.KeyG);
  const ya=camera.yaw,fx=-Math.sin(ya),fz=-Math.cos(ya);let mx=fx*y-fz*x,mz=fz*y+fx*x;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}input.mx=mx;input.mz=mz}
 
