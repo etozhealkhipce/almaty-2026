@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 const tl=new THREE.TextureLoader();
-export function tex(name,srgb=true,rep=1){const t=tl.load('./tex/'+name+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(rep,rep);return t}
+export function tex(name,srgb=true,rep=1){const t=tl.load('./tex/'+name+'.avif');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(rep,rep);return t}
 export const rng=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 export class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.a=[];this.i=[]}
  quad(a,b,c,d,n,uv,col,ex){const o=this.p.length/3;for(const q of[a,b,c,d])this.p.push(...q);for(let k=0;k<4;k++){this.n.push(...n);if(col)this.c.push(...col);if(ex)this.a.push(...ex)}this.u.push(...uv);this.i.push(o,o+1,o+2,o,o+2,o+3)}

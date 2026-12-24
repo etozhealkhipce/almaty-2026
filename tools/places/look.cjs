@@ -2,7 +2,7 @@
 // views: [{name, cam:[x, metres up, z], to:[x, metres up, z], fov, hour, move:[n,secs]}] in city coordinates; move = n more pictures, secs of the game apart, and how far every cabin and wheel went. An own port: PORT=5477. One load for all, sort the views by place and hour.
 const {launch}=require('../browser.cjs');const fs=require('fs'),path=require('path'),http=require('http');
 const [,,dist,out,file,size='1000x640']=process.argv,[W,H]=size.split('x').map(Number),PORT=+(process.env.PORT||5477);
-const TY={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm'};
+const TY={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.avif':'image/avif','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm'};
 const srv=http.createServer((q,s)=>{const p=path.join(dist,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':TY[path.extname(p)]||'application/octet-stream'});s.end(b)})}).listen(PORT,'127.0.0.1');fs.mkdirSync(out,{recursive:true});
 (async()=>{const V=JSON.parse(fs.readFileSync(file,'utf8')),b=await launch(),bad=[];try{const p=await b.newPage({viewport:{width:W,height:H}});p.setDefaultTimeout(600000);
  p.on('pageerror',e=>bad.push('pageerror '+e.message));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver|parallel_shader/.test(m.text()))bad.push(m.text().slice(0,900))});
