@@ -81,6 +81,7 @@ z = −(широта − 43.2588) × 110574
 | плитки города, рельеф, дома, дворы, газоны | `src/city/`, формат данных в `src/city/FORMAT.md` |
 | какой дом как выглядит | `src/city/series.js`, фасады в `src/facade.js`, балконы и двери в `src/bits.js` |
 | **зоны города**: дома по фотографиям, деревья, ограды, поправки рельефа | `src/city/zones/`, формат в `src/city/zones/README.md` |
+| дом на склоне: пол, цоколь, крыльцо, ступени, уличные лестницы | `src/city/slopes.js` |
 | известные места | `src/landmarks/sites.js` и `src/landmarks/models/` |
 | земля центра, деревья, горы | `src/ground.js`, `src/trees.js`, `src/mountains.js` |
 | свет, небо, тени, погода | `src/light.js`, `src/weather.js`, `src/weather-fx.js` |
