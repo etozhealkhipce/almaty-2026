@@ -1,5 +1,5 @@
 // Three languages: Russian, Kazakh, English. The Russian line is the key: t('Карта'). The language is <html lang>, set by the script in index.html
-// (saved choice, ?lang=kk or en, else the language of the browser); window.setLang(l) changes it and sends 'lang' on window.
+// (?lang=, else the saved choice, else English); window.setLang(l) changes it and sends 'lang' on window.
 import STREETS from './city/streets-kk.json' with {type:'json'};
 export const LANGS=[['ru','Русский'],['kk','Қазақша'],['en','English']];
 export const lang=()=>{const l=document.documentElement.lang;return l==='kk'||l==='en'?l:'ru'};
