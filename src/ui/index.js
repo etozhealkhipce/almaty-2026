@@ -1,10 +1,10 @@
 /* createUI(ctx) -> {update(dt), blocking, paused}. The round map, speed and street, the big map with the jumps, the menu. Nothing else lies on the picture.
  * Bus in: app:seen, app:note. Bus out: ui:settings{gfx}. */
 import './ui.css';
-import {h,btn,txt,show,cls,clamp,dist,clock,icon} from './dom.js';
+import {h,btn,txt,show,cls,clamp,dist,dec,clock,icon} from './dom.js';
 import {createMap} from './map.js';
 import {GROUPS,PLACES,nameOf,noteOf} from '../places-list.js';
-import {t,lang,LANGS,streetName} from '../i18n.js';
+import {t,say3,lang,LANGS,streetName} from '../i18n.js';
 import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
 const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
@@ -38,7 +38,7 @@ function make(ctx,map){
  function scale(k,px,py){const s0=goal.span;goal.span*=k;lim(goal);if(px!==undefined){const[x,z]=world(px,py),q=goal.span/s0;goal.x=x+(goal.x-x)*q;goal.z=z+(goal.z-z)*q;lim(goal)}}
  function choose(p,move){pick=p;card.textContent='';show(card,!!p);for(const[id,b]of rows)cls(b,'on',p?.id===id);if(!p)return;
   const x=p.look?p.look[0]:p.x,z=p.look?p.look[1]:p.z,d=Math.hypot(x-ctx.player.x,z-ctx.player.z);
-  h('h3','',card,p.look?nameOf(p):streetName(map.street(x,z,60))||t('Точка на карте'));h('p','',card,(p.look?noteOf(p)+' ':'')+(lang()==='kk'?`Тіке қашықтық: ${dist(d)}.`:`По прямой ${dist(d)}.`));
+  h('h3','',card,p.look?nameOf(p):streetName(map.street(x,z,60))||t('Точка на карте'));h('p','',card,(p.look?noteOf(p)+' ':'')+say3(`По прямой ${dist(d)}.`,`Тіке қашықтық: ${dist(d)}.`,`${dist(d)} as the crow flies.`));
   const row=h('div','acts',card);btn('main',row,t('Перенестись'),()=>{setOpen('');p.look?app.go(p):app.jump(x,z)});btn('',row,t('Проложить маршрут'),()=>{setOpen('');app.way(p.look?{x:p.at[0],z:p.at[1]}:{x,z})});
   if(move)fly(x,z,Math.min(goal.span,1100))}
  const near=(px,py)=>{let b=null,bd=24*24;const s=W/(view.span*2)/D;for(const p of PLACES){const dx=(p.look[0]-view.x)*s+W/D/2-px,dy=(p.look[1]-view.z)*s+H/D/2-py,d=dx*dx+dy*dy;if(d<bd){bd=d;b=p}}return b};
@@ -60,11 +60,11 @@ function make(ctx,map){
   seg(a,'Время идёт само',[[true,'Да'],[false,'Нет']],()=>S.flow,v=>{S.flow=v});seg(a,'Погода',SKIES,()=>S.sky,v=>app.sky(v));
   seg(a,'Язык',LANGS,lang,v=>window.setLang(v));seg(a,'Графика',GFX,()=>S.set.gfx,v=>{S.set.gfx=v;bus.emit('ui:settings',{gfx:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
   h('h3','',c,t('Управление'));const dl=h('dl','keys',c);for(const[k,w]of KEYS){h('dt','',dl,t(k));h('dd','',dl,t(w))}
-  h('p','sum',c,lang()==='kk'?`Жүрген жол: ${S.km.toFixed(1).replace('.',',')} км, табылған орындар: ${S.seen.length}/${PLACES.length}`:`Проехал ${S.km.toFixed(1).replace('.',',')} км, нашёл мест: ${S.seen.length} из ${PLACES.length}`);
-  const d=h('details','',c);h('summary','',d,t('Авторы и источники'));const box=h('div','cred',d);h('p','',box,'Карта: участники OpenStreetMap (ODbL). Рельеф: Terrain Tiles. Текстуры и небо: ambientCG, Poly Haven (CC0). Шрифт Golos Text (OFL).');for(const q of CREDITS){const p=h('p','',box,`${q.what}: `);const l=h('a','',p,q.title);l.href=q.url;l.target='_blank';l.rel='noopener';p.append(`, ${q.by}, ${q.licence}. ${q.changes||''}`)}}
+  h('p','sum',c,say3(`Проехал ${dec(S.km)} км, нашёл мест: ${S.seen.length} из ${PLACES.length}`,`Жүрген жол: ${dec(S.km)} км, табылған орындар: ${S.seen.length}/${PLACES.length}`,`Ridden ${dec(S.km)} km, places found: ${S.seen.length} of ${PLACES.length}`));
+  const d=h('details','',c);h('summary','',d,t('Авторы и источники'));const box=h('div','cred',d);h('p','',box,say3('Карта: участники OpenStreetMap (ODbL). Рельеф: Terrain Tiles. Текстуры и небо: ambientCG, Poly Haven (CC0). Шрифт Golos Text (OFL).','Карта: OpenStreetMap қатысушылары (ODbL). Рельеф: Terrain Tiles. Текстуралар мен аспан: ambientCG, Poly Haven (CC0). Golos Text қарпі (OFL).','Map: OpenStreetMap contributors (ODbL). Relief: Terrain Tiles. Textures and sky: ambientCG, Poly Haven (CC0). Typeface Golos Text (OFL).'));for(const q of CREDITS){const p=h('p','',box,`${lang()==='en'?q.en[0]:q.what}: `);const l=h('a','',p,q.title);l.href=q.url;l.target='_blank';l.rel='noopener';p.append(`, ${q.by}, ${q.licence}. ${(lang()==='en'?q.en[1]:q.changes)||''}`)}}
  function setOpen(v){if(open===v||v&&!started())return;open=v;show(sheet,v==='map');show(menu,v==='menu');cls(root,'busy',!!v);ctx.audio?.pause?.(!!v);if(v&&document.pointerLockElement)document.exitPointerLock();
   if(v==='map'){const p=ctx.player;pick=hover=null;choose(null);Object.assign(goal,{x:p.x,z:p.z,span:1500});lim(goal);Object.assign(view,goal);paintSeen()}else if(v==='menu')build();else app.save()}
- function paintSeen(){if(seenN===S.seen.length)return;seenN=S.seen.length;count.textContent=lang()==='kk'?`Орынды немесе картадағы кез келген нүктені бас. Табылғаны: ${seenN}/${PLACES.length}.`:`Нажми на место или на любую точку карты. Найдено ${seenN} из ${PLACES.length}.`;for(const[id,b]of rows)cls(b,'seen',S.seen.includes(id))}
+ function paintSeen(){if(seenN===S.seen.length)return;seenN=S.seen.length;count.textContent=say3(`Нажми на место или на любую точку карты. Найдено ${seenN} из ${PLACES.length}.`,`Орынды немесе картадағы кез келген нүктені бас. Табылғаны: ${seenN}/${PLACES.length}.`,`Click a place or any point of the map. Found ${seenN} of ${PLACES.length}.`);for(const[id,b]of rows)cls(b,'seen',S.seen.includes(id))}
  const key=e=>{if(!e.down||!started())return;if(e.code==='Escape')setOpen(open?'':'menu');else if(e.code==='KeyM'||e.code==='Tab')setOpen(open==='map'?'':'map')};
  let first=true;function update(dt){T+=dt;const p=ctx.player;if(!started()){map.warm(p);return}
   if(first){first=false;ctx.audio?.setVolume?.(S.set.volume);if(S.set.gfx!=='auto')bus.emit('ui:settings',{gfx:S.set.gfx})}

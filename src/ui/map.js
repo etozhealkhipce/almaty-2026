@@ -5,7 +5,7 @@
 import {clamp} from './dom.js';
 import {loadOverview} from './overview.js';
 import {PATHS} from './icons.js';
-import {streetName} from '../i18n.js';
+import {streetName,say3} from '../i18n.js';
 // raster codes: 0 grass, 1 road, 2 pavement, 3 ditch, 4 building; of the city: 5 water, 6 unpaved, 7 ballast, 8 sports ground, 10 field, 11 wood, 12 rock
 const NAME=['grass','road','pave','water','house','water','dirt','ballast','sport',,'field','wood','rock'];
 // the colours come from tokens.css (--map-*, --mark-*), read once
@@ -76,8 +76,8 @@ export function createMap(ctx){
   for(let pass=0;pass<2;pass++)for(const m of markers){if(!!m.active!==!!pass)continue;const[x,y,out]=put(m.x,m.z,rim);if(out&&!m.active)continue;mark(g,x,y,m,m.active?25:18)}
   arrow(g,half,cy,0,21);
   // north
-  {const x=half+Math.sin(p.a)*(half-24),y=half-Math.cos(p.a)*(half-24);g.fillStyle=INK;g.beginPath();g.arc(x,y,20,0,7);g.fill();g.fillStyle='#fff';g.font='800 31px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('С',x,y+1)}}
- const short=n=>streetName(n).replace(/ көшесі$/,'').replace(/ даңғылы$/,' д-лы').replace(/ ықшамауданы$/,' ы/а').replace(/^улица /,'').replace(/^проспект /,'пр. ').replace(/^микрорайон /,'мкр. ');
+  {const x=half+Math.sin(p.a)*(half-24),y=half-Math.cos(p.a)*(half-24);g.fillStyle=INK;g.beginPath();g.arc(x,y,20,0,7);g.fill();g.fillStyle='#fff';g.font='800 31px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(say3('С','С','N'),x,y+1)}}
+ const short=n=>streetName(n).replace(/ көшесі$/,'').replace(/ даңғылы$/,' д-лы').replace(/ ықшамауданы$/,' ы/а').replace(/ Street$/,'').replace(/ Avenue$/,' Ave').replace(/^улица /,'').replace(/^проспект /,'пр. ').replace(/^микрорайон /,'мкр. ');
  function labels(g,w,h,view,s){const o=overview(),x0=view.x-w/2/s,x1=view.x+w/2/s,z0=view.z-h/2/s,z1=view.z+h/2/s,least=view.span>5000?13:view.span>2200?10.5:view.span>900?8:0,put=[],size=17;let n=0;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const seen=new Set();
   if(view.span>1100){g.font='700 19px '+FONT;for(const l_ of o.labels){const l={x:l_.x,z:l_.z,name:streetName(l_.name)},px=(l.x-view.x)*s+w/2,py=(l.z-view.z)*s+h/2,ex=g.measureText(l.name).width/2+8;if(px-ex<0||px+ex>w||py<20||py>h-50||put.some(a=>Math.abs(a[0]-px)<a[2]+ex&&Math.abs(a[1]-py)<30))continue;put.push([px,py,ex,14]);g.strokeStyle=HALO;g.lineWidth=6;g.strokeText(l.name,px,py);g.fillStyle=RED;g.fillText(l.name,px,py)}}
   g.font=`700 ${size}px ${FONT}`;
@@ -93,7 +93,7 @@ export function createMap(ctx){
   const X=x=>(x-view.x)*s+w/2,Z=z=>(z-view.z)*s+h/2;for(let pass=0;pass<2;pass++)for(const m of markers){if(!!m.active!==!!pass||(!m.active&&view.span>1600&&m.type!=='place'))continue;const x=X(m.x),y=Z(m.z);if(x>-20&&x<w+20&&y>-20&&y<h+20)mark(g,x,y,m,m.active?23:15);if(m.active)plate(g,x,y,m,w,view.card)}
   arrow(g,X(p.x),Z(p.z),-p.a,25);
   // the scale
-  const nice=[20,50,100,200,500,1000,2000,5000].find(q=>q*s>70)||5000,L=nice*s,X0=w-L-w*.075;g.fillStyle=HALO;g.beginPath();g.roundRect(X0-14,h-w*.02-46,L+28,46,6);g.fill();h-=w*.02;g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.moveTo(X0,h-18);g.lineTo(X0,h-9);g.lineTo(X0+L,h-9);g.lineTo(X0+L,h-18);g.stroke();g.fillStyle=INK;g.font='800 20px '+FONT;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(nice>=1000?nice/1000+' км':nice+' м',X0+L/2,h-21)}
+  const nice=[20,50,100,200,500,1000,2000,5000].find(q=>q*s>70)||5000,L=nice*s,X0=w-L-w*.075;g.fillStyle=HALO;g.beginPath();g.roundRect(X0-14,h-w*.02-46,L+28,46,6);g.fill();h-=w*.02;g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.moveTo(X0,h-18);g.lineTo(X0,h-9);g.lineTo(X0+L,h-9);g.lineTo(X0+L,h-18);g.stroke();g.fillStyle=INK;g.font='800 20px '+FONT;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(nice>=1000?nice/1000+say3(' км',' км',' km'):nice+say3(' м',' м',' m'),X0+L/2,h-21)}
  /** how far the big map may go out and move */
  const limits=()=>{const b=overview().box;return{x0:b[0],z0:b[1],x1:b[2],z1:b[3],span:Math.max(500,Math.max(b[2]-b[0],b[3]-b[1])*.56)}};
  /** the street under him, from the overview; '' when he is in the yards */
