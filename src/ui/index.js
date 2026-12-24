@@ -1,0 +1,75 @@
+/* createUI(ctx) -> {update(dt), blocking, paused}. The round map, speed and street, the big map with the jumps, the menu. Nothing else lies on the picture.
+ * Bus in: app:seen, app:note. Bus out: ui:settings{gfx}. */
+import './ui.css';
+import {h,btn,txt,show,cls,clamp,dist,clock,icon} from './dom.js';
+import {createMap} from './map.js';
+import {GROUPS,PLACES,nameOf,noteOf} from '../places-list.js';
+import {t,lang,LANGS,streetName} from '../i18n.js';
+import {SKIES} from '../app.js';
+import {CREDITS} from '../credits.js';
+const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
+const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
+/** the language changes: the whole interface is built again, the menu stays open */
+export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
+ bus.on('app:note',e=>ui.say(t(e.text)));bus.on('toast',e=>ui.say(t(e.text)));bus.on('app:seen',e=>ui.say(nameOf(e.place),noteOf(e.place)));bus.on('key',e=>ui.key(e));
+ addEventListener('lang',()=>{const o=ui.shown;ui.root.remove();ui=make(ctx,map);if(o)ui.open(o)});
+ return{update:dt=>ui.update(dt),get covers(){return ui.shown==='map'},open:v=>ui.open(v),get blocking(){return !!ui.shown},get paused(){return !!ui.shown}}}
+function make(ctx,map){
+ const {app,bus}=ctx,S=app.state,root=h('div','ui',document.body),started=()=>document.body.classList.contains('go');
+ let open='',T=0,miniT=0,streetT=0,noteT=0,seenN=-1;
+ // ---------------- on the picture
+ const hud=h('div','hud',root),round=btn('mini',hud,'',()=>setOpen('map'));round.setAttribute('aria-label',t('Открыть карту'));const mc=h('canvas','',round);mc.width=mc.height=360;const mg=mc.getContext('2d');
+ const info=h('div','info',hud),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const street=h('div','street',info),way=h('div','way',info);
+ const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,k);s.append(' '+t(w))}
+ const note=h('div','note',root);note.setAttribute('role','status');show(note,false);
+ const say=(a,b='')=>{note.textContent='';h('b','',note,a);if(b)h('span','',note,b);show(note,true);noteT=b?6:3.2};
+ // ---------------- the big map
+ const sheet=h('section','sheet',root);sheet.setAttribute('aria-label',t('Карта'));show(sheet,false);
+ const side=h('div','side',sheet),head=h('header','',side);h('h2','',head,t('Карта'));const close=btn('x',head,'',()=>setOpen(''));icon('close',close);close.setAttribute('aria-label',t('Закрыть карту'));
+ const count=h('p','count',side),list=h('div','list',side),rows=new Map();
+ GROUPS.forEach((g,i)=>{h('h3','',list,t(g));for(const p of PLACES)if(p.g===i){const b=btn('row',list,'',()=>choose(p,true));h('span','',b,nameOf(p));icon('check',b);rows.set(p.id,b)}});
+ const field=h('div','field',sheet),big=h('canvas','',field),g=big.getContext('2d'),card=h('div','card',field),zoom=h('div','zoom',field);show(card,false);
+ for(const[c,k,l]of[['+',.6,'Ближе'],['−',1.7,'Дальше']])btn('',zoom,c,()=>scale(k)).setAttribute('aria-label',t(l));const me=btn('',zoom,'',()=>{const p=ctx.player;fly(p.x,p.z,Math.min(view.span,900))});icon('pin',me);me.setAttribute('aria-label',t('Где я'));
+ const view={x:0,z:0,span:1500},goal={x:0,z:0,span:1500};let pick=null,hover=null,drag=null,W=1,H=1,D=1;
+ const markers=()=>PLACES.map(p=>({x:p.look[0],z:p.look[1],type:'place',text:nameOf(p),id:p.id,active:!!(pick?.id===p.id||hover===p.id)}));
+ const lim=o=>{const b=map.limits();o.span=clamp(o.span,120,b.span);o.x=clamp(o.x,b.x0,b.x1);o.z=clamp(o.z,b.z0,b.z1)};
+ const fly=(x,z,span=goal.span)=>{goal.x=x;goal.z=z;goal.span=span;lim(goal)};
+ const world=(px,py)=>{const s=W/(view.span*2);return[(px*D-W/2)/s+view.x,(py*D-H/2)/s+view.z]};
+ function scale(k,px,py){const s0=goal.span;goal.span*=k;lim(goal);if(px!==undefined){const[x,z]=world(px,py),q=goal.span/s0;goal.x=x+(goal.x-x)*q;goal.z=z+(goal.z-z)*q;lim(goal)}}
+ function choose(p,move){pick=p;card.textContent='';show(card,!!p);for(const[id,b]of rows)cls(b,'on',p?.id===id);if(!p)return;
+  const x=p.look?p.look[0]:p.x,z=p.look?p.look[1]:p.z,d=Math.hypot(x-ctx.player.x,z-ctx.player.z);
+  h('h3','',card,p.look?nameOf(p):streetName(map.street(x,z,60))||t('Точка на карте'));h('p','',card,(p.look?noteOf(p)+' ':'')+(lang()==='kk'?`Тіке қашықтық: ${dist(d)}.`:`По прямой ${dist(d)}.`));
+  const row=h('div','acts',card);btn('main',row,t('Перенестись'),()=>{setOpen('');p.look?app.go(p):app.jump(x,z)});btn('',row,t('Проложить маршрут'),()=>{setOpen('');app.way(p.look?{x:p.at[0],z:p.at[1]}:{x,z})});
+  if(move)fly(x,z,Math.min(goal.span,1100))}
+ const near=(px,py)=>{let b=null,bd=24*24;const s=W/(view.span*2)/D;for(const p of PLACES){const dx=(p.look[0]-view.x)*s+W/D/2-px,dy=(p.look[1]-view.z)*s+H/D/2-py,d=dx*dx+dy*dy;if(d<bd){bd=d;b=p}}return b};
+ big.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.offsetX,y:e.offsetY,x0:e.offsetX,y0:e.offsetY,on:false};big.setPointerCapture(e.pointerId)});
+ big.addEventListener('pointermove',e=>{if(!drag){hover=near(e.offsetX,e.offsetY)?.id||null;big.style.cursor=hover?'pointer':'';return}
+  if(!drag.on&&Math.hypot(e.offsetX-drag.x0,e.offsetY-drag.y0)<5)return;drag.on=true;const k=view.span*2/(W/D);goal.x-=(e.offsetX-drag.x)*k;goal.z-=(e.offsetY-drag.y)*k;lim(goal);view.x=goal.x;view.z=goal.z;drag.x=e.offsetX;drag.y=e.offsetY});
+ big.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.on)return;const p=near(e.offsetX,e.offsetY);if(p){choose(p);return}const[x,z]=world(e.offsetX,e.offsetY);choose({x,z})});big.addEventListener('pointercancel',()=>drag=null);
+ big.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY,-240,240)*.0022),e.offsetX,e.offsetY)},{passive:false});
+ function drawMap(dt){const w=field.clientWidth,q=field.clientHeight;D=Math.min(2,devicePixelRatio||1);const cw=Math.round(w*D),ch=Math.round(q*D);if(big.width!==cw||big.height!==ch){big.width=cw;big.height=ch}W=cw;H=ch;if(!W||!H)return;
+  const k=1-Math.exp(-dt*11);for(const n of['x','z','span'])view[n]+=(goal[n]-view[n])*k;const m=markers();if(pick&&!pick.look)m.push({x:pick.x,z:pick.z,type:'flag',text:'',active:true});if(app.route.to&&!(pick&&!pick.look))m.push({x:app.route.to.x,z:app.route.to.z,type:'flag',text:'',active:true});
+  map.full(g,W,H,view,ctx.player,m,app.route.pts)}
+ // ---------------- the menu
+ const menu=h('section','menu',root);menu.setAttribute('aria-label',t('Меню'));show(menu,false);
+ function seg(parent,label,items,get,set){const f=h('div','set',parent);h('span','lab',f,t(label));const r=h('div','seg',f);const paint=()=>[...r.children].forEach((b,i)=>{cls(b,'on',items[i][0]===get());b.setAttribute('aria-pressed',items[i][0]===get())});for(const[k,w]of items)btn('',r,t(w),()=>{set(k);paint()});paint()}
+ function range(parent,label,min,max,step,get,set,fmt){const f=h('label','set',parent),l=h('span','lab',f,t(label)),v=h('output','',l,fmt(get())),i=h('input','',f);i.type='range';i.min=min;i.max=max;i.step=step;i.value=get();i.oninput=()=>{set(+i.value);v.textContent=fmt(+i.value)}}
+ function build(){menu.textContent='';const b=h('div','panel',menu),a=h('div','col',b),c=h('div','col',b);h('h2','',a,t('Пауза'));
+  const acts=h('div','acts big',a);btn('main',acts,t('Ехать дальше'),()=>setOpen(''));btn('',acts,t('Открыть карту'),()=>setOpen('map'));
+  range(a,'Время',0,1435,5,()=>Math.round(S.clock/5)*5%1440,v=>{S.clock=v},clock);
+  seg(a,'Время идёт само',[[true,'Да'],[false,'Нет']],()=>S.flow,v=>{S.flow=v});seg(a,'Погода',SKIES,()=>S.sky,v=>app.sky(v));
+  seg(a,'Язык',LANGS,lang,v=>window.setLang(v));seg(a,'Графика',GFX,()=>S.set.gfx,v=>{S.set.gfx=v;bus.emit('ui:settings',{gfx:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
+  h('h3','',c,t('Управление'));const dl=h('dl','keys',c);for(const[k,w]of KEYS){h('dt','',dl,t(k));h('dd','',dl,t(w))}
+  h('p','sum',c,lang()==='kk'?`Жүрген жол: ${S.km.toFixed(1).replace('.',',')} км, табылған орындар: ${S.seen.length}/${PLACES.length}`:`Проехал ${S.km.toFixed(1).replace('.',',')} км, нашёл мест: ${S.seen.length} из ${PLACES.length}`);
+  const d=h('details','',c);h('summary','',d,t('Авторы и источники'));const box=h('div','cred',d);h('p','',box,'Карта: участники OpenStreetMap (ODbL). Рельеф: Terrain Tiles. Текстуры и небо: ambientCG, Poly Haven (CC0). Шрифт Golos Text (OFL).');for(const q of CREDITS){const p=h('p','',box,`${q.what}: `);const l=h('a','',p,q.title);l.href=q.url;l.target='_blank';l.rel='noopener';p.append(`, ${q.by}, ${q.licence}. ${q.changes||''}`)}}
+ function setOpen(v){if(open===v||v&&!started())return;open=v;show(sheet,v==='map');show(menu,v==='menu');cls(root,'busy',!!v);ctx.audio?.pause?.(!!v);if(v&&document.pointerLockElement)document.exitPointerLock();
+  if(v==='map'){const p=ctx.player;pick=hover=null;choose(null);Object.assign(goal,{x:p.x,z:p.z,span:1500});lim(goal);Object.assign(view,goal);paintSeen()}else if(v==='menu')build();else app.save()}
+ function paintSeen(){if(seenN===S.seen.length)return;seenN=S.seen.length;count.textContent=lang()==='kk'?`Орынды немесе картадағы кез келген нүктені бас. Табылғаны: ${seenN}/${PLACES.length}.`:`Нажми на место или на любую точку карты. Найдено ${seenN} из ${PLACES.length}.`;for(const[id,b]of rows)cls(b,'seen',S.seen.includes(id))}
+ const key=e=>{if(!e.down||!started())return;if(e.code==='Escape')setOpen(open?'':'menu');else if(e.code==='KeyM'||e.code==='Tab')setOpen(open==='map'?'':'map')};
+ let first=true;function update(dt){T+=dt;const p=ctx.player;if(!started()){map.warm(p);return}
+  if(first){first=false;ctx.audio?.setVolume?.(S.set.volume);if(S.set.gfx!=='auto')bus.emit('ui:settings',{gfx:S.set.gfx})}
+  if(noteT>0&&!open&&(noteT-=dt)<=0)show(note,false);if(open==='map'){drawMap(dt);return}if(open)return;
+  cls(hint,'off',S.km>.6||T>90);txt(sv,String(Math.round((p.base==='ragdoll'?0:Math.abs(p.v))*3.6)));
+  if((streetT-=dt)<=0){streetT=.5;txt(street,streetName(map.street(p.x,p.z)||ctx.atlas.district?.(p.x,p.z)||''));txt(time,clock(S.clock));const r=app.route;show(way,!!r.pts.length);if(r.pts.length)txt(way,t('По маршруту')+' '+dist(r.dist))}
+  if((miniT-=dt)<=0){miniT=1/20;const m=PLACES.filter(q=>Math.abs(q.look[0]-p.x)<700&&Math.abs(q.look[1]-p.z)<700).map(q=>({x:q.look[0],z:q.look[1],type:'place'}));if(app.route.to)m.push({x:app.route.to.x,z:app.route.to.z,type:'flag',active:true});map.mini(mg,360,p,m,app.route.pts,150+Math.abs(p.v)*7)}}
+ return{root,update,say,key,open:setOpen,get shown(){return open}}}

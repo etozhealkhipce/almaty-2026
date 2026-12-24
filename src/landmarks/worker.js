@@ -1,0 +1,4 @@
+// Builds the landmarks off the main thread. In: {id, q, origin, grid:{x0,z0,step,n,h}} , out: {id, q, main, spray, tris, ms} (typed arrays) or {id, q, err}.
+import {Kit} from './kit.js';import {MODELS} from './models/index.js';import {SITES} from './sites.js';
+onmessage=async e=>{const{id,q,origin,grid:g}=e.data;try{const t=performance.now(),ground=(x,z)=>{const u=Math.max(0,Math.min(g.n-1.001,(x-g.x0)/g.step)),v=Math.max(0,Math.min(g.n-1.001,(z-g.z0)/g.step)),i=u|0,j=v|0,a=u-i,b=v-j,k=j*g.n+i;return(g.h[k]*(1-a)+g.h[k+1]*a)*(1-b)+(g.h[k+g.n]*(1-a)+g.h[k+g.n+1]*a)*b};
+  const K=new Kit({q,origin,ground});await MODELS[id](K,SITES.find(s=>s.id===id));const r=K.out(),L=[];for(const p of[r.main,r.spray])if(p)for(const k in p)if(ArrayBuffer.isView(p[k]))L.push(p[k].buffer);postMessage({id,q,main:r.main,spray:r.spray,tris:r.tris,ms:performance.now()-t},L)}catch(x){postMessage({id,q,err:String(x&&x.stack||x)})}};

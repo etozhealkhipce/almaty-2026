@@ -1,0 +1,25 @@
+// The station of a ropeway: a long hood over the wheel, legs, rails, platform. Frame: the wheel at the origin, y = 0 the platform, +z away from the line (where people wait), rope at height r.
+import {mat} from '../kit.js';
+const{PI}=Math;
+export const SILV=mat('metal','#b9bec0','solid',.6),STL=mat('metal','#70777a','solid',.4),DRK=mat('metal','#3f4548','solid',.3),WHT=mat('plaster','#e3e4e0'),BLU=mat('plaster','#2456a4'),CONC=mat('concrete','#a5a29a'),PAVE=mat('paving','#827e77'),GLASS=mat('plaster','#27323a','glass',.3);
+/** a profile [[x,y]…] from left over the top to the right, drawn along z; caps at both ends */
+export function along(K,m,P,z0,z1,{front=m,back=m,under=null}={}){for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],M=Array.isArray(m)?m[i]:m;K.quad(M,[a[0],a[1],z1],[b[0],b[1],z1],[b[0],b[1],z0],[a[0],a[1],z0])}if(front)K.poly3(front,P.map(p=>[p[0],p[1],z1]).reverse());if(back)K.poly3(back,P.map(p=>[p[0],p[1],z0]));if(under){const a=P[0],b=P.at(-1);K.quad(under,[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1])}}
+/** a picture of ridges on a panel: x0..x1, y0..y1 in the plane z, three layers of mountains under a sky */
+const SKY=mat('plaster','#8fb8d6'),M1=mat('plaster','#6f8fae'),M2=mat('plaster','#4c6a86'),M3=mat('plaster','#3d5b45');
+export function ridges(K,x0,y0,x1,y1,z,s=1){const w=x1-x0,h=y1-y0;K.quad(SKY,[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]);if(!K.q)return;for(const[m,b,a,k,o]of[[M1,.5,.28,7,1.3],[M2,.32,.24,9,4.1],[M3,.12,.16,13,2.2]]){const Y=i=>y0+h*(b+a*Math.abs(Math.sin(i*2.4+o*s)*.6+Math.sin(i*5.1+s)*.4));z+=.012;for(let i=0;i<k;i++)K.quad(m,[x0+w*i/k,y0,z],[x0+w*(i+1)/k,y0,z],[x0+w*(i+1)/k,Y(i+1),z],[x0+w*i/k,Y(i),z])}}
+/** z0 < 0 the side of the line, z1 the side of the people; W width, H height of the hood; low: the long flat kind of the chair-and-cabin lift */
+export function hood(K,{r=4.7,z0=-12,z1=5.5,W=9.4,H=4.3,gap=5.8,low=false,front=null,shell=true}={}){const b=r+.25,w=W/2,P=low?[[-w,b+.1],[-w*1.02,b+H*.62],[-w*.8,b+H*.92],[-w*.45,b+H],[w*.45,b+H],[w*.8,b+H*.92],[w*1.02,b+H*.62],[w,b+.1]]:[[-w*.96,b],[-w*1.05,b+H*.2],[-w*.74,b+H*.78],[-w*.4,b+H],[w*.4,b+H],[w*.74,b+H*.78],[w*1.05,b+H*.2],[w*.96,b]];
+ const side=low?WHT:SILV,top=low?WHT:SILV;if(shell){along(K,[side,top,top,top,top,top,side],P,z0,z1,{front:null,back:DRK,under:STL});
+ // the end towards the people: a panel inside a silver rim
+ const c=b+H*.42,In=P.map(([x,y])=>[x*.94,c+(y-c)*.91]);for(let i=0;i<P.length;i++){const j=(i+1)%P.length,A=P[i],B=P[j],C=In[j],D=In[i];K.quad(SILV,[B[0],B[1],z1+.22],[A[0],A[1],z1+.22],[D[0],D[1],z1+.22],[C[0],C[1],z1+.22])}along(K,SILV,P,z1-.02,z1+.22,{front:null,back:null});K.poly3(WHT,In.map(p=>[p[0],p[1],z1+.1]).reverse());if(front)K.at(0,0,z1+.12,0,()=>front(b,H,w));
+ if(low&&K.q){/* the band of panels along the side */const n=Math.round((z1-z0)/2.4);for(const s of[-1,1])for(let i=0;i<n;i++){const a=z0+(z1-z0)*i/n+.08,e=z0+(z1-z0)*(i+1)/n-.08,x=s*(w*1.012+.03),Q=[[x,b+.35,s>0?e:a],[x,b+.35,s>0?a:e],[x,b+H*.56,s>0?a:e],[x,b+H*.56,s>0?e:a]];K.quad(i%3===1?M2:i%3?WHT:SKY,...Q)}}
+ if(!low)for(const s of[-1,1])K.box(BLU,s*w*.96-(s>0?-.02:.08),b-.05,z0+.5,s*w*.96+(s>0?.08:-.02),b+.45,z1,'');}
+ // under it: the wheel, the rails with tyres, legs
+ K.lathe(STL,0,0,[[.4,r-.35],[gap/2-.15,r-.16],[gap/2-.15,r+.05],[.3,r+.12]],K.q?28:10);if(!low)K.lathe(SILV,0,0,[[1.1,r-1.25],[2.6,r-.5],[2.9,r-.2]],20);
+ for(const s of[-1,1]){K.box(DRK,s*gap/2-.35,r+.02,z0+.3,s*gap/2+.35,r+.24,1,'');if(K.q)for(let z=z0+.8;z<1;z+=.62)K.at(s*(gap/2-.32),r-.02,z,0,()=>K.rot('z',PI/2,()=>K.lathe(DRK,0,0,[[0,-.07],[.24,-.07],[.24,.07],[0,.07]],8)))}
+ for(const z of[z0+2.6,low?1.5:.2]){K.box(low?STL:SILV,-.55,-.2,z-.7,.55,r-.3,z+.7,'b');K.box(STL,-w*.72,r-.42,z-.45,w*.72,r-.1,z+.45,'')}
+ // where the ropes come out: guide wheels on a beam and a catwalk
+ for(const s of[-1,1]){K.box(DRK,s*gap/2-.08,r-.5,z0-3.4,s*gap/2+.08,r-.3,z0+.4,'');if(K.q)for(let i=0;i<5;i++)K.at(s*gap/2,r-.22,z0-3.1+i*.7,0,()=>K.rot('z',PI/2,()=>K.lathe(DRK,0,0,[[0,-.06],[.2,-.06],[.2,.06],[0,.06]],9)));K.bar(STL,[s*gap/2,r-.45,z0-3],[s*w*.4,.2,z0+1.6],.13,6);K.box(STL,s*(gap/2+.5)-.35,r-.55,z0-3.4,s*(gap/2+.5)+.35,r-.5,z0,'');if(K.q){for(let i=0;i<4;i++)K.bar(STL,[s*(gap/2+.85),r-.5,z0-3.3+i*1.1],[s*(gap/2+.85),r+.55,z0-3.3+i*1.1],.02,4);K.bar(STL,[s*(gap/2+.85),r+.55,z0-3.3],[s*(gap/2+.85),r+.55,z0],.02,4)}}}
+/** low gates and a control hut on the platform */
+export function gates(K,z,n=4){const RED=mat('plaster','#c23a2f');for(let i=0;i<n;i++){const x=(i-(n-1)/2)*1.3;K.box(SILV,x-.09,0,z-.5,x+.09,1.02,z+.5,'b');K.box(DRK,x-.1,1.02,z-.5,x+.1,1.06,z+.5,'');K.bar(SILV,[x+.1,.78,z],[x+.72,.78,z],.02,5);K.box(RED,x+.32,.66,z-.01,x+.54,.9,z+.03,'')}}
+export function hut(K,x,z,ry,W=2.6,D=2.2){const W1=mat('wood','#a8713c');K.at(x,0,z,ry,()=>{K.box(W1,-W/2,0,-D/2,W/2,1.05,D/2,'b');K.box(GLASS,-W/2+.05,1.05,-D/2+.05,W/2-.05,2.1,D/2-.05,'tb');for(const u of[-W/2,W/2-.12])for(const v of[-D/2,D/2-.12])K.box(W1,u,1.05,v,u+.12,2.1,v+.12,'tb');K.box(W1,-W/2,2.1,-D/2,W/2,2.4,D/2,'tb');K.box(DRK,-W/2-.3,2.4,-D/2-.3,W/2+.3,2.55,D/2+.3,'')})}

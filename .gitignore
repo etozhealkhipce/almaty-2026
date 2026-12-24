@@ -1,0 +1,8 @@
+node_modules
+.vite
+dist
+shots
+.DS_Store
+*.log
+.cache-cars
+.impeccable

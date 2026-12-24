@@ -1,0 +1,7 @@
+// scenes.mjs <views.json> → scenes for tools/city-look.cjs on stdout. View: {name, at:[x,z] (where he stands, default the eye), eye:[x,z,up], to:[x,z,y over the ground there], fov, hour}
+import fs from 'node:fs';
+const V=JSON.parse(fs.readFileSync(process.argv[2]));
+const pre=`if(!document.getElementById('barecss')){const s=document.createElement('style');s.id='barecss';s.textContent='#ui,#hud{display:none!important}';document.head.append(s)}
+const look=async(o)=>{g.pause=true;const k=c.cam;k.near=.1;k.far=40000;k.fov=o.fov||55;k.updateProjectionMatrix();const gy=c.gy,ey=gy(o.eye[0],o.eye[1])+o.eye[2],ty=gy(o.to[0],o.to[1])+o.to[2];for(let i=0;i<6;i++){k.position.set(o.eye[0],ey,o.eye[1]);k.up.set(0,1,0);k.lookAt(o.to[0],ty,o.to[1]);await frames(1)}if(c.city.landmarks){await c.city.landmarks.ready(o.eye[0],o.eye[1])}for(let i=0;i<14;i++){k.position.set(o.eye[0],ey,o.eye[1]);k.lookAt(o.to[0],ty,o.to[1]);await frames(1)}};`;
+const out=V.map(o=>({name:o.name,eval:`${pre}g.pause=false;const o=${JSON.stringify(o)};const dl_=Math.hypot(o.to[0]-o.eye[0],o.to[1]-o.eye[1]),a=o.at||[o.eye[0]-(o.to[0]-o.eye[0])/dl_*9,o.eye[1]-(o.to[1]-o.eye[1])/dl_*9];if(Math.hypot(g.player.x-a[0],g.player.z-a[1])>25)await go(a[0],a[1],0,.3);c.weather?.set?.call(c.weather,'clear',Infinity,{snap:true,hold:true});await look(o);const lm_=c.city.landmarks;return{...info(),room:c.rooms?.current||null,mode:g.ctx.game?.state?.mode,hour:c.weather?.state?.hour,land:lm_&&lm_.stat.tris,ms:lm_&&lm_.stat.ms}`}));
+console.log(JSON.stringify(out));

@@ -1,0 +1,9 @@
+/* Colours and type in one place; map.js reads --map-* and --mark-*. */
+@font-face{font-family:Golos;src:url('/fonts/GolosText.woff2') format('woff2');font-weight:400 900;font-display:swap}
+:root{
+ --font:Golos,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+ --ink:#1c2622;--dim:#56625c;--paper:#fbfaf4;--soft:#eef0e6;--line:#d6dbcd;--white:#fff;--green:#1d4d3f;--red:#c8553d;--focus:#1f6fb2;
+ --shade:0 1px 3px #0005,0 1px 14px #0004;
+ --mark-place:#1d4d3f;--mark-flag:#c8553d;--alarm:#c8553d;--plate:#1d4d3f;
+ --map-bg:#eeede3;--map-grass:#e4ead7;--map-road:#ffffff;--map-pave:#f3f1e8;--map-house:#d6d1c4;--map-dirt:#e6dfcb;--map-ballast:#cfc8b8;--map-sport:#cfe0c4;--map-field:#e7ebd6;--map-wood:#c9dbb9;--map-rock:#d8d6cb;--map-edge:#c4c0b2;--map-park:#cfe2bf;--map-water:#9cc7dc;--map-built:#e6e2d6;--map-label:#2b3530;--map-place:#1d4d3f;--map-halo:#ffffff;--map-route:#c8553d;--map-route-edge:#ffffff;--map-line:#c9c5b8;--map-wall:#b9b3a3;
+}

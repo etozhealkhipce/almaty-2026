@@ -1,0 +1,14 @@
+app:
+  name: almaty-2026
+  port: 80
+  healthPath: /healthz
+  ingress:
+    enabled: true
+    host: almaty-2026.sskd.tech
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "50m"
+    limits:
+      memory: "256Mi"
+      cpu: "500m"
