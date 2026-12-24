@@ -3,8 +3,8 @@
 // Looked at, not copied: welcome.kz (from the north-west), kapital.kz (from the pavement, north-east), informburo.kz (from the south, and the domes close by), wanderon.com (from the north).
 // No photograph of the EAST side was found: its windows follow the rhythm of the north side. The stairs in the west are simplified.
 // Frame: turned by RY, x to the east, the portico looks north (-z). Origin (-4979.93, 3478.54), height 0 = the ground at the north-western minaret.
-import {mat,grow,circle} from '../kit.js';import {GL} from '../parts.js';import {drape,TILE} from './yard.js';import {RY,ARMS as Q,cross,BODY,TERRACE,MINARETS,APRON,HEDGE} from './baiken-data.js';
-const{PI,cos,sin,hypot,min,max,round,ceil,floor}=Math;
+import {mat,grow,circle} from '../kit.js';import {GL} from '../parts.js';import {drape,TILE} from './yard.js';import {RY,ARMS as Q,cross,BODY,TERRACE,MINARETS,APRON,BUSHES} from './baiken-data.js';
+const{PI,cos,sin,max,round,ceil,floor}=Math;
 const W=mat('plaster','#dccfb6','solid',0,1,1),W2=mat('travertine','#cdbd9f'),WL=mat('plaster','#e4dac6'),GD=mat('metal','#deae33','bronze',.95),GD2=mat('metal','#a87a1c','bronze',.9),DK=mat('granite','#41372d','solid',.35),BL=mat('tiles','#46536a'),PL=mat('granite','#3d4146','solid',.35),PV=mat('paving','#7d7b78'),RF=mat('bitumen','#4d5155'),FR=mat('metal','#4a382a'),IR=mat('metal','#2b2d30','solid',.35),DR=mat('wood','#5b3a26'),HG=mat('plaster','#3f5a34','leaf');
 /** heights: terrace, roof, edge of the roof, inner roof, its edge, foot of the great dome */
 const F=1.9,T=15,H=15.7,T2=17.1,H2=18.3,D=25.3;
@@ -39,7 +39,7 @@ function lantern(K,x,z,ap,y0,y1,rc){const P=oct(x,z,ap),w=2*ap*Math.tan(PI/8);fo
 function balcony(K,P,y,h=1){K.flat(PV,P,y);if(!K.q){K.sweep(W2,P,[[-.05,y],[-.05,y+h*.8]]);return}const R=grow(P,-.14);for(const p of R){K.cb(WL,p[0],y,p[1],.2,h,.2);K.ball(WL,p[0],y+h+.09,p[1],.14,7)}for(let i=0;i<8;i++)K.railing(IR,[R[i],R[(i+1)%8]],y,{h:h*.82,gap:.24})}
 /** windows laid on the eight faces of a shaft: pointed panes, a blind arch over each */
 const faces=(K,P,f)=>{for(let i=0;i<8;i++)K.on(P[i],P[(i+1)%8],0,l=>f(l/2,l))};
-function minaret(K,x,z){const g=K.gnd(x*cos(RY)+z*sin(RY),z*cos(RY)-x*sin(RY)),A=oct(x,z,2.13),B=oct(x,z,1.74),y0=g-1.2;
+function minaret(K,x,z){const g=K.gnd(x,z),A=oct(x,z,2.13),B=oct(x,z,1.74),y0=g-1.2;
  // the foot up to the first balcony
  K.prism(W,A,y0,17.95,{top:null});K.sweep(PL,A,[[.12,y0],[.12,g+.55],[0,g+.62]]);faces(K,A,(m,l)=>{const a=arch(m,.66,13.05,14.75,K.q?5:2);K.at(0,0,.03,0,()=>glass(K,a,0,{bars:[.5]}));if(!K.q)return;band(K,WL,arch(m,1.28,12.4,16.15,7),.1,.06);for(const s of[.1,l-.1])K.box(WL,s-.09,g+.6,0,s+.09,16.4,.045,'kbt');K.box(GL,m-.12,F+.6,0,m+.12,F+.95,.03,'k')});
  for(const y of[16.62,17.6])K.sweep(BL,A,[[0,y],[.05,y],[.05,y+.24],[0,y+.24]]);K.sweep(W,A,[[0,17.95],[.08,18.3],[.34,18.95],[.52,19.25],[.52,19.6],[.6,19.62],[.6,19.78]]);balcony(K,grow(A,.6),19.78,1.05);
@@ -50,15 +50,15 @@ function minaret(K,x,z){const g=K.gnd(x*cos(RY)+z*sin(RY),z*cos(RY)-x*sin(RY)),A
 /** the small towers at the corners of the inner roof */
 function turret(K,x,z){const A=oct(x,z,1.12);K.prism(W,A,T,18.2,{top:null});K.sweep(W,A,[[0,18.2],[.06,18.35],[.34,18.95],[.4,19],[.4,19.25]]);balcony(K,grow(A,.4),19.25,.85);lantern(K,x,z,.92,19.25,22.2,1.04)}
 
-export function baiken(K){const g=(x,z)=>K.gnd(x*cos(RY)+z*sin(RY),z*cos(RY)-x*sin(RY));K.at(0,0,0,RY,()=>{
+export function baiken(K){/* the ground is asked for in metres that are not turned: here every part, the paving too, asks in the frame of the model */const G=K.gnd,g=(x,z)=>G(x*cos(RY)+z*sin(RY),z*cos(RY)-x*sin(RY));K.gnd=g;K.at(0,0,0,RY,()=>{
  // ---- the terrace of dark granite, its rail with gaps for the stairs and the minarets
  K.prism(PL,TERRACE,-3,F,{top:PV});K.sweep(WL,TERRACE,[[0,F-.22],[.1,F-.2],[.1,F+.02],[-.4,F+.03]]);
  const rail=P=>K.balustrade(WL,P,F,{h:.95,gap:K.q?.42:1,r:.085,post:2.6,w:.17}),X=11.3,Z=23.15,M=16.3,N=17.05,E=19.65,L=11.05,DZ=9.6;
  for(const s of[-1,1])for(const t of[-1,1])rail([[s*7.9,t*Z],[s*X,t*Z],[s*X,t*N],[s*M,t*N],[s*M,t*14.3]]);rail([[E,-L],[E,L]]);rail([[-E,-DZ+1.25],[-E,DZ-1.25]]);
- // stairs: wide ones before both porticoes, as many steps as the slope asks for, two narrow ones to the street in the west
+ // stairs: a wide one before the northern portico, as many steps as the slope asks for, two narrow ones to the street in the west; in the south the ground is level with the terrace
  const stairs=(A,B,O)=>{const n=max(1,ceil((F-O.y)/.155)),h=(F-O.y)/n,d=.33;K.steps(PL,A,B,F,n,h,d,{cheek:0});K.on(A,B,F,l=>{for(const x of[-.22,l+.22]){K.poly3(PL,[[x+.18,-h*n-.8,0],[x+.18,-h*n-.8,n*d+.2],[x+.18,-h*n+.1,n*d+.2],[x+.18,.1,0]]);K.poly3(PL,[[x-.18,.1,0],[x-.18,-h*n+.1,n*d+.2],[x-.18,-h*n-.8,n*d+.2],[x-.18,-h*n-.8,0]]);K.quad(WL,[x-.18,-h*n+.1,n*d+.2],[x+.18,-h*n+.1,n*d+.2],[x+.18,.1,0],[x-.18,.1,0]);K.quad(PL,[x-.18,-h*n-.8,n*d+.2],[x+.18,-h*n-.8,n*d+.2],[x+.18,-h*n+.1,n*d+.2],[x-.18,-h*n+.1,n*d+.2]);if(!K.q)continue;
     const k=max(1,round(n*d/.42)),Y=u=>-h*n*u+.1;for(let i=0;i<k;i++){const u=(i+.5)/k;K.lathe(WL,x,n*d*u,[[.07,Y(u)-.03],[.1,Y(u)+.24],[.05,Y(u)+.6],[.08,Y(u)+.8]],6,{sm:true})}K.bar(WL,[x,Y(0)+.85,0],[x,Y(1)+.85,n*d],.13,4);for(const u of[0,1]){K.cb(WL,x,Y(u)-.1,n*d*u,.34,1.12,.34);K.ball(WL,x,Y(u)+1.16,n*d*u,.17,8)}}})};
- stairs([-7.3,-Z-.15],[7.3,-Z-.15],{y:g(0,-29)+.17});stairs([7.3,Z+.15],[-7.3,Z+.15],{y:min(F-.3,g(0,24)+.17)});for(const z of[-DZ,DZ])stairs([-E-.15,z+1],[-E-.15,z-1],{y:g(-22.5,z)+.17});
+ stairs([-7.3,-Z-.15],[7.3,-Z-.15],{y:g(0,-29)+.17});for(const z of[-DZ,DZ])stairs([-E-.15,z+1],[-E-.15,z-1],{y:g(-22.5,z)+.17});
 
  // ---- north and south: the arm with its portico, the shoulders with two storeys of windows
  for(const a of[0,PI])K.at(0,0,0,a,()=>{const[p,z1]=Q[0],[s,z2]=Q[1],[e,z3]=Q[2],AX=[-5.4,0,5.4],B=3.4;
@@ -79,7 +79,7 @@ export function baiken(K){const g=(x,z)=>K.gnd(x*cos(RY)+z*sin(RY),z*cos(RY)-x*s
  // ---- east (no photograph): three pairs, as upstairs in the north
  {const[e,z]=Q[2];K.on([e,-z],[e,z],0,l=>pierced(K,W,l,F,T,[-5.4,0,5.4].flatMap(x=>[-1.08,1.08].map(q=>({x:l/2+x+q,w:.92,o:[[2.6,7.4,'g',{bars:[.25,.6]}],[10.2,13.3,'g']]})))))}
  // ---- belt over the arches, cornice, the flat roof with its edge
- K.sweep(W2,BODY,[[0,8.95],[.09,9],[.09,9.5],[.14,9.55],[.14,9.65],[0,9.7]]);K.sweep(WL,BODY,[[0,14.05],[.07,14.1],[.07,14.2],[0,14.25]]);K.sweep(WL,BODY,[[0,14.75],[.1,14.8],[.14,14.95],[.36,15.2],[.36,15.4],[.42,15.45],[.42,15.62],[.3,H],[-.3,H],[-.3,T]]);K.flat(RF,BODY,T);
+ /* it stops at the frames of the western wall */{const e=Q[2][0],i=BODY.findIndex(([x,z],j)=>x===-e&&z>0&&BODY[(j+1)%BODY.length][0]===-e),R=[...BODY.slice(i+1),...BODY.slice(0,i+1)];K.sweep(W2,[[-e,-4.85],...R,[-e,4.85]],[[0,8.95],[.09,9],[.09,9.5],[.14,9.55],[.14,9.65],[0,9.7]],{closed:false})}K.sweep(WL,BODY,[[0,14.05],[.07,14.1],[.07,14.2],[0,14.25]]);K.sweep(WL,BODY,[[0,14.75],[.1,14.8],[.14,14.95],[.36,15.2],[.36,15.4],[.42,15.45],[.42,15.62],[.3,H],[-.3,H],[-.3,T]]);K.flat(RF,BODY,T);
  if(K.q)for(let i=0;i<BODY.length;i++)K.dentils(WL,BODY[i],BODY[(i+1)%BODY.length],14.45,{w:.16,h:.28,d:.1,gap:.42});
  // ---- the inner roof, twelve low domes round it, four small towers
  const IN=cross([[5.75,15],[9.2,12.2],[12.4,8.3]]);K.prism(W,IN,T-.1,H2-.2,{top:null});K.sweep(WL,IN,[[0,H2-.3],[.12,H2-.22],[.12,H2],[-.3,H2],[-.3,T2]]);K.flat(RF,IN,T2);
@@ -92,4 +92,4 @@ export function baiken(K){const g=(x,z)=>K.gnd(x*cos(RY)+z*sin(RY),z*cos(RY)-x*s
  dome(K,0,0,D,8.95,GREAT,K.q?72:24,40,2);crescent(K,0,D+8.95*1.4,0,3.5);
  for(const p of MINARETS)minaret(K,...p);
  // ---- paving round the terrace up to the pavements, the clipped hedge towards the crossing
- drape(K,TILE,APRON,.17,{cell:4});if(K.q)for(let i=0;i+1<HEDGE.length;i++){const a=HEDGE[i],b=HEDGE[i+1],k=ceil(hypot(b[0]-a[0],b[1]-a[1])/1.1),at=u=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];for(let j=0;j<k;j++){const p=at((j+.5)/k),y=g(...p)+.15,h=.62+.16*K.R();K.lathe(HG,p[0],p[1],[[.36,y],[.44,y+h*.35],[.36,y+h*.75],[.1,y+h]],7,{sm:true})}}})}
+ drape(K,TILE,APRON,.17,{cell:4});if(K.q)for(const[x,z]of BUSHES){const y=g(x,z)+.1,h=.67+.16*K.R();K.lathe(HG,x,z,[[.36,y],[.44,y+h*.35],[.36,y+h*.75],[.1,y+h]],7,{sm:true})}});K.gnd=G}
