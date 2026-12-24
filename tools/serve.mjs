@@ -2,7 +2,7 @@
 // Bare imports go through an import map, a style sheet imported by a module becomes a <link>. Not for players.
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
 const port=+process.argv[2]||5372,root=path.resolve(process.argv[3]||'.');
-const T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.wasm':'application/wasm','.glb':'model/gltf-binary'};
+const T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.avif':'image/avif','.woff2':'font/woff2','.wasm':'application/wasm','.glb':'model/gltf-binary'};
 const deps=Object.keys(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).dependencies).filter(d=>d!=='vite'),imports={};
 for(const d of deps){const p=JSON.parse(fs.readFileSync(path.join(root,'node_modules',d,'package.json')));let e=p.exports?.['.']??p.module??p.main;while(e&&typeof e==='object')e=e.import??e.browser??e.default??Object.values(e)[0];imports[d]='/node_modules/'+d+'/'+String(e||p.module||p.main).replace(/^\.\//,'')}
 imports['three/addons/']='/node_modules/three/examples/jsm/';imports['three/examples/']='/node_modules/three/examples/';

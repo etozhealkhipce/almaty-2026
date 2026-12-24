@@ -29,7 +29,7 @@ const loadImage = src => new Promise((ok, no) => {
 });
 
 async function leafSprites(base) {
-  const [c, o] = await Promise.all([loadImage(base + 'LeafSet004_Color.jpg'), loadImage(base + 'LeafSet004_Opacity.jpg')]);
+  const [c, o] = await Promise.all([loadImage(base + 'LeafSet004_Color.avif'), loadImage(base + 'LeafSet004_Opacity.avif')]);
   return LEAF_RECTS.map(([x, y, w, h]) => {
     const cv = document.createElement('canvas'); cv.width = w >> 1; cv.height = h >> 1;
     const g = cv.getContext('2d', { willReadFrequently: true });
@@ -530,7 +530,7 @@ export async function createTrees(list, opts = {}) {
   const { base = './tex/', near = 42, mid = 150, far = 290, band = 14, sun = sunDir } = opts;
   const shadowFar = CASCADES[1][1] + 45; // past the shadow range of the light, so nothing pops
   const loader = new THREE.TextureLoader();
-  const load = async (n, srgb) => { const t = await loader.loadAsync(base + n + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const load = async (n, srgb) => { const t = await loader.loadAsync(base + n + '.avif'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const [atlas, m1, n1, m7, n7] = await Promise.all([makeAtlas(base), load('Bark001_Color', 1), load('Bark001_NormalGL'), load('Bark007_Color', 1), load('Bark007_NormalGL')]);
   const barks = [{ map: m1, normal: n1 }, { map: m7, normal: n7 }];
   const B0 = [0, 0, near, near + band, mid, mid + band * 2, far, far + band * 4, 1e6, 2e6];
