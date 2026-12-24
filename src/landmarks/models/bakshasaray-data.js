@@ -9,7 +9,7 @@ export const FRONT=[[-20.09,0],[-7.65,0],[-2.6,-4],[2.6,-4],[7.65,0],[20.09,0],[
 /** the terrace: round the front, with a balcony over the door, and on along the west side of the hall. In the east it ends in a rounded balcony, seen on the satellite picture only */
 export const DECK=[[-23.7,-2.4],[-5.3,-2.4],[-5.3,-7],[-2.2,-7.6],[0,-7.75],[2.2,-7.6],[5.3,-7],[5.3,-2.4],[23.7,-2.4],[23.7,10.6],[23.2,12.7],[21.9,14.1],[20.4,14.5],[-12,14.5],[-12,84],[-19.8,84],[-19.8,56],[-21.9,56],[-23.15,55.65],[-24.05,54.75],[-24.4,53.5],[-24.05,52.25],[-23.15,51.35],[-21.9,51],[-19.8,51],[-19.8,20.5],[-20.4,18.6],[-21.7,17.3],[-23.7,16.6]];
 /** the two stairs of the front, one the mirror of the other: a flight along the front, a landing, a flight to the north */
-export const LAND=[[-15.9,-10.9],[-13.4,-10.9],[-10,-7.1],[-10,-4.5],[-15.9,-4.5]],UP={n:16,d:.294},DOWN={n:9,d:.3};
+export const LAND=[[-15.9,-10.9],[-13.4,-10.9],[-9.71,-7.1],[-9.71,-4.5],[-15.9,-4.5]],UP={n:16,d:.294},DOWN={n:9,d:.3};
 /** rings that stop a wheel: the terrace, the stairs, the hall, the annexes */
 export const WALLS=[DECK,...[1,-1].map(s=>{const P=[[-15.9,-13.4],[-13.4,-13.4],[-13.4,-10.9],[-10,-7.1],[-5.3,-7],[-5.3,-2.4],[-15.9,-2.4]].map(p=>[p[0]*s,p[1]]);return s>0?P:P.reverse()}),[[-22.2,45.6],[-19.8,45.6],[-19.8,61.4],[-22.2,61.4]],HALL,[[-13.6,84],[25.4,84],[25.4,88.2],[-13.6,88.2]],[[13,47],[25.4,47],[25.4,86],[13,86]],[[13,14],[20,14],[20,42],[13,42]]];
 /** all that the map of the game has here */

@@ -3,7 +3,7 @@
 // Looked at, not copied: Wikimedia Commons "Atakent area" (the round fountain, lilacs, spruces), pictures of vlast.kz and informburo.kz (walks, benches, the crown of pipes), a satellite picture.
 // Not found: the cascade and the bowls from the ground. Their outlines are from the map, the height of the kerbs and the pipes in them are a guess.
 import {mat,circle,ring} from '../kit.js';import {drape,bench,urn} from './yard.js';import {thuja} from './atakent.js';
-import {band,SMALL,BIG,RIM,WALKS,POOLS,BEDS,BOWLS,PLAZA,THUJAS,LAMPS,SEATS} from './bakpark-data.js';
+import {band,SMALL,BIG,RIM,WALKS,POOLS,BEDS,BOWLS,PLAZA,THUJAS,LAMPS,SEATS,HEDGES} from './bakpark-data.js';
 const{PI,cos,sin,hypot,atan2,acos,max,round}=Math;
 const SETTS=mat('paving','#a08c80'),RED=mat('paving','#9a6455'),GREY=mat('paving','#8f8a83'),EDGE=mat('concrete','#b4b0a6'),RIMM=mat('granite','#8a6455','solid',.2),STONE=mat('granite','#9b958c','solid',.3),GRAVEL=mat('bitumen','#75726c','solid',0,1.6),BED=mat('concrete','#7d7a72'),PALE=mat('concrete','#a39e92'),PIPE=mat('metal','#a9afb2','solid',.5),DIRT=mat('bitumen','#766b5c'),
  GREEN=mat('plaster','#4a6532','leaf');
@@ -21,7 +21,7 @@ function common(K,part,walks){const C=P=>K.w(P);for(const i of walks)walk(K,...W
 function lune(A,B,n=40){const dx=B[0]-A[0],dz=B[1]-A[1],d=hypot(dx,dz),t=atan2(dz,dx),a=acos((d*d+A[2]**2-B[2]**2)/(2*d*A[2])),b=acos((d*d+B[2]**2-A[2]**2)/(2*d*B[2])),arc=Array.from({length:n+1},(_,i)=>{const q=t+a+(2*PI-2*a)*i/n;return[A[0]+cos(q)*A[2],A[1]+sin(q)*A[2]]}),k=round(n*.4),back=Array.from({length:k-1},(_,i)=>{const q=t+PI+b-2*b*(k-1-i)/k;return[B[0]+cos(q)*B[2],B[1]+sin(q)*B[2]]});return{arc,P:[...arc,...back.reverse()]}}
 
 export function bakpark(K){common(K,0,[0,1]);const[[x,z]]=K.w([SMALL]),r=SMALL[2],y=K.gnd(x,z)+.17,n=K.q?36:12;
- annulus(K,i=>i%6<1?GREY:RED,x,z,r-.2,6.5,.176,n);if(K.q)rim(K,EDGE,circle(x,z,6.6,36).reverse(),{w:-.14,h:.23});
+ annulus(K,i=>i%6<1?GREY:RED,x,z,r-.2,6.5,.176,n);if(K.q)rim(K,EDGE,circle(x,z,6.6,36),{w:.14,h:.23});
  // a bowl of granite with a second ring in it, rain water on the bottom
  K.basin(STONE,circle(x,z,r,n),y,{h:.85,w:.42,water:.3,deep:.4});K.basin(STONE,circle(x,z,1.35,K.q?24:8),y,{h:1.1,w:.22,water:.75,deep:.4});if(!K.q)return;K.sweep(STONE,circle(x,z,r,n),[[0,y+.68],[.09,y+.73],[.09,y+.86],[-.42,y+.86]]);K.lathe(PIPE,x,z,[[.09,y],[.09,y+1.35],[.05,y+1.4],[0,y+1.4]],10)}
 
@@ -32,7 +32,7 @@ export function bakfount(K){common(K,1,[2,3]);const[[x,z]]=K.w([BIG]),r=BIG[2],n
   const R=7.7,N=54;for(let i=0;i<N;i++){const a=i*2*PI/N,b=(i+1)*2*PI/N;K.bar(PIPE,at(a,R,.55),at(b,R,.55),.055,6);for(const t of[a,(a+b)/2])K.bar(PIPE,at(t,R,.55),at(t,R,.76),.018,3);if(i%3===0)K.bar(PIPE,at(a,R,.15),at(a,R,.55),.03,4)}for(let i=0;i<4;i++)K.bar(PIPE,at(i*PI/2+.4,1.6,.4),at(i*PI/2+.4,R,.55),.045,5)}
  const y=g(x,z)+.18;K.lathe(BED,x,z,[[2.05,y],[2.05,y+.32],[1.75,y+.36],[0,y+.36]],K.q?28:8);for(let i=0;i<14;i++){const a=i*2*PI/14,u=x+cos(a)*1.25,v=z+sin(a)*1.25,h=y+1.75+(i%3)*.22;K.lathe(PIPE,u,v,[[.15,y+.3],[.15,h]],K.q?9:5);if(K.q){const c=circle(u,v,.15,9),e=(p,s)=>[p[0],h+((p[0]-u)*cos(a)+(p[1]-v)*sin(a))*-1.1*s+.16*s,p[1]];for(let j=0;j<9;j++){const p=c[j],q=c[(j+1)%9];K.quad(PIPE,e(q,0),e(p,0),e(p,1),e(q,1))}K.poly3(GRAVEL,c.map(p=>e(p,1)).reverse())}}
  // clipped hedges on both sides of the walk to the south; the lilacs behind them are bushes of the game (sites.js)
- if(K.q)for(const[a,b]of[[.55,1.3],[1.85,2.55]]){const P=Array.from({length:15},(_,i)=>{const t=a+(b-a)*i/14;return[x+cos(t)*19.8,z+sin(t)*19.8]});rim(K,GREEN,P,{w:.7,h:.85,closed:false});for(const[p,q,s]of[[P[0],P[1],1],[P[14],P[13],-1]]){const l=hypot(q[0]-p[0],q[1]-p[1]),dx=(q[0]-p[0])/l*s,dz=(q[1]-p[1])/l*s,i=[p[0]-dz*.7,p[1]+dx*.7],e=(o,h)=>[o[0],g(...o)+h,o[1]],F=[e(p,0),e(i,0),e(i,.85),e(p,.85)];K.poly3(GREEN,F);K.poly3(GREEN,F.reverse())}}
+ if(K.q)for(const[a,b]of HEDGES){const P=Array.from({length:15},(_,i)=>{const t=a+(b-a)*i/14;return[x+cos(t)*19.8,z+sin(t)*19.8]});rim(K,GREEN,P,{w:.7,h:.85,closed:false});for(const[p,q,s]of[[P[0],P[1],1],[P[14],P[13],-1]]){const l=hypot(q[0]-p[0],q[1]-p[1]),dx=(q[0]-p[0])/l*s,dz=(q[1]-p[1])/l*s,i=[p[0]-dz*.7,p[1]+dx*.7],e=(o,h)=>[o[0],g(...o)+h,o[1]],F=[e(p,0),e(i,0),e(i,.85),e(p,.85)];K.poly3(GREEN,F);K.poly3(GREEN,F.reverse())}}
  // ---- the cascade: dry beds of concrete over the water of the map, a basin at each end
  for(const P of BEDS)drape(K,BED,K.w(P),-.5,{cell:5});for(const[a,b,q]of POOLS){const[[u,v]]=K.w([[a,b]]);drape(K,PALE,circle(u,v,q-.2,K.q?32:12),.2,{cell:4});rim(K,EDGE,circle(u,v,q,K.q?40:14),{w:.34,h:.42});if(K.q){const b0=g(u,v)+.2;K.lathe(PIPE,u,v,[[.3,b0],[.3,b0+.1],[.08,b0+.14],[.08,b0+.75],[0,b0+.75]],10)}}}
 
