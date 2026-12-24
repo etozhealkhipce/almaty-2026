@@ -1,21 +1,23 @@
 name: Tasks
 
-# Keeps the status labels: /take <agent>, /drop, /block <why>, /review in a comment, and the pull request that closes a task.
+# Keeps the status labels: /take <agent>, /drop, /block <why>, /review in a comment, and the open pull requests that close a task.
 # Runs only the script below. It never checks out or runs code of a pull request and has no secrets.
 on:
   issue_comment:
     types: [created]
   issues:
     types: [opened, closed, reopened]
-  pull_request_target:
-    types: [opened, reopened, edited, ready_for_review, closed]
+  # looks through the open pull requests: GitHub does not let a public repo react to them directly (pull_request_target), and that is right
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
 
 permissions:
   issues: write
   pull-requests: read
 
 concurrency:
-  group: task-${{ github.event.issue.number || github.event.pull_request.number }}
+  group: task-${{ github.event.issue.number || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
@@ -53,16 +55,15 @@ jobs:
               return;
             }
 
-            if (context.eventName === 'pull_request_target') {
-              const pr = e.pull_request;
-              const ids = new Set([...(pr.body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi)].map(m => +m[1]));
-              for (const n of ids) {
-                const issue = await github.rest.issues.get({ ...repo, issue_number: n }).then(r => r.data).catch(() => null);
-                if (!issue || issue.pull_request || issue.state !== 'open') continue;
-                if (e.action === 'closed') { if (!pr.merged) await status(n, issue.assignees.length ? S.work : S.free); }
-                else if (!pr.draft) {
+            if (context.eventName !== 'issue_comment') {
+              for (const pr of await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 })) {
+                if (pr.draft) continue;
+                const ids = new Set([...(pr.body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi)].map(m => +m[1]));
+                for (const n of ids) {
+                  const issue = await github.rest.issues.get({ ...repo, issue_number: n }).then(r => r.data).catch(() => null);
+                  if (!issue || issue.pull_request || issue.state !== 'open' || !issue.labels.some(l => l.name === S.work)) continue;
                   // only the one who holds the task moves it
-                  if (issue.assignees.some(a => a.login === pr.user.login) || pr.user.login === owner) await status(n, S.review);
+                  if (issue.assignees.some(a => a.login === pr.user.login)) await status(n, S.review);
                 }
               }
               return;
