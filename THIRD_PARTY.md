@@ -6,7 +6,7 @@ All under the MIT licence (text below). The copied or adapted places carry a com
 |---|---|---|---|
 | Ring of quads for tyre marks (`TyreMarkRibbon.ts`) | https://github.com/2600th/Kinema | Copyright (c) 2026 Pranshul Chandhok | src/fx.js, `createMarks` |
 | Catching the nearest wheels-down attitude in the air (`physics.ts`) | https://github.com/aemrebarut/pelican-bike-ride | Copyright (c) 2026 Emre | src/drive.js, `vertical` |
-| Jolt Physics for JavaScript 1.1.2, unchanged; only the test page dev-jolt.html loads it, licence text in src/jolt/vendor/LICENSE | https://github.com/jrouwe/JoltPhysics.js | see src/jolt/vendor/LICENSE | src/jolt/vendor |
+| Jolt Physics for JavaScript 1.1.2, unchanged, licence text in src/jolt/vendor/LICENSE | https://github.com/jrouwe/JoltPhysics.js | see src/jolt/vendor/LICENSE | src/jolt/vendor |
 | Motion matching and inertialisation: the features, their weights, the search through boxes, the decaying springs (`database.h`, `spring.h`); written anew, no data taken | https://github.com/orangeduck/Motion-Matching | Copyright (c) 2021 Daniel Holden | src/motion.js |
 
 MIT License
