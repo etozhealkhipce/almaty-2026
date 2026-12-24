@@ -42,7 +42,7 @@ export function createQuery({hg,index,centre=null}){
  /** does something tall and thick stand here (for the camera) */
  const view=(x,z)=>{if(inC(x,z))return false;const t=get(x,z);return t!==null&&(thing(t,x,z,true)>0||wall(x,z,.3)==='wall')};
  // crowns for the camera, y above the ground; trees are the first things of a tile and `trees` (jobs.treesOf) has their sizes
- const CR=[(y,h)=>y>h*.22&&y<h?h*.34:0,(y,h)=>y>h*.08&&y<h?h*.11:0,(y,h)=>y>h*.4&&y<h?h*.17:0,(y,h)=>y>h*.02&&y<h?(3.5*Math.pow(1-y/h,.78)+.35)*h/17:0];
+ const CR=[(y,h)=>y>h*.22&&y<h?h*.34:0,(y,h)=>y>h*.08&&y<h?h*.11:0,(y,h)=>y>h*.4&&y<h?h*.17:0,(y,h)=>y>h*.02&&y<h?(3.5*Math.pow(1-y/h,.78)+.35)*h/17:0,/* a bush of a landmark */(y,h)=>y<h?h*.4:0];
  const canopy=(x,y,z)=>{const t=get(x,z);if(!t||!t.trees||inC(x,z))return false;const ci=(x-t.X)/CELL|0,cj=(z-t.Z)/CELL|0;for(let j=Math.max(0,cj-2);j<=Math.min(NC-1,cj+2);j++)for(let i=Math.max(0,ci-2);i<=Math.min(NC-1,ci+2);i++){const c=j*NC+i;for(let k=t.cells[c];k<t.cells[c+1];k++){const q=t.I[k];if(q>=t.ntree)continue;const o=q*10,r=CR[t.trees[o+4]|0](y,t.trees[o+3]);if(r){const dx=x-t.X-t.trees[o],dz=z-t.Z-t.trees[o+2];if(dx*dx+dz*dz<r*r)return true}}}return false};
  /** the things of solids.js with their middle in the box: {x,z,r|ux,uz,hl,hw,k}, for the physics engine */
  function solidsIn(x0,z0,x1,z1,out=[]){for(let tj=Math.floor(z0/TILE);tj<=Math.floor(z1/TILE);tj++)for(let ti=Math.floor(x0/TILE);ti<=Math.floor(x1/TILE);ti++){const t=tile(ti,tj);if(!t)continue;const D=t.D,a0=Math.max(0,Math.floor((x0-t.X)/CELL)),a1=Math.min(NC-1,Math.floor((x1-t.X)/CELL)),b0=Math.max(0,Math.floor((z0-t.Z)/CELL)),b1=Math.min(NC-1,Math.floor((z1-t.Z)/CELL));

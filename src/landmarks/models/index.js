@@ -18,4 +18,5 @@ import {resort,chalets} from './resort.js';
 import {medlift,lifttop} from './medlift.js';
 import {kokup,kokdown} from './kokstation.js';
 import {atakent} from './atakent.js';
-export const MODELS={atakent,kokup,kokdown,resort,chalets,medlift,combitop:lifttop('combi'),kkdtop:lifttop('kkd4',{W:5.4,H:1.8,z0:-3.5,z1:2.5}),nomad,nomad2,elif,rink,dam,bazar,glory,sobor,academy,univermag,mosque,koktobe,museum,theatre,esentai,flats1,flats2,flats3,mall,nurlySW,nurlySE,nurlyNE,nurlyNW,almaty2,opera,monument,towerW,towerE,arcE,arcW,akimat,hotel,palace,almatytowers,rahat,govhouse,circus};
+import {bakshasaray} from './bakshasaray.js';import {bakpark,bakfount,bakbowls} from './bakpark.js';
+export const MODELS={atakent,bakshasaray,bakpark,bakfount,bakbowls,kokup,kokdown,resort,chalets,medlift,combitop:lifttop('combi'),kkdtop:lifttop('kkd4',{W:5.4,H:1.8,z0:-3.5,z1:2.5}),nomad,nomad2,elif,rink,dam,bazar,glory,sobor,academy,univermag,mosque,koktobe,museum,theatre,esentai,flats1,flats2,flats3,mall,nurlySW,nurlySE,nurlyNE,nurlyNW,almaty2,opera,monument,towerW,towerE,arcE,arcW,akimat,hotel,palace,almatytowers,rahat,govhouse,circus};
