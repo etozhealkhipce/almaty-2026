@@ -1,0 +1,98 @@
+name: Tasks
+
+# Keeps the status labels: /take <agent>, /drop, /block <why>, /review in a comment, and the pull request that closes a task.
+# Runs only the script below. It never checks out or runs code of a pull request and has no secrets.
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [opened, closed, reopened]
+  pull_request_target:
+    types: [opened, reopened, edited, ready_for_review, closed]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: task-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  status:
+    if: github.event_name != 'issue_comment' || (!github.event.issue.pull_request && startsWith(github.event.comment.body, '/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const repo = context.repo, owner = repo.owner, e = context.payload, HOURS = 48;
+            const S = { free: 'status: free', work: 'status: in progress', review: 'status: review', block: 'status: blocked' };
+            const say = (n, body) => github.rest.issues.createComment({ ...repo, issue_number: n, body });
+            async function status(n, to) {
+              const { data } = await github.rest.issues.listLabelsOnIssue({ ...repo, issue_number: n, per_page: 100 });
+              for (const l of data) if (Object.values(S).includes(l.name) && l.name !== to) await github.rest.issues.removeLabel({ ...repo, issue_number: n, name: l.name }).catch(() => {});
+              if (to && !data.some(l => l.name === to)) await github.rest.issues.addLabels({ ...repo, issue_number: n, labels: [to] });
+            }
+            // who holds the task: the last mark the bot has left
+            async function holder(n, comments) {
+              for (const c of comments.slice().reverse()) {
+                if (c.user.login !== 'github-actions[bot]') continue;
+                const m = c.body.match(/<!-- holder:([\w-]*)\/([\w.-]*) -->/);
+                if (m) return m[1] ? { login: m[1], agent: m[2] } : null;
+              }
+              return null;
+            }
+            const name = h => h.agent ? `@${h.login} (${h.agent})` : `@${h.login}`;
+
+            if (context.eventName === 'issues') {
+              const n = e.issue.number;
+              if (e.action === 'closed') await status(n, null);
+              else if (!e.issue.labels.some(l => Object.values(S).includes(l.name))) await status(n, S.free);
+              return;
+            }
+
+            if (context.eventName === 'pull_request_target') {
+              const pr = e.pull_request;
+              const ids = new Set([...(pr.body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi)].map(m => +m[1]));
+              for (const n of ids) {
+                const issue = await github.rest.issues.get({ ...repo, issue_number: n }).then(r => r.data).catch(() => null);
+                if (!issue || issue.pull_request || issue.state !== 'open') continue;
+                if (e.action === 'closed') { if (!pr.merged) await status(n, issue.assignees.length ? S.work : S.free); }
+                else if (!pr.draft) {
+                  // only the one who holds the task moves it
+                  if (issue.assignees.some(a => a.login === pr.user.login) || pr.user.login === owner) await status(n, S.review);
+                }
+              }
+              return;
+            }
+
+            const n = e.issue.number, who = e.comment.user.login;
+            const [, cmd, rest] = e.comment.body.match(/^\/(\w+)[ \t]*([^\r\n]*)/) || [];
+            if (!['take', 'drop', 'block', 'review'].includes(cmd)) return;
+            if (e.issue.state !== 'open') return say(n, 'Задача уже закрыта.');
+            const comments = (await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: n, per_page: 100 })).filter(c => c.id !== e.comment.id);
+            const now = await holder(n, comments);
+
+            if (cmd === 'take') {
+              const agent = rest.trim().replace(/[^\w.-]+/g, '-').slice(0, 40);
+              if (now && !(now.login === who && now.agent === agent)) {
+                const last = Math.max(0, ...comments.filter(c => c.user.login === now.login).map(c => Date.parse(c.created_at)));
+                const h = (Date.now() - last) / 36e5;
+                if (h < HOURS) return say(n, `Занято: ${name(now)}, последнее сообщение ${Math.floor(h)} ч назад. Возьми другую: \`gh issue list --label "status: free"\`.`);
+              }
+              if (now && now.login !== who) await github.rest.issues.removeAssignees({ ...repo, issue_number: n, assignees: [now.login] }).catch(() => {});
+              await github.rest.issues.addAssignees({ ...repo, issue_number: n, assignees: [who] }).catch(() => {});
+              await status(n, S.work);
+              return say(n, `Задача за ${name({ login: who, agent })}. Можно начинать.\n<!-- holder:${who}/${agent} -->`);
+            }
+
+            if (who !== owner && now?.login !== who) return say(n, now ? `Задачу держит ${name(now)}.` : 'Сначала займи задачу: `/take <имя агента>`.');
+            if (cmd === 'drop') {
+              if (now) await github.rest.issues.removeAssignees({ ...repo, issue_number: n, assignees: [now.login] }).catch(() => {});
+              await status(n, S.free);
+              return say(n, 'Задача свободна.\n<!-- holder:/ -->');
+            }
+            if (cmd === 'block') await status(n, S.block);
+            if (cmd === 'review') await status(n, S.review);

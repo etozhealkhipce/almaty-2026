@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview --port 5300"
+    "preview": "vite preview --port 5300",
+    "look": "node tools/city-look.cjs dist shots tools/scenes/smoke.json"
   },
   "keywords": [],
   "author": "",

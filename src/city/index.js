@@ -1,4 +1,4 @@
-// The whole city, streamed in tiles round the player. See RUNTIME.md for how the game uses it.
+// The whole city, streamed in tiles round the player.
 //   const data = await loadCity('./city/');                     index, heights, the horizon (about a second)
 //   W = cropCentre(W, data.index.centre);                       before the centre is built
 //   const city = await createCity({renderer, W, centreAt, ground, houses, mountains, props, data});

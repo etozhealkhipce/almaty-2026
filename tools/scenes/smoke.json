@@ -1,0 +1,14 @@
+[
+ {
+  "name": "ride",
+  "eval": "window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));L.run(5);const i=L.info();window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));await L.frames(3);return i"
+ },
+ {
+  "name": "map",
+  "eval": "g.ctx.ui.open('map');await L.wait(6000);return document.querySelector('.count').textContent"
+ },
+ {
+  "name": "republic",
+  "eval": "g.ctx.ui.open('');g.ctx.app.go(g.ctx.app.PLACES.find(p=>p.id==='republic'));await L.wait(9000);L.run(1);await L.frames(3);return L.info()"
+ }
+]

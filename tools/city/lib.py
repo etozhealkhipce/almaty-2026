@@ -1,6 +1,6 @@
 """Shared bits: projection, constants, binary writer, scanline raster. See src/city/FORMAT.md."""
 import os,math,gzip,json,struct,numpy as np
-C=os.environ.get('CITY_CACHE','/root/.hermes/cache/scratch/city')
+C=os.path.expanduser(os.environ.get('CITY_CACHE','~/.cache/almaty-city'))
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'../..'));OUT=os.environ.get('CITY_OUT',ROOT+'/public/city')
 LA,LO=43.2588,76.9532;KX=111320*math.cos(LA*math.pi/180);KZ=110574
 U=.05;T=512;TU=10240;CELL=32

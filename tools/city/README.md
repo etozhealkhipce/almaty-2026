@@ -1,5 +1,5 @@
 # Baking the city (public/city)
-Format: src/city/FORMAT.md. Raw data and everything in between lives in `$CITY_CACHE` (default /root/.hermes/cache/scratch/city), never in git.
+Format: src/city/FORMAT.md. Raw data and everything in between lives in `$CITY_CACHE` (default ~/.cache/almaty-city), never in git.
 
 ```sh
 export CITY_CACHE=/some/scratch/city; mkdir -p $CITY_CACHE; cd $CITY_CACHE

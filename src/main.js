@@ -18,7 +18,7 @@ const SZ={world:3.2e6,mount:2.7e5,surf:3.1e5,sky:5.45e6,cars:1.29e6},got={};cons
 const get=async(u,k)=>{const x=await fetch(u);if(!x.ok)throw new Error(u+' '+x.status);const enc=x.headers.get('content-encoding'),all=enc?0:+x.headers.get('content-length')||0,rd=x.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;part(k,n,all)}part(k,n,n);return new Blob(c)};
 const [W0,mt,sf,hdr,data,nav,cars]=await Promise.all([get('./world.json','world').then(b=>b.text()).then(JSON.parse),get('./mountains.bin','mount').then(b=>b.arrayBuffer()),get('./surface.bin','surf').then(b=>b.arrayBuffer()),new HDRLoader().loadAsync('./tex/sky.hdr',e=>part('sky',e.loaded,e.total)),loadCity('./city/'),loadAtlas('./city/'),get('./cars/cars.bin','cars').then(readCars)]);
 let sfb=new Uint8Array(sf);if(sfb[0]===31&&sfb[1]===139)sfb=new Uint8Array(await new Response(new Blob([sf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-// the hand-made centre keeps its own raster (at0) and its sheared plane; everything else is the streamed city (src/city/RUNTIME.md)
+// the hand-made centre keeps its own raster (at0) and its sheared plane; everything else is the streamed city
 W0.pip=pip;const [sx,sz]=W0.slope,at0=(x,z)=>{const K=W0.rast,i=Math.floor((x-K.x)/K.R),j=Math.floor((z-K.z)/K.R);return i<0||j<0||i>=K.w||j>=K.h?9:sfb[j*K.w+i]};
 W0.fences=openFences(W0,at0);const W=cropCentre(W0,data.index.centre);await tick(.46);const sun=createLight(scene,hdr,W,q);
 const world=new THREE.Group();world.matrixAutoUpdate=false;world.matrix.set(1,0,0,0, sx,1,sz,0, 0,0,1,0, 0,0,0,1);world.matrixWorldNeedsUpdate=true;scene.add(world);

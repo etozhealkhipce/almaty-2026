@@ -1,16 +1,14 @@
 // node tools/city-look.cjs <dist> <out folder> <scenes.json> [query=?lite&nolock] : one load of the built game, many views. No GPU: slow, software rendering.
-// Take the browser lock: flock /root/.hermes/cache/scratch/browser.lock timeout 1500 node tools/city-look.cjs …
 // scenes: [{name, eval, shot:false, profile:true}] (profile: prints where the script time of the main thread went)
 // [{name, eval}] eval = body of an async function (g = __g, go(x,z,deg,secs) jumps there and lets the game run, cam(x,up,z,deg,pitch) free camera); a picture is taken after it, what it returns is printed
-const {chromium}=require('/root/.hermes/cache/scratch/shots/node_modules/playwright-core');const fs=require('fs'),path=require('path'),http=require('http');
-const [,,dist,out,file,query='?lite&nolock']=process.argv,base='/root/.cache/ms-playwright/',PORT=+(process.env.PORT||5421),SIZE=(process.env.SIZE||'960x540').split('x').map(Number);
-const exe=fs.readdirSync(base).filter(x=>/^chromium-/.test(x)).flatMap(d=>['chrome-linux64/chrome','chrome-linux/chrome'].map(p=>base+d+'/'+p)).filter(p=>fs.existsSync(p)).pop();
+const {launch}=require('./browser.cjs');const fs=require('fs'),path=require('path'),http=require('http');
+const [,,dist,out,file,query='?lite&nolock']=process.argv,PORT=+(process.env.PORT||5421),SIZE=(process.env.SIZE||'960x540').split('x').map(Number);
 const TY={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm'};let bytes=0,files=0,wire=0;const zlib=require('zlib'),zip=new Map(),list=new Map();
 // what nginx would send: .gz of the text files and of the bins outside city/, everything else as it is
 const sent=(p,b)=>{let n=zip.get(p);if(n===undefined){const e=path.extname(p);n=['.js','.css','.html','.json'].includes(e)||e==='.bin'&&!p.includes('/city/')?zlib.gzipSync(b,{level:9}).length:b.length;zip.set(p,n)}return n};
 const srv=http.createServer((q,s)=>{const p=path.join(dist,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);return s.end()}bytes+=b.length;files++;{const n=sent(p,b);wire+=n;const k=path.relative(dist,p).split('/').slice(0,-1).join('/')||'.';list.set(k,(list.get(k)||0)+n)}s.writeHead(200,{'content-type':TY[path.extname(p)]||'application/octet-stream','content-length':b.length});s.end(b)})}).listen(PORT,'127.0.0.1');
 fs.mkdirSync(out,{recursive:true});
-(async()=>{const b=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--ignore-gpu-blocklist']});
+(async()=>{const b=await launch();
 try{const p=await b.newPage({viewport:{width:SIZE[0],height:SIZE[1]}}),bad=[];p.setDefaultTimeout(600000);
  p.on('pageerror',e=>bad.push('pageerror '+e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))bad.push(m.text().slice(0,400))});p.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url())});
  const t=Date.now();await p.goto(`http://127.0.0.1:${PORT}/${query}`,{waitUntil:'domcontentloaded'});const ok=await p.waitForFunction(()=>document.body.classList.contains('ready'),null,{timeout:600000,polling:500}).then(()=>1,()=>0);

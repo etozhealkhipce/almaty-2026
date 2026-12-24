@@ -2,7 +2,7 @@
 osm.pkl = {ids: sorted node ids, xz: float64 [n,2] metres, tagged: [(node index, tags)], ways: [(id, tags, int32 node indices)], rels: [(id, tags, [(way id, role)])]}
 Plain passes, about 700 MB of memory; no osmium area assembler, no location index of the whole country."""
 import os,time,pickle,math,array,numpy as np,osmium
-C=os.environ.get('CITY_CACHE','/root/.hermes/cache/scratch/city');SRC=C+'/kazakhstan-latest.osm.pbf'
+C=os.path.expanduser(os.environ.get('CITY_CACHE','~/.cache/almaty-city'));SRC=C+'/kazakhstan-latest.osm.pbf'
 BOX=(76.715,43.015,77.185,43.425)  # lon0,lat0,lon1,lat1: boundary plus about 2 km
 LA,LO=43.2588,76.9532;KX=111320*math.cos(LA*math.pi/180);KZ=110574
 ADMIN=(2465058,3072001,3072130,3072216,3072217,3072807,3072808,3390291,5460063)

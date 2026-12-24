@@ -1,7 +1,7 @@
 # City data format, version 1
 > **Note from city-run (after reading drive-boston, ideas only, it has no licence):** v1 needs NO format change. Merged street surfaces, far boxes, decks with their own y: all there already.
 > Two points for the bake, not the format: (a) heights: smooth the DEM hard and level streets across their width; kinks between neighbouring 32 m cells on streets under about 1.5 %, or the bike hops at speed. (b) decks: neighbouring strips must share end heights, ramps no steeper than about 6 %.
-> The diagonal in this file is right and is what the runtime uses; ignore `f+g<=1` in RUNTIME-WANTS.md, item 11.
+> The diagonal in this file is right and is what the runtime uses.
 Owner: city-data (tools/city, public/city). Runtime: city-run (src/city/*.js).
 **Change log** (newest first; the reader must check `index.json.version`)
 - v1, third bake: **new class 12 `trail`** (steep path or track, over 23 % and up to 100 %) in lines and graph; graph.bin has two more sections, 3 (slope of the trails) and 4 (what lies behind them). Old readers skip the sections, but **tables indexed by class need a 13th entry** (`FEEL` in atlas.js: without it a trail costs 1.2, less than a path, and routes would go over the mountain). Lanes between private houses are only as wide as the houses let them be (3.5 m at least). Edge and address numbers are new again.

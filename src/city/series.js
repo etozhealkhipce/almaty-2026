@@ -1,5 +1,5 @@
 // Which series an ordinary house belongs to, and its colours. No three, no page: the worker, node and the centre use the same rules.
-// OpenStreetMap has a year for 75 houses of 308 000, so the series comes from storeys, kind, footprint and the part of the city.
+// OpenStreetMap has a year for very few houses, so the series comes from storeys, kind, footprint and the part of the city.
 // Facade styles (src/facade.js): 0 khrushchevka (brick, plaster, panel) · 1 Stalin era · 2 nine-storey panel with ornament · 3 shop · 4 plain · 5 glass · 6 old wooden ·
 // 7 late Soviet office with ribs · 8 low plaster · 9 market hall · 10 shell stone and slabs, 1970s-80s centre · 11 new residential · 12 modernist bands · 13 private house
 // 14 the old factory with arches on Tole bi · 15 hall without windows, white panels when the seed is over .5 · 16 concrete frame of a building site
