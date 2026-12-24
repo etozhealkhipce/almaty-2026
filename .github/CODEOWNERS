@@ -1,0 +1,5 @@
+# What runs with the keys of the server or decides who may change it: only with the owner's approval.
+/.github/ @etozhealkhipce
+/deploy/ @etozhealkhipce
+/Dockerfile @etozhealkhipce
+/.dockerignore @etozhealkhipce

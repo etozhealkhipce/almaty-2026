@@ -20,6 +20,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # the secrets live in this environment, and GitHub gives them to main only
+    environment: production
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
