@@ -1,5 +1,5 @@
 // Ground of a tile (worker): the baked polygons cut along the triangles of the height grid, kerbs, ditches, lane marks, bridges, fences.
-import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter} from './quarters.js';
+import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter} from './zones/index.js';
 const Q=32;// cell of the height grid
 /** cuts a convex polygon [x,z,…] at the line n·p=c, the part with n·p<=c goes to A, the rest to B */
 function cut(P,nx,nz,c,A,B){A.length=B.length=0;const n=P.length;let ax=P[n-2],az=P[n-1],da=ax*nx+az*nz-c;for(let i=0;i<n;i+=2){const bx=P[i],bz=P[i+1],db=bx*nx+bz*nz-c;
@@ -47,7 +47,7 @@ export function buildGround(T,hg,X,Z,ras=null){
  // ---- lane marks, as tools/build-world.mjs lays them for the centre
  /* yel: the yellow of the crossings, told to the material by a leaning normal */const mark=(x,z,ux,uz,l,w,yel=0)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,q=[[x-a+c,z-b+d],[x-a-c,z-b-d],[x+a-c,z+b-d],[x+a+c,z+b+d]].map(p=>paint.vert(p[0],y(p[0],p[1])+.012,p[1],yel?.6:0,yel?.8:1,0));paint.tri(q[0],q[2],q[1]);paint.tri(q[0],q[3],q[2])};
  const nearJ=(x,z,m)=>{for(const j of T.junctions)if((j[0]-x)**2+(j[1]-z)**2<(j[2]+m)**2)return true;return false};
- // the streets of quarters.js as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
+ // the streets in the areas of the zones as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
  const street=(s,lanes,one,cx,cz,ux,uz,run)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
   for(let l=1;l<lanes;l++){const o=(l-lanes/2)*e;if(one&&l===lanes-1&&lanes>2&&s.cls===2){at(o,1.02,.16);if(run%64>=24&&run%3<1)at(o-.42,1.02,.3)}
    else if(!one&&(lanes%2?l===(lanes+1>>1):l*2===lanes)){at(o-.14);at(o+.14)}else if(!one&&(l===1||l===lanes-1)&&lanes>4){if(run%2<1)at(o,.6,.14)}else if(run%12<4)at(o)}

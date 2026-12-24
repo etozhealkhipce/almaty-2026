@@ -1,0 +1,4 @@
+// Short names for the looks of houses, shared by the files of the zones. Plain data. What the fields mean: README.md here; facade styles k: src/city/series.js.
+// F = panel slab of nine storeys, B brick, P plaster, L panel, S shell stone, M modern, O old plaster of two storeys, HALL = hall without windows, SHOP = shops
+export const F=(sd,wall='#a99c86',o)=>({lv:9,kind:3,k:2,sd,wall,...o}),B=(lv,wall='#a08a78',sd=.2,o)=>({lv,kind:3,k:0,sd,wall,...o}),P=(lv,wall,sd=.5,o)=>({lv,kind:3,k:0,sd,wall,...o}),L=(lv,wall='#b8b2a3',sd=.8,o)=>({lv,kind:3,k:0,sd,wall,...o}),S=(lv,wall='#b4a99e',o)=>({lv,kind:3,k:10,sd:.7,wall,...o}),M=(lv,wall,sd,o)=>({lv,kind:3,k:11,sd,wall,...o}),O=(wall='#d9b777',o)=>({lv:2,kind:3,k:8,sd:.4,wall,roof:'#6b3529',shape:1,h:7.6,...o});
+export const HALL=(h,wall,o)=>({lv:1,kind:7,k:15,sd:.2,wall,h,...o}),SHOP=(lv,wall,o)=>({lv,kind:1,k:3,sd:.4,wall,shops:1,...o});
