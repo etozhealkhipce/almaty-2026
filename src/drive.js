@@ -315,7 +315,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** the highest thing under him that he may come down on: a car, a fence */
  const under_={top:0,what:'',obj:null};
  function under(){under_.top=0;const fx=-Math.sin(me.a),fz=-Math.cos(me.a);for(const u of[0,WB*.5,WB])if(hit(me.x+fx*u,me.z+fz*u)){const t=info.top??99;if(t<90&&lift>t-.4&&t>under_.top){under_.top=t;under_.what=info.what;under_.obj=info.obj}}return under_}
- function takeOff(){me.air=.001;fly.t=0;fly.x=me.x;fly.z=me.z;fly.y=alt;fly.top=alt;fly.over=0;fly.what='';fly.b=0;fly.tip=false;fly.hop=false;
+ function takeOff(){me.air=.001;fly.t=0;fly.x=me.x;fly.z=me.z;fly.y=alt;fly.top=alt;fly.over=0;fly.what='';fly.b=0;fly.hop=false;
   if(rode){me.hopPitch=Math.asin(clamp((rig.axle[1]-rig.axle[0])/WB,-.95,.95))+me.wheelie-me.stoppie;me.stoppie=0}else me.hopPitch+=Math.atan(me.grade)+Math.atan(me.tilt)+me.wheelie;fly.p0=me.hopPitch;pr=0;high=false;me.wheelie=0;/* on the back wheel over a kerb: the wheelie goes on if he comes down that way, see touch */me.tilt=0;fly.b0=me.slip;
   if(slide.on)endSlide(Math.hypot(me.v,me.vl),slide.b);
   // up there for more than a second: time holds its breath at the top
@@ -335,11 +335,9 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   else{
    me.vy-=(me.vy>0?UP:DOWN)*h;alt+=me.vy*h;fly.t+=h;me.airT=fly.t;fly.top=Math.max(fly.top,alt);
    if(fly.slow&&me.vy<1.6){fly.slow=false;slowAir=T;slowT=.3;slowK=.42}
-   // turning over: Ctrl leans back, the brake throws the weight forward; let go and he finds the wheels by himself.
+   // in the air he finds the wheels by himself; with the back wheel held he keeps the nose up and comes down on it. No somersaults on a city bicycle.
    // The catch (nearest wheels-down attitude, never unwinding a whole turn) follows pelican-bike-ride, MIT, see THIRD_PARTY.md
-   const tip=locks.size?0:(inp.wheelie?1:0)-(inp.brake>.5?1:0),level_=clamp(Math.atan2(me.vy-me.grade*me.v,Math.max(S,3))*.55,-.45,.5);
-   if(tip&&fly.t>.12&&!fly.tip)fly.tip=me.vy+Math.sqrt(Math.max(0,me.vy*me.vy+2*G*(alt-G1)))>G*.55;// only where there is time for it: a kerb is no place for a flip
-   if(tip&&fly.tip)pr+=(tip*6.1-pr)*ease(9,h);else{const d=wrap((inp.wheelie&&stunt.wheel&&!locks.size?clamp(fly.p0,.3,.9):level_)-me.hopPitch);pr+=(clamp(d*10,-8,8)-pr)*ease(15,h)}
+   const level_=clamp(Math.atan2(me.vy-me.grade*me.v,Math.max(S,3))*.55,-.45,.5),d=wrap((inp.wheelie&&stunt.wheel&&!locks.size?clamp(fly.p0,.3,.6):level_)-me.hopPitch);pr+=(clamp(d*10,-8,8)-pr)*ease(15,h);
    me.hopPitch+=pr*h;
    const u=under(),floor=G1;
    if(u.top){fly.over=Math.max(fly.over,u.top);fly.what=u.what;if(alt-g0<u.top-.1&&me.vy<0){// off the roof, off the bonnet, off a fence
