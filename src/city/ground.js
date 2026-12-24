@@ -29,6 +29,11 @@ export function buildGround(T,hg,X,Z,ras=null){
   for(let i=0;i<t.length;i+=3){const a=t[i]*2,b=t[i+1]*2,d=t[i+2]*2,s=(v[b]-v[a])*(v[d+1]-v[a+1])-(v[d]-v[a])*(v[b+1]-v[a+1]);if(Math.abs(s)<1e-4)continue;
    pieces(s>0?[v[a],v[a+1],v[d],v[d+1],v[b],v[b+1]]:[v[a],v[a+1],v[b],v[b+1],v[d],v[d+1]],P=>{let f=-1,l=-1;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];hg.slope(x+X,z+Z,sl);const m=1/Math.hypot(sl[0],1,sl[1]),q=S.vert(x,y(x,z)+dy,z,-sl[0]*m,m,-sl[1]*m,c);if(f<0)f=q;else{if(l>=0)S.tri(f,l,q);l=q}}})}};
  for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.14);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,SOFT[k])}
+ // ---- slabs over the ditches and the platforms of the bus stops (paths.js)
+ for(const c of T.foot?.covers||[]){const r=c.ring;
+  if(c.from!==undefined){/* asphalt thrown against the kerb: c.y at the kerb, c.from at the road */const P=[0,1,2,3].map(k=>[r[k*2],y(r[k*2],r[k*2+1])+(k<2?c.y:c.from+.004),r[k*2+1]]),l=Math.hypot(c.hi-c.lo,c.y),n=[-c.uz*c.y/l,(c.hi-c.lo)/l,c.ux*c.y/l],V=(S,q,m)=>S.vert(q[0],q[1],q[2],...m),a=P.map(q=>V(road,q,n));road.tri(a[0],a[2],a[1]);road.tri(a[0],a[3],a[2]);
+   for(const[u,v,g]of[[0,3,-1],[1,2,1]]){const m=[c.ux*g,0,c.uz*g],b=[P[u][0],P[u][1]-c.y,P[u][2]],s=[P[u],b,P[v]].map(q=>V(road,q,m));g>0?road.tri(s[0],s[2],s[1]):road.tri(s[0],s[1],s[2])}continue}
+  if(!c.grate)flat(c.pad?pave:conc,[r],c.y);for(let i=0;i<8;i+=2){if(c.grate)break;const ax=r[i],az=r[i+1],bx=r[(i+2)%8],bz=r[(i+3)%8],l=Math.hypot(bx-ax,bz-az)||1,h0=y(ax,az),h1=y(bx,bz),k=c.pad?0:-.02,p=[[ax,h0+k,az],[bx,h1+k,bz],[bx,h1+c.y,bz],[ax,h0+c.y,az]].map(q=>conc.vert(q[0],q[1],q[2],(bz-az)/l,0,-(bx-ax)/l,0));conc.tri(p[0],p[2],p[1]);conc.tri(p[0],p[3],p[2])}}
  // ---- kerbs and lips: a wall that faces (nx,nz) and a flat top behind it
  const quad=(S,a,b,c,d,n)=>{const p=[a,b,c,d].map(q=>S.vert(q[0],q[1],q[2],n[0],n[1],n[2],[0,0,0,0]));S.tri(p[0],p[1],p[2]);S.tri(p[0],p[2],p[3])};
  const lip=(ax,az,bx,bz,y0,y1,w,flip)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.02)return;let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz);for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1],h0=y(x0,z0),h1=y(x1,z1),ox=-nx*w,oz=-nz*w;
@@ -108,9 +113,9 @@ export function farPicture(a,n,X,Z,trees){const o=new Uint8Array(n*n*4),s=TILE/n
  const c=(n>>3)+1,g=new Float32Array(c*c);for(let j=0;j<c;j++)for(let i=0;i<c;i++)g[j*c+i]=vnoise((X+i*8*s)*.045,(Z+j*8*s)*.045);
  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const f=(i&7)/8,q=(j&7)/8,b=(j>>3)*c+(i>>3),N=(g[b]*(1-f)+g[b+1]*f)*(1-q)+(g[b+c]*(1-f)+g[b+c+1]*f)*q,C=FAR[a[k]]||FAR[0],soft=a[k]===0||a[k]>9,m=(soft?.62+.76*N:.85+.3*N)*(sh[k]?.68:1)*(.93+.14*hash(k,X));
   for(let e=0;e<3;e++)o[k*4+e]=LUT[Math.min(4095,C[e]*m*(sh[k]&&!e?1.12:1)*4095|0)];o[k*4+3]=255}return o}
-/** density picture for the near ground, 1 px a metre: R fallen leaves, G bare soil, B 255 = raised (not a road) */
+/** density picture for the near ground, 1 px a metre: R fallen leaves, G bare soil, B 255 = raised (not a road), A 255 less how trodden it is */
 export function density(T,a,n){const o=new Uint8Array(n*n*4),s=TILE/n,w=Math.round(Math.sqrt(a.length)),k=w/n,R=new Float32Array(n*n).fill(18),G=new Float32Array(n*n);
  for(const t of T.trees){const r=(t[3]===0?t[2]*.5:t[2]*.24)/s,cx=(t[0]+.8)/s,cz=(t[1]-.6)/s,V=[[92,120],[70,110],[16,150],[8,170]][t[3]]||[92,120];for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(n-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(n-1,cx+r);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/r;if(d<1){const p=d<.45?0:(d-.45)/.55;R[j*n+i]+=V[0]*(d<.45?1-.4*d/.45:.6*(1-p));G[j*n+i]+=V[1]*(d<.45?1-.75*d/.45:.25*(1-p))}}}
  const S=T.plots?.soil;if(S&&n===TILE)for(let q=0;q<S.length;q++)if(S[q]){G[q]=Math.max(G[q],S[q]);R[q]*=.5}
  const at=(i,j)=>a[Math.max(0,Math.min(n-1,j))*k*w+Math.max(0,Math.min(n-1,i))*k];
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i,c=at(i,j),rd=c===1;let r=R[q];if(rd){r*=.235;let e=0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){if(at(i+u,j+v)!==1)e+=22;if(at(i+u*2,j+v*2)!==1)e+=9}r+=Math.min(46,e)}o[q*4]=Math.min(255,r);o[q*4+1]=Math.min(255,G[q]);o[q*4+2]=rd||c===3||c===5?0:255;o[q*4+3]=255}return o}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i,c=at(i,j),rd=c===1;let r=R[q];if(rd){r*=.235;let e=0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){if(at(i+u,j+v)!==1)e+=22;if(at(i+u*2,j+v*2)!==1)e+=9}r+=Math.min(46,e)}o[q*4]=Math.min(255,r);o[q*4+1]=Math.min(255,G[q]);o[q*4+2]=rd||c===3||c===5?0:255;o[q*4+3]=255-(n===TILE&&T.foot?.wear?T.foot.wear[q]:0)}return o}

@@ -3,7 +3,7 @@
 import {boxAt,owner} from './soup.js';import {RES,N} from './sim.js';import {rng} from '../util.js';import {hash} from './series.js';
 const RED=[.42,.04,.03],YEL=[.6,.38,.03],BLU=[.03,.14,.38],GRN=[.04,.24,.09],GREY=[.4,.4,.38],WOOD=[.27,.16,.08],CONC=[.4,.39,.36],PAINT=[RED,YEL,BLU,GRN];
 export function buildYards(T,hg,X,Z,a,h){const{trim,met,planes}=h,done=[],s=[0,0];let n=0;
- const code=(x,z)=>{const i=x/RES|0,j=z/RES|0;return x<0||z<0||i>=N||j>=N?9:a[j*N+i]};
+ const code=(x,z)=>{const i=x/RES|0,j=z/RES|0;return x<0||z<0||i>=N||j>=N?9:T.foot?.wear?.[(z|0)*512+(x|0)]>100?2/* a trodden path */:a[j*N+i]};
  const free=(x,z,r,soft=c=>c===0||c===8)=>{for(let u=-r;u<=r;u+=.5)for(let v=-r;v<=r;v+=.5)if(u*u+v*v<=r*r&&!soft(code(x+u,z+v)))return false;for(const t of T.trees)if((t[0]-x)**2+(t[1]-z)**2<(r+.7)**2)return false;for(const d of T.doors)if((d.x-x)**2+(d.z-z)**2<(r+4)**2)return false;for(const o of done)if((o[0]-x)**2+(o[1]-z)**2<(r+o[2]+2)**2)return false;return true};
  /** a thing with its own tilted ground: B(soup, along, up, across, length, height, depth, colour) */
  const put=(x,z,r,ang,f)=>{done.push([x,z,r]);n++;hg.slope(x+X,z+Z,s);owner.i=planes.length;planes.push({a:hg.y(x+X,z+Z)+.13-s[0]*x-s[1]*z,gx:s[0],gz:s[1],drop:0});const c=Math.cos(ang),q=Math.sin(ang),R=rng((x*31+z*57|0)+7);
