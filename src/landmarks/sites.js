@@ -7,10 +7,12 @@
 //  r             radius of the site; near = distance from its edge at which the full model is built (default 420)
 //  over          [surface code, ring]: painted over the raster of the tile (2 = as high as a pavement); walls: [ax,az,bx,bz,half thickness] fences and thin walls of a tile
 //  cars          [x,z,ux,uz] places where a parked car stands; doors: [street, number, x, z, angle of the wall, sign, kind]
+//  foot          rings where people only walk: no car of the yards is parked there, though the map still has a drive
+//  plant         [x, z, height, kind] trees of the game: 0 broad-leaved, 1 poplar, 2 pine, 3 spruce, 4 bush
 //  lamps         [x, z] lamps the model draws in its yard; main.js puts their light into the map of lamp light
 //  gn            nodes of the ground grid the model gets (default 24): more for a wide site on a slope
 // Rings are [x,z] pairs from OpenStreetMap, city coordinates.
-import * as EL from './models/elif-data.js';import * as NM from './models/nomad-data.js';import * as ML from './models/medlift-data.js';import * as KS from './models/kokstation-data.js';import * as SH from './models/shym-data.js';import * as BA from './models/baiken-data.js';
+import * as EL from './models/elif-data.js';import * as NM from './models/nomad-data.js';import * as ML from './models/medlift-data.js';import * as KS from './models/kokstation-data.js';import * as SH from './models/shym-data.js';import * as AK from './models/atakent-data.js';import * as BS from './models/bakshasaray-data.js';import * as BP from './models/bakpark-data.js';import * as BA from './models/baiken-data.js';
 import {underRope,ropePosts,ropeIn} from './ropes.js';
 /** rings given in a turned local frame (as the models have them) → city coordinates */
 const at=(ox,oz,ry,P)=>{const c=Math.cos(ry),s=Math.sin(ry);return P.map(([x,z])=>[ox+c*x+s*z,oz-s*x+c*z])},disc=(x,z,r,n=24)=>Array.from({length:n},(_,i)=>[x+Math.cos(i*Math.PI*2/n)*r,z+Math.sin(i*Math.PI*2/n)*r]);
@@ -28,9 +30,19 @@ const ES=[-1940,4386],es=(id,name,x,z,r,near,...P)=>({id,name,x:ES[0]+x,z:ES[1]+
 const MU=[-198.9,2534.4],AR=-Math.PI/2+.0914,AU=[-2857.35,1948.35];
 const KO=[1873.8,3327.6],KP=[[-27.4,13],[-27.1,-12.2],[-22.6,-18],[-22.6,-33.2],[23,-32.7],[22.9,-17.6],[27.4,-8.3],[60.4,-8.3],[60.4,3.1],[27.5,3.4],[27.6,13.9],[22.7,35],[-22.6,33.9],[-22.6,18.9]];
 const MQ=[-8.9,-1052.1];
+/** Atakent: the bases of the piers (nobody rides through a lattice), and everything low that stops a wheel: hedges, walls, railings, benches */
+const AKB=Array.from({length:6},(_,i)=>at(...AK.AT,AK.RY,((a,b)=>[[a,-AK.DEEP],[b,-AK.DEEP],[b,AK.DEEP],[a,AK.DEEP]])(i?(i-3)*AK.STEP+AK.PASS:-2*AK.STEP-4.1,i<5?(i-2)*AK.STEP-AK.PASS:2*AK.STEP+4.1))),line=(P,w,close=true)=>P.slice(close?0:1).map((p,i)=>close?[...p,...P[(i+1)%P.length],w]:[...P[i],...p,w]);
+/** Bakshasaray: its rings stand in the frame of the front */
+const bs=P=>at(...BS.BK,BS.TURN,P),BSC=bs([[0,38]])[0];
 const UN=[-956.6,-385.5],AN=.1027;
 const AC=[-3.5,1429.1],ACP=[[-68.9,2],[-75.4,2.6],[-80.8,-51.7],[-61.8,-53.5],[-60.4,-40.3],[-20.6,-44.1],[-23.7,-73.4],[7.4,-76.3],[10.2,-46.7],[49.8,-50.7],[48.7,-63.3],[67.4,-65.1],[72.9,-11.4],[67.5,-11],[68.5,-1.6],[74,-2.2],[80.7,59.7],[62.4,61.4],[61.8,56.6],[27.2,60],[20.7,60.7],[22,73.4],[-7.7,76.4],[-9.1,63.5],[-50.4,67.4],[-49.9,71.9],[-68,73.7],[-74.4,12],[-68,11.3]];
 export const SITES=[
+ {id:'atakent',name:'Арки Атакента',x:AK.AT[0],z:AK.AT[1],r:104,near:300,far:3000,gn:72,drop:[AK.ROW],solid:AKB,clear:[AK.AREA],foot:[AK.SQUARE],over:[[2,AK.ROW],[2,AK.SQUARE],...AK.PAVE.map(P=>[2,P]),...AK.ROSES.map(c=>[0,disc(...c)])],walls:[...AK.ROSES.flatMap(([x,z])=>[[x-1.9,z,x+1.9,z,1.2],[x-2.5,z,x+2.5,z,.6]]),...AK.FRAMES.flatMap(P=>line(P,.42)),...AK.BLOCKS.flatMap(P=>line(P,.2)),...AK.LOW.flatMap(P=>line(P,.2,false)),...AK.PLOTS.flatMap(P=>line(P,.06,false)),...AK.TUBS.flatMap(P=>line(P,.1)),...AK.SEATS.flatMap(P=>line(P,.25,false)),...AK.BENCHES.map(([x,z,a])=>[x-Math.cos(a),z+Math.sin(a),x+Math.cos(a),z-Math.sin(a),.25])],posts:[AK.FOUNTAIN,...AK.LAMPS.map(p=>[p[0],p[1],.2]),...AK.THUJA.map(p=>[p[0],p[1],.5]),...AK.POTS.map(p=>[p[0],p[1],.32])],lamps:AK.LAMPS.map(p=>[p[0],p[1]]),plant:AK.SPRUCES},
+ {id:'bakshasaray',name:'Бақшасарай',x:BSC[0],z:BSC[1],fx:BS.BK[0],fz:BS.BK[1],r:66,near:300,far:5000,gn:48,drop:[bs(BS.ROOM)],solid:BS.WALLS.map(bs),clear:[bs(BS.ROOM),BS.FORE,BS.PROM],foot:[bs(BS.ROOM),BS.FORE],over:[[2,BS.FORE],[2,bs(BS.ROOM)]]},
+ // ---- the park behind Atakent: lawn, big fountain with the cascade, bowls with the alley. Kerbs of the basins stop a wheel
+ {id:'bakpark',name:'Парк Атакента: лужайка',x:-3856,z:3895,r:56,near:230,far:900,gn:48,solid:[disc(...BP.SMALL)],clear:[BP.GROUND[0]],foot:[BP.GROUND[0]],over:[[2,disc(BP.SMALL[0],BP.SMALL[1],6.5)],...[0,1].map(i=>[2,BP.band(...BP.WALKS[i])])],walls:BP.SEATS[0].map(([x,z,u,v])=>{const l=Math.hypot(u-x,v-z),c=(v-z)/l,s=-(u-x)/l;return[x-c,z-s,x+c,z+s,.25]}),posts:BP.LAMPS[0].map(p=>[...p,.2]),lamps:BP.LAMPS[0],plant:BP.LAWN},
+ {id:'bakfount',name:'Парк Атакента: круглый фонтан и каскад',x:-3846,z:4018,r:78,near:230,far:900,gn:60,solid:[disc(...BP.BIG,36),...BP.POOLS.map(p=>disc(...p))],clear:[BP.GROUND[1]],foot:[BP.GROUND[1]],over:[[2,disc(BP.BIG[0],BP.BIG[1],BP.RIM,36)],...[2,3].map(i=>[2,BP.band(...BP.WALKS[i])])],walls:[...BP.HEDGE,...BP.SEATS[1].map(([x,z,u,v])=>{const l=Math.hypot(u-x,v-z),c=(v-z)/l,s=-(u-x)/l;return[x-c,z-s,x+c,z+s,.25]})],posts:BP.LAMPS[1].map(p=>[...p,.2]),lamps:BP.LAMPS[1],plant:[...BP.FOUNT,...BP.LILAC]},
+ {id:'bakbowls',name:'Парк Атакента: чаши и аллея туй',x:-3834,z:4157,r:74,near:230,far:900,gn:60,solid:BP.BOWLS.map(p=>disc(...p)),clear:[BP.GROUND[2]],foot:[BP.GROUND[2]],over:[[2,BP.PLAZA],[2,BP.band(...BP.WALKS[4])]],walls:BP.SEATS[2].map(([x,z,u,v])=>{const l=Math.hypot(u-x,v-z),c=(v-z)/l,s=-(u-x)/l;return[x-c,z-s,x+c,z+s,.25]}),posts:[...BP.LAMPS[2].map(p=>[...p,.2]),...BP.THUJAS.map(p=>[...p,.5])],lamps:BP.LAMPS[2],plant:BP.BOWL},
  {id:'elif',name:'Elif Garden',x:EL.EG[0],z:EL.EG[1],r:112,near:250,far:9000,gn:72,drop:[EL.AREA],solid:EL.RINGS,clear:[EL.AREA,[[-5116,2662],[-5088,2742],[-5024,2686]],[[-5096,2776],[-5066,2773.5],[-5066,2791],[-5096,2793]]],over:[[2,EL.AREA]],walls:EL.WALLS,cars:EL.CARS,lamps:EL.LAMPS,doors:EL.DOORS,plant:EL.TREES,posts:[[-5066.6,2778.2,.3],[-5065.9,2786.4,.3],[-5002.5,2794.1,.3],[-5028.1,2734.7,.7],[-5025.3,2734.4,.7],[-5031.5,2742.6,.5],[-5024.4,2829.3,.4]]},
  {id:'nomad',name:'Nomad',x:NM.NO[0],z:NM.NO[1],r:100,near:250,far:9000,gn:72,drop:[NM.AREA1],solid:NM.H1.map(h=>h.P),clear:[NM.AREA1,NM.PLAY,[[-4694,796],[-4660,742],[-4652,722],[-4628,732],[-4585,727],[-4590,738],[-4634,768],[-4676,802]]],over:[[2,NM.AREA1],[2,NM.FRONT]],walls:NM.WALLS1,cars:NM.CARS1,lamps:NM.LAMPS1,doors:NM.DOORS1,plant:NM.TREES1},
  {id:'nomad2',name:'Nomad 2',x:NM.N2[0],z:NM.N2[1],r:130,near:250,far:9000,gn:84,drop:[NM.AREA2],solid:NM.H2.map(h=>h.P),clear:[NM.AREA2],over:[[2,NM.AREA2]],walls:NM.WALLS2,cars:NM.CARS2,lamps:NM.LAMPS2,doors:NM.DOORS2,plant:NM.TREES2},
@@ -87,6 +99,8 @@ export const SITES=[
  {id:'arcW',name:'Белые ряды, западные',x:-780.5,z:2197.5,r:115,near:330,drop:[AW,disc(-787.35,2198.35,1.2)],solid:[AW]},
  {id:'akimat',name:'Городской акимат',x:-610.2,z:2447.5,fx:-610.6,fz:2443,r:80,near:480,drop:[HALL,at(-610.2,2447.5,A5,[[-63,-2],[63,-2],[63,83],[-63,83]])],solid:[HALL],clear:[at(-610.2,2447.5,A5,[[-66,-95],[66,-95],[66,0],[-66,0]])]},
 ];
+/** only for walkers: no yard car parks at this point */
+export const noCars=(x,z)=>SITES.some(s=>s.foot&&s.foot.some(r=>inside(x,z,r)));
 /** height of the floor of a site; y(x,z) = height of the terrain */
 export const floorOf=(s,y)=>y(s.fx??s.x,s.fz??s.z)+.14+(s.dy||0);
 const inside=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
