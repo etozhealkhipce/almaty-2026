@@ -1,38 +1,30 @@
+# Builds the image and pushes it to ghcr.io. The server looks for a new image once a minute and starts it by itself.
 name: Deploy
-
-# Builds the image and pushes it to ghcr.io with the token GitHub gives to each run. There are no keys of the server here:
-# the server looks for a new image by itself (Flux, once a minute) and starts it.
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
-env:
-  IMAGE: ghcr.io/${{ github.repository }}/app
-
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository_owner == 'etozhealkhipce' # not in forks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: docker/login-action@v4
         with:
-          persist-credentials: false
-
-      - name: Build and push the image
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin >/dev/null 2>&1
-          docker buildx create --use --driver docker-container >/dev/null
-          docker buildx build --cache-from "type=registry,ref=$IMAGE:buildcache" --cache-to "type=registry,ref=$IMAGE:buildcache,mode=max" \
-            -t "$IMAGE:main-$(date +%s)-${GITHUB_SHA::7}" --push .
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # main-<unix time of the build>-<commit>: Flux takes the newest one
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}/app
+          tags: type=raw,value=main-{{date 'X'}}-{{sha}}
+      - uses: docker/build-push-action@v7
+        with:
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
