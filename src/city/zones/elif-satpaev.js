@@ -7,37 +7,41 @@ const O3=(wall,o)=>P(3,wall,.45,{h:10.9,shape:1,roof:'#7d7a75',...o}),O2=(wall,o
 export const houses=[
  // ---- the north side from west to east: the stone block with shops, the long panel house, four towers with turquoise glass, the tavern, the tyre shop and the filling station (its canopy is in draw)
  [-4656,2603,{lv:3,kind:4,k:12,sd:.4,wall:'#b9b1a2',h:11.6,shape:0,shops:1}],[-4579,2599,L(5,'#aaa395',.8,{h:16.6,shape:0,shops:2})],[-4477,2585,M(16,'#ddd3bf',.7)],[-4444,2586,M(14,'#b9b0a2',.7,{shops:1})],[-4488,2556,M(14,'#ddd3bf',.7)],[-4399,2561,M(14,'#e3d7bd',.7)],[-4373,2545,M(16,'#8f8a84',.7)],
- [-4402,2588,{lv:2,kind:4,k:8,sd:.5,wall:'#c04a24',h:7.2,shape:1,roof:'#7a3b2c',shops:2}],[-4379,2586,SHOP(1,'#b3ab9b',{h:5.2,shape:0})],[-4361,2579,SHOP(1,'#a9a69f',{h:4.4,shape:0})],[-4356,2581,{gone:true,pass:true}],[-4351,2581,{gone:true}],
+ [-4402,2588,{lv:2,kind:4,k:8,sd:.5,wall:'#ad3f20',h:7.2,shape:1,roof:'#64301f',shops:2}],[-4379,2586,SHOP(1,'#b3ab9b',{h:5.2,shape:0})],[-4361,2579,SHOP(1,'#a9a69f',{h:4.4,shape:0})],[-4356,2581,{gone:true,pass:true}],[-4351,2581,{gone:true}],
  // east of Zharokov: shell stone behind old elms, the low shop between the houses, the house with a red roof behind its fence, slabs of nine storeys at Auezov
  [-4285,2576,S(4,'#ada392',{h:13.8,shape:1,roof:'#85827c',shops:1})],[-4251,2572,SHOP(1,'#b3a288',{h:5.6,shape:0})],[-4184,2566,S(5,'#a39484',{h:16.4,shape:1,roof:'#7b7874',shops:2})],[-4093,2533,{lv:3,kind:4,k:8,sd:.5,wall:'#d9d0c2',h:10.8,shape:1,roof:'#8f2b30'}],
- [-4021,2533,F(.8,'#a89a86',{k:10,sd:.8})],[-3995,2552,SHOP(1,'#4a352a',{h:4.2,shape:0})],[-4000,2461,F(.6,'#c4b2a2')],[-3904,2536,{lv:1,kind:4,k:8,sd:.5,wall:'#94897c',h:4,shape:1,roof:'#8a1f22'}],[-3782,2519,B(5,'#b9b2a6',.2,{h:16.4,shape:1,roof:'#7b7874'})],[-3666,2513,S(5,'#a79f94',{h:16.4,shape:1,roof:'#5b5550',shops:2})],
+ [-4021,2533,F(.8,'#a89a86',{k:10,sd:.8})],[-3995,2552,SHOP(1,'#4a352a',{h:4.2,shape:0})],[-4000,2461,F(.6,'#c4b2a2')],[-3904,2536,{lv:1,kind:4,k:8,sd:.5,wall:'#94897c',h:4,shape:1,roof:'#6e1719'}],[-3782,2519,B(5,'#b9b2a6',.2,{h:16.4,shape:1,roof:'#7b7874'})],[-3666,2513,S(5,'#a79f94',{h:16.4,shape:1,roof:'#5b5550',shops:2})],
  // ---- the south side: the panel slab with a brick end, shell stone, the slab with a lattice on its end wall at Zharokov
  [-4576,2665,F(.35,'#c9c5bc',{shops:2})],[-4468,2748,S(5,'#c9c2b2',{h:16.4,shape:1,roof:'#4a4744'})],[-4410,2644,S(5,'#a39d92',{h:16.4,shape:1,roof:'#5a5650',shops:2})],[-4342,2670,F(.7,'#a89e90')],
  // two storeys of orange plaster with shops, the black glass pavilion, the pink house with terraces, then three storeys and the cream house on a rusticated ground floor
- [-4284,2639,O2('#cf7f4e',{shops:2})],[-4241,2621,O2('#d6853f',{shops:2})],[-4203,2629,{lv:2,kind:1,k:4,sd:.5,wall:'#26282c',h:8.2,shape:0}],[-4162,2614,O2('#c4a197',{shops:1})],[-4120,2615,O3('#d58c62',{shops:2})],[-4072,2610,O('#e0d2be',{h:8.2,roof:'#5a6c8c'})],[-4032,2607,O2('#c9835a')],
+ [-4284,2639,O2('#cf7f4e',{shops:2})],[-4241,2621,O2('#d6853f',{shops:2})],[-4203,2629,{lv:2,kind:1,k:15,sd:.6,wall:'#26282c',h:8.2,shape:0}],[-4162,2614,O2('#c4a197',{shops:1})],[-4120,2615,O3('#d58c62',{shops:2})],[-4072,2610,O('#e0d2be',{h:8.2,roof:'#5a6c8c'})],[-4032,2607,O2('#c9835a')],
  // the yellow corner of Auezov, orange houses with a black cafe between them, five storeys of shell stone, the institute, the tower of nine storeys
- [-3981,2607,O('#e0a21a',{h:8.4,roof:'#a39c90'})],[-3919,2601,O3('#d68350')],[-3907,2592,{lv:1,kind:1,k:8,sd:.4,wall:'#25282e',h:4.3,shape:1,roof:'#2b303a'}],[-3891,2585,{lv:1,kind:1,k:8,sd:.4,wall:'#25282e',h:4.3,shape:0}],[-3874,2588,O3('#dc9061',{shops:1})],[-3822,2584,S(5,'#b3a79b',{h:16.4,shape:1,roof:'#7a6a5e',shops:1})],
- [-3796,2581,SHOP(1,'#5b5d60',{h:4.6,shape:0})],[-3703,2572,{lv:5,kind:4,k:12,sd:.5,wall:'#a8978b',h:19.4,shape:0}],[-3644,2582,F(.6,'#e2d8c4',{shops:2})],[-3616,2574,{lv:1,kind:1,k:5,sd:.4,wall:'#4a4643',h:5.2,shape:0}]];
+ [-3981,2607,O('#e0a21a',{h:8.4,roof:'#a39c90'})],[-3919,2601,O3('#d68350')],[-3907,2592,{lv:1,kind:1,k:8,sd:.4,wall:'#25282e',h:4.3,shape:1,roof:'#2b303a'}],[-3894,2586,{lv:1,kind:1,k:8,sd:.4,wall:'#25282e',h:4.3,shape:0}],[-3874,2588,O3('#dc9061',{shops:1})],[-3822,2584,S(5,'#b3a79b',{h:16.4,shape:1,roof:'#7a6a5e',shops:1})],
+ [-3796,2581,SHOP(1,'#5b5d60',{k:8,h:4.6,shape:0})],[-3703,2572,{lv:5,kind:4,k:12,sd:.5,wall:'#a8978b',h:19.4,shape:0}],[-3644,2582,F(.6,'#e2d8c4',{shops:2})],[-3616,2574,{lv:1,kind:1,k:5,sd:.4,wall:'#4a4643',h:5.2,shape:0}]];
 /** what the map puts where the filling station, the tavern and the fences stand */
-export const clear=[[[-4371,2581.9],[-4371,2599.1],[-4341,2597],[-4338,2566],[-4350,2561]],[[-4124,2562.6],[-4124,2570],[-4056,2564.3],[-4056,2556.9]]];
+export const clear=[[[-4371,2581.9],[-4371,2599.1],[-4341,2597],[-4338,2566],[-4350,2561]],[[-4124,2562.6],[-4124,2570],[-4056,2564.3],[-4056,2556.9]],[[-4086.4,2593.5],[-4086.4,2595.1],[-4084.8,2595.1],[-4084.8,2593.5]]];
 /** the forecourt of the filling station */
 export const ground=[[2,[[-4367.3,2591.7],[-4347.6,2568.2],[-4338.5,2575.5],[-4343.5,2589],[-4351,2593.6],[-4361.6,2596.3]]]];
 /** every place was tried on the ground of the tile: no tree on a road, a path, in a wall or a porch, 3 m from gates and doors, 4 m from stops. Kinds: 1 pyramid poplar, 2 pine, 3 spruce, 4 undergrowth */
 export const trees=[
- [-4408,2598.8,9,3],[-4404.9,2598.7,7.5,3],[-3930.3,2549.3,9,3],[-3897,2547.8,10,3],[-3889,2546.9,8,3],[-3915.3,2583.5,1.6,4],[-3904,2582.5,1.6,4],[-3902,2582.3,1.6,4],[-3897.6,2581.8,1.6,4],[-3886.3,2575,1.6,4],[-4059,2597.2,2.6,4],[-4285.8,2588.7,9.6,'elm'],[-4276.6,2588.1,8.7,'elm'],[-4264.1,2586.9,10,'street'],
+ [-4408,2598.8,9,3],[-4404.9,2598.7,7.5,3],[-3897,2547.8,10,3],[-3889,2546.9,8,3],[-3915.3,2583.5,1.6,4],[-3904,2582.5,1.6,4],[-3902,2582.3,1.6,4],[-3897.6,2581.8,1.6,4],[-3886.3,2575,1.6,4],[-4059,2597.2,2.6,4],[-4285.8,2588.7,9.6,'elm'],[-4276.6,2588.1,8.7,'elm'],[-4264.1,2586.9,10,'street'],
  [-4254,2586,10.5,'street'],[-4246.7,2585.2,11.8,'elm'],[-4216.6,2582.5,10.3,'elm'],[-4206.7,2577.7,12.3,'street'],[-4197.9,2576.9,12.3,'street'],[-4189.4,2575.6,11.1,'street'],[-4180.7,2575.2,9.1,'elm'],[-4169.9,2574.1,11,'street'],[-4162.4,2573.4,9.2,'street'],[-4141.3,2570.3,11.9,'elm'],[-4122.9,2569.3,8.5,'elm'],
  [-4112.8,2567.3,8.5,'street'],[-4104.8,2566.4,11.3,'street'],[-4086.8,2564.8,11.3,'elm'],[-4076.2,2563.6,11.6,'street'],[-4067.5,2563.4,8.3,'street'],[-3862.9,2543.7,12.2,'elm'],[-3841.9,2541.8,11.7,'elm'],[-3834.3,2541.2,9.3,'elm'],[-3825.3,2540.4,9.6,'elm'],[-3813.8,2539.2,11.2,'oak'],[-3804.5,2537.9,10.2,'oak'],
  [-3797.6,2536.9,12.1,'elm'],[-3781,2535.6,11,'elm'],[-3772.4,2535,9,'elm'],[-3761.9,2534,10.2,'elm'],[-3753.4,2533.3,11.5,'elm'],[-3742.7,2532,9.6,'street'],[-3735.7,2531.2,10,'elm'],[-3727.2,2530.4,12.8,'elm'],[-3719.6,2530,10.4,'elm'],[-3682.1,2525.2,10.5,'elm'],[-3671.4,2523.6,12.7,'street'],[-3663.8,2527.2,9.1,'elm'],
  [-3654.2,2526.1,9.3,'elm'],[-3646.4,2525.2,9.8,'elm'],[-4640.5,2658,10.3,'elm'],[-4628.7,2657.4,11.4,'street'],[-4619.8,2656.9,11.5,'street'],[-4610.1,2656.1,11,'elm'],[-4598.9,2654.8,8.3,'street'],[-4591.2,2654.7,10.4,'elm'],[-4578.7,2653.9,11,'street'],[-4571.7,2652.8,11.2,'elm'],[-4548.3,2648.7,8.9,'street'],
  [-4531.5,2646.3,10.6,'elm'],[-4518.6,2644.6,11.5,'street'],[-4455.4,2636.9,10.1,'elm'],[-4443.5,2635.5,10.9,'street'],[-4435.1,2634.2,9.6,'elm'],[-4416.5,2631.9,10.4,'elm'],[-4396,2629.7,11.2,'elm'],[-4373.6,2628.1,11.3,'street'],[-4363.3,2627.6,12.6,'street'],[-3839.4,2576.1,9.1,'street'],[-3829.6,2575.3,8.7,'street'],
  [-3818.5,2575,11.7,'street'],[-3806.8,2574.2,11.4,'street'],[-3801,2573.6,11.8,'elm'],[-3780.7,2569.5,11.5,'elm'],[-3769.1,2569.7,10.2,'street'],[-3735.6,2565,10,'elm'],[-3716.8,2563.3,9.8,'oak'],[-3706.5,2562.1,8.2,'oak'],[-3699.7,2561.6,10.7,'elm'],[-3681.7,2559.7,9.2,'elm'],[-3650.5,2557.2,9.5,'elm'],[-3640,2556.2,9.8,'elm']];
-/** the rail before the filling station; bars between brick pillars round the house with a red roof; hedges of the garden restaurant. Pillars, rails and ball lamps are in draw */
-export const fences=[{kind:3,h:.8,P:[[-4366,2595.8],[-4356,2595.1],[-4344,2593.6]]},{kind:0,h:1.9,P:[[-4121,2562.5],[-4121,2568.9],[-4107,2568.3],[-4093.4,2566.9]]},{kind:0,h:1.9,P:[[-4088.6,2566.4],[-4074,2565.2],[-4059,2563.6],[-4059,2557.2]]},
+/** the rail before the filling station */
+const rail=[[-4366,2595.8],[-4356,2595.1],[-4344,2593.6]];
+/** bars between brick pillars round the house with a red roof; hedges of the garden restaurant. Pillars and ball lamps are in draw */
+export const fences=[{kind:0,h:1.9,P:[[-4121,2562.5],[-4121,2568.9],[-4107,2568.3],[-4093.4,2566.9]]},{kind:0,h:1.9,P:[[-4088.6,2566.4],[-4074,2565.2],[-4059,2563.6],[-4059,2557.2]]},
  {kind:2,h:1.1,P:[[-3929.5,2550.4],[-3918,2549.7],[-3908,2548]]},{kind:2,h:1.1,P:[[-3902,2546.9],[-3890,2545.8],[-3880,2544.6]]}];
-/** trolley wires between two rows of posts. Broken at the crossings, where no post can stand: the spans over them are in draw */
-export const wires=[{P:[-5505,2720.4,-5460,2719.1,-5400,2714.3,-5360,2706.6],w:13,trolley:true},{P:[-5325,2706.1,-5280,2702.1,-5210,2693.3],w:12.5,trolley:true},{P:[-5196,2692.6,-5140,2686.2],w:10.5,trolley:true},{P:[-5046.5,2680.4,-5040,2679.3,-4980,2670.8,-4940,2667.8],w:10.5,trolley:true},{P:[-4899,2662.8,-4860,2659.1,-4780,2651.7],w:11.5,trolley:true},{P:[-4734.5,2647.1,-4706,2644],w:9.5,trolley:true},{P:[-4653.5,2639.1,-4620,2636.6,-4560,2630.7,-4536,2626.9],w:11.5,trolley:true},{P:[-4473,2621.5,-4440,2618.1,-4380,2611.5,-4350,2609.4],w:10,trolley:true},{P:[-4266,2601.8,-4200,2594.6,-4150,2586.9],w:10.5,trolley:true},{P:[-4117,2586.3,-4080,2583.5,-4020,2577.2,-3975,2573.1],w:11.5,trolley:true},{P:[-3914,2568.8,-3900,2566.4,-3868,2561],w:10.5,trolley:true},{P:[-3831.5,2558.2,-3780,2553.4,-3720,2547.2],w:11,trolley:true},{P:[-3694,2544.9,-3660,2541.6,-3600,2536.5],w:11,trolley:true}];
+/** trolley wires between two rows of posts. Broken at the crossings, where no post can stand: the spans over them are in draw. Two runs go along the border of the tiles, where the rule of apply.js finds no free place for the posts
+  * of the neighbour's side: `at` says how far from the line the left and the right post of every span stand, and draw puts them */
+const runs=[{P:[-5505,2720.4,-5460,2719.1,-5400,2714.3,-5360,2706.6],w:13,trolley:true},{P:[-5325,2706.1,-5280,2702.1,-5210,2693.3],w:12.5,trolley:true},{P:[-5196,2692.6,-5140,2686.2],w:10.5,trolley:true},{P:[-5046.5,2680.4,-5040,2679.3,-4980,2670.8,-4940,2667.8],w:10.5,trolley:true},{P:[-4899,2662.8,-4860,2659.1,-4780,2651.7],w:11.5,trolley:true},{P:[-4734.5,2647.1,-4706,2644],w:9.5,trolley:true},{P:[-4653.5,2639.1,-4620,2636.6,-4560,2630.7,-4536,2626.9],w:11.5,trolley:true},{P:[-4473,2621.5,-4440,2618.1,-4380,2611.5,-4350,2609.4],w:10,trolley:true},{P:[-4266,2601.8,-4200,2594.6,-4150,2586.9],w:10.5,trolley:true},{P:[-4117,2586.3,-4080,2583.5,-4020,2577.2,-3975,2573.1],w:11.5,trolley:true},{P:[-3914,2568.8,-3900,2566.4,-3868,2561],at:[[12,10.5],[10.5,10.5]]},{P:[-3831.5,2558.2,-3780,2553.4,-3720,2547.2],at:[[11,11],[11,11],[11,11],[11,11]]},{P:[-3694,2544.9,-3660,2541.6,-3600,2536.5],w:11,trolley:true}];
+export const wires=runs.filter(l=>!l.at);
 export const masts=[[-4494,2613.3,264,7],[-4298,2594.4,264,7],[-3928,2558.5,264,7],[-4517,2636,84,7],[-4341,2619,84,7],[-3967,2582.2,84,7]];
-export const boards=[[-3968,2561.5,264,2,1],[-3861,2547.6,264,4,2],[-4285,2618.5,84,5,1],[-4088,2594.8,84,1,1],[-3930.5,2584.8,84,3,2],[-4336,2625.4,84,6,1],[-4693,2627,264,7,1],[-3590,2524.1,264,0,1]];
+export const boards=[[-3968,2561.5,264,2,1],[-3861,2547.6,264,4,2],[-4285,2618.5,84,5,1],[-4088,2594.8,84,1,1],[-3930.5,2584.8,84,3,2],[-4336,2625.4,84,6,1],[-4693,2627,264,5,1],[-3590,2524.1,264,0,1]];
 /** shop strips seen on the photographs, without names, flat on the wall behind the boards of the shops: a wall from left to right as seen from the street, height, depth of the awning or 0 for sign boards, colours */
 const strips=[
  [-4667.1,2610.3,-4643.6,2608.3,3.6,0,[.28,.025,.025],[.05,.05,.055],[.03,.2,.09],[.05,.05,.055]],
@@ -50,8 +54,8 @@ const strips=[
  [-3653,2518.1,-3631.1,2515.9,3.5,0,[.02,.05,.15],[.6,.6,.58],[.6,.6,.58]],
  [-4520.6,2652.4,-4538.5,2654.2,3.5,0,[.02,.05,.3],[.4,.27,.03],[.02,.05,.3]],
  [-4393.8,2637,-4403.8,2637.7,3.5,0,[.02,.05,.3]],
- [-4435.7,2640.2,-4453.6,2641.5,3.5,0,[.09,.05,.12],[.6,.6,.58],[.28,.025,.025]],
- [-4279.9,2621.2,-4300.8,2623.1,3.5,0,[.3,.31,.32],[.02,.05,.3],[.28,.025,.025],[.3,.31,.32],[.5,.1,.3]],
+ [-4435.7,2640.2,-4453.6,2641.5,3.8,0,[.09,.05,.12],[.6,.6,.58],[.28,.025,.025]],
+ [-4279.9,2621.2,-4300.8,2623.1,4,0,[.3,.31,.32],[.02,.05,.3],[.28,.025,.025],[.3,.31,.32],[.5,.1,.3]],
  [-4226.3,2613.8,-4236.2,2614.8,3.4,0,[.05,.05,.055],[.05,.05,.055]],
  [-4145.6,2604.5,-4189.3,2608.7,3.4,0,[.13,.075,.05],[.13,.075,.05],[.28,.025,.025],[.28,.025,.025],[.13,.075,.05],[.6,.6,.58],[.05,.05,.055]],
  [-4134.7,2606.6,-4139.3,2607.1,3.5,0,[.6,.6,.58]],
@@ -64,7 +68,8 @@ const strips=[
  [-3801.6,2576.3,-3819.5,2577.9,3.7,0,[.05,.05,.055],[.05,.05,.055],[.05,.05,.055]],
  [-3820.5,2578,-3835.5,2579.4,3.7,0,[.6,.6,.58],[.6,.6,.58]],
  [-3963.7,2589.4,-3983.6,2591,2.7,1.5,[.14,.05,.035],[.14,.05,.035]],
- [-3962.3,2606.9,-3963.7,2589.4,2.7,1.5,[.14,.05,.035],[.14,.05,.035]]];
+ [-3962.3,2606.9,-3962.9,2599.5,2.7,1.5,[.14,.05,.035]],
+ [-3963.2,2595.9,-3963.7,2589.4,2.7,1.5,[.14,.05,.035]]];
 /** end walls without windows and bands of another colour: a wall, from what height to what, how far it stands out, colour */
 const plates=[
  [-4425.8,2595.3,-4426.9,2581.8,7,44.6,0.4,[.6,.53,.41]],
@@ -101,7 +106,8 @@ const plates=[
  [-4199.5,2614.3,-4201.1,2614.5,3.2,4.3,0.2,[.3,.31,.335]],
  [-4201.5,2614.5,-4203.9,2614.7,0,8.1,0.1,[.04,.048,.056]],
  [-4201.9,2614.6,-4203.5,2614.7,3.2,4.3,0.2,[.3,.31,.335]],
- [-4203.9,2614.7,-4206.3,2614.9,4.3,8.1,0.1,[.04,.048,.056]],
+ [-4203.9,2614.7,-4206.3,2614.9,0,8.1,0.1,[.04,.048,.056]],
+ [-4204.3,2614.8,-4205.9,2614.9,3.2,4.3,0.2,[.3,.31,.335]],
  [-4206.3,2614.9,-4208.6,2615.2,0,8.1,0.1,[.04,.048,.056]],
  [-4206.7,2615,-4208.2,2615.1,3.2,4.3,0.2,[.3,.31,.335]],
  [-4208.6,2615.2,-4211,2615.4,0,8.1,0.1,[.04,.048,.056]],
@@ -141,7 +147,7 @@ const panes=[
  [-4479.1,2596.7,-4476.5,2598.8,7.2,46,3.1,0.5,[.035,.19,.175],[.05,.07,.07]],
  [-4460.3,2598.1,-4456.3,2597.8,7.2,43.4,3.1,0.5,[.035,.19,.175],[.05,.07,.07]],
  [-4430.2,2595.7,-4425.9,2595.3,7.2,43.4,3.1,0.9,[.035,.19,.175],[.05,.07,.07]],
- [-4425.8,2595.3,-4426,2592.8,7.2,43.4,3.1,0.9,[.035,.19,.175],[.05,.07,.07]],
+ [-4425.8,2595.5,-4426,2592.8,7.2,43.4,3.1,0.9,[.035,.19,.175],[.05,.07,.07]],
  [-4410.6,2571.3,-4407.4,2571,4,43.6,3.1,0.5,[.035,.19,.175],[.05,.07,.07]],
  [-4393.8,2569.9,-4391.2,2569.6,4,43.6,3.1,0.5,[.035,.19,.175],[.05,.07,.07]],
  [-4389.3,2569.5,-4386.1,2569.2,4,43.6,3.1,0.5,[.035,.19,.175],[.05,.07,.07]],
@@ -154,9 +160,7 @@ const panes=[
  [-4237.2,2614.9,-4241.8,2615.4,0.3,3.6,3.3,0.3,[.03,.028,.025],[.36,.25,.07]],
  [-3836.7,2579.5,-3842.6,2580.1,0.3,2.8,2.5,0.4,[.06,.062,.06],[.5,.31,.04]],
  [-3902.5,2583.4,-3906,2583.7,0.3,3,2.7,0.2,[.05,.055,.06],[.02,.02,.022]],
- [-3911.2,2584.1,-3912.7,2584.2,0.3,3,2.7,0.2,[.05,.055,.06],[.02,.02,.022]],
- [-3886.6,2580.1,-3889.7,2580.4,0.3,3,2.7,0.2,[.05,.055,.06],[.02,.02,.022]],
- [-3892.7,2580.6,-3895.6,2580.9,0.3,3,2.7,0.2,[.05,.055,.06],[.02,.02,.022]],
+ [-3886.6,2580.1,-3895.6,2580.9,0.3,3,2.7,0.2,[.05,.055,.06],[.02,.02,.022]],
  [-4008.9,2556.9,-3996.7,2555.8,0.3,3.1,1.4,0.2,[.045,.032,.025],[.12,.065,.04]],
  [-3988.4,2555.1,-3980.2,2554.3,0.3,3.1,1.4,0.2,[.045,.032,.025],[.12,.065,.04]],
  [-4195.1,2608.8,-4196.8,2609,0.3,3.2,2.9,0.2,[.075,.08,.06],[.03,.036,.042]],
@@ -171,6 +175,7 @@ const panes=[
  [-4199.5,2614.3,-4201.1,2614.5,4.4,7.6,3.2,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4201.9,2614.6,-4203.5,2614.7,0.3,3.2,2.9,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4201.9,2614.6,-4203.5,2614.7,4.4,7.6,3.2,0.2,[.075,.08,.06],[.03,.036,.042]],
+ [-4204.3,2614.8,-4205.9,2614.9,0.3,3.2,2.9,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4204.3,2614.8,-4205.9,2614.9,4.4,7.6,3.2,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4206.7,2615,-4208.2,2615.1,0.3,3.2,2.9,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4206.7,2615,-4208.2,2615.1,4.4,7.6,3.2,0.2,[.075,.08,.06],[.03,.036,.042]],
@@ -202,20 +207,25 @@ const panes=[
  [-4214.9,2625.7,-4214.8,2627.2,4.4,7.6,3.2,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4214.7,2628,-4214.5,2629.6,0.3,3.2,2.9,0.2,[.075,.08,.06],[.03,.036,.042]],
  [-4214.7,2628,-4214.5,2629.6,4.4,7.6,3.2,0.2,[.075,.08,.06],[.03,.036,.042]]];
+/** the doors and shop fronts that plates, glass and painted lines leave free: the place as drawn, half of the width, the top */
+const gaps=[[-4276.44,2620.8,1.65,4.65],[-4516.2,2592.3,1.65,3.95],[-4203.5,2614.5,3.15,4.35],[-3985.54,2591,1.6,4.5],[-3668.9,2569.8,.9,3],[-4241.6,2615.2,1.05,3.7],[-3962.8,2597.7,1.05,3],[-3889,2580.2,.7,2.5],[-4214.7,2629.9,.9,3.2]];
 const STEEL=[.3,.31,.32],PALE=[.6,.6,.58],DARK=[.05,.052,.056],RED=[.36,.02,.02],YELLOW=[.55,.38,.03],STONE=[.27,.19,.14],ORANGE=[.56,.1,.03],TURQ=[.03,.3,.27];
-export function draw(kit){const{S,X,Z,T,here,y,box,rod,wire}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});
+export function draw(kit){const{S,X,Z,T,here,y,box,rod,wire}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'}),solid=(x,z,ux,uz,hl,hw=.07)=>{if(here(x,z))(T.boxes??=[]).push({x:x-X,z:z-Z,ux,uz,hl,hw})};
+ for(const[x,z]of[...masts,...boards])if(here(x,z))post(x-X,z-Z,.22);
  /** a wall from left to right as seen from the street: p(metres along it, height, metres out of it) in the tile, n = its outward normal; Y = the ground before it */
  const wall=(a,b,c,e)=>{const L=Math.hypot(c-a,e-b),tx=(c-a)/L,tz=(e-b)/L,nx=-tz,nz=tx,Y=Math.min(y(a+nx*1.5,b+nz*1.5),y(c+nx*1.5,e+nz*1.5)),p=(t,h,o)=>[a+tx*t+nx*o-X,Y+h,b+tz*t+nz*o-Z];
   return{L,tx,tz,n:[nx,0,nz],p,box:(m,t,h,o,l,hh,d,col,flat=true)=>{const q=p(t,h,o);box(m,q[0],q[1],q[2],tx,tz,l,hh,d,col,flat)},
    /** a painted stroke on the wall */line:(t0,h0,t1,h1,o,w,col)=>{const l=Math.hypot(t1-t0,h1-h0),u=-(h1-h0)/l*w/2,v=(t1-t0)/l*w/2;S.trim.quad(p(t0-u,h0-v,o),p(t1-u,h1-v,o),p(t1+u,h1+v,o),p(t0+u,h0+v,o),[nx,0,nz],null,col)}}};
+ /** what is left of a wall from the height h0 to h1 round the gaps: pieces [from, to, h0, h1] */
+ const free=(w,a,b,h0,h1)=>gaps.reduce((R,[x,z,r,top])=>{const t=(x-a)*w.tx+(z-b)*w.tz;return top<=h0||Math.abs((x-a)*w.n[0]+(z-b)*w.n[2])>.8?R:R.flatMap(o=>{const[p,q,u,v]=o;return t+r<=p||t-r>=q||u>=top?[o]:[[p,t-r,u,v],[t+r,q,u,v],[Math.max(p,t-r),Math.min(q,t+r),Math.max(u,top),v]].filter(o=>o[1]-o[0]>.15&&o[3]-o[2]>.08)})},[[0,w.L,h0,h1]]);
  // ---- shop strips: sign boards or awnings
  for(const[a,b,c,e,h,k,...C]of strips){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e),l=w.L/C.length;C.forEach((col,i)=>{if(!k)return w.box(S.met,(i+.5)*l,h,.13,l-.12,.78,.26,col);const q=(t,o,v)=>w.p(t*l,h+v,o),u=q(i,0,.45),v=q(i+1,0,.45),r=q(i+1,k,0),s=q(i,k,0),d=Math.hypot(k,.45);
   S.trim.quad(s,r,v,u,[w.n[0]*.45/d,k/d,w.n[2]*.45/d],null,col);S.trim.quad(r,s,u,v,[0,-1,0],null,col.map(t=>t*.5));S.trim.quad(q(i,k,-.25),q(i+1,k,-.25),r,s,w.n,null,col)})}
  // ---- end walls without windows, bands of another colour
- for(const[a,b,c,e,h0,h1,d,col]of plates){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e);w.box(S.trim,w.L/2,(h0+h1)/2,d/2,w.L+(d>.35?.1:0),h1-h0,d,col)}
+ for(const[a,b,c,e,h0,h1,d,col]of plates){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e),g=d>.35?.05:0;for(let[p,q,u,v]of free(w,a,b,h0,h1)){if(!p)p-=g;if(q===w.L)q+=g;w.box(S.trim,(p+q)/2,(u+v)/2,d/2,q-p,v-u,d,col)}}
  // ---- glass: the turquoise bays of the towers, the pavilion, the corner shops
- for(const[a,b,c,e,h0,h1,step,d,col,bar]of panes){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e),n=Math.max(1,Math.round((h1-h0)/step)),m=Math.max(1,Math.round(w.L/1.6));w.box(S.met,w.L/2,(h0+h1)/2,d/2,w.L,h1-h0,d,col);
-  for(let i=0;i<=n;i++)w.box(S.met,w.L/2,h0+(h1-h0)*i/n,d/2,w.L+.06,h1-h0>9?.16:.08,d+.08,bar);for(let i=0;i<=m;i++)w.box(S.met,w.L*i/m,(h0+h1)/2,d/2,.08,h1-h0,d+.06,bar)}
+ for(const[a,b,c,e,h0,h1,step,d,col,bar]of panes){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e);for(const[p,q,u,v]of free(w,a,b,h0,h1)){const l=q-p,H=v-u,n=Math.max(1,Math.round(H/step)),m=Math.max(1,Math.round(l/1.6));w.box(S.met,(p+q)/2,(u+v)/2,d/2,l,H,d,col);
+  for(let i=0;i<=n;i++)w.box(S.met,(p+q)/2,u+H*i/n,d/2,l+.06,H>9?.16:.08,d+.08,bar);for(let i=0;i<=m;i++)w.box(S.met,p+l*i/m,(u+v)/2,d/2,.08,H,d+.06,bar)}}
  // ---- the round tops of two towers: a pale arch over the middle of the front
  for(const[a,b,c,e,t0,t1,h0,up]of[[-4493.3,2585,-4475.9,2599.3,3.4,19,50.6,4.6],[-4410.9,2571.3,-4385.8,2569.2,3,22,44.6,2.6]]){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e),N=14,C=[.6,.55,.45],H=k=>h0+up*Math.sqrt(Math.max(0,1-(2*k/N-1)**2)),t=k=>t0+(t1-t0)*k/N,q=(k,h,o)=>w.p(t(k),h,o),back=w.n.map(v=>-v);
   for(let k=0;k<N;k++){S.trim.quad(q(k,h0-1.6,.3),q(k+1,h0-1.6,.3),q(k+1,H(k+1),.3),q(k,H(k),.3),w.n,null,C);S.trim.quad(q(k+1,h0-1.6,-.5),q(k,h0-1.6,-.5),q(k,H(k),-.5),q(k+1,H(k+1),-.5),back,null,C);S.trim.quad(q(k,H(k),.3),q(k+1,H(k+1),.3),q(k+1,H(k+1),-.5),q(k,H(k),-.5),[0,1,0],null,C)}
@@ -235,28 +245,32 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,wire}=kit,post=(x,z,r)=>(
   for(const t of[2.6,11,19.4,27.8]){const q=w.p(t,0,-1);w.box(S.trim,t,2.4,-1,.66,4.9,.66,[.55,.53,.48]);post(q[0],q[2],.45)}
   for(const t of[6.8,15.2,23.6]){const q=w.p(t,0,-1);w.box(S.trim,t,.08,-1,3.2,.18,1.1,[.35,.34,.32]);w.box(S.trim,t,1,-1,1.1,1.9,.6,[.55,.56,.56]);w.box(S.met,t,1.7,-1,1.14,.4,.64,RED);post(q[0],q[2],.62)}
   // the sign with four prices at the corner
-  const x=-4338.5,z=2586,V=y(x,z);box(S.met,x-X,V+3,z-Z,.1,.995,1.5,6,.4,RED,true);box(S.met,x-X,V+3.2,z-Z,.1,.995,1.3,3.4,.44,DARK,true);for(let i=0;i<4;i++)box(S.trim,x-X,V+2.1+i*.72,z-Z,.1,.995,.8,.36,.47,PALE,true);post(x-X,z-Z,.7)}
+  const x=-4338.5,z=2586,V=y(x,z);box(S.met,x-X,V+3,z-Z,.1,.995,1.5,6,.4,RED,true);box(S.met,x-X,V+3.2,z-Z,.1,.995,1.3,3.4,.5,DARK,true);for(let i=0;i<4;i++)box(S.trim,x-X,V+2.1+i*.72,z-Z,.1,.995,.8,.36,.56,PALE,true);post(x-X,z-Z,.7)}
  /** along a fence: g(x, z, direction, length of the piece, is it the first) for every piece of about `step` metres */
  const along=(P,step,g)=>{for(let k=0;k+1<P.length;k++){const[a,b]=[P[k],P[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step));for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n;if(here(x,z)&&(i<n||k+2===P.length))g(x,z,(b[0]-a[0])/L,(b[1]-a[1])/L,i<n?L/n:0)}}};
- const ball=(x,h,z,r=.17)=>{for(const[a,b]of[[1,.62],[.62,1]])box(S.trim,x-X,h,z-Z,1,0,r*2*a,r*2*b,r*2*a,[.75,.75,.72],true)};
+ const ball=(x,h,z,r=.19)=>{const n=(i,j)=>{const a=i*Math.PI/4,b=(j/4-.5)*Math.PI;return[Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)]},p=(i,j)=>{const v=n(i,j);return[x-X+v[0]*r,h+v[1]*r,z-Z+v[2]*r]};for(let i=0;i<8;i++)for(let j=0;j<4;j++)S.trim.quad(p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j),n(i+.5,j+.5),null,[.75,.75,.72])};
  // ---- three grey rails before the filling station
- along(fences[0].P,2,(x,z,tx,tz,l)=>{const Y=y(x,z);box(S.met,x-X,Y+.45,z-Z,tx,tz,.09,1,.09,STEEL);if(l)for(const h of[.35,.62,.9])box(S.met,x+tx*l/2-X,Y+h,z+tz*l/2-Z,tx,tz,l,.13,.05,STEEL,true)});
+ along(rail,2,(x,z,tx,tz,l)=>{const Y=y(x,z);if(l)solid(x+tx*l/2,z+tz*l/2,tx,tz,l/2);box(S.met,x-X,Y+.45,z-Z,tx,tz,.09,1,.09,STEEL);if(l)for(const h of[.35,.62,.9])box(S.met,x+tx*l/2-X,Y+h,z+tz*l/2-Z,tx,tz,l,.13,.05,STEEL,true)});
  // ---- brick pillars with ball lamps between the bars, a low wall under them, two leaves of the gate standing open
- for(const f of fences.slice(1,3)){let n=0;along(f.P,3.2,(x,z,tx,tz,l)=>{const Y=y(x,z);box(S.trim,x-X,Y+1.05,z-Z,tx,tz,.5,2.3,.5,STONE);box(S.trim,x-X,Y+2.24,z-Z,tx,tz,.62,.12,.62,[.36,.3,.25]);if(n++%2<1){rod(S.met,[x-X,Y+2.3,z-Z],[x-X,Y+2.5,z-Z],.04,DARK);ball(x,Y+2.62,z)}if(l)box(S.trim,x+tx*l/2-X,Y+.22,z+tz*l/2-Z,tx,tz,l,.62,.3,STONE);post(x-X,z-Z,.32)})}
- for(const[x,z]of[[-4093.2,2566.4],[-4088.8,2566]])if(here(x,z)){const Y=y(x,z);for(const h of[.25,1,1.85])box(S.met,x-X,Y+h,z-1.1-Z,-.09,-.996,2.1,.07,.05,DARK,true);for(let k=0;k<8;k++)box(S.met,x+.09*(k*.28-1)-X,Y+1.05,z-1.1+.996*(k*.28-1)-Z,-.09,-.996,.035,1.75,.035,DARK,true)}
- // ---- the garden restaurant: posts with ball lamps over the hedge, white in the west and turquoise in the east, an arch over the gate, a pale board on its roof
- for(const f of fences.slice(3))along(f.P,4,(x,z)=>{const Y=y(x,z),c=x<-3902?PALE:TURQ;rod(S.met,[x-X,Y,z-Z],[x-X,Y+2.7,z-Z],.06,c);ball(x,Y+2.85,z)});
+ for(const f of fences.slice(0,2)){let n=0;along(f.P,3.2,(x,z,tx,tz,l)=>{const Y=y(x,z);box(S.trim,x-X,Y+1.05,z-Z,tx,tz,.5,2.3,.5,STONE);box(S.trim,x-X,Y+2.24,z-Z,tx,tz,.62,.12,.62,[.36,.3,.25]);if(n++%2<1){rod(S.met,[x-X,Y+2.3,z-Z],[x-X,Y+2.5,z-Z],.04,DARK);ball(x,Y+2.62,z)}if(l)box(S.trim,x+tx*l/2-X,Y+.22,z+tz*l/2-Z,tx,tz,l,.62,.3,STONE);post(x-X,z-Z,.32)})}
+ for(const[x,z]of[[-4093.2,2566.4],[-4088.8,2566]])if(here(x,z)){const Y=y(x,z);solid(x,z-1.1,-.09,-.996,1.05);for(const h of[.25,1,1.85])box(S.met,x-X,Y+h,z-1.1-Z,-.09,-.996,2.1,.07,.05,DARK,true);for(let k=0;k<8;k++)box(S.met,x+.09*(k*.28-1)-X,Y+1.05,z-1.1+.996*(k*.28-1)-Z,-.09,-.996,.035,1.75,.035,DARK,true)}
+ // ---- the garden restaurant: posts with ball lamps over the hedge, white in the west and turquoise in the east, an arch over the gate
+ for(const f of fences.slice(2))along(f.P,4,(x,z)=>{const Y=y(x,z),c=x<-3902?PALE:TURQ;rod(S.met,[x-X,Y,z-Z],[x-X,Y+2.7,z-Z],.06,c);ball(x,Y+2.85,z)});
  if(here(-3905,2548.8)){const g=[-3907.2,-3902.8].map(x=>[x,2549]);for(const[x,z]of g){rod(S.met,[x-X,y(x,z),z-Z],[x-X,y(x,z)+2.9,z-Z],.08,PALE);post(x-X,z-Z,.12)}const Y=y(-3905,2549)+2.5;for(let k=0;k<10;k++){const p=j=>[-3905-Math.cos(j*Math.PI/10)*2.2-X,Y+Math.sin(j*Math.PI/10)*.9,2549-Z];rod(S.met,p(k),p(k+1),.045,PALE)}rod(S.met,[g[0][0]-X,Y,2549-Z],[g[1][0]-X,Y,2549-Z],.05,PALE)}
  // ---- the orange arch over the drive between houses 40 and 42, the red one at the end of the shops at Auezov
- if(here(-4094,2602)){const p=[[-4100.2,2604.4],[-4087.8,2603.1]],Y=Math.min(y(...p[0]),y(...p[1])),l=Math.hypot(12.4,1.3),tx=12.4/l,tz=-1.3/l,at=(t,h,o=0)=>[p[0][0]+tx*t-tz*o-X,Y+h,p[0][1]+tz*t+tx*o-Z],K=[[0,0],[0,4],[1.5,5.1],[l/2,5.9],[l-1.5,5.1],[l,4],[l,0]];
-  for(let i=0;i+1<K.length;i++){const[a,b]=[K[i],K[i+1]],d=Math.hypot(b[0]-a[0],b[1]-a[1]),u=-(b[1]-a[1])/d*.2,v=(b[0]-a[0])/d*.2,q=(e,g,o)=>at(e[0]+u*g,e[1]+v*g,o);for(const s of[-1,1]){const n=[-tz*s,0,tx*s],F=[q(a,-1,.3*s),q(b,-1,.3*s),q(b,1,.3*s),q(a,1,.3*s)];if(s<0)F.reverse();S.trim.quad(...F,n,null,ORANGE);const m=[tx*u*s/.2,v*s/.2,tz*u*s/.2],G=[q(a,s,.3),q(b,s,.3),q(b,s,-.3),q(a,s,-.3)];if(s<0)G.reverse();S.trim.quad(...G,m,null,ORANGE)}}
+ if(here(-4094,2602)){const p=[[-4100.2,2604.4],[-4087.8,2603.1]],Y=Math.min(y(...p[0]),y(...p[1])),l=Math.hypot(12.4,1.3),tx=12.4/l,tz=-1.3/l,at=(t,h,o=0)=>[p[0][0]+tx*t-tz*o-X,Y+h,p[0][1]+tz*t+tx*o-Z],K=[[0,-.3],[0,4],[1.5,5.1],[l/2,5.9],[l-1.5,5.1],[l,4],[l,-.3]],
+   N=K.slice(1).map((b,i)=>{const a=K[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(a[1]-b[1])/d,(b[0]-a[0])/d]}),M=K.map((_,i)=>{const a=N[i-1]||N[0],b=N[i]||a,k=.2/(1+a[0]*b[0]+a[1]*b[1]);return[(a[0]+b[0])*k,(a[1]+b[1])*k]}),q=(j,g,o)=>at(K[j][0]+M[j][0]*g,K[j][1]+M[j][1]*g,o);
+  for(let i=0;i+1<K.length;i++){const j=i+1,[u,v]=N[i];for(const s of[-1,1]){const n=[-tz*s,0,tx*s],F=[q(i,-1,.3*s),q(j,-1,.3*s),q(j,1,.3*s),q(i,1,.3*s)];if(s<0)F.reverse();S.trim.quad(...F,n,null,ORANGE);const m=[tx*u*s,v*s,tz*u*s],G=[q(i,s,.3),q(j,s,.3),q(j,s,-.3),q(i,s,-.3)];if(s<0)G.reverse();S.trim.quad(...G,m,null,ORANGE)}}
   for(const[x,z]of p)post(x-X,z-Z,.4)}
- if(here(-4010,2558)){const w=wall(-4011.6,2558.2,-4009.4,2558);for(const t of[0,w.L])w.box(S.met,t,1.6,0,.3,3.3,.5,RED);w.box(S.met,w.L/2,3.35,0,w.L+.3,.4,.5,RED)}
+ if(here(-4010,2558)){const w=wall(-4011.6,2558.2,-4009.4,2558);for(const t of[0,w.L]){const q=w.p(t,0,0);w.box(S.met,t,1.6,0,.3,3.3,.5,RED);post(q[0],q[2],.25)}w.box(S.met,w.L/2,3.35,0,w.L+.3,.4,.5,RED)}
  // ---- balconies closed with pale siding on the orange house 38, joints and a dark porch on the stone ground floor of house 40
- for(const[a,b,c,e,t,l]of[[-4015.7,2593.7,-4054.6,2597.6,33.6,7],[-4015.7,2593.7,-4054.6,2597.6,12,5]]){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e);w.box(S.trim,t,5.25,.75,l,2.7,1.5,[.6,.53,.36]);for(let h=4.15;h<6.6;h+=.3)w.box(S.trim,t,h,.76,l+.02,.03,1.52,[.42,.37,.25]);for(const g of[-1,1]){w.box(S.met,t+g*l*.23,5.6,1.51,1.5,1.25,.06,[.09,.11,.13]);for(const s of[-.75,0,.75])w.box(S.trim,t+g*l*.23+s,5.6,1.53,.08,1.35,.08,PALE);for(const s of[-.65,.65])w.box(S.trim,t+g*l*.23,5.6+s,1.53,1.6,.08,.08,PALE)}}
+ for(const[a,b,c,e,t,l]of[[-4015.7,2593.7,-4054.6,2597.6,32.3,6.3],[-4015.7,2593.7,-4054.6,2597.6,13.2,6.3]]){if(!here((a+c)/2,(b+e)/2))continue;const w=wall(a,b,c,e);w.box(S.trim,t,5.25,.75,l,2.7,1.5,[.6,.53,.36]);for(let h=4.15;h<6.6;h+=.3)w.box(S.trim,t,h,.76,l+.02,.03,1.52,[.42,.37,.25]);for(const g of[-1,1]){w.box(S.met,t+g*l*.23,5.6,1.51,1.5,1.25,.06,[.09,.11,.13]);for(const s of[-.75,0,.75])w.box(S.trim,t+g*l*.23+s,5.6,1.53,.08,1.35,.08,PALE);for(const s of[-.65,.65])w.box(S.trim,t+g*l*.23,5.6+s,1.53,1.6,.08,.08,PALE)}}
  if(here(-4074,2600)){const w=wall(-4064.3,2599,-4083.9,2600.9);for(let h=.7;h<3.9;h+=.62)w.box(S.trim,w.L/2,h,.02,w.L,.05,.06,[.28,.24,.19]);w.box(S.trim,w.L/2,4.05,.14,w.L+.3,.3,.28,[.52,.46,.37]);w.box(S.trim,w.L/2,7.7,.14,w.L+.3,.24,.28,[.52,.46,.37]);w.box(S.met,10.6,3.3,.9,3.4,.12,1.8,[.03,.06,.05])}
  // ---- white lines on the yellow corner house
- for(const q of[[-3984,2591,-4000.8,2592.4],[-4000.8,2592.4,-3999.5,2607.8],[-3963.7,2589.4,-3984,2591]]){if(!here((q[0]+q[2])/2,(q[1]+q[3])/2))continue;const w=wall(...q);for(const[h,hh]of[[1.15,.14],[7.75,.3]])w.box(S.trim,w.L/2,h,.09,w.L+.1,hh,.2,PALE);w.box(S.trim,w.L/2,.5,.05,w.L,1.1,.12,[.24,.22,.2])}
+ for(const q of[[-3984,2591,-4000.8,2592.4],[-4000.8,2592.4,-3999.5,2607.8],[-3963.7,2589.4,-3984,2591]]){if(!here((q[0]+q[2])/2,(q[1]+q[3])/2))continue;const w=wall(...q);for(const[h0,h1,o,d,col]of[[1.08,1.22,.04,.2,PALE],[7.6,7.9,.09,.2,PALE],[-.05,1.05,.05,.12,[.24,.22,.2]]])for(const[p,t,u,v]of free(w,q[0],q[1],h0,h1))w.box(S.trim,(p+t)/2,(u+v)/2,o,t-p,v-u,d,col)}
+ // ---- the posts and wires of the two runs beside the border of the tiles: every tile sets the posts that stand on it
+ const spans=P=>{const q=[];for(let i=0,d=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],L=Math.hypot(dx,dz);for(;d<L;d+=31)q.push([P[i]+dx*d/L,P[i+1]+dz*d/L,dx/L,dz/L]);d-=L}return q},over=(a,b,sag,n)=>{for(const o of[-4,-3.4,3.4,4])wire([a[0]-a[3]*o-X,y(a[0],a[1])+6.05,a[1]+a[2]*o-Z],[b[0]-b[3]*o-X,y(b[0],b[1])+6.05,b[1]+b[2]*o-Z],sag,.1,.13,n)};
+ for(const l of runs)if(l.at)spans(l.P).forEach((a,i,q)=>{const e=l.at[i].map((o,k)=>[a[0]-a[3]*(k?o:-o),a[1]+a[2]*(k?o:-o)]);for(const[x,z]of e)if(here(x,z)){const Y=y(x,z);rod(S.met,[x-X,Y-.6,z-Z],[x-X,Y+8.6,z-Z],.13,[.2,.205,.205]);post(x-X,z-Z,.2)}
+  if(!here(a[0],a[1]))return;const Y=y(a[0],a[1])+7.6;wire([e[0][0]-X,Y,e[0][1]-Z],[e[1][0]-X,Y,e[1][1]-Z],1.4,.1,.13,4);if(q[i+1])over(a,q[i+1],.12,2)});
  // ---- trolley wires over the crossings, from the last pair of posts to the next one
- const chain=wires.map(({P})=>{const q=[];for(let i=0,d=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],L=Math.hypot(dx,dz);for(;d<L;d+=31)q.push([P[i]+dx*d/L,P[i+1]+dz*d/L,dx/L,dz/L]);d-=L}return[q[0],q.at(-1)]});
- chain.forEach(([,a],i)=>{const b=chain[i+1]?.[0];if(!b||!here(a[0],a[1]))return;for(const o of[-4,-3.4,3.4,4])wire([a[0]-a[3]*o-X,y(a[0],a[1])+6.05,a[1]+a[2]*o-Z],[b[0]-b[3]*o-X,y(b[0],b[1])+6.05,b[1]+b[2]*o-Z],.3,.1,.13,4)})}
+ runs.forEach((l,i)=>{const a=spans(l.P).at(-1),b=runs[i+1]&&spans(runs[i+1].P)[0];if(b&&here(a[0],a[1]))over(a,b,.3,4)})}
