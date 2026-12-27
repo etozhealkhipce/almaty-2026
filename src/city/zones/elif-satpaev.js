@@ -1,6 +1,6 @@
 // Zone elif: Satpaev from Gagarin east to Auezov and on to the edge of the zone. Outlines and addresses come from OpenStreetMap, storeys too unless the photographs show another number; looks come from street photographs
-// (KartaView drives 7187977 of May 2023, 6204841 of October 2022, 6315961 of November 2022) that were only looked at. Houses the trees hide on every picture are not listed and keep the general look. The street has a cycle lane
-// along the north kerb; the traffic of the game knows nothing of such lanes and would drive over its posts, so it is not here. Format: README.md here.
+// (KartaView drives 7187977 of May 2023, 6204841 of October 2022, 6315961 of November 2022) that were only looked at. Houses the trees hide on every picture are not listed and keep the general look. The cycle lane
+// along the north kerb is `cycle` in elif.js, src/city/cycle.js draws it. Format: README.md here.
 import {F,B,P,S,L,M,O,SHOP} from './kit.js';
 /** three storeys of orange plaster under a grey hipped roof: the houses of the fifties on the south side */
 const O3=(wall,o)=>P(3,wall,.45,{h:10.9,shape:1,roof:'#7d7a75',...o}),O2=(wall,o)=>O(wall,{h:7.8,roof:'#85827c',...o});
