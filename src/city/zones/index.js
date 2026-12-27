@@ -25,6 +25,10 @@ const AREAS=ZONES.flatMap(z=>z.areas||[]),TILE=512,EDGE=100;// data may reach so
 export const inQuarter=(x,z,m=0)=>AREAS.some(q=>(x-q[0])**2+(z-q[1])**2<(q[2]+m)**2);
 /** does the tile with the corner X,Z touch such an area */
 export const nearArea=(X,Z)=>AREAS.some(q=>{const dx=Math.max(X-q[0],0,q[0]-X-TILE),dz=Math.max(Z-q[1],0,q[1]-Z-TILE);return dx*dx+dz*dz<q[2]*q[2]});
+/** streets whose last row on one side is a cycle lane: a straight line, the lane lies on the right of the way from its first point to its second */
+export const CYCLE=ZONES.flatMap(z=>z.cycle||[]).map(([x,z,x1,z1])=>{const L=Math.hypot(x1-x,z1-z),ux=(x1-x)/L,uz=(z1-z)/L,C={x,z,L,ux,uz,on:(a,b)=>{const p=a-x,q=b-z,s=p*ux+q*uz;return s>-2&&s<L+2&&Math.abs(q*ux-p*uz)<9}};C.has=(P,X,Z)=>C.on((P[0]+P.at(-2))/2+X,(P[1]+P.at(-1))/2+Z)&&Math.abs((P.at(-2)-P[0])*uz-(P.at(-1)-P[1])*ux)<.2*Math.hypot(P.at(-2)-P[0],P.at(-1)-P[1]);return C});
+/** 1 = cycle lane on the right of the way (ux,uz) at (x,z), -1 on the left, 0 none */
+export const cycleAt=(x,z,ux,uz)=>{for(const C of CYCLE){const d=C.ux*ux+C.uz*uz;if(Math.abs(d)>.96&&C.on(x,z))return Math.sign(d)}return 0};
 const got=new Map(),get=z=>{let p=got.get(z.id);if(!p)got.set(z.id,p=z.load().catch(e=>{got.delete(z.id);console.warn('zone '+z.id+' did not load, the tile gets the general look',e);return null}));return p};
 /** the data of the zones that reach into a tile */
 export const zonesFor=async(X,Z)=>(await Promise.all(ZONES.filter(({load,box:b})=>load&&b[0]-EDGE<X+TILE&&b[2]+EDGE>X&&b[1]-EDGE<Z+TILE&&b[3]+EDGE>Z).map(get))).filter(Boolean);

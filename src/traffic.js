@@ -68,7 +68,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   if(!c.P&&!c.ctl)rocking.add(c);else{c.push=Math.max(-1.6,Math.min(1.6,c.push+side*Math.min(1.5,Math.abs(v)*.16)*(c.ty===3?.2:1)));if(Math.abs(v)>2)c.fear=Math.max(c.fear,1.1+Math.min(1.4,Math.abs(v)*.12))}};
 
  // ---------- is there room? off = metres right of the car's line ----------
- const road=(c,off,to)=>{const hw=HW[c.ty]+.1,o=off-c.off;for(let a=2;a<=to;a+=3){const x=c.x+c.ux*a-c.uz*o,z=c.z+c.uz*a+c.ux*o;if(at(x-c.uz*hw,z+c.ux*hw)!==1||at(x+c.uz*hw,z-c.ux*hw)!==1)return false}return true};
+ const road=(c,off,to)=>{const hw=HW[c.ty]+.1,o=off-c.off,edge=segOf(c)?.L.edge;if(off+hw>edge)return false;for(let a=2;a<=to;a+=3){const x=c.x+c.ux*a-c.uz*o,z=c.z+c.uz*a+c.ux*o;if(at(x-c.uz*hw,z+c.ux*hw)!==1||at(x+c.uz*hw,z-c.ux*hw)!==1)return false}return true};
  /** the strip at `off` is free from `back` metres behind to `fwd` ahead, counting what will have come there within t seconds */
  const strip=(c,off,back,fwd,t,skip)=>{const hw=HW[c.ty],hl=LEN[c.ty]/2;
   for(const o of cars){if(o===c||o===skip||!o.live)continue;const ex=o.x-c.x,ez=o.z-c.z;if(ex>90||ex<-90||ez>90||ez<-90)continue;const l=-ex*c.uz+ez*c.ux+c.off;if(Math.abs(l-off)>hw+HW[o.ty]+.3)continue;

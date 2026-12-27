@@ -1,5 +1,5 @@
 // Ground of a tile (worker): the baked polygons cut along the triangles of the height grid, kerbs, ditches, lane marks, bridges, fences.
-import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter} from './zones/index.js';
+import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter,cycleAt} from './zones/index.js';
 const Q=32;// cell of the height grid
 /** cuts a convex polygon [x,z,…] at the line n·p=c, the part with n·p<=c goes to A, the rest to B */
 function cut(P,nx,nz,c,A,B){A.length=B.length=0;const n=P.length;let ax=P[n-2],az=P[n-1],da=ax*nx+az*nz-c;for(let i=0;i<n;i+=2){const bx=P[i],bz=P[i+1],db=bx*nx+bz*nz-c;
@@ -50,21 +50,22 @@ export function buildGround(T,hg,X,Z,ras=null){
    for(let i=0;i<n;i+=2){const e=l.code===1?k++:0,j=(i+2)%n,ax=r[i],az=r[i+1],bx=r[j],bz=r[j+1];if(l.code!==1&&l.code!==3&&l.code!==5&&!(l.code===6&&ras))continue;if(onEdge(ax,bx)||onEdge(az,bz))continue;const flip=ccw===inner;if(l.code===6){bank(ax,az,bx,bz,flip);continue}
     if(l.code===1){if(!T.noKerb.has(e)){const mx=(ax+bx)/2,mz=(az+bz)/2;if(lane&&ras&&lane[Math.min(TILE-1,mz|0)*TILE+Math.min(TILE-1,mx|0)]&&!paved(mx,mz,ax,az,bx,bz,flip)){bank(ax,az,bx,bz,flip);continue}lip(ax,az,bx,bz,0,.165,.17,flip)}}else if(l.code===3)lip(ax,az,bx,bz,-.42,.17,.13,flip);else lip(ax,az,bx,bz,-1.1,.2,.35,flip)}});
  // ---- lane marks, as tools/build-world.mjs lays them for the centre
- /* yel: the yellow of the crossings, told to the material by a leaning normal */const mark=(x,z,ux,uz,l,w,yel=0)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,q=[[x-a+c,z-b+d],[x-a-c,z-b-d],[x+a-c,z+b-d],[x+a+c,z+b+d]].map(p=>paint.vert(p[0],y(p[0],p[1])+.012,p[1],yel?.6:0,yel?.8:1,0));paint.tri(q[0],q[2],q[1]);paint.tri(q[0],q[3],q[2])};
+ /* yel: 1 the yellow of the crossings, -1 the green of the cycle lanes, told to the material by a leaning normal */const mark=(x,z,ux,uz,l,w,yel=0)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,q=[[x-a+c,z-b+d],[x-a-c,z-b-d],[x+a-c,z+b-d],[x+a+c,z+b+d]].map(p=>paint.vert(p[0],y(p[0],p[1])+.012,p[1],yel*.6,yel?.8:1,0));paint.tri(q[0],q[2],q[1]);paint.tri(q[0],q[3],q[2])};
  const nearJ=(x,z,m)=>{for(const j of T.junctions)if((j[0]-x)**2+(j[1]-z)**2<(j[2]+m)**2)return true;return false};
  // the streets in the areas of the zones as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
- const street=(s,lanes,one,cx,cz,ux,uz,run)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
-  for(let l=1;l<lanes;l++){const o=(l-lanes/2)*e;if(one&&l===lanes-1&&lanes>2&&s.cls===2){at(o,1.02,.16);if(run%64>=24&&run%3<1)at(o-.42,1.02,.3)}
+ const street=(s,lanes,one,cx,cz,ux,uz,run,skip)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
+  for(let l=1;l<lanes;l++){if(l===skip)continue;const o=(l-lanes/2)*e;if(one&&l===lanes-1&&lanes>2&&s.cls===2){at(o,1.02,.16);if(run%64>=24&&run%3<1)at(o-.42,1.02,.3)}
    else if(!one&&(lanes%2?l===(lanes+1>>1):l*2===lanes)){at(o-.14);at(o+.14)}else if(!one&&(l===1||l===lanes-1)&&lanes>4){if(run%2<1)at(o,.6,.14)}else if(run%12<4)at(o)}
   if(one&&s.cls<4)at(-s.w/2+.42);if(!one&&lanes===4&&run%2<1)for(const g of[-1,1])at(g*(s.w/2-2.2),.6,.12)};
  for(const s of T.lines){if(s.cls>4||s.flags&(4|64)||s.w<6)continue;const P=s.P,lanes=Math.max(1,s.lanes||Math.round(s.w/3.35)),one=s.flags&1;let run=Math.round(s.off);
-  for(let i=0;i+3<P.length;i+=2){const ax=P[i],az=P[i+1],L=Math.hypot(P[i+2]-ax,P[i+3]-az);if(L<.1)continue;const ux=(P[i+2]-ax)/L,uz=(P[i+3]-az)/L;for(let d=0;d+.9<L;d+=1){run++;const cx=ax+ux*(d+.5),cz=az+uz*(d+.5);if(nearJ(cx,cz,4)||lane&&s.cls===4&&lane[(cz|0)*TILE+(cx|0)])continue;
-    if(T.quarter&&inQuarter(cx+X,cz+Z,60)){street(s,lanes,one,cx,cz,ux,uz,run);continue}
-    for(let l=1;l<lanes;l++){const o=(l-lanes/2)*s.w/lanes,mid=!one&&Math.abs(o)<.1;if((!mid||lanes===2)&&run%6>2)continue;for(const g of mid&&lanes>2?[-.14,.14]:[0])mark(cx-uz*(o+g),cz+ux*(o+g),ux,uz,1.02,.13)}}}}
+  for(let i=0;i+3<P.length;i+=2){const ax=P[i],az=P[i+1],L=Math.hypot(P[i+2]-ax,P[i+3]-az);if(L<.1)continue;const ux=(P[i+2]-ax)/L,uz=(P[i+3]-az)/L,cy=T.cycle?cycleAt(ax+ux*L/2+X,az+uz*L/2+Z,ux,uz):0,skip=cy>0?lanes-1:cy<0?1:0;for(let d=0;d+.9<L;d+=1){run++;const cx=ax+ux*(d+.5),cz=az+uz*(d+.5);if(nearJ(cx,cz,4)||lane&&s.cls===4&&lane[(cz|0)*TILE+(cx|0)])continue;
+    if(T.quarter&&inQuarter(cx+X,cz+Z,60)){street(s,lanes,one,cx,cz,ux,uz,run,skip);continue}
+    for(let l=1;l<lanes;l++){if(l===skip)continue;const o=(l-lanes/2)*s.w/lanes,mid=!one&&Math.abs(o)<.1;if((!mid||lanes===2)&&run%6>2)continue;for(const g of mid&&lanes>2?[-.14,.14]:[0])mark(cx-uz*(o+g),cz+ux*(o+g),ux,uz,1.02,.13)}}}}
+ for(const m of T.cycle?.marks||[])mark(...m);/* cycle.js */
  // stop lines and arrows before a crossing with lights
  const arrow=(x,z,ux,uz,turn)=>{mark(x,z,ux,uz,3,.16);const tip=(x,z,ux,uz,l,w)=>{const v=[[x+ux*l,z+uz*l],[x-uz*w,z+ux*w],[x+uz*w,z-ux*w]].map(p=>paint.vert(p[0],y(p[0],p[1])+.012,p[1],0,1,0));paint.tri(v[0],v[2],v[1])};tip(x+ux*1.5,z+uz*1.5,ux,uz,1.3,.38);if(turn){const nx=-uz*turn,nz=ux*turn;mark(x+nx*.45,z+nz*.45,nx,nz,.9,.16);tip(x+nx*.9,z+nz*.9,nx,nz,.8,.34)}};
  const stops=(x,z,ux,uz,wd)=>{let j=null,b=34;for(const q of T.junctions)if(q[3]){const d=Math.hypot(q[0]-x,q[1]-z);if(d<b){b=d;j=q}}if(!j)return;let s=null,bd=6;for(const l of T.lines)if(l.cls<4)for(let i=0;i+3<l.P.length;i+=2){const dx=l.P[i+2]-l.P[i],dz=l.P[i+3]-l.P[i+1],L=Math.hypot(dx,dz);if(L<1||Math.abs((dx*ux+dz*uz)/L)<.9)continue;const t=Math.max(0,Math.min(1,((x-l.P[i])*dx+(z-l.P[i+1])*dz)/L/L)),d=Math.hypot(x-l.P[i]-dx*t,z-l.P[i+1]-dz*t);if(d<bd){bd=d;s={l,ux:dx/L,uz:dz/L}}}if(!s)return;
-  const g=Math.sign((j[0]-x)*ux+(j[1]-z)*uz)||1,hx=ux*g,hz=uz*g,one=s.l.flags&1;if(one&&s.ux*hx+s.uz*hz<0)return;const n=Math.max(1,Math.round(s.l.lanes/(one?1:2))),W=one?s.l.w:s.l.w/2,o0=one?-W/2:0;mark(x-hx*3.5-hz*(o0+W/2),z-hz*3.5+hx*(o0+W/2),-hz,hx,W-.5,.38);
+  const g=Math.sign((j[0]-x)*ux+(j[1]-z)*uz)||1,hx=ux*g,hz=uz*g,one=s.l.flags&1;if(one&&s.ux*hx+s.uz*hz<0)return;const by=T.cycle&&cycleAt(x+X,z+Z,hx,hz)>0?1:0,n=Math.max(1,Math.round(s.l.lanes/(one?1:2))-by),W=(one?s.l.w:s.l.w/2)*n/(n+by),o0=one?-W/2:0;mark(x-hx*3.5-hz*(o0+W/2),z-hz*3.5+hx*(o0+W/2),-hz,hx,W-.5,.38);
   for(const d of[11,27])for(let k=0;k<n;k++){const o=o0+W*(k+.5)/n;arrow(x-hx*(3.5+d)-hz*o,z-hz*(3.5+d)+hx*o,hx,hz,k===n-1?1:k===0&&n>2?-1:0)}};
  for(const[x,z,a,wd]of T.zebras){const ux=Math.cos(a),uz=Math.sin(a);let k=0;for(let o=-wd/2+.5;o<wd/2-.2;o+=1)mark(x-uz*o,z+ux*o,ux,uz,4,.5,k++%2);/* white and yellow by turns */if(T.quarter&&inQuarter(x+X,z+Z))stops(x,z,ux,uz,wd)}
  // ---- streets off the ground
