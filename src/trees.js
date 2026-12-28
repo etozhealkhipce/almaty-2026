@@ -432,15 +432,18 @@ function leafMaterial(map, uniforms, band) {
     Object.assign(s.uniforms, ambient); s.fragmentShader = cheapSky(s.fragmentShader);
     Object.assign(s.uniforms, uniforms, { uBand: { value: band } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>' + WIND + FADE_V + 'attribute vec3 aLeaf; varying vec3 vTint; varying float vShade;')
+      .replace('#include <common>', '#include <common>' + WIND + FADE_V + 'attribute vec3 aLeaf; varying vec3 vTint; varying float vShade, vLamp; uniform sampler2D tWx;')
       .replace('#include <begin_vertex>', /* glsl */`vec3 transformed = treeWind(position, aLeaf.z, aLeaf.y); ${DIST}
         vShade = aLeaf.x;
+        // the street lamps, from the map of their light (weather-fx.js): one lookup a corner and only after dark
+        vLamp = 0.0; if (uWx[1].y > 0.002) { vec3 w = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float hg = w.y - uWx[7].z - dot(uWx[7].xy, w.xz);
+          vec2 u = (w.xz - uWx[3].xy) * uWx[3].z, e = abs(u - 0.5); vLamp = textureLod(tWx, u, 0.0).g * uWx[3].w * smoothstep(0.5, 0.44, max(e.x, e.y)) * uWx[1].y * smoothstep(11.5, 5.0, hg) * (0.25 + 0.75 * aLeaf.x); }
         // clusters differ: some turned earlier than others
         float turn = smoothstep(0.62, 1.0, aLeaf.y) * uTurn;
         vTint = mix(wxSeason(iTint.rgb, fract(iTint.w * 3.7)), vec3(0.80, 0.56, 0.10), turn * 0.55 * uWx[7].w) * (0.82 + 0.36 * fract(aLeaf.y * 7.31));`)
       .replace('uniform float uTime;', 'uniform float uTime; uniform float uTurn;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>' + AMBIENT + FADE_F + `varying vec3 vTint; varying float vShade;
+      .replace('#include <common>', '#include <common>' + AMBIENT + FADE_F + `varying vec3 vTint; varying float vShade, vLamp;
         float comb(vec2 p) { vec2 c = floor(p / vec2(1.3, 6.0)); return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <map_fragment>', /* glsl */`float fade = lodFade();
         #include <map_fragment>
@@ -455,6 +458,7 @@ function leafMaterial(map, uniforms, band) {
         }
         diffuseColor.a *= fade;
         diffuseColor.rgb *= vTint * mix(0.74, 1.06, vShade); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), 0.24); // the dust of a dry August`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uWx[6].rgb * vLamp * 0.8;')
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         reflectedLight.indirectDiffuse *= (0.95 + 0.5 * vShade) * vec3(1.04, 1.06, 0.84); // light that has come through other leaves

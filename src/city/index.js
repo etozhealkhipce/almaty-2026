@@ -53,7 +53,7 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
  function run(ms,all=false){const t0=performance.now();let n=0;while(steps.length&&(all||performance.now()-t0<ms)){const s=steps.shift();if(s.t[s.what+'V']!==s.v||!tiles.has(s.t.k))continue;s.f();n++}stat.steps=n;return performance.now()-t0}
  // ---------------------------------------------------------------- lamps, traffic lights and shelters: a fixed number of instances, handed to the loaded tiles
  const F=[];if(props){const mk=(parts,n,o,list)=>{const l=new Lod(parts,n,{slope:[0,0],...o});l.n=0;group.add(l.group);F.push({l,cap:n,list})};
-  mk(props.lamp.tall||props.lamp,1600,{near:45,far:420,ratio:.4,radius:8},t=>t.lamps.filter(p=>p[3]).map(p=>[p[0],p[1],Math.PI-p[2]]));mk([...props.lamp],900,{near:22,far:230,ratio:.12,radius:3},t=>t.lamps.filter(p=>!p[3]).map(p=>[p[0],p[1],Math.PI-p[2]]));
+  mk(props.lamp.tall||props.lamp,1600,{near:45,far:420,ratio:.4,radius:8},t=>t.lamps.filter(p=>p[3]).map(p=>[p[0],p[1],-p[2]/* the angle points to the road (FORMAT.md), z to the south */]));mk([...props.lamp],900,{near:22,far:230,ratio:.12,radius:3},t=>t.lamps.filter(p=>!p[3]).map(p=>[p[0],p[1],-p[2]]));
   mk(props.busStop,120,{near:22,far:260,ratio:.12,radius:3},t=>t.stops.map(p=>[p[0],p[1],-p[2]]));
   for(const k of[0,1])mk(props.trafficLight.signal?.[k]||props.trafficLight,260,{near:40,far:300,ratio:.3,radius:3},t=>posts(t).filter(p=>(Math.abs(Math.sin(p[2]))>.7)===(k===1)))}
  /** posts of the traffic lights of a tile, tile coordinates: at the four corners, turned to the streets that meet there */

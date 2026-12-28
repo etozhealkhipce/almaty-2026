@@ -233,7 +233,7 @@ function step(dt){controls();dt*=player.timeScale;T+=dt;ctx.T=T;
  physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt));
  show(dt);safe('fx',()=>fx.update(dt));camera.update(dt);if(dt>0)safe('weather.fx',()=>wxFx.update(dt))}
 const fx=createFx({r,scene,cam,player,bus,floor:ragFloor,spec:SPEC}),wxFx=createWeatherFx(ctx,ctx.weather,{lamps:(x0,z0,x1,z1,put)=>{for(const l of W.lamps)if(l[0]>x0&&l[0]<x1&&l[1]>z0&&l[1]<z1)put(l[0],l[1],l[2]||0,!!l[3]);
- for(const t of city.near((x0+x1)/2,(z0+z1)/2,300))for(const l of t.lamps){const x=l[0]+t.X,z=l[1]+t.Z;if(x>x0&&x<x1&&z>z0&&z<z1)put(x,z,Math.PI-l[2],!!l[3])}lampsIn(x0,z0,x1,z1,put)}});ctx.weather.fx=wxFx;ctx.weather.onSeason=k=>{leaves.mesh.count=stuff.share(.06+.94*k)};
+ for(const t of city.near((x0+x1)/2,(z0+z1)/2,300))for(const l of t.lamps){const x=l[0]+t.X,z=l[1]+t.Z;if(x>x0&&x<x1&&z>z0&&z<z1)put(x,z,-l[2],!!l[3])}lampsIn(x0,z0,x1,z1,put)}});ctx.weather.fx=wxFx;ctx.weather.onSeason=k=>{leaves.mesh.count=stuff.share(.06+.94*k)};
 const contact=createContact(ctx,ragFloor);
 const away={x:1e5,z:1e5};
 // a passer-by between the lens and him would fill the screen: left out of this frame's picture only (people.js skips fade 0)
