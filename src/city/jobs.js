@@ -11,7 +11,7 @@ export function base(T,env,X,Z){apply(T,X,Z);const{hg,tab}=env,pic=512,a=raster(
 /** the plots of the private houses: their fences become things to run into, so the plan comes before the solids */
 const plots=(T,X,Z,a)=>{T.plots??=plan(T,X,Z,a);foot(T,a,X,Z);cycle(T,X,Z);return a};
 export function sim(T,env,X,Z,a=plots(T,X,Z,raster(apply(T,X,Z))),s=solidsOf(T)){
- return{raster:a,D:s.D,cells:s.cells,I:s.I,ns:s.n,lines:T.lines,strips:T.strips,zebras:T.zebras,junctions:T.junctions,stops:T.stops,gates:T.gates,lamps:T.lamps,doors:T.doors,covers:T.foot?.covers||[],ntree:T.trees.length,cars:(T.zones||[]).flatMap(z=>z.cars||[]).filter(c=>c[0]>=X&&c[1]>=Z&&c[0]<X+TILE&&c[1]<Z+TILE)}}
+ return{raster:a,D:s.D,cells:s.cells,I:s.I,ns:s.n,lines:T.lines,strips:T.strips,zebras:T.zebras,junctions:T.junctions,stops:T.stops,gates:T.gates,lamps:T.lamps,doors:T.doors,covers:T.foot?.covers||[],holes:T.foot?.holes||[],ntree:T.trees.length,cars:(T.zones||[]).flatMap(z=>z.cars||[]).filter(c=>c[0]>=X&&c[1]>=Z&&c[0]<X+TILE&&c[1]<Z+TILE)}}
 export function detail(T,env,X,Z){const{hg,tab}=env,a=plots(T,X,Z,raster(apply(T,X,Z))),h=buildHouses(T,tab,hg,X,Z,a);buildYards(T,hg,X,Z,a,h);buildSheds(T,hg,X,Z,a,h);const stamped=stampSoups([h.trim,h.met,h.gl,h.frame,h.pane,h.roof,h.bits],a,h.planes,T.houses.length,hg,X,Z);stairs(T,hg,X,Z,h.trim,h.met);feet(h.feet,hg,X,Z,h.trim);
  const g=buildGround(T,hg,X,Z,a),lift=new Soup(),bars=buildFences(T,hg,X,Z,h.trim,h.met,lift),parts=g.sheets;drawPlots(T,hg,X,Z,h,bars);grates(T,hg,X,Z,h.met);T.ras=a;drawPosts(T,hg,X,Z,h.met);draw(T,hg,X,Z,h,bars);
  // the roof material also draws profiled sheet: porch roofs and fences of private houses go in one mesh with it
