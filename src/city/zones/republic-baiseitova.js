@@ -43,22 +43,25 @@ export const trees=[...ROW.map(([s,u],i)=>[...r2(at(s,u)),+(12.4+2.6*Math.sin(i*
 export const build=[],clear=[],ground=[],lamps=[],cars=[],boards=[],masts=[];
 
 // ---------------------------------------------------------------- the picture
-const GRANITE=[.47,.455,.42],EDGE=[.36,.355,.335],CAP=C('#a9a39a'),RUBBLE=C('#81776c'),STONE=[.4,.385,.355],WOOD=C('#a3623a'),IRON=[.04,.047,.045],GOLD=C('#a98a3c'),GLASS=[.035,.05,.052],BROWN=C('#8b7566'),FRAME=C('#b98a52');
+const GRANITE=[.27,.255,.226],EDGE=[.2,.192,.175],CAP=C('#8f887d'),RUBBLE=C('#81776c'),STONE=[.25,.24,.22],WOOD=C('#a3623a'),IRON=[.04,.047,.045],GOLD=C('#a98a3c'),GLASS=[.035,.05,.052],BROWN=C('#8b7566'),FRAME=C('#b98a52');
 const LAMP=B.slice(1,-1).map((b,i)=>[b+4.9,(i%2?1:-1)*5.25]).filter(([s])=>s<130&&(s<44||s>56)),BENCH=B.slice(1,-1).map((b,i)=>[b+4.9,(i%2?-1:1)*5.15]).filter(([s])=>s<130&&(s<44||s>57)),LOW=[[-657.9,2124,1.2],[-634.2,2118,1.35],[-656,1926,.9],[-658.7,1896,1.45]];
 export function draw(kit){const{S,X,Z,here,y,box:Bx,rod,hash}=kit,{post,loc,quad,wall,ring,house}=tools(kit),W=.145;
  const p=(s,u,h)=>{const q=at(s,u);return[q[0]-X,h,q[1]-Z]},up=[0,1,0],north=[D[0],0,D[1]],east=[E[0],0,E[1]],west=[-E[0],0,-E[1]],mine=(s,u=0)=>here(...at(s,u));
- // ---- landings in courses of pale granite, a course with studs before the steps, grey edges, the ramp with its sides
- for(const[a,b,y0,y1,k]of PIECES){if(k===2){const u0=-HALF,u1=HALF;if(mine((a+b)/2))for(let i=0;i<10;i++){const h=t=>y0+(y1-y0)*t/10+W,c=GRANITE.map(v=>v*(.92+.14*hash(i,7,82)));quad(S.trim,p(a+(b-a)*i/10,u0,h(i)),p(a+(b-a)*i/10,u1,h(i)),p(a+(b-a)*(i+1)/10,u1,h(i+1)),p(a+(b-a)*(i+1)/10,u0,h(i+1)),up,c)}continue}const h=s=>y0+(y1-y0)*(s-a)/(b-a)+W,n=k?1:Math.max(1,Math.round((b-a)/.62)),d=(b-a)/n;if(!mine((a+b)/2))continue;
-  for(let i=0;i<n;i++){const s=a+i*d,t=s+d,stud=!k&&i===n-2;for(const[u0,u1]of SIDE){const m=Math.max(1,Math.round((u1-u0)/2.4)),l=(u1-u0)/m;for(let j=0;j<m;j++){const v=.9+.17*hash(i+Math.round(a),j+(u0<0?0:9),81);quad(S.trim,p(s,u0+j*l,h(s)),p(s,u0+(j+1)*l,h(s)),p(t,u0+(j+1)*l,h(t)),p(t,u0+j*l,h(t)),up,(k||i===n-1?EDGE:stud?[.4,.39,.35]:GRANITE).map(c=>c*v))}}}
-  for(const[u0,u1]of SIDE)quad(S.trim,p(b,u0,h(b)),p(b,u1,h(b)),p(b,u1,h(b)-RISE-.02),p(b,u0,h(b)-RISE-.02),north,EDGE.map(c=>c*.8));
-  for(const[u,n3]of[[-HALF,west],[HALF,east]])quad(S.trim,p(a,u,h(a)),p(b,u,h(b)),p(b,u,h(b)-1),p(a,u,h(a)-1),n3,EDGE);
-  const i=Math.max(0,B.findIndex(q=>q>(a+b)/2)-1),r=s=>Y[i]+(Y[i+1]-Y[i])*(s-B[i])/(B[i+1]-B[i])+W;for(const[u,n3]of[[RAMP[0],east],[RAMP[1],west]])quad(S.trim,p(a,u,h(a)),p(b,u,h(b)),p(b,u,r(b)-.02),p(a,u,r(a)-.02),n3,EDGE)}
- for(let i=0;i<B.length-1;i++){if(!mine((B[i]+B[i+1])/2,-2.8))continue;const n=Math.round((B[i+1]-B[i])/.62),h=s=>Y[i]+(Y[i+1]-Y[i])*(s-B[i])/(B[i+1]-B[i])+W;for(let k=0;k<n;k++){const s=B[i]+(B[i+1]-B[i])*k/n,t=B[i]+(B[i+1]-B[i])*(k+1)/n,v=.92+.14*hash(i,k,82);quad(S.trim,p(s,RAMP[0],h(s)),p(s,RAMP[1],h(s)),p(t,RAMP[1],h(t)),p(t,RAMP[0],h(t)),up,GRANITE.map(c=>c*v))}}
+ // ---- landings, steps and ramp in slabs of granite; dirt gathers at the outer edges, at the foot of the steps and round the trees
+ const col=(c,s,u,a)=>{let d=.8*(1-(HALF-Math.abs(u))/.7);if(s-a<.5)d=Math.max(d,.65*(1-(s-a)/.5));for(const[x,o]of ROW){const l=Math.hypot(x-s,o-u);if(l<2.4)d=Math.max(d,.95*(1-(l-.7)/1.7))}return[c[0]*255,c[1]*255,c[2]*255,Math.max(0,Math.min(1,d))*255]};
+ const lay=(s0,s1,u0,u1,h,c,a)=>S.slab.face([[s0,u0],[s0,u1],[s1,u1],[s1,u0]].map(([s,u])=>p(s,u,h(s))),up,[[s0,u0],[s0,u1],[s1,u1],[s1,u0]].map(([s,u])=>col(c,s,u,a)),[[u0+9,s0],[u1+9,s0],[u1+9,s1],[u0+9,s1]]);
+ const side=(P,n,c,t0,t1)=>S.slab.face(P,n,P.map((_,i)=>[c[0]*255,c[1]*255,c[2]*255,i<2?40:150]),[[t0,.3],[t1,.3],[t1,.05],[t0,.05]]),COL=[[-HALF,-5.2,-4.3,RAMP[0]],[RAMP[1],-1.4,1.2,3.6,4.6,5.2,HALF]];
+ for(const[a,b,y0,y1,k]of PIECES){if(!mine((a+b)/2))continue;const h=s=>y0+(y1-y0)*(s-a)/(b-a)+W,n=k===1?1:Math.max(2,Math.round((b-a-.9)/1.2)),ss=k===1?[a,b]:[a,a+.45,...Array.from({length:n},(_,i)=>a+.45+(b-a-.9)*(i+1)/n),b];
+  for(let i=0;i+1<ss.length;i++)for(const C of k===2?[[-HALF,-5.2,-4.3,0,4.3,5.2,HALF]]:COL)for(let j=0;j+1<C.length;j++)lay(ss[i],ss[i+1],C[j],C[j+1],h,k===1||k===0&&i===ss.length-2?EDGE:GRANITE,a);
+  if(k===2)continue;for(const[u0,u1]of SIDE)side([p(b,u0,h(b)),p(b,u1,h(b)),p(b,u1,h(b)-RISE-.02),p(b,u0,h(b)-RISE-.02)],north,EDGE.map(c=>c*.8),u0+9,u1+9);
+  for(const[u,n3]of[[-HALF,west],[HALF,east]])side([p(a,u,h(a)),p(b,u,h(b)),p(b,u,h(b)-1),p(a,u,h(a)-1)],n3,EDGE,a,b);
+  const i=Math.max(0,B.findIndex(q=>q>(a+b)/2)-1),r=s=>Y[i]+(Y[i+1]-Y[i])*(s-B[i])/(B[i+1]-B[i])+W;for(const[u,n3]of[[RAMP[0],east],[RAMP[1],west]])side([p(a,u,h(a)),p(b,u,h(b)),p(b,u,r(b)-.02),p(a,u,r(a)-.02)],n3,EDGE,a,b)}
+ for(let i=0;i<B.length-1;i++){if(!mine((B[i]+B[i+1])/2,-2.8))continue;const n=Math.max(1,Math.round((B[i+1]-B[i])/1.2)),h=s=>Y[i]+(Y[i+1]-Y[i])*(s-B[i])/(B[i+1]-B[i])+W;for(let k=0;k<n;k++)lay(B[i]+(B[i+1]-B[i])*k/n,B[i]+(B[i+1]-B[i])*(k+1)/n,RAMP[0],RAMP[1],h,GRANITE,-9)}
 
  // ---- the cascades: a bed of gravel in every stretch, boulders along both sides and in a dam where it drops, a wall with a pale cap to the promenade and one of rubble to the shrubs
  const rock=(x,h,z,r,sd)=>{const n=5,c=.8+.5*hash(sd,3,83),col=STONE.map(v=>v*c),a0=sd*1.7,q=(k,f,g)=>{const a=a0+k*Math.PI*2/n;return[x+Math.cos(a)*r*f*1.2,h+r*g,z+Math.sin(a)*r*f]},top=[x,h+r*.7,z];for(let k=0;k<n;k++){const a=a0+(k+.5)*Math.PI*2/n,cx=Math.cos(a),cz=Math.sin(a);quad(S.trim,q(k,1,.35),q(k+1,1,.35),top,top,[cx*.5,.85,cz*.5],col);quad(S.trim,q(k,.85,-.4),q(k+1,.85,-.4),q(k+1,1,.35),q(k,1,.35),[cx,.1,cz],col.map(v=>v*.75))}};
  for(const g of TWO)for(const[a,b,i]of SEG){if(!mine((a+b)/2,g*7.5))continue;const h=Y[i]+W+.02,l=b-a,u=v=>g*v,sd=i*97+(g<0?0:5000);
-  quad(S.trim,p(a,u(5.7),h),p(a,u(9.4),h),p(b,u(9.4),h),p(b,u(5.7),h),up,[.4,.39,.35]);quad(S.trim,p(b,u(5.7),h),p(b,u(9.4),h),p(b,u(9.4),h-1.1),p(b,u(5.7),h-1.1),north,[.3,.29,.27]);
+  quad(S.trim,p(a,u(5.7),h),p(a,u(9.4),h),p(b,u(9.4),h),p(b,u(5.7),h),up,[.2,.185,.16]);quad(S.trim,p(b,u(5.7),h),p(b,u(9.4),h),p(b,u(9.4),h-1.1),p(b,u(5.7),h-1.1),north,[.17,.16,.145]);
   const N=Math.floor(l/.55);for(let k=0;k<N;k++)for(const e of[0,1]){const r=.2+.22*hash(sd+k,e,84),q=at(a+(k+.5)*l/N+.2*(hash(k,sd+e,85)-.5),u(e?8.85-.5*hash(k,sd,86):6.35+.5*hash(k,sd,87)));rock(q[0]-X,h+r*.3,q[1]-Z,r,sd+k*2+e)}
   for(let k=0;k<7;k++){const r=.12+.16*hash(k,sd,90),q=at(a+l*hash(sd,k,91),u(6.9+1.4*hash(k,sd,92)));rock(q[0]-X,h+r*.2,q[1]-Z,r,sd+k*3+500)}
   for(let k=0;k<13;k++){const r=.24+.24*hash(sd,k,88),q=at(b-.3-.45*(k%2)-.2*hash(k,sd,89),u(6.25+2.7*k/12));rock(q[0]-X,h+r*.35,q[1]-Z,r,sd+k*3+900)}
