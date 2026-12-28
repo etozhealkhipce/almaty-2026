@@ -13,10 +13,9 @@ export const houses=[
 export const build=[{ring:[-459.7,1892.4,-461.4,1870.4,-431.2,1867.6,-429.9,1890.3,-445.5,1891.4],...BLIND(2,10,'#8f9396')}];
 
 // ---------------------------------------------------------------- young trees in wooden frames before the hotel, the clipped hedge along the eastern kerb
-const YOUNG=[[-407.7,1872.6],[-407.3,1876.4],[-406.9,1880.2],[-406.5,1883.8]],HEDGE=[[-365.2,2002.1],[-360.3,2060.2]],hx=z=>HEDGE[0][0]+(HEDGE[1][0]-HEDGE[0][0])*(z-HEDGE[0][1])/(HEDGE[1][1]-HEDGE[0][1]);
-export const inlay=[[11,[[hx(2003)-.8,2003],[hx(2003)+.8,2003],[hx(2059)+.8,2059],[hx(2059)-.8,2059]].map(r2)]];
-export const trees=[...YOUNG.map((p,i)=>[...p,+(5+.6*Math.sin(i*2.3)).toFixed(1),'birch']),...Array.from({length:44},(_,i)=>{const z=2004+i*1.25;return[...r2([hx(z),z]),+(.95+.15*Math.sin(i*1.9)).toFixed(2),4]})];
-export const clear=[],ground=[],fences=[],lamps=[],cars=[],boards=[],masts=[];
+const YOUNG=[[-407.7,1872.6],[-407.3,1876.4],[-406.9,1880.2],[-406.5,1883.8]],hedge=z=>-365.2+(z-2002.1)*.0843+(z<2037?.2:-1.1);/* on the lawn between the ditch and the pavement */
+export const trees=[...YOUNG.map((p,i)=>[...p,+(5+.6*Math.sin(i*2.3)).toFixed(1),'birch']),...Array.from({length:44},(_,i)=>2004+i*1.25).filter(z=>(z<2034.5||z>2041.5)&&![2004,2029,2044].includes(z)).map((z,i)=>{return[...r2([hedge(z),z]),+(.95+.15*Math.sin(i*1.9)).toFixed(2),4]})];
+export const clear=[[[-410.5,1870],[-404.5,1870],[-404.5,1886],[-410.5,1886]]],ground=[],fences=[],lamps=[],cars=[],boards=[],masts=[];
 
 // ---------------------------------------------------------------- the picture
 const BLUE=[.035,.085,.2],SKY=[.09,.15,.19],PIER=C('#d3d6d6'),TILE=C('#aeb4b8'),SLOT=[.05,.055,.06],TURQ=C('#6fb7ab'),CREAM=C('#d8d2c2'),GOLD=C('#a8873a'),WOOD=C('#b98a52'),BAND=C('#b9b1a4'),BROWN=C('#857a6b'),ROOF=C('#3f4246');
