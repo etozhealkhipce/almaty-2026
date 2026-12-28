@@ -28,7 +28,7 @@ const POSTS=[
 export const lamps=POSTS.map(([x,z,g])=>[x,z,g<0?Math.PI/2-.092:-Math.PI/2-.092,1]);
 /** boards stand on both sides and look at the traffic to the east */
 export const boards=[
- [-451.8,996.5,84,2,1],[-372.7,969,84,5,1],[-347.8,962,84,0,1]];
+ [-451.8,996.5,84,5,1],[-372.7,969,84,7,1],[-347.8,962,84,1,1]];
 /** frames over the road before and behind the crossing with Kunaev: the north post, the south post */
 const FRAMES=[[[-212.7,955.5],[-211.4,970]],[[-179.1,949.7],[-176.9,968.2]]];
 /** walls that carry something: a point in the house, then the wall from left to right as seen from the street */
@@ -46,4 +46,4 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WAL
  FRAMES.forEach(([a,b],k)=>{for(const p of[a,b])if(here(...p)){const x=p[0]-X,z=p[1]-Z,Y=y(...p);box(S.met,x,Y+3.6,z,1,0,.36,7.8,.36,BLUE,true);(T.posts??=[]).push({x,z,r:.26,k:'post'})}
   if(!here(...a))return;const L=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,Y=Math.max(y(...a),y((a[0]+b[0])/2,(a[1]+b[1])/2))+6.5,at=(u,h,q=0)=>[a[0]-X+tx*u-tz*q,Y+h,a[1]-Z+tz*u+tx*q];
   for(const h of[0,.8])for(const q of[-.3,.3])rod(S.met,at(0,h,q),at(L,h,q),.05,STEEL);const n=Math.round(L/1.3);for(let i=0;i<n;i++)for(const q of[-.3,.3])rod(S.met,at(i*L/n,i%2?.8:0,q),at((i+1)*L/n,i%2?0:.8,q),.03,STEEL);
-  const B=(u,h,l,hh,c,q=.42)=>box(S.met,...at(u,h,q),tx,tz,l,hh,.1,c,true);if(!k){B(L*.42,.4,1.9,1.25,BLUE);B(L*.78,.4,1.9,1.25,BLUE);for(const e of[.42,.78])for(const d of[-.45,.45])B(L*e+d,.35,.12,.7,PALE,.49)}else B(L*.5,.4,1.6,1,GREY);B(L*.6,.2,.4,1.15,DARK);B(L*.6,.55,.24,.24,RED,.5)})}
+  const B=(u,h,l,hh,c,q=.42)=>box(S.met,...at(u,h,q),tx,tz,l,hh,.1,c,true);if(!k){B(L*.42,.4,1.9,1.25,BLUE);B(L*.78,.4,1.9,1.25,BLUE);for(const e of[.42,.78])for(const d of[-.45,.45]){B(L*e+d,.25,.12,.7,PALE,.49);kit.tip(S.met,...at(L*e+d,.58,.54),-tz,tx,PALE)}}else B(L*.5,.4,1.6,1,GREY);B(L*.6,.2,.4,1.15,DARK);B(L*.6,.55,.24,.24,RED,.5)})}
