@@ -16,4 +16,5 @@ export function createContact(ctx,ground){
  const cars=L=>{if(L)for(let i=0;i<L.length;i++){const c=L[i];if(c.live===false||c.ux===undefined)continue;put(c.x,c.z,c.ux,c.uz,LEN[c.ty]/2-.12,HW[c.ty]-.1,.62*(c.fade??1))}};
  return{mesh:m,get count(){return n},update(){n=0;const t=ctx.tr;cars(t.moving);cars(t.parked);const P=t.people?.list;if(P)for(let i=0;i<P.length;i++){const p=P[i];if(p.live&&!p.down&&p.fade>.3)put(p.x,p.z,-Math.sin(p.a),-Math.cos(p.a),.24,.2,.5*p.fade)}
   const me=ctx.player;if(me&&me.base==='foot'&&!(me.air>.05))put(me.x,me.z,-Math.sin(me.a),-Math.cos(me.a),.24,.2,.5);
+  ctx.city?.contact?.(put);/* boulders, src/plants.js */
   g.instanceCount=n;m.visible=n>0;if(n){A.needsUpdate=B.needsUpdate=true}}}}

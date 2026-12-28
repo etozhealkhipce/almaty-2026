@@ -18,7 +18,13 @@ export function fits(T,a,x,z,ry,kind,{ok=c=>c===0||c===2||c===8||c===10||c===11,
  for(const o of T.things||[])if(o!==own&&Math.hypot(o[0]-x,o[1]-z)<r+FEET[o[3]].r+gap-(r>1&&FEET[o[3]].r>1?0:.35))return false;return true}
 /** ways near a point: [distance, foot x, foot z, half width, class] of the nearest, among those that match */
 function way(L,x,z,want){let b=null,bd=1e9;for(const[P,i,w,c]of L){if(!want(c))continue;const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1))),qx=P[i]+dx*t,qz=P[i+1]+dz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;b=[d,qx,qz,w,c,dx,dz]}}return b}
-export function furnish(T,X,Z,a,hg=null){if(T.things)return;const out=T.things=[];if(!T.lines)return;const put=(x,z,ry,kind)=>out.push([x,z,ry,kind]);
+/** a hedge that runs into a trunk stops a hand before it and goes on behind it; done before anything is drawn or made solid from T.fences */
+export function trunks(T){if(!T.fences?.some(f=>f.kind===2))return;const out=[];for(const f of T.fences){if(f.kind!==2){out.push(f);continue}const P=f.P;let run=[P[0],P[1]];const end=()=>{let l=0;for(let i=0;i+3<run.length;i+=2)l+=Math.hypot(run[i+2]-run[i],run[i+3]-run[i+1]);if(l>.5)out.push({...f,P:run});run=[]};
+  for(let i=0;i+3<P.length;i+=2){const ax=P[i],az=P[i+1],dx=P[i+2]-ax,dz=P[i+3]-az,L=Math.hypot(dx,dz);if(L<.01)continue;const ux=dx/L,uz=dz/L,cut=[];for(const t of T.trees){if(t[3]===4)continue;const x=t[0]-ax,z=t[1]-az,r=.12+.024*t[2],s=x*ux+z*uz;if(Math.abs(x*uz-z*ux)<r+.42&&s>-r-.15&&s<L+r+.15)cut.push([s-r-.15,s+r+.15])}
+   cut.sort((p,q)=>p[0]-q[0]);let at=0;for(const[s0,s1]of cut){if(s1<=at)continue;if(s0>at){if(!run.length)run.push(ax+ux*at,az+uz*at);run.push(ax+ux*s0,az+uz*s0)}if(run.length)end();at=s1}
+   if(at<L){if(!run.length)run.push(ax+ux*at,az+uz*at);run.push(P[i+2],P[i+3])}}
+  if(run.length)end()}T.fences=out}
+export function furnish(T,X,Z,a,hg=null){trunks(T);if(T.things)return;const out=T.things=[];if(!T.lines)return;const put=(x,z,ry,kind)=>out.push([x,z,ry,kind]);
  const seg=[];for(const l of T.lines)for(let i=0;i+3<l.P.length;i+=2)seg.push([l.P,i,l.w/2,l.cls]);const about=(x,z,r)=>seg.filter(([P,i])=>Math.min(P[i],P[i+2])<x+r&&Math.max(P[i],P[i+2])>x-r&&Math.min(P[i+1],P[i+3])<z+r&&Math.max(P[i+1],P[i+3])>z-r);
  // ---- kiosks of the zones: the place is found in zones/apply.js, solid as a box there
  for(const k of T.furniture?.kiosks||[])out.push([k.x,k.z,Math.atan2(k.q*k.g,-k.c*k.g),'kiosk']);

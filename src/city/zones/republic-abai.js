@@ -3,10 +3,10 @@
 // the library: Wikimedia Commons (15 June 2017) and 4traveler.me (August 2025); its ramp after kazakhstan-tour.com (3 December 2026, words only: width and length are set by eye on the middle path of the map). Middle of the avenue and its north kerb belong to zone opera: nothing of them here.
 // Not shown: the group of figures and the coat of arms over the university, ornaments, lettering. Heights of `slabs` are absolute, like the terrain; the picture lies 14 cm above. Format: README.md here, tools: republic-parts.js.
 import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,tools} from './republic-parts.js';import {P} from './kit.js';
-const BLIND=(lv,h,wall,o={})=>({lv,h,kind:4,k:15,sd:.2,wall,shape:0,...o}),OCHRE='#d3b064',GREYD='#565b61',GREYL='#aeb3b6',LOAM='#d6c7a6';
+const BLIND=(lv,h,wall,o={})=>({lv,h,kind:4,k:15,sd:.2,wall,shape:0,bare:true,...o}),OCHRE='#cbb487',GREYD='#565b61',GREYL='#aeb3b6',LOAM='#d6c7a6';
 export const houses=[
- [-820,1893.5,{lv:3,h:14,kind:4,k:12,sd:.4,wall:'#b9ae97',shape:0}],
- [-540,1850,BLIND(3,10.5,LOAM,{shape:1,roof:'#7f868a'})],
+ [-820,1893.5,{lv:3,h:14,kind:4,k:12,sd:.4,wall:'#b9ae97',shape:0,bare:true}],
+ [-540,1850,BLIND(3,10.5,LOAM,{shape:1,roof:'#7f868a',bare:false})],
  [-108,1865,P(3,OCHRE,.5,{kind:8,h:16,shape:0})],[-126,1867,P(3,OCHRE,.5,{kind:8,h:12})],[-88,1864,P(3,OCHRE,.5,{kind:8,h:12})],[-150,1872,P(2,OCHRE,.5,{kind:8,h:10})],[-50,1860,P(3,OCHRE,.5,{kind:8,h:10})],
  [60,1820,BLIND(5,15,GREYD)],[127,1791,BLIND(3,12,GREYL)],[55,1789,{gone:true}],[43,1804,BLIND(3,10.5,GREYD)],[45,1822,BLIND(3,10.5,GREYL)],[46,1840,BLIND(3,10.5,GREYL)]];
 
@@ -32,7 +32,7 @@ export const trees=Array.from({length:17},(_,i)=>{const x=-45+i*1.32;return[...r
 export const clear=[AG.ring(-HP-2,HP+2,-.5,12.5),CO.ring(-HC-1,HC+3,-.5,OC+1),LB.ring(-LL-1,LL+1,0,L0+1),LB.ring(-LW-1.2,LW+1.2,L0,L1+1)],ground=[],lamps=[],cars=[],boards=[],masts=[],lawn=[];
 
 // ---------------------------------------------------------------- the picture
-const YEL=C(OCHRE),YELD=YEL.map(v=>v*.86),BROWN=C('#7a4a3c'),STONE=[.17,.155,.14],GRAN=[.235,.215,.19],GREEN=C('#2f6146'),DOOR=C('#4a2f22'),TURQ=C('#7fb9b4'),LIGHT=C('#c9c4b4'),MINT=[.27,.36,.32],BLUE=C('#33466f'),PLINTH=C('#6f7274'),SEAM=[.055,.06,.066];
+const YEL=C(OCHRE),YELD=YEL.map(v=>v*.86),BROWN=C('#7a4a3c'),STONE=[.17,.155,.14],GRAN=[.235,.215,.19],GREEN=C('#2f6146'),DOOR=C('#4a2f22'),TURQ=[.035,.085,.08],LIGHT=C('#c9c4b4'),MINT=[.27,.36,.32],BLUE=C('#33466f'),PLINTH=C('#6f7274'),SEAM=[.055,.06,.066];
 export function draw(kit){const{S,X,Z,here,box:Bx,rod}=kit,{post,quad,house,ring,wall,faces}=tools(kit),W=.145,up=[0,1,0];
  /** boxes, panes, granite in a frame, heights absolute */
  const work=F=>{const p=(u,h,o)=>{const q=F.at(u,o);return[q[0]-X,h+W,q[1]-Z]},n=[F.N[0],0,F.N[1]],e=[F.E[0],0,F.E[1]],w=e.map(v=>-v);return{p,n,B:(m,u,h,o,l,hh,d,c)=>Bx(m,...p(u,h,o),F.E[0],F.E[1],l,hh,d,c,true),
@@ -49,8 +49,8 @@ export function draw(kit){const{S,X,Z,here,box:Bx,rod}=kit,{post,quad,house,ring
   for(const g of[-1,1]){const u=g*(HS+.3);for(const[a,b,ya,yb]of[[4.2,5.4,PY+.25,PY-.35],[5.4,8.2,PY-.35,PY-.35],[8.2,11.4,PY-.35,PY-1.75]]){const q=(du,o,h)=>p(u+du,h,o);quad(S.trim,q(-.3,a,ya),q(.3,a,ya),q(.3,b,yb),q(-.3,b,yb),up,BROWN);for(const e of[-1,1])quad(S.trim,q(e*.3,a,ya),q(e*.3,b,yb),q(e*.3,b,PY-3),q(e*.3,a,PY-3),[AG.E[0]*e,0,AG.E[1]*e],BROWN.map(v=>v*.85));quad(S.trim,q(-.3,b,yb),q(.3,b,yb),q(.3,b,PY-3),q(-.3,b,PY-3),n,BROWN.map(v=>v*.8))}
    const m=g*(HS+HP)/2,l=HP-HS;B(S.trim,m,PY+.1,4,l,.2,.3,LIGHT);B(S.trim,m,PY+.95,4,l,.16,.34,LIGHT);for(let k=0;k<13;k++)rod(S.trim,p(m-l/2+(k+.5)*l/13,PY+.2,4),p(m-l/2+(k+.5)*l/13,PY+.9,4),.08,LIGHT)}
   // the wall behind the arches
-  V(S.trim,-HP,HP,PY,PY+10.6,.14,YELD);V(S.trim,-HP,HP,PY,PY+.9,.17,BROWN);
-  for(const u of AX){if(Math.abs(u)<PITCH*1.5){B(S.trim,u,PY+2.1,.2,2.9,4.2,.12,LIGHT);B(S.trim,u,PY+2.05,.24,2.6,4.1,.1,GREEN);B(S.trim,u,PY+1.55,.28,1.75,3.1,.1,LIGHT);B(S.trim,u,PY+1.2,.33,1.45,2.4,.06,DOOR);V(S.trim,u-.72,u+.72,PY+2.42,PY+2.98,.35,TURQ)}
+  {const f=[.86,.95,1,.98,.9];for(let i=0;i<5;i++)for(let k=0;k<11;k++)V(S.trim,-HP+HP*2*k/11,-HP+HP*2*(k+1)/11,PY+10.6*i/5,PY+10.6*(i+1)/5,.14,YELD.map(v=>v*f[i]*(.975+.05*kit.hash(k,i,95))))}/* worn: darker at the foot and under the ceiling */V(S.trim,-HP,HP,PY,PY+.9,.17,BROWN);
+  for(const u of AX){if(Math.abs(u)<PITCH*1.5){B(S.trim,u,PY+2.1,.2,2.9,4.2,.12,LIGHT);B(S.trim,u,PY+2.05,.24,2.6,4.1,.1,GREEN);B(S.trim,u,PY+1.55,.28,1.75,3.1,.1,LIGHT);B(S.trim,u,PY+1.2,.33,1.45,2.4,.06,DOOR);V(S.gl,u-.72,u+.72,PY+2.42,PY+2.98,.37,TURQ)}
    B(S.trim,u,PY+4.95,.24,3.1,.18,.3,LIGHT);for(const[a,b]of[[-1.25,-.72],[-.5,.5],[.72,1.25]])V(S.gl,u+a,u+b,PY+5.1,PY+7.5,.2,NIGHT);for(const e of[-1.38,-.61,.61,1.38])B(S.trim,u+e,PY+6.3,.24,.2,2.5,.18,LIGHT);B(S.trim,u,PY+7.62,.24,3.1,.2,.24,LIGHT);
    for(let k=0;k<6;k++){const a=k*Math.PI/6,b=a+Math.PI/6,q=(t,s,o)=>p(u+Math.cos(t)*s,PY+7.72+Math.sin(t)*s,o);quad(S.met,q(a,0,.2),q(a,1.2,.2),q(b,1.2,.2),q(b,0,.2),n,[.03,.03,.03]);quad(S.trim,q(a,1.2,.24),q(a,1.5,.24),q(b,1.5,.24),q(b,1.2,.24),n,LIGHT)}}
   // columns, capitals, arches with a white rim, the mass above them
