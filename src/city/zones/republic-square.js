@@ -70,7 +70,7 @@ const BENCH=pairs('-447.9,2282.4 -446.4,2288.5 -467.7,2284.4 -404.2,2279.3 -403.
 const ARCH=[-452,-446,-440].map(x=>at(x,-11.6));
 /** tubs with shrubs on the steps of the theatres: which piece of the ring, which step */
 const tub=(k,i)=>i<7&&(k*5+i*3)%23===0;
-export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,loc,quad}=tools(kit);
+export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,loc,quad,rock,curb}=tools(kit);
  const mid=(P,f,step=99)=>{for(let k=0;k+1<P.length;k++){const[a,b]=[P[k],P[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const n=Math.max(1,Math.round(L/step));for(let i=0;i<n;i++){const x=a[0]+(b[0]-a[0])*(i+.5)/n,z=a[1]+(b[1]-a[1])*(i+.5)/n;if(here(x,z))f(x,z,(b[0]-a[0])/L,(b[1]-a[1])/L,L/n)}}};
  // ---- every bed has an edge of dark steel
  for(const r of[...HEDGE,...WOOD,...MID,...ISLES])mid(close(r),(x,z,tx,tz,l)=>{const g=loc([x,z]);B(S.met,g[0],g[1]+.12,g[2],tx,tz,l+.03,.24,.05,[.05,.04,.036])},4);
@@ -89,8 +89,8 @@ export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,loc,quad}
 
  // ---- ponds: a low wall of warm brick with a grey cap, river stones along the inside, steel spouts and thin arcs of water
  WATER.forEach((r,w)=>{const m=[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length];if(!here(...m))return;const Y=y(...m)+.13,v=r.flatMap(p=>[p[0]-X,p[1]-Z]),t=earcut(v),q=i=>[v[i*2],Y+.27,v[i*2+1]];for(let i=0;i<t.length;i+=3)S.pool.face([q(t[i]),q(t[i+1]),q(t[i+2])],[0,1,0]);
-  const R0=close(r);for(let k=0;k+1<R0.length;k++){const[a,b]=[R0[k],R0[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,x=(a[0]+b[0])/2-X,z=(a[1]+b[1])/2-Z;B(S.trim,x,Y+.12,z,tx,tz,L+.12,.62,.34,BRICK);B(S.trim,x,Y+.46,z,tx,tz,L+.16,.1,.5,RIM);
-   const n=Math.round(L/.42),s=pip(x+X-tz*.6,z+Z+tx*.6,r)?1:-1;for(let i=0;i<n;i++){const u=(i+.5)/n*L-L/2,o=(.42+hash(i,k+w*40,72)*.5)*s,c=.16+.3*hash(k,i+w*50,73),e=.16+.2*hash(i,k+w*31,74);B(S.trim,x+tx*u-tz*o,Y+.27,z+tz*u+tx*o,tx,tz,e*1.3,e*.8,e,[c,c*.93,c*.86])}}});
+  curb(r,.34,Y-.19,Y+.43,BRICK);curb(r,.5,Y+.41,Y+.51,RIM);const R0=close(r);for(let k=0;k+1<R0.length;k++){const[a,b]=[R0[k],R0[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,x=(a[0]+b[0])/2-X,z=(a[1]+b[1])/2-Z;
+   const n=Math.round(L/.42),s=pip(x+X-tz*.6,z+Z+tx*.6,r)?1:-1;for(let i=0;i<n;i++){const u=(i+.5)/n*L-L/2,o=(.42+hash(i,k+w*40,72)*.5)*s,e=.17+.16*hash(i,k+w*31,74);rock(x+tx*u-tz*o,Y+.24+e*.25,z+tz*u+tx*o,e,i+k*71+w*900)}}});
  for(const p of POND){if(!here(...p.c))continue;const Y=y(...p.c)+.13,P=(u,v,h)=>{const q=turn(p,u,v);return[q[0]-X,Y+h,q[1]-Z]};if(!p.path)continue;
   for(let i=0;i<20;i++){const u=-1+i/10,w=u+.1,q=(t,g)=>P(t*p.a,wind(Math.max(-.93,Math.min(.93,t)))+g*.86,.4);quad(S.trim,q(u,-1),q(w,-1),q(w,1),q(u,1),[0,1,0],AMBER.map(c=>c*(.9+.2*hash(i,3,75))))}
   for(const g of[-1,1])for(const[k,h]of[[1.02,.26],[1.055,.13]]){const q=P(g*p.a*k,wind(.93)*g,h-.1);B(S.trim,...q,Math.sin(p.t),-Math.cos(p.t),2.6,.2,.5,PALE)}
