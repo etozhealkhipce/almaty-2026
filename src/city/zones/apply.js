@@ -33,7 +33,7 @@ export function apply(T,X,Z){if(T.quarter!==undefined)return T;T.quarter=false;d
 /** the plain corrections of a zone: rings that are cleared, painted ground, fences. Everything is cut at the border of the tile, the neighbour does its own part */
 function edits(T,X,Z,all){const cut=all('clear').map(r=>r.flatMap(p=>[p[0]-X,p[1]-Z])),free=(x,z)=>!cut.some(r=>pip(x,z,r));
  if(cut.length){T.trees=T.trees.filter(t=>free(t[0],t[1]));T.lamps=T.lamps.filter(t=>free(t[0],t[1]));T.gates=T.gates.filter(g=>free(g.x,g.z));T.fences=T.fences.filter(f=>{const m=f.P.length>>2;return free(f.P[m*2],f.P[m*2+1])})}
- level(T,X,Z,all('asphalt'));
+ level(T,X,Z,T.zones||[]);
  T.marks=all('marks').filter(m=>m[0]>=X&&m[1]>=Z&&m[0]<X+TILE&&m[1]<Z+TILE).map(m=>[m[0]-X,m[1]-Z,m[2],m[3],m[4],m[5]]);
  const G=[];for(const[code,ring]of all('ground')){const r=clip(ring.map(p=>[p[0]-X,p[1]-Z]));if(r.length>2)G.push({code,polys:[[r.flat()]]})}if(G.length)T.surfaces=[...T.surfaces,...G];
  const F=[];for(const{kind=0,h=1.2,P}of all('fences'))for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1];let t0=0,t1=1;for(const[p,q]of[[-dx,a[0]-X],[dx,X+TILE-a[0]],[-dz,a[1]-Z],[dz,Z+TILE-a[1]]]){if(p===0){if(q<0)t1=-1}else if(p<0)t0=Math.max(t0,q/p);else t1=Math.min(t1,q/p)}if(t1-t0>1e-6)F.push({kind,h,P:[a[0]+dx*t0-X,a[1]+dz*t0-Z,a[0]+dx*t1-X,a[1]+dz*t1-Z]})}if(F.length)T.fences=[...T.fences,...F];
