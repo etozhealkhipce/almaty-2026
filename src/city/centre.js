@@ -30,6 +30,11 @@ function cutHouses(group,W,R){const keep=[],lose=[];for(const b of W.buildings){
   let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const v of q)for(let j=0;j<3;j++){const w=p[v*3+j];if(w<lo[j])lo[j]=w;if(w>hi[j])hi[j]=w}g.computeBoundingSphere();g.boundingSphere.center.set((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2);g.boundingSphere.radius=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2});
  for(const m of out)m.parent.remove(m);return gone}
 
+/** the houses of the centre as blocks that hide what is behind them (src/visible.js): only those that stand well inside and are not replaced by a landmark */
+export function centreBlocks(W,R,slope){const o=[],D=W.drops||[],pip=(x,z,r)=>{let k=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])k=!k;return k};
+ for(const b of W.buildings){if(b.m||b.h<2.4)continue;let P=b.P,A=0,x=0,z=0,ok=true,top=1e9;const n=P.length/2;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2){A+=P[j]*P[i+1]-P[i]*P[j+1];x+=P[i]/n;z+=P[i+1]/n;top=Math.min(top,slope[0]*P[i]+slope[1]*P[i+1]);if(!inR(R,P[i],P[i+1],-3)||D.some(r=>pip(P[i],P[i+1],r)))ok=false}
+  if(!ok||Math.abs(A)<36||D.some(r=>pip(x,z,r)||r.some(q=>{let k=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>q[1])!==(P[j+1]>q[1])&&q[0]<(P[j]-P[i])*(q[1]-P[i+1])/(P[j+1]-P[i+1])+P[i])k=!k;return k})))continue;if(A<0){const q=[];for(let i=P.length-2;i>=0;i-=2)q.push(P[i],P[i+1]);P=q}o.push(n,top+b.h,...P)}return new Float32Array(o)}
+
 /** The centre comes as some 350 small meshes. Put together by material in blocks of `size` metres they cost a fifth of the draw calls.
  *  Every mesh goes into the block of its middle; the originals are taken out and freed. Returns [before, after] */
 export function mergeBlocks(group,size=440){group.updateMatrixWorld(true);const B=new Map(),inv=group.matrixWorld.clone().invert();let before=0;const v=new Vector3();
