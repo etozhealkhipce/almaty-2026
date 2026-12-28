@@ -13,7 +13,7 @@ export function createMountains(W,buf,sunDir){const G=new THREE.Group(),{NA,NR,R
  float fo=smoothstep(420.,800.,e+a*260.)*smoothstep(2150.,1850.,e+b*300.)*smoothstep(.36,.62,b*.6+c*.25+north*.32);col=mix(col,forest,fo);
  col=mix(col,rock,smoothstep(1750.,2300.,e+b*400.));float slope=1.-n.y;float sn=/* August: snow only on the highest tops */smoothstep(3200.,3800.,e+a*500.+north*330.-slope*760.+(c-.5)*420.);col=mix(col,vec3(.86,.9,.97),sn);
  float l=max(0.,dot(n,sun));vec3 L=col*(vec3(3.1,2.6,1.95)*l+vec3(.36,.46,.66));
- float f=1.-exp(-d/36000.-max(0.,1.-e/1500.)*d/42000.);float g=pow(max(0.,dot(normalize(P),sun)),5.);vec3 hz=texture2D(tH,vec2(uH.x+uW[1].z+atan(P.z,P.x)/6.283185,.5)).rgb*uH.y;vec3 air=mix(vec3(.50,.60,.76),hz,.45);air=mix(air,warm,g*.35);L=mix(L,air,f);L=mix(L,hz,smoothstep(3000.,13000.,d)*smoothstep(350.,-50.,e));
+ float f=1.-exp(-d/26000.-max(0.,1.-e/1700.)*d/19000.);float g=pow(max(0.,dot(normalize(P),sun)),5.);vec3 hz=texture2D(tH,vec2(uH.x+uW[1].z+atan(P.z,P.x)/6.283185,.5)).rgb*uH.y;vec3 air=mix(vec3(.50,.60,.76),hz,.45);air=mix(air,warm,g*.35);L=mix(L,air,f);L=mix(L,hz,smoothstep(3000.,13000.,d)*smoothstep(350.,-50.,e));
  L*=uW[0].rgb;L+=vec3(1.,.6,.25)*uW[1].x*.55*step(.93,vn(P.xz*.035))*smoothstep(260.,120.,e)*(.4+.6*c);gl_FragColor=vec4(mix(L,fogColor,clamp(max(uW[0].w,uW[1].y*.8*smoothstep(1300.,2300.,e+a*500.)),0.,1.)),1.);}`});
  const o=new THREE.Mesh(g,m);o.frustumCulled=false;G.add(o);
  // Kok-Tobe TV tower, 372 m, about 3.8 km south-east

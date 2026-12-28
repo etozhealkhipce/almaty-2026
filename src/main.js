@@ -1,4 +1,4 @@
-import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {Grade} from './grade.js';
 import {createLight,sunShadow} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
 import {createPlayer,createLeaves,SPEC} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';
 import {loadCity,createCity,cropCentre,cropHouses,mergeBlocks,seat} from './city/index.js';import {loadAtlas,createAtlas} from './city/atlas.js';import {createCitySource} from './city/street.js';import {joinSolids} from './city/join.js';import {createStuff} from './city/stuff.js';import YARDS from './city/yards.json' with {type:'json'};
@@ -11,7 +11,7 @@ let failed=false;const fail=()=>{if(failed||document.body.classList.contains('re
 const part_=(p,name)=>p.catch(e=>{console.error('module',name,e);return null});
 const modules=Promise.all([import('./hero.js'),import('./rides.js'),part_(import('./audio.js'),'audio')]);
 // ?lite: tests on a machine without a GPU: a tenth of the trees, no shadows, no post, a tiny picture
-const lite=q.has('lite'),PR=lite?.5:1.25,r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,PR));r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=!lite;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.7;r.domElement.id='gl';r.domElement.style.background='#000';/* leaves with soft edges leave holes in the alpha of the picture: the grey of the page shone through every crown */document.body.prepend(r.domElement);
+const lite=q.has('lite'),PR=lite&&!q.has('post')?.5:1.25,r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,PR));r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=!lite||q.has('shadow');r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;/* only for ?lite, else src/grade.js */r.domElement.id='gl';r.domElement.style.background='#000';/* leaves with soft edges leave holes in the alpha of the picture: the grey of the page shone through every crown */document.body.prepend(r.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,40000);scene.add(cam);
 const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const SZ={world:3.2e6,mount:2.7e5,surf:3.1e5,sky:8.4e4,cars:1.29e6},got={};const part=(k,n,all)=>{if(all)SZ[k]=Math.max(all,n);got[k]=n;let a=0,b=0;for(const q in SZ){a+=Math.min(got[q]||0,SZ[q]);b+=SZ[q]}load(.03+.42*a/b)};
@@ -46,8 +46,8 @@ const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.wid
  leaves.list.forEach((p,i)=>{o.position.set(p[0],(at0(p[0],p[1])===1?.006:.146),p[1]);o.rotation.y=p[3];o.scale.setScalar(p[2]);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.receiveShadow=true;m.computeBoundingSphere();m.frustumCulled=false;world.add(m);leaves.mesh=m}
 await tick(.82);
 // ---- post: colour + depth AO in one pass, then bloom and output
-const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:lite?0:4});rt.depthTexture=new THREE.DepthTexture(4,4,THREE.FloatType);
-const comp=new EffectComposer(r,rt),scenePass=new RenderPass(scene,cam);comp.addPass(scenePass);const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.045,.4,2.2);comp.addPass(bloom);bloom.enabled=!lite;comp.addPass(new OutputPass());
+const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:lite&&!q.has('post')?0:4});rt.depthTexture=new THREE.DepthTexture(4,4,THREE.FloatType);
+const comp=new EffectComposer(r,rt),scenePass=new RenderPass(scene,cam);comp.addPass(scenePass);const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.045,.4,2.2);comp.addPass(bloom);bloom.enabled=!lite||q.has('post');const grade=new Grade(cam,bloom);comp.addPass(grade);
 const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);comp.setPixelRatio(r.getPixelRatio());comp.setSize(innerWidth,innerHeight)};addEventListener('resize',size);size();
 
 // ================= the game =================
@@ -93,7 +93,7 @@ function setModel(kind,up){if(kind===kindShown&&up===upRef)return;upRef=up;const
 setModel('bike',{});ctx.hero.set?.({outfit:'jersey',helmet:'bike'});man.add(ctx.hero.group);
 // he goes on where he stopped; a new game begins on a random street
 // a jump into a part of the city that is not loaded: dark for a moment, the game stands still until the ground is there
-let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z);physics.focus(to.x,to.z);player.place(to.x,to.z,to.a);camera.reset()};
+let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z);physics.focus(to.x,to.z);player.place(to.x,to.z,to.a);camera.reset();grade.fresh=true};
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
@@ -252,10 +252,10 @@ function stream(dt){if(moving_>0)return;const p=player,t0=performance.now(),v=dt
 let man_=q.has('shot');if(man_)document.body.classList.add('go');const cv=q.get('cam')?.split(',').map(Number);
 let qual=createQuality({max:Math.min(devicePixelRatio,PR)}),gfx='auto';
 // the menu's picture setting: low = lower ceiling, half-size shadow maps, no bloom; high = up to 1.5; both still give way when frames drop
-const GFX={low:{max:.9,min:.7,shadow:1024,bloom:false},auto:{max:PR,min:.85,shadow:2048,bloom:true},high:{max:1.5,min:1,shadow:2048,bloom:true}};
-bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
+const GFX={low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:.85,shadow:2048,bloom:true,shade:12},high:{max:1.5,min:1,shadow:2048,bloom:true,shade:20}};
+bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
  const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()});
-const G_={ctx,player,camera,fx,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),cost:0,info:()=>({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
+const G_={ctx,player,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),cost:0,info:()=>({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
 // an even beat: a 120 Hz screen gets every second refresh instead of a mix of one and two, which looks like trembling
 const BEAT=+(q.get('beat')??12.5);
 function frame(n){requestAnimationFrame(frame);if(n-last<BEAT)return;const real=n-last,paused=G_.pause||ctx.ui.paused||moving_>0,dt=paused?0:Math.max(0,Math.min(.05,real/1000));last=n;acc+=Math.max(0,real/1000);if(++fr%30===0){fps=30/acc;acc=0}

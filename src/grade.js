@@ -1,0 +1,69 @@
+// The camera of the whole game: contact shade, exposure, one tone curve and one grade for every place and hour. Replaces OutputPass, reads the finished
+// picture and its depth, writes the canvas. What depends on the hour comes from setLight (light.js) through `look`; nothing here knows a place.
+//
+// Passes (w x h = pixels of the canvas):
+//   eye     1 x 1          64 taps: how bright the picture is, slowly followed, as an eye or a phone does
+//   shade   w/2 x h/2      12 taps (high 20): how much of the sky the things within a metre or two hide; blur: 16 taps. Not in 'low'
+//   final   w x h          5 taps, with shade 10. It takes the glow (bloom) in as well, which saves the pass that blended it into the 4x MSAA picture
+import * as THREE from 'three';import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';import {look} from './light.js';
+const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
+/** metres in front of the lens; uZ = two numbers of the projection matrix, taken together before the subtraction so that nothing is lost far away */
+const DEPTH='uniform highp sampler2D tDepth;uniform vec4 uZ;float dist(float d){return uZ.x/(d-uZ.y);}\n';
+const PACK='vec2 packZ(float z){float v=clamp(z/260.,0.,1.)*255.;return vec2(floor(v)/255.,fract(v));}float unpackZ(vec2 p){return(p.x*255.+p.y)/255.*260.;}\n';
+const EYE=`uniform sampler2D tPic,tOld;uniform float uK;varying vec2 vU;void main(){float s=0.,n=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){vec2 u=(vec2(i,j)+.5)/8.;
+ float w=mix(1.,.45,smoothstep(.25,.62,length(u-vec2(.5,.45))))*(u.y>.86?.4:1.);s+=w*log2(clamp(dot(texture2D(tPic,u).rgb,vec3(.2126,.7152,.0722)),.0015,6.)+.002);n+=w;}
+ float o=texelFetch(tOld,ivec2(0),0).r;s/=n;gl_FragColor=vec4(uK>=1.?s:mix(o,s,uK),0.,0.,1.);}`;
+const SHADE=DEPTH+PACK+`uniform vec2 uTan,uRes;varying vec2 vU;
+ vec3 at(ivec2 p){p=clamp(p,ivec2(0),ivec2(uRes)-1);float z=dist(texelFetch(tDepth,p,0).r);return vec3(((vec2(p)+.5)/uRes*2.-1.)*uTan*z,-z);}
+ void main(){ivec2 p=ivec2(gl_FragCoord.xy)*2;vec3 P=at(p);float z=-P.z;if(z>190.){gl_FragColor=vec4(1.,packZ(z),1.);return;}
+  // the flatter of the two neighbours on each axis: no dark rims round things
+  ivec2 e=ivec2(uRes)-2;vec3 a=at(p+ivec2(1,0))-P,b=P-at(p-ivec2(1,0)),c=at(p+ivec2(0,1))-P,d=P-at(p-ivec2(0,1));vec3 N=normalize(cross(p.x<1||p.x<e.x&&abs(a.z)<abs(b.z)?a:b,p.y<1||p.y<e.y&&abs(c.z)<abs(d.z)?c:d));
+  // the reach grows with the distance: near the lens tyres and shoes, down the street the foot of a house
+  // every other tap looks close by (a third of it): the dark line under a sole, a tyre, a kerb
+  float R0=1.25+.022*z,p0=min(R0/(z*uTan.y)*.5*uRes.y,.17*uRes.y),o=0.;ivec2 q=ivec2(gl_FragCoord.xy)&3;float r=float((q.x*5+q.y*7+(q.x^q.y)*3)&15)/16.;
+  if(p0>2.)for(int i=0;i<TAPS;i++){float g=(i&1)==0?1.:.3,R=R0*g,k=(float(i)+r+.3)/float(TAPS),t=(float(i)*2.39996+r*6.2832);vec3 v=at(p+ivec2(vec2(cos(t),sin(t))*max(p0*g*k*sqrt(k),1.5+float(i)*.25)))-P;
+   float l=dot(v,v),f=max(0.,1.-l/(R*R));o+=f*max(0.,dot(v,N)-.01-.0014*z)/(sqrt(l)+.02);}
+  float s=clamp(1.-o*3.4/float(TAPS),0.,1.);s*=mix(s,1.,.35);gl_FragColor=vec4(mix(s,1.,smoothstep(70.,185.,z)),packZ(z),1.);}`;
+const BLUR=PACK+`uniform sampler2D tShade;varying vec2 vU;void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(tShade,0)-1;vec4 c=texelFetch(tShade,p,0);float z=unpackZ(c.gb),s=0.,n=0.;
+ for(int j=-2;j<2;j++)for(int i=-2;i<2;i++){vec4 t=texelFetch(tShade,clamp(p+ivec2(i,j),ivec2(0),m),0);float w=1./(1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.);s+=t.r*w;n+=w;}gl_FragColor=vec4(s/n,c.gb,1.);}`;
+/** the curve: a straight middle, a soft shoulder (a pale sky keeps its blue) and a toe that keeps the depth of the leaves. After Uchimura's curve (2017) */
+const CURVE=`vec3 curve(vec3 x){const float M=.24,L=.30,C=1.5;float l0=(1.-M)*L,S0=M+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,M,x),w2=step(S0,x);
+ return M*pow(max(x,1e-6)/M,vec3(C))*w0+x*(1.-w0-w2)+(1.-(1.-S0)*exp(-C2*(x-S0)))*w2;}\n`;
+const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float uGlow,uShade;uniform vec3 uLow,uHigh;uniform vec4 uL;varying vec2 vU;flat varying float vE;
+ void main(){vec3 c=max(texture2D(tPic,vU).rgb,0.);
+  #ifdef SHADE
+   {float z=dist(texture2D(tDepth,vU).r);if(z<188.){ivec2 m=textureSize(tShade,0)-1;vec2 f=vU*vec2(m+1)-.5;ivec2 i=ivec2(floor(f));f=fract(f);float s=0.,n=0.;
+    for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1);vec4 t=texelFetch(tShade,clamp(i+o,ivec2(0),m),0);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;w/=1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.;s+=t.r*w;n+=w;}
+    // what the sun hits or what glows keeps most of its light, the light of the sky is what is missing in a corner; brown rather than black, the ground throws some back
+    if(uShade>1.5){gl_FragColor=vec4(vec3(s/n),1.);return;}/* __g.grade.show=true: the contact shade alone */
+    float l=dot(c,vec3(.2126,.7152,.0722))*vE,q=(1.-s/n)*uShade*mix(1.,.35,smoothstep(.25,1.1,l));c*=1.-q*vec3(.94,.97,1.);}}
+  #endif
+  #ifdef GLOW
+   c+=texture2D(tGlow,vU).rgb*uGlow;
+  #endif
+  c=curve(c*vE);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uL.y);c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
+  vec2 e=vU-.5;c*=1.-uL.z*dot(e,e)*dot(e,e)*4.;c=clamp(c,0.,1.);c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
+  // half a step of noise: no bands in the sky and in the haze
+  gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`;
+export class Grade extends Pass{
+ constructor(cam,bloom){super();this.needsSwap=false;/* so the composer keeps to one of its two 4x MSAA pictures */this.cam=cam;this.bloom=bloom;this.taps=12;this.at=0;this.fresh=true;
+  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)}};
+  const mat=(fragmentShader,vertexShader=VS,defines={})=>new THREE.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,defines,depthTest:false,depthWrite:false,toneMapped:false});
+  this.m={eye:mat(EYE),shade:mat(SHADE,VS,{TAPS:12}),blur:mat(BLUR),final:mat(FINAL,`uniform sampler2D tEye;uniform vec4 uL;varying vec2 vU;flat varying float vE;void main(){vU=uv;vE=uL.x*clamp(pow(.13/exp2(texelFetch(tEye,ivec2(0),0).r),uL.w),.55,2.4);gl_Position=vec4(position.xy,0.,1.);}`,{SHADE:'',GLOW:''})};
+  const rt=(w,type,format=THREE.RGBAFormat)=>new THREE.WebGLRenderTarget(w,w,{type,format,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
+  this.eyes=[rt(1,THREE.HalfFloatType),rt(1,THREE.HalfFloatType)];this.half=[rt(4,THREE.UnsignedByteType),rt(4,THREE.UnsignedByteType)];this.quad=new FullScreenQuad();
+  // the glow is added in the final pass: its own last step would touch all four samples of the picture and resolve them a second time
+  const q=bloom?._fsQuad,draw=q?.render;this.own=!!(q&&bloom.blendMaterial&&bloom.renderTargetsHorizontal);if(this.own)q.render=function(r){if(this.material!==bloom.blendMaterial)draw.call(this,r)}}
+ /** 0 no contact shade, else the taps for a pixel of it */
+ set shade(n){if(n===this.taps)return;this.taps=n;const f=this.m.final;if(!n)delete f.defines.SHADE;else{f.defines.SHADE='';this.m.shade.defines.TAPS=n;this.m.shade.needsUpdate=true}f.needsUpdate=true}
+ setSize(w,h){for(const t of this.half)t.setSize(Math.max(1,w>>1),Math.max(1,h>>1))}
+ draw(r,m,to){this.quad.material=m;r.setRenderTarget(to);this.quad.render(r)}
+ render(r,_,pic){const u=this.u,L=look,e=this.cam.projectionMatrix.elements,now=performance.now(),dt=Math.min(5,(now-this.at)/1000),auto=r.autoClear;this.at=now;r.autoClear=false;
+  u.tPic.value=pic.texture;u.tDepth.value=pic.depthTexture;u.uZ.value.set(e[14]/2,(1-e[10])/2,0,0);u.uTan.value.set(1/e[0],1/e[5]);u.uRes.value.set(pic.width,pic.height);
+  // to a brighter place in half a second, into the dark in one and a half; a jump over the map or a new hour of a picture tool: at once
+  u.uK.value=this.fresh?1:1-Math.exp(-dt*1.4);this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
+  if(this.taps){this.draw(r,this.m.shade,this.half[0]);u.tShade.value=this.half[0].texture;this.draw(r,this.m.blur,this.half[1]);u.tShade.value=this.half[1].texture}
+  const glow=this.own&&this.bloom.enabled,f=this.m.final;if(glow!=='GLOW'in f.defines){if(glow)f.defines.GLOW='';else delete f.defines.GLOW;f.needsUpdate=true}if(glow)u.tGlow.value=this.bloom.renderTargetsHorizontal[0].texture;
+  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;
+  this.draw(r,f,this.renderToScreen?null:pic);r.autoClear=auto;if(this.bloom){this.bloom.threshold=3.3/L.exposure;this.bloom.strength=L.glow}}
+ dispose(){for(const t of[...this.eyes,...this.half])t.dispose();for(const k in this.m)this.m[k].dispose();this.quad.dispose()}}

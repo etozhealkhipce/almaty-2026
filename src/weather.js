@@ -98,7 +98,7 @@ export function createWeather(ctx={},{seed,hour=null}={}){
   mods.carSpeed=1-Math.min(.45,.2*Math.max(r,s.wet*.5)+.28*w+.3*i+.3*f+.15*s.dust);mods.density=1+.3*Math.max(r,w);mods.run=1+.6*ss(.2,.7,r);mods.umbrella=.45*ss(.12,.35,r);
   // north and low lies the haze, up the slope it thins out
   s.heat=ss(27,34,s.temp)*(1-s.wet)*(1-s.cloud)*(1-s.night);const y=ctx.gy&&ctx.player?ctx.gy(ctx.player.x,ctx.player.z):0,low=clamp(1-y/220,.35,1.35);s.haze=s.smog*low;
-  const k=.00095-.00053*s.night+.0115*s.fog*s.fog+.0060*s.haze+.0042*s.dust+.0014*r+.0016*s.storm*r+.0042*s.snowfall*(.5+.5*s.wind);vis=Math.min(20000,1.73/k);
+  const k=.0007-.00028*s.night+.0115*s.fog*s.fog+.0060*s.haze+.0042*s.dust+.0014*r+.0016*s.storm*r+.0042*s.snowfall*(.5+.5*s.wind);vis=Math.min(20000,1.73/k);
   // traffic and people read these; both default to 1
   const sim=ctx.tr?.sim;if(sim){sim.wx=mods.carSpeed;sim.wxDensity=mods.density}const L=ctx.tr?.people?.list;if(L)L.wx=mods.run}
  function update(dt){

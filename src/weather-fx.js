@@ -109,7 +109,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   // the ground near him as a plane
   const d=6,gx=(gy(p.x+d,p.z)-gy(p.x-d,p.z))/(2*d),gz=(gy(p.x,p.z+d)-gy(p.x,p.z-d))/(2*d);wx[28]=gx;wx[29]=gz;wx[30]=gy(p.x,p.z)-gx*p.x-gz*p.z;
   const dark=Math.max(ss(.25,.7,s.night),s.fog>.7&&s.night>.05?.6:0);lampsOn=dark*s.power;
-  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*1.5;wx[6]=1+1.2*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
+  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*2.6;wx[6]=1+.75*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
   if(p.mode!=='foot'&&p.mode!=='ragdoll'){const fx=-Math.sin(p.a),fz=-Math.cos(p.a),has=!!p.upgrades?.lights;wx[16]=p.x+fx*1.25;wx[17]=gy(p.x,p.z)+(p.y||0)+(p.air||0)+.95;wx[18]=p.z+fz*1.25;wx[19]=Math.max(s.night,.3*s.storm)*(has?6:3);const g=gx*fx+gz*fz-(has?.12:.17),n=1/Math.hypot(1,g);wx[20]=fx*n;wx[21]=g*n;wx[22]=fz*n}else wx[19]=0;
   // the colour of everything made of water in the air: a bit lighter than the haze behind it
   const f=scene.fog.color;uCol.value.setRGB(f.r*1.35+.02,f.g*1.35+.022,f.b*1.35+.026);
