@@ -82,9 +82,9 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:2}),BROLLY);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(BROLLY*3),3);m.instanceColor.setUsage(THREE.DynamicDrawUsage);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.visible=false;G.add(m);return m})();
  const UC=[[.02,.022,.03],[.02,.022,.03],[.03,.05,.13],[.32,.03,.035],[.03,.14,.1],[.42,.3,.05],[.35,.1,.2],[.3,.31,.33]],M=um.instanceMatrix.array,MC=um.instanceColor.array;
  function umbrellas(){const k=weather.mods.umbrella;let n=0;const L=ctx.tr?.people?.list;if(k>.03&&L)for(let i=0;i<L.length&&n<BROLLY;i++){const p=L[i];if(!p.live||p.down||p.ko||p.fade<.3||!hasUmbrella(p,k))continue;const dx=p.x-cam.position.x,dz=p.z-cam.position.z;if(dx*dx+dz*dz>5600)continue;
-   // tipped forward into the rain, a little above the head
-   const c=Math.cos(p.a),s=Math.sin(p.a),t=.16+Math.min(.2,(p.v||0)*.08),ct=Math.cos(t),st=Math.sin(t),o=n*16,code=ctx.at(p.x,p.z),y=ctx.gy(p.x,p.z)+(code===1?0:.14)+1.86;
-   M[o]=c;M[o+1]=0;M[o+2]=-s;M[o+3]=0;M[o+4]=-s*st;M[o+5]=ct;M[o+6]=-c*st;M[o+7]=0;M[o+8]=s*ct;M[o+9]=st;M[o+10]=c*ct;M[o+11]=0;M[o+12]=p.x-s*.1+c*.1;M[o+13]=y;M[o+14]=p.z-c*.1-s*.1;M[o+15]=1;const u=UC[(p.id??p.i??i)*7%8];MC[n*3]=u[0];MC[n*3+1]=u[1];MC[n*3+2]=u[2];n++}
+   // tipped forward into the rain, the handle where the right hand of the people is (grip in people.js)
+   const c=Math.cos(p.a),s=Math.sin(p.a),t=.06+Math.min(.12,(p.v||0)*.05),ct=Math.cos(t),st=Math.sin(t),o=n*16,code=ctx.at(p.x,p.z),y=ctx.gy(p.x,p.z)+(code===1?0:.14)+1.86;
+   M[o]=c;M[o+1]=0;M[o+2]=-s;M[o+3]=0;M[o+4]=-s*st;M[o+5]=ct;M[o+6]=-c*st;M[o+7]=0;M[o+8]=s*ct;M[o+9]=st;M[o+10]=c*ct;M[o+11]=0;M[o+12]=p.x-s*(.2+.66*st)+c*.17;M[o+13]=y;M[o+14]=p.z-c*(.2+.66*st)-s*.17;M[o+15]=1;const u=UC[(p.id??p.i??i)*7%8];MC[n*3]=u[0];MC[n*3+1]=u[1];MC[n*3+2]=u[2];n++}
   um.count=n;um.visible=n>0;if(n)um.instanceMatrix.needsUpdate=um.instanceColor.needsUpdate=true}
  // ---------------------------------------------------------------- the map round him: made a few rows a frame in a spare buffer, then swapped
  let back=new Uint8Array(MAP*MAP*4);const code=new Uint8Array(MAP*MAP),CELL=SIZE/MAP,job={on:false,row:0,x0:0,z0:0,ph:0};let mx=1e9,mz=1e9;
