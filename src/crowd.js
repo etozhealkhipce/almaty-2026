@@ -4,6 +4,8 @@
 import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer';
 import { CAST } from './crowd-cast.js'; import { NB, readClips, createWalker } from './crowd-pose.js';
 export const NAMES = Object.keys(CAST), SEATS = 56;
+/** how many of those who come may be in a suit at all; with the share of the figure about one man in twenty-five */
+const SUITED = .2;
 /** up to where each level of detail goes, metres (for the usual lens) */
 const STEPS = [8.5, 19];
 const C = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -74,11 +76,17 @@ export function createCrowd(group, base = './people/') {
     put(p, near, x, y, z, d, grip, gy) { if (dead) return false; try { return seat_(p, near, x, y, z, d, grip, gy); } catch (e) { dead = true; for (const m of models) if (m) for (const l of m.lods) l.n = 0; console.warn('people', e.message); return false; } },
     end() { if (seat) tex.needsUpdate = true; for (const m of models) if (m) for (const l of m.lods) { l.m.count = l.n; l.m.visible = l.n > 0; if (l.n) { l.m.instanceMatrix.needsUpdate = l.I.needsUpdate = l.T.needsUpdate = l.U.needsUpdate = true; } } } };
 }
-/** picks a figure and its colours for somebody who has just come: nobody close to him looks the same. rnd = dice, list = everybody */
+/** how close two people come within the next 20 s if both go on as they do */
+const meet = (p, q) => { const x = q.x - p.x, z = q.z - p.z, u = -Math.sin(q.a) * q.sp + Math.sin(p.a) * p.sp, v = -Math.cos(q.a) * q.sp + Math.cos(p.a) * p.sp, t = clamp(-(x * u + z * v) / (u * u + v * v + 1e-6), 0, 20); return Math.hypot(x + u * t, z + v * t); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+/** somebody with the same figure within r metres of p */
+export const twin = (p, list, r) => { for (const q of list) if (q !== p && q.live && q.look_ === p.look_ && Math.abs(q.x - p.x) < r && Math.hypot(q.x - p.x, q.z - p.z) < r) return true; return false; };
+/** picks a figure and its colours for somebody who has just come: by share, nobody close to him looks the same. rnd = dice, list = everybody */
 export function cast(p, cool, list, rnd) {
-  let best = 0, top = -1e9; const cnt = new Float32Array(LOOKS.length), same = [];
-  for (const q of list) { if (q === p || !q.live || q.look_ === undefined) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 60) continue; cnt[q.look_] += 1.6 / (1 + d / 14); same.push([q, d]); }
-  for (let i = 0; i < LOOKS.length; i++) { const k = LOOKS[i]; if (cool ? k.warm === 0 : k.warm === 2) continue; if (p.style === 2 && !k.old && rnd() < .8) continue; if (p.style === 3 && k.old) continue; const s = Math.log(k.share) * .5 + rnd() * 1.2 - cnt[i]; if (s > top) { top = s; best = i; } }
+  let best = -1, top = -1e9; const cnt = new Float32Array(LOOKS.length), same = [], suit = rnd() < SUITED, old = p.style === 2 && rnd() < .8;
+  for (const q of list) { if (q === p || !q.live || q.look_ === undefined) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 90) continue; cnt[q.look_] += d < 16 ? 50 : 1.2 / (1 + d / 20) + (d < 60 && meet(p, q) < 10 ? 4 : 0); same.push([q, d]); }
+  // the dice of Gumbel: without neighbours everybody comes exactly as often as his share says
+  for (let i = 0; i < LOOKS.length; i++) { const k = LOOKS[i]; if ((cool ? k.warm === 0 : k.warm === 2) || k.suit && !suit || old && !k.old || p.style === 3 && k.old) continue; const s = Math.log(k.share) - Math.log(-Math.log(Math.max(1e-9, rnd()))) - cnt[i]; if (s > top) { top = s; best = i; } }
   const k = LOOKS[best]; let T = k.tops[0], bad = 1e9; for (let t = 0; t < 5; t++) { const c = k.tops[rnd() * k.tops.length | 0]; let b = 0; for (const [q, d] of same) { const f = q.top || [0, 0, 0], g = c[3] ? c : k.flat.top; b += Math.max(0, .25 - Math.abs(f[0] - g[0]) - Math.abs(f[1] - g[1]) - Math.abs(f[2] - g[2])) * (q.look_ === best ? 6 : 1) / (1 + d / 10); } if (b < bad) { bad = b; T = c; } if (!b) break; }
   p.look_ = best; p.dyeT = T; p.dyeL = k.suit ? T : k.lows[rnd() * k.lows.length | 0]; p.top = T[3] ? T.slice(0, 3) : k.flat.top; p.bot = p.dyeL[3] ? p.dyeL.slice(0, 3) : k.flat.low; p.hr = k.flat.hair; return k;
 }
