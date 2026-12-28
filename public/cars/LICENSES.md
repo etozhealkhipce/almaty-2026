@@ -11,6 +11,8 @@ All sources are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
 | `q7` | [2015 Audi Q7](https://sketchfab.com/3d-models/65917c52e0b24f1289126128600ed7aa) | razor24 |
 | `ducato` | [2014 Fiat Ducato](https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01) | razor24 |
 | `vaz` | [Old Car - VAZ 2107](https://sketchfab.com/3d-models/91270dab9d1a47c7ba7ffaaf8c8b0beb) | [prephonat](https://sketchfab.com/prephonat) |
-| `sedan`, `prius`, `tesla`, `patrol`, `rosa` | vehicles of the [CARLA simulator](https://github.com/carla-simulator/carla) 0.9.14 (`LincolnMKZ2020`, `Toyota_Prius`, `Tesla`, `NissanPatrol2021`, `Mitsubishi_FusoRosa`); the licence stands in [its asset repository](https://bitbucket.org/carla-simulator/carla-content/src/master/LICENSE) | CARLA team, Computer Vision Center (CVC), Universitat Autònoma de Barcelona |
+| `gazelle` | [GAZelle Next [FREE]](https://sketchfab.com/3d-models/6f5f115cb8fc4bb2933b317f505d5708), side windows added | [lybnineg](https://sketchfab.com/lybnineg) |
+| `bus` | [Generic Town Bus](https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd), lettering removed, painted anew | [own.guest](https://sketchfab.com/own.guest) |
+| `sedan`, `prius`, `tesla`, `patrol`, `micra`, `rosa`, `sprinter` | vehicles of the [CARLA simulator](https://github.com/carla-simulator/carla) 0.9.14 (`LincolnMKZ2020`, `Toyota_Prius`, `Tesla`, `NissanPatrol2021`, `Nissan_Micra`, `Mitsubishi_FusoRosa`, `Sprinter`); the licence stands in [its asset repository](https://bitbucket.org/carla-simulator/carla-content/src/master/LICENSE) | CARLA team, Computer Vision Center (CVC), Universitat Autònoma de Barcelona |
 
 The licence of a model gives no right to the brand of the car: the game shows no names and no badges of makers. The number plates are drawn in code and the numbers are invented.
