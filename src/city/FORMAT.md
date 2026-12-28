@@ -85,6 +85,8 @@ Unit 1 m, global coordinates, one pen per section. Section 1, roads: list of `u8
 ## far.bin, magic `ACF1`
 Unit 1 m, one pen. Section 1: list of `s dx, s dz, v half length, v half width, v angle (long side), v height m, u8 wall colour`: a box for every house of 9 m and more or 600 m² and more. The centre is left out.
 
+Section 2, added by `node tools/city/farlook.mjs` after every bake and after changes of `series.js` or of the zones: list of up to 256 colours (3 x u8, square root of the linear value), then for every box of section 1 `u8 colour, u8 style, u8 storeys`, as the near house has them. Without it the boxes take the wall colour of section 1.
+
 ## index.json
 `{version, tile:512, U:.05, base, slope, bounds:{x0,x1,z0,z1}, centre:{x0,x1,z0,z1}, tiles:[[i,j,bytes,houses],…], classes, houseKinds, shops:[kind,…], wall:['#…'], roof:['#…'], roofs, counts, date, attribution}`
 

@@ -1,7 +1,7 @@
 // Puts the data of the zones (T.zones, see index.js and README.md here) on a tile. The rules are the same for every zone, no place of the city is named in this file.
 // apply(T,X,Z) changes the decoded tile before anything is built from it, the same way in every job of the worker, so the picture, the solids and the physics agree; draw(...) adds what only the picture has:
 // wires, masts, hoardings, awnings, kiosks. Inside the `areas` of a zone the streets are also finished by rule: old elms, lamps on both sides, railings before crossings, kiosks at the stops, paved forecourts.
-import {TILE,RES,N,raster} from '../sim.js';import {boxAt} from '../soup.js';import {hash} from '../series.js';import {rod,wires} from '../plots-draw.js';import {FORM} from '../treelist.js';import {inQuarter,nearArea} from './index.js';import {dry} from '../paths.js';import {level} from './level.js';
+import {TILE,RES,N,raster} from '../sim.js';import {boxAt} from '../soup.js';import {hash} from '../series.js';import {rod,wires} from '../plots-draw.js';import {FORM} from '../treelist.js';import {inQuarter,nearArea} from './index.js';import {dry} from '../paths.js';import {level,clip} from './level.js';
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const SHOPS=[0,1,4,31,11,2,0,17,39,20,3,13];// a little of everything: food, coffee, chemist, haircuts
 /** painted walls bleach and gather dust: a quarter of the way to grey */
@@ -34,15 +34,17 @@ export function apply(T,X,Z){if(T.quarter!==undefined)return T;T.quarter=false;d
 function edits(T,X,Z,all){const cut=all('clear').map(r=>r.flatMap(p=>[p[0]-X,p[1]-Z])),free=(x,z)=>!cut.some(r=>pip(x,z,r));
  if(cut.length){T.trees=T.trees.filter(t=>free(t[0],t[1]));T.lamps=T.lamps.filter(t=>free(t[0],t[1]));T.gates=T.gates.filter(g=>free(g.x,g.z));T.fences=T.fences.filter(f=>{const m=f.P.length>>2;return free(f.P[m*2],f.P[m*2+1])})}
  level(T,X,Z,T.zones||[]);
- T.marks=all('marks').filter(m=>m[0]>=X&&m[1]>=Z&&m[0]<X+TILE&&m[1]<Z+TILE).map(m=>[m[0]-X,m[1]-Z,m[2],m[3],m[4],m[5]]);
+ // ---- stairs one can ride on, and rings nobody gets into: a pond, a sunken theatre. The raster calls them water, which stops wheels and walkers
+ const near=all('slabs').map(s=>[s[0]-X,s[1]-Z,...s.slice(2)]).filter(s=>{const r=Math.hypot(s[4],Math.max(Math.abs(s[5]),Math.abs(s[6])));return s[0]>-r&&s[1]>-r&&s[0]<TILE+r&&s[1]<TILE+r});
+ if(near.length){const B=[1e9,1e9,-1e9,-1e9];for(const s of near)for(const u of[-s[4],s[4]])for(const v of[s[5],s[6]]){const x=s[0]+s[2]*u-s[3]*v,z=s[1]+s[3]*u+s[2]*v;B[0]=Math.min(B[0],x);B[1]=Math.min(B[1],z);B[2]=Math.max(B[2],x);B[3]=Math.max(B[3],z)}T.slabs={box:B,L:near}}
+ const shut=all('shut');if(shut.length)T.over=[...(T.over||[]),...shut.map(r=>({code:5,ring:r.flatMap(p=>[p[0]-X,p[1]-Z])}))];
+ T.marks=all('marks').filter(m=>m[0]>=X&&m[1]>=Z&&m[0]<X+TILE&&m[1]<Z+TILE).map(m=>[m[0]-X,m[1]-Z,...m.slice(2)]);
  const G=[];for(const[code,ring]of all('ground')){const r=clip(ring.map(p=>[p[0]-X,p[1]-Z]));if(r.length>2)G.push({code,polys:[[r.flat()]]})}if(G.length)T.surfaces=[...T.surfaces,...G];
  const F=[];for(const{kind=0,h=1.2,P}of all('fences'))for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1];let t0=0,t1=1;for(const[p,q]of[[-dx,a[0]-X],[dx,X+TILE-a[0]],[-dz,a[1]-Z],[dz,Z+TILE-a[1]]]){if(p===0){if(q<0)t1=-1}else if(p<0)t0=Math.max(t0,q/p);else t1=Math.min(t1,q/p)}if(t1-t0>1e-6)F.push({kind,h,P:[a[0]+dx*t0-X,a[1]+dz*t0-Z,a[0]+dx*t1-X,a[1]+dz*t1-Z]})}if(F.length)T.fences=[...T.fences,...F];
  for(const l of all('lamps'))if(l[0]>=X&&l[1]>=Z&&l[0]<X+TILE&&l[1]<Z+TILE)T.lamps.push([l[0]-X,l[1]-Z,l[2]||0,l[3]??1])}
-/** a ring cut to the square of the tile (Sutherland and Hodgman) */
-function clip(P){for(const[k,v,s]of[[0,0,1],[0,TILE,-1],[1,0,1],[1,TILE,-1]]){const o=[],d=p=>(p[k]-v)*s;P.forEach((b,i)=>{const a=P.at(i-1),p=d(a),q=d(b);if(p*q<0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}if(q>=0)o.push(b)});P=o;if(!P.length)break}return P}
 /** what stands on the pavements: railings before the crossings with lights, kiosks beside the bus stops. Decided here, so that the solids of every job know them; draw() shows them */
 function furniture(T,X,Z,big,at,soft,dist,trees){const F=T.furniture={rails:[],kiosks:[],bridges:[]};T.boxes=(T.boxes||[]).slice();
- for(const r of trees)if(r[0]>=X&&r[1]>=Z&&r[0]<X+TILE&&r[1]<Z+TILE)T.trees.push(typeof r[3]==='string'?[r[0]-X,r[1]-Z,r[2],0,undefined,FORM[r[3]]]:[r[0]-X,r[1]-Z,r[2],r[3]]);
+ for(const r of trees)if(r[0]>=X&&r[1]>=Z&&r[0]<X+TILE&&r[1]<Z+TILE)T.trees.push(typeof r[3]==='string'?[r[0]-X,r[1]-Z,r[2],0,undefined,FORM[r[3]]]:r[4]?[r[0]-X,r[1]-Z,r[2],r[3],undefined,undefined,r[4]]:[r[0]-X,r[1]-Z,r[2],r[3]]);
  const free=(x,z,r)=>x>3&&z>3&&x<TILE-3&&z<TILE-3&&!T.doors.some(o=>Math.hypot(o.x-x,o.z-z)<r+2.5)&&!T.lamps.some(o=>Math.hypot(o[0]-x,o[1]-z)<r)&&!T.trees.some(o=>Math.hypot(o[0]-x,o[1]-z)<r)&&!T.gates?.some(o=>Math.hypot(o.x-x,o.z-z)<r+3);
  const walk=c=>c===2||soft(c);
  // the map knows only some of the lamps: the big streets are lit on both sides, a mast every 30 m or so
