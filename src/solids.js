@@ -6,7 +6,7 @@ export const TOP={fence:1.1,bench:.55,memorial:.6,post:3,lamp:6,tree:5,stop:2.5,
 /** height of the floor by surface code: road 0, ditch 5 cm, everything else a kerb higher */
 export const level=s=>s===1?0:s===3?.05:.14;
 /** how high a car is at the point (x,z): bonnet and boot, cabin, a bus all over; .14 more in a yard, where it stands on the grass */
-export const carTop=(c,x,z)=>c.kind&&c.ty<3?c.kind.topY(-((x-c.x)*c.ux+(z-c.z)*c.uz))+(c.y||0):c.ty===3?3:c.ty>2?2.3:(Math.abs((x-c.x)*c.ux+(z-c.z)*c.uz)<(LEN[c.ty]||4.4)*.27?1.46:.96)+(c.y||0);
+export const carTop=(c,x,z)=>c.kind&&c.ty<3?c.kind.topY(-((x-c.x)*c.ux+(z-c.z)*c.uz))+(c.y||0):c.ty===3||c.ty===5?3:c.ty>2?2.4:(Math.abs((x-c.x)*c.ux+(z-c.z)*c.uz)<(LEN[c.ty]||4.4)*.27?1.46:.96)+(c.y||0);
 /** Benches, bins and corner signal posts: [x,z,ry]. One place for the picture and for the collisions. */
 export function placeProps(W,at,extra=[]){
  const bench=[],bin=[],light=[];
