@@ -50,8 +50,8 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  `uniform float uM;varying vec2 vU;varying vec3 vC;void main(){float r=length(vU);if(r>1.)discard;float a=exp(-r*r*46.)*2.4+pow(1.-r,3.)*(.16+.22*uM);gl_FragColor=vec4(vC*a,1.);${OUT}}`,{blending:THREE.AdditiveBlending});
  const decals=add(dg,11,{},`attribute vec4 aP,aQ;attribute vec3 aC;varying vec3 vU;varying vec3 vC;varying vec2 vP;void main(){float a=(position.y*2.-1.)*aQ.z,b=position.x*2.*aQ.w*(aP.w<.5?.45+.55*position.y:1.);vec2 o=aQ.xy*a+vec2(-aQ.y,aQ.x)*b;vec3 p=vec3(aP.x+o.x,aP.y+dot(uWx[7].xy,o),aP.z+o.y);vU=vec3(position.x*2.,position.y,aP.w);vP=p.xz;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
  `varying vec3 vU;varying vec3 vC;varying vec2 vP;void main(){float a,x=1.-abs(vU.x);if(vU.z<.5)a=smoothstep(0.,.75,x)*smoothstep(0.,.12,vU.y)*pow(1.-vU.y,1.4);else{float n=wxN(vP*vec2(3.1,3.7))*.6+wxN(vP*11.)*.4,y=vU.y*2.-1.;a=x*x*exp(-y*y*3.2)*smoothstep(1.,.8,abs(y))*(.3+1.1*n);}if(a<.004)discard;gl_FragColor=vec4(vC*a,1.);${OUT}}`,{blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,side:2});
- function flare(x,y,z,s,r,g,b){if(nf>=FLARE)return;const i=nf*4,j=nf++*3,P=fP.array,C=fC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=s;C[j]=r;C[j+1]=g;C[j+2]=b}
- function decal(kind,x,y,z,ux,uz,len,wid,r,g,b){if(nd>=DECAL)return;const i=nd*4,j=nd++*3,P=dP.array,Q=dQ.array,C=dC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=kind;Q[i]=ux;Q[i+1]=uz;Q[i+2]=len;Q[i+3]=wid;C[j]=r;C[j+1]=g;C[j+2]=b}
+ function flare(x,y,z,s,r,g,b){if(nf>=FLARE)return;const i=nf*4,j=nf++*3,P=fP.array,C=fC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=s;C[j]=r*.55;C[j+1]=g*.55;C[j+2]=b*.55}/* the camera opens wider at night (grade.js), so the lights themselves are weaker */
+ function decal(kind,x,y,z,ux,uz,len,wid,r,g,b){if(nd>=DECAL)return;const i=nd*4,j=nd++*3,P=dP.array,Q=dQ.array,C=dC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=kind;Q[i]=ux;Q[i+1]=uz;Q[i+2]=len;Q[i+3]=wid;C[j]=r*.38;C[j+1]=g*.38;C[j+2]=b*.38}
  /** the mirror image of a light on the wet road: where the eye would see it, drawn out towards the eye */
  function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140);decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,1+D*f*.16+H*.12,.14+D*.005,r*i,gr*i,b*i)}
  // the lamps near him, taken over when the map is made
@@ -109,8 +109,8 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   // the ground near him as a plane
   const d=6,gx=(gy(p.x+d,p.z)-gy(p.x-d,p.z))/(2*d),gz=(gy(p.x,p.z+d)-gy(p.x,p.z-d))/(2*d);wx[28]=gx;wx[29]=gz;wx[30]=gy(p.x,p.z)-gx*p.x-gz*p.z;
   const dark=Math.max(ss(.25,.7,s.night),s.fog>.7&&s.night>.05?.6:0);lampsOn=dark*s.power;
-  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*1.5;wx[6]=1+1.2*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
-  if(p.mode!=='foot'&&p.mode!=='ragdoll'){const fx=-Math.sin(p.a),fz=-Math.cos(p.a),has=!!p.upgrades?.lights;wx[16]=p.x+fx*1.25;wx[17]=gy(p.x,p.z)+(p.y||0)+(p.air||0)+.95;wx[18]=p.z+fz*1.25;wx[19]=Math.max(s.night,.3*s.storm)*(has?6:3);const g=gx*fx+gz*fz-(has?.12:.17),n=1/Math.hypot(1,g);wx[20]=fx*n;wx[21]=g*n;wx[22]=fz*n}else wx[19]=0;
+  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*2.6;wx[6]=1+.75*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
+  if(p.mode!=='foot'&&p.mode!=='ragdoll'){const fx=-Math.sin(p.a),fz=-Math.cos(p.a),has=!!p.upgrades?.lights;wx[16]=p.x+fx*1.25;wx[17]=gy(p.x,p.z)+(p.y||0)+(p.air||0)+.95;wx[18]=p.z+fz*1.25;wx[19]=Math.max(s.night,.3*s.storm)*(has?3.2:1.6);const g=gx*fx+gz*fz-(has?.12:.17),n=1/Math.hypot(1,g);wx[20]=fx*n;wx[21]=g*n;wx[22]=fz*n}else wx[19]=0;
   // the colour of everything made of water in the air: a bit lighter than the haze behind it
   const f=scene.fog.color;uCol.value.setRGB(f.r*1.35+.02,f.g*1.35+.022,f.b*1.35+.026);
   const vx=(e.x-old.x)/dt,vy=(e.y-old.y)/dt,vz=(e.z-old.z)/dt;old.copy(e);const C=uR.uC.value;if(vx*vx+vy*vy+vz*vz<3600){const k=1-Math.exp(-dt*14);C.x+=(vx-C.x)*k;C.y+=(vy-C.y)*k;C.z+=(vz-C.z)*k}else C.set(0,0,0);

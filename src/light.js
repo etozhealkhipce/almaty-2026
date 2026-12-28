@@ -18,17 +18,18 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
 // module has to know about it. It costs one comparison while it is dry and light. The uniforms are shared by reference (a typed array, and a
 // texture that hides its type): three copies vectors and textures for every material, and then nobody could change them all at once.
 /** 0 wet, snow, puddles, rain · 1 time, lamps, gain of everything that glows, ice · 2 tint of the sky light, share of lit windows · 3 map x0, z0, 1/size, on ·
+ *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, - · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
-export const wx=new Float32Array(32);wx[6]=wx[8]=wx[9]=wx[10]=1;wx.set([1,.7,.38,0],24);
+export const wx=new Float32Array(40);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.75,.45,0],24);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0 */
 export const MAP=512,wxMap=new THREE.DataTexture(new Uint8Array(MAP*MAP*4),MAP,MAP);wxMap.minFilter=wxMap.magFilter=THREE.LinearFilter;wxMap.needsUpdate=true;
 export const wxTex=Object.create(wxMap,{isTexture:{value:false}});
-const UNI='\nuniform vec4 uWx[8];\n';
+const UNI='\nuniform vec4 uWx[10];\n';
 /** leaves by the date: what the tint calls turned (more red than green) stays green until the tree's own day comes; k 0..1 = how late this tree is */
 const SEASON=`vec3 wxSeason(vec3 c,float k){float y=smoothstep(.66,.86,c.r/max(c.g,1e-3)),on=smoothstep(k*.7,k*.7+.3,uWx[7].w),l=dot(c,vec3(.3,.6,.1));vec3 g=mix(vec3(.105,.15,.06),vec3(.19,.225,.1),fract(k*7.3));
  vec3 s=mix(c,g*clamp(l/.2,.55,1.15),y);s=mix(s,vec3(dot(s,vec3(.3,.6,.1)))*vec3(1.04,1.,.84),.2);return mix(s,c,on);}
 `;
-export const WX_PARS=`uniform vec4 uWx[8];`+PARS();
+export const WX_PARS=`uniform vec4 uWx[10];`+PARS();
 function PARS(){return`uniform sampler2D tWx;
 vec2 wxH2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float wxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wxH2(i).x,wxH2(i+vec2(1,0)).x,f.x),mix(wxH2(i+vec2(0,1)).x,wxH2(i+vec2(1,1)).x,f.x),f.y);}
@@ -36,6 +37,13 @@ float wxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wxH2
 vec2 wxRip(vec2 p,float t){vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?3.1:4.3)+float(k)*7.7,i=floor(q);float o=wxH2(i+float(k)*31.).x,c=t*1.5+o;vec2 h=wxH2(i+floor(c)*17.3),d=q-i-.3-.4*h;float a=fract(c),l=length(d)+1e-4,w=(l-a*.55)*26.;
  s+=d/l*sin(w)*exp(-w*w*.09)*(1.-a)*smoothstep(.5,.36,l);}return s;}
 vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod(tWx,u,0.).rgb*uWx[3].w*smoothstep(.5,.44,max(e.x,e.y));}`}
+// ---- the air, one rule for everything that has fog: thicker with the way through it, thinner with the height (the city lies in its haze, the foothills stand
+// out of it), and bright and warm where one looks towards the sun. Plain exp(-x) at first, so that far houses pale one after another instead of ending in a white
+// wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
+export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=max(0.,dot(d,uWx[9].xyz)),q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
+float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);return 1.-exp(-x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x));}`;
+{const S=THREE.ShaderChunk;S.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif\n';S.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
+ S.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogDensity;varying vec3 vAir;\n'+AIR_GLSL+'\n#endif\n';S.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,airCol(fogColor,normalize(vAir)),airK(fogDensity,vAir));\n#endif\n'}
 const BODY=`
 #ifdef STANDARD
  totalEmissiveRadiance*=uWx[1].z;
@@ -66,7 +74,7 @@ const BODY=`
 #endif
 `;
 {const S=THREE.ShaderChunk;S.common+=UNI+SEASON;S.lights_physical_pars_fragment=PARS()+S.lights_physical_pars_fragment;S.lights_fragment_begin=BODY+S.lights_fragment_begin;
- S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;radiance*=uWx[2].rgb;\n#endif\n`;
+ S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;radiance*=uWx[2].rgb*uWx[8].w;\n#endif\n`;
  for(const n of['standard','physical','lambert']){const U=THREE.ShaderLib[n].uniforms;U.uWx={value:wx};U.tWx={value:wxTex}}}
 /** date: 0 = 16 August, 1 = 20 September. The first yellow comes about 10 September; at 2.4 it would be the full October. Leaves on trees, bushes, lawns and road follow this one number */
 export function setSeason(date){return wx[31]=Math.min(1,Math.max(0,(date-.7)/1.7))}
@@ -90,7 +98,7 @@ export const ambient={uAmb:{value:[new THREE.Vector3(),new THREE.Vector3(),new T
 export const AMBIENT=`
 uniform vec3 uAmb[4];vec3 skyLight(vec3 n){return PI*max(vec3(0.),uAmb[0]+uAmb[1]*n.x+uAmb[2]*n.y+uAmb[3]*n.z);}`;
 /** clear August day: the sky high up and over the horizon (linear, before tone mapping), density of the air (1/m), how much more the sky lights than in the first builds */
-export const SKY_ZEN=[.27,.44,.90],SKY_LOW=[.90,1.06,1.24],AIR=.00095,LIFT=1.45,SHADE=.5/* so much of the blue is missing in the light of the sky: houses and dust throw their own colour back */;
+export const SKY_ZEN=[.27,.44,.90],SKY_LOW=[.90,1.06,1.24],AIR=.0007,LIFT=1.22,SHADE=.5/* so much of the blue is missing in the light of the sky: houses and dust throw their own colour back */;
 export const sunDir=new THREE.Vector3(0,1,0),sunShadow={s:null};
 export function createLight(scene,hdr,W,q){
  const d=hdr.image.data,w=hdr.image.width,h=hdr.image.height,half=hdr.type===THREE.HalfFloatType,ch=d.length/(w*h),rd=half?THREE.DataUtils.fromHalfFloat:v=>v;
@@ -113,8 +121,8 @@ export function createLight(scene,hdr,W,q){
  const p=(W.sunUV[0]-.5)*2*Math.PI,ro=Math.atan2(sun.x,sun.z)-Math.atan2(Math.cos(p),Math.sin(p));scene.environmentRotation.y=ro;
  // the sky light for leaves, summed in the frame of the photograph; turned and dimmed in setLight
  const A0=[0,1,2,3].map(()=>new THREE.Vector3());{let sw=0;for(let y=0;y<eh;y+=2){const el=(.5-(y+.5)/eh)*Math.PI,w=Math.cos(el);for(let x=0;x<ew;x+=2){const u=((x+.5)/ew-.5)*2*Math.PI,a=Math.atan2(Math.cos(u),Math.sin(u)),d=[1,Math.sin(a)*w,Math.sin(el),Math.cos(a)*w],o=(y*ew+x)*4;sw+=w;for(let k=0;k<4;k++){const q=w*d[k]*(k?2:1);A0[k].x+=E[o]*q;A0[k].y+=E[o+1]*q;A0[k].z+=E[o+2]*q}}}for(const v of A0)v.multiplyScalar(1/sw)}
- W.haze={tex:hTex,u0:W.sunUV[0]-Math.atan2(sun.z,sun.x)/(2*Math.PI),k:.95,w:hazeW};
- const L=new SunLight(0xffd3a0,+(q.get('sun')||5.1));L.position.copy(sun);L.castShadow=true;L.shadow.mapSize.set(2048,2048);L.shadow.bias=-.00012;L.shadow.normalBias=1.5;L.shadow.radius=1.6;L.shadow.camera.near=.5;L.shadow.camera.far=CASCADES[1][1];L.shadow.updateMatrices=fitCascades;L.shadow.getViewportCount=countCascades;L.shadow.seen=new Float32Array(16);L.shadow.nearOnly=false;{let au=true;Object.defineProperty(L.shadow,'autoUpdate',{get(){this.pass=true;return au},set(v){au=v}})}L.shadow.view=null;L.shadow.camera.layers.enable(1);/* 1 = behind the houses, but its shadow may be seen (visible.js) */L.shadow.getFrustum=function(i){this.ask?.(i);return this._frustums[i]};scene.add(L);sunShadow.s=L.shadow;
+ W.haze={tex:hTex,u0:W.sunUV[0]-Math.atan2(sun.z,sun.x)/(2*Math.PI),k:.8,w:hazeW};
+ const L=new SunLight(0xffd3a0,+(q.get('sun')||6));L.position.copy(sun);L.castShadow=true;L.shadow.mapSize.set(2048,2048);L.shadow.bias=-.00012;L.shadow.normalBias=1.5;L.shadow.radius=1.6;L.shadow.camera.near=.5;L.shadow.camera.far=CASCADES[1][1];L.shadow.updateMatrices=fitCascades;L.shadow.getViewportCount=countCascades;L.shadow.seen=new Float32Array(16);L.shadow.nearOnly=false;{let au=true;Object.defineProperty(L.shadow,'autoUpdate',{get(){this.pass=true;return au},set(v){au=v}})}L.shadow.view=null;L.shadow.camera.layers.enable(1);/* 1 = behind the houses, but its shadow may be seen (visible.js) */L.shadow.getFrustum=function(i){this.ask?.(i);return this._frustums[i]};scene.add(L);sunShadow.s=L.shadow;
  scene.fog=new THREE.FogExp2(0xb4bdc6,AIR);const sky=createSky(hdr);scene.add(sky);
  Object.assign(light,{scene,L,sun,sky,A0,env0:scene.environmentIntensity,sun0:L.intensity,sunCol:L.color.clone(),ro0:ro,az0:az,fixed:q.has('az')||q.has('el')});setLight(null);
  return sun}
@@ -122,8 +130,11 @@ export function createLight(scene,hdr,W,q){
 // ---------------------------------------------------------------- the hour and the weather in the light
 /** for the mountains: 0 light r g b, how much the haze hides · 1 lights of the city at night, clouds on the tops, turn of the horizon colours, - */
 export const hazeW=new Float32Array([1,1,1,0, 0,0,0,0]);
-const light={},C=(r,g,b)=>new THREE.Color(r,g,b),FOG0=C(...SKY_LOW),RAD=Math.PI/180,ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
-const T={sunLow:C(1,.36,.12),sunHigh:C(1,.89,.76),moon:C(.5,.66,1),dusk:C(1.12,.84,.74),night:C(.5,.64,1),grey:C(1.13,1,.87),brown:C(1,.92,.78),tint:C(1,1,1),fog:C(),f2:C(),dir:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0),fogDay:C(.56,.59,.62),rainDay:C(.33,.37,.41),smogDay:C(.47,.42,.345),dustDay:C(.50,.385,.25),snowDay:C(.6,.63,.68),fogNight:C(.013,.016,.024),glow:C(.075,.05,.027)};
+const light={},C=(r,g,b)=>new THREE.Color(r,g,b),FOG0=C(.62,.74,.90)/* the air between the houses: darker than the sky behind them, or the city ends in a white wall */,RAD=Math.PI/180,ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
+/** the camera, for grade.js: exposure, colour (saturation, tint of the shade, tint of the light), strength of the contact shade and of the glow. By the hour and the weather only, never by the place */
+export const look={exposure:1.5,sat:1,low:[1,1,1],high:[1,1,1],shade:.85,glow:.045};
+const LOOKS={/* tint of the shade, of the light */day:[.965,1,1.05,1.02,1,.965],low:[.96,.985,1.065,1.075,.995,.875],night:[.93,.985,1.11,1.03,1,.95],grey:[.98,1,1.02,1,1,.99]};
+const T={sunLow:C(1,.44,.17),sunHigh:C(1,.89,.76),moon:C(.62,.75,1),dusk:C(1.05,.96,.84),night:C(.60,.72,1),grey:C(1.13,1,.87),brown:C(1,.92,.78),tint:C(1,1,1),fog:C(),f2:C(),dir:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0),fogDay:C(.56,.59,.62),rainDay:C(.33,.37,.41),smogDay:C(.47,.42,.345),dustDay:C(.50,.385,.25),snowDay:C(.6,.63,.68),fogNight:C(.013,.016,.024),glow:C(.040,.028,.017)};
 /** s: state of the weather (weather.js) or null for the painted afternoon. Changes numbers only: no program is built again, nothing is allocated */
 export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;const U=sky.material.uniforms;let el=31,az=light.az0/RAD,cloud=0,fog=0,smog=0,dust=0,rain=0,snow=0,storm=0,flash=0,power=1;
  if(s&&!light.fixed){const p=sunAt(s.hour,s.day);el=p.el;az=p.az}else if(light.fixed)el=Math.asin(light.sun.y)/RAD;if(s){cloud=s.cloud;fog=s.fog;dust=s.dust;smog=Math.max(s.haze??s.smog,dust*.7);rain=s.rain;snow=s.snowfall;storm=s.storm*s.rain;flash=s.flash>0?s.flash*(.7+.3*Math.sin(s.flash*61)):0;power=s.power}
@@ -131,30 +142,37 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  // ---- the sun, and after it the moon. The direction moves in steps of half a degree: between them the shadows stand still
  const moon=el<-5,E=(moon?47:Math.max(5,el))*RAD,B=(moon?205:az)*RAD;T.dir.set(Math.sin(B)*Math.cos(E),Math.sin(E),-Math.cos(B)*Math.cos(E));
  if(!light.fixed&&T.dir.dot(sunDir)<.99996){sunDir.copy(T.dir);sun.copy(T.dir);L.position.copy(T.dir)}
- if(moon){L.color.copy(T.moon);L.intensity=.62*ss(-5,-11,el)*(1-.9*thick)*(1-.6*smog)}
- else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*ss(-1.5,13,el)*(1-.96*thick)*(1-.6*Math.min(1,smog))}
+ if(moon){L.color.copy(T.moon);L.intensity=.42*ss(-5,-11,el)*(1-.9*thick)*(1-.6*smog)}
+ else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*ss(-2.5,11,el)*(1-.96*thick)*(1-.6*Math.min(1,smog))}
  // ---- the light of the sky: how much, and its colour
- let k=.13+.87*day*day;k*=1+.22*cloud-.1*rain-.28*storm-.12*Math.min(1,smog);k*=1+(LIFT-1)*day*(1-.75*thick);k+=.085*glow;const t=T.tint.setRGB(1,1,1).lerp(T.dusk,low*.8*(1-cloud*.6)).lerp(T.night,night*.9);{const g=cloud*(1-.6*night);t.r*=1+(T.grey.r-1)*g;t.b*=1+(T.grey.b-1)*g}t.lerp(T.brown,Math.min(1,smog)*.75*day);
+ let k=.105+.895*day*day;k*=1+.22*cloud-.1*rain-.28*storm-.12*Math.min(1,smog);k*=1+(LIFT-1)*day*(1-.75*thick);k+=.085*glow;const t=T.tint.setRGB(1,1,1).lerp(T.dusk,low*.8*(1-cloud*.6)).lerp(T.night,night*.9);{const g=cloud*(1-.6*night);t.r*=1+(T.grey.r-1)*g;t.b*=1+(T.grey.b-1)*g}t.lerp(T.brown,Math.min(1,smog)*.75*day);
  if(flash){k+=flash*.75;t.lerp(T.moon,flash*.5)}
  scene.environmentIntensity=light.env0*k;wx[8]=t.r;wx[9]=t.g;wx[10]=t.b;
  const ro=light.ro0-(az-light.az0/RAD)*RAD*(s&&!light.fixed?1:0),c=Math.cos(ro),n=Math.sin(ro),A=ambient.uAmb.value,a=light.env0*k;scene.environmentRotation.y=ro;
  // turned by ro about y: x' = x c + z s, z' = z c - x s
  A[0].copy(A0[0]).multiplyScalar(a);A[2].copy(A0[2]).multiplyScalar(a);A[1].copy(A0[1]).multiplyScalar(c*a).addScaledVector(A0[3],n*a);A[3].copy(A0[3]).multiplyScalar(c*a).addScaledVector(A0[1],-n*a);for(let i=0;i<4;i++){const v=A[i];v.x*=t.r;v.y*=t.g;v.z*=t.b}
  // ---- the air
- const f=T.fog.copy(FOG0),bad=Math.max(rain,cloud*.55);f.lerp(T.rainDay,bad*.8).lerp(T.snowDay,snow*.8).lerp(T.smogDay,Math.min(1,smog*.95)).lerp(T.dustDay,dust*.8).lerp(T.fogDay,fog);f.multiplyScalar(.02+.98*day*day);f.r*=1+(t.r-1)*low;f.g*=1+(t.g-1)*low;f.b*=1+(t.b-1)*low;
+ const f=T.fog.copy(FOG0),bad=Math.max(rain,cloud*.55);f.lerp(T.rainDay,bad*.8).lerp(T.snowDay,snow*.8).lerp(T.smogDay,Math.min(1,smog*.95)).lerp(T.dustDay,dust*.8).lerp(T.fogDay,fog);const dim=day**1.35;/* the sky stays bright longer than the ground does: a street at sunset lies dark under a pale sky */f.multiplyScalar(.02+.98*dim);f.r*=1+(t.r-1)*low;f.g*=1+(t.g-1)*low;f.b*=1+(t.b-1)*low;
  f.r+=T.fogNight.r*night+T.glow.r*glow;f.g+=T.fogNight.g*night+T.glow.g*glow;f.b+=T.fogNight.b*night+T.glow.b*glow;if(flash){f.r+=.2*flash;f.g+=.24*flash;f.b+=.34*flash}
  scene.fog.color.copy(f);scene.fog.density=.00042+(AIR-.00042)*day+.0115*fog*fog+.0060*(s?.haze??0)+.0042*dust+.0014*rain+.0016*storm+.0042*snow*(.5+.5*(s?.wind??0));
  // ---- the sky and the mountains
- const w=hazeW,K=.018+.982*day*day;w[0]=K*t.r*(1-.35*cloud);w[1]=K*t.g*(1-.33*cloud);w[2]=K*t.b*(1-.3*cloud);w[3]=Math.min(1,fog*1.4+smog*1.15+rain*.75+snow*1.1+storm*.3);w[4]=night*power;w[5]=cloud;w[6]=(ro-light.ro0)/(2*Math.PI);
+ const w=hazeW,K=.018+.982*dim;w[0]=K*t.r*(1-.35*cloud);w[1]=K*t.g*(1-.33*cloud);w[2]=K*t.b*(1-.3*cloud);w[3]=Math.min(1,fog*1.4+smog*1.15+rain*.75+snow*1.1+storm*.3);w[4]=night*power;w[5]=cloud;w[6]=(ro-light.ro0)/(2*Math.PI);
  U.uRo.value.set(c,n);U.uTint.value.setRGB(w[0]/(1-.35*cloud)*.95,w[1]/(1-.33*cloud)*.95,w[2]/(1-.3*cloud)*.95);U.uSun.value.copy(T.dir);U.uK.value.set(cloud,night,low*(1-.8*cloud),s?1-ss(9,17,Math.abs(el-31)):1);
  U.uF.value.set(Math.min(1,fog*1.3+smog*1.05+rain*.5+snow*.8+cloud*.15),fog*.2>smog*.7?.5:fog>.3?.7:smog>.3?1.15:3.6,flash,glow);U.uT.value=(s?.hour??0)*60;U.uB.value.set(moon?1:0,ss(-3,2,el),storm,.1+.9*day);
  U.uGrey.value.setRGB(.40,.44,.49).lerp(T.snowDay,snow*.5).multiplyScalar((.012+.988*day*day)*(1-.5*storm));if(night>0){U.uGrey.value.r+=.05*glow;U.uGrey.value.g+=.036*glow;U.uGrey.value.b+=.024*glow}
+ // ---- the air towards the sun, and the camera
+ const hazy=ss(-6,5,el)*(1-ss(18,46,el)),clear=(1-.92*thick)*(1-.5*Math.min(1,smog))*(1-dust*.5);scene.fog.density+=.00042*hazy*(1-thick);
+ {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color;wx[32]=o.r*a;wx[33]=(o.g*.8+.2*o.r)*a;wx[34]=(o.b*.8+.2*o.r)*a;wx[35]=1-.74*thick}
+ {const e=Math.max(moon?47:-2,el)*RAD,b=(moon?205:az)*RAD;wx[36]=Math.sin(b)*Math.cos(e);wx[37]=Math.sin(e);wx[38]=-Math.cos(b)*Math.cos(e);wx[39]=1/260}
+ {const G=LOOKS,g=thick*(1-night),v=i=>{const a=G.day[i]+(G.low[i]-G.day[i])*hazy,b=a+(G.night[i]-a)*night;return b+(G.grey[i]-b)*g};for(let i=0;i<3;i++){look.low[i]=v(i);look.high[i]=v(i+3)}
+  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;look.shade=.85}
  light.night=night;light.day=day;return light}
 // ---------------------------------------------------------------- the sky: the photograph, clouds, sunset, stars, moon, haze. One call, drawn last among the solid things, so only where the sky is seen
 function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
- const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0}},
+ const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0},uWx:{value:wx}},
  vertexShader:`varying vec3 vD;varying float vFogDepth;void main(){vD=position;vFogDepth=0.;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
- fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT;varying vec3 vD;
+ fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[10];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT;varying vec3 vD;
+ ${AIR_GLSL}
  float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
  void main(){vec3 d=normalize(vD);float e=d.y;vec3 o=vec3(d.x*uRo.x-d.z*uRo.y,e,d.z*uRo.x+d.x*uRo.y);
@@ -163,15 +181,17 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  {float f=exp(-max(e,0.)*4.);c=mix(c,mix(ZEN,LOW,f),uB.w*(.72+.23*f));}
  if(uK.w<1.)c=min(c,mix(vec3(1.5),vec3(200.),uK.w*uK.w*uK.w));c*=uTint;float sd=max(0.,dot(d,uSun)),clear=1.-uK.x;
  vec2 dh=normalize(d.xz+1e-5),sh=normalize(uSun.xz+1e-5);float side=.5+.5*dot(dh,sh);
- c+=uK.z*mix(vec3(.16,.05,.10),vec3(1.05,.36,.09),side*side*side)*exp(-abs(e)*mix(7.,4.,side))*(.35+.65*side);
+ c+=uK.z*mix(vec3(.12,.10,.08),vec3(1.05,.44,.13),side*side*side)*exp(-abs(e)*mix(7.,4.,side))*(.35+.65*side);
  if(uB.x<.5)c+=(1.-uK.w)*uB.y*clear*(vec3(1.,.62,.3)*.5*pow(sd,60.)+vec3(1.,.8,.55)*14.*smoothstep(.99985,.99994,sd));
  if(uK.y>.01){vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x+7.:d.xy/a.z+13.;q*=130.;vec2 i=floor(q),f=fract(q)-.5;float r=h2(i);
   c+=uK.y*clear*(1.-uF.w*.45)*smoothstep(.0,.3,e)*step(.965,r)*smoothstep(.2,.02,length(f-(vec2(h2(i+3.),h2(i+9.))-.5)*.5))*(.12+.7*fract(r*337.))*vec3(.85,.92,1.);
   if(uB.x>.5){float md=dot(d,uSun);c+=uK.y*clear*(vec3(.85,.88,.9)*(.75+.35*vn(d.xy*90.))*smoothstep(.99990,.99993,md)+vec3(.12,.15,.2)*pow(max(0.,md),220.));}}
  if(uK.x>.01){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6;
   g+=uF.z*vec3(.55,.65,.95)*(.25+1.5*m*m);c=mix(c,g,clamp(cv,0.,1.));}
- c+=uF.w*vec3(.15,.10,.06)*exp(-max(e,0.)*4.)*1.5;gl_FragColor=vec4(c,1.);
+ c+=uF.w*vec3(.085,.060,.040)*exp(-max(e,0.)*4.);
+ // over the roofs the sky goes over into the air of the streets, the same rule as on the houses
+ vec3 air=airCol(fogColor,d);c=mix(c,max(air,c*.72),.62*exp(-max(e,0.)*13.));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp(uF.x*1.12*exp(-max(e,0.)*uF.y),0.,1.));}`});
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*1.12*exp(-max(e,0.)*uF.y),0.,1.));}`});
  const o=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),m);o.name='sky';o.frustumCulled=false;o.renderOrder=900;return o}

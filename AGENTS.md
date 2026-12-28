@@ -60,7 +60,7 @@ node tools/places/look.cjs dist shots views.json 1280x720                 # св
 node tools/cars/look.mjs shots/car.png tucson+vaz 34,side                 # машины без игры и без браузера, нужен Blender, см. docs/CARS.md
 ```
 
-`views.json`: `[{"name":"abaya","cam":[x,метры_над_землёй,z],"to":[x,метры,z],"hour":17,"fov":58}]`. Если есть видеокарта, добавь `GPU=1`: без неё один вид рисуется минуту и дольше. Папка `shots/` в git не попадает.
+`views.json`: `[{"name":"abaya","cam":[x,метры_над_землёй,z],"to":[x,метры,z],"hour":17,"fov":58}]`. Если есть видеокарта, добавь `GPU=1`: без неё один вид рисуется минуту и дольше. Папка `shots/` в git не попадает. Свет, дымку и цвет суди только с полной картинкой: `"query":"?lite&post&shadow&nolock"` в первом виде. Ещё в виде можно задать `"weather":"rain"` и `"shade":true` (одна тень в углах).
 
 ## Координаты
 
@@ -86,7 +86,8 @@ z = −(широта − 43.2588) × 110574
 | дом на склоне: пол, цоколь, крыльцо, ступени, уличные лестницы | `src/city/slopes.js` |
 | известные места | `src/landmarks/sites.js` и `src/landmarks/models/` |
 | земля центра, деревья, горы | `src/ground.js`, `src/trees.js`, `src/mountains.js` |
-| свет, небо, тени, погода | `src/light.js`, `src/weather.js`, `src/weather-fx.js` |
+| свет, небо, воздух, тени, погода | `src/light.js` (час и погода одним правилом на весь город, `look` для камеры), `src/weather.js`, `src/weather-fx.js` |
+| выдержка, кривая, цвет, тень в углах; пятна под машинами и людьми | `src/grade.js`, `src/contact.js` |
 | машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](docs/CARS.md) |
 | прохожие | `src/people.js`, `src/figure.js` |
 | велосипедист и движения | `src/hero.js`, `src/motion.js`, `src/clips.js`, `src/gait.js` |
