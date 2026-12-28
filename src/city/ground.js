@@ -55,6 +55,7 @@ export function buildGround(T,hg,X,Z,ras=null){
     if(l.code===1){if(!T.noKerb.has(e)){const mx=(ax+bx)/2,mz=(az+bz)/2;if(lane&&ras&&lane[Math.min(TILE-1,mz|0)*TILE+Math.min(TILE-1,mx|0)]&&!paved(mx,mz,ax,az,bx,bz,flip)){bank(ax,az,bx,bz,flip);continue}lip(ax,az,bx,bz,0,.165,.17,flip)}}else if(l.code===3)lip(ax,az,bx,bz,-.42,.17,.13,flip);else lip(ax,az,bx,bz,-1.1,.2,.35,flip)}});
  // ---- lane marks, as tools/build-world.mjs lays them for the centre
  /* yel: 1 the yellow of the crossings, -1 the green of the cycle lanes, told to the material by a leaning normal */const mark=(x,z,ux,uz,l,w,yel=0)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,q=[[x-a+c,z-b+d],[x-a-c,z-b-d],[x+a-c,z+b-d],[x+a+c,z+b+d]].map(p=>paint.vert(p[0],y(p[0],p[1])+.012,p[1],yel*.6,yel?.8:1,0));paint.tri(q[0],q[2],q[1]);paint.tri(q[0],q[3],q[2])};
+ for(const m of T.marks||[])mark(...m);// painted by a zone
  const nearJ=(x,z,m)=>{for(const j of T.junctions)if((j[0]-x)**2+(j[1]-z)**2<(j[2]+m)**2)return true;return false};
  // the streets in the areas of the zones as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
  const street=(s,lanes,one,cx,cz,ux,uz,run,skip)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
