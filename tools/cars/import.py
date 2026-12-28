@@ -82,6 +82,55 @@ def pieces(P, ix, grid=.0015):
     for a, b, c in keys: a, b, c = find(a), find(b), find(c); up[b] = a; up[find(c)] = a
     root = np.array([find(k) for k in keys[:, 0]]) if len(ix) else np.zeros(0, int); return [(ls, P[ls].reshape(-1, 3).min(0), P[ls].reshape(-1, 3).max(0)) for ls in (ix[root == r] for r in np.unique(root))]
 
+def whole(P, c, alpha):
+    """a whole body on one texture -> labels: see-through = window, red and orange = lamps, light = paint, dark = plastic. Rust and dirt are drawn too, so every triangle listens to its neighbours"""
+    hi, lo = c.max(1), c.min(1); lum = c @ [.3, .59, .11]; sat = (hi - lo) / np.maximum(hi, .02); red = (sat > .5) & (hi > .35) & (c[:, 0] == hi); g = np.where(lum > .4, ID['paint'], ID['clad']); g[red] = np.where(c[red, 1] > .42 * c[red, 0], ID['amber'], ID['tail']); g[alpha < .9] = ID['glass']
+    area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1); keys = np.unique(np.round(P.reshape(-1, 3) / .0015).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1, 3); edge = {}
+    for t, k in enumerate(keys):
+        for a, b in ((0, 1), (1, 2), (2, 0)): edge.setdefault((min(k[a], k[b]), max(k[a], k[b])), []).append(t)
+    near = [[] for _ in g]
+    for l in edge.values():
+        for t in l: near[t] += [o for o in l if o != t]
+    for _ in range(3):
+        old = g.copy()
+        for t in range(len(g)):
+            if old[t] not in (ID['paint'], ID['clad']): continue
+            v = {ID['paint']: 0, ID['clad']: 0}; v[old[t]] += area[t] * 1.2
+            for o in near[t]:
+                if old[o] in v: v[old[o]] += area[o]
+            g[t] = max(v, key=v.get)
+    print('   whole body', {NAMES[i]: int((g == i).sum()) for i in np.unique(g)}, 'brightness', np.percentile(lum, [5, 25, 50, 75, 95]).round(2), 'alpha', np.percentile(alpha, [5, 25, 50]).round(2))
+    return g
+
+def glaze(P, G, sides):
+    """side windows glued on from outside, as on a van made into a minibus: [side 1 right -1 left 0 both, z0, z1, y0, y1] -> panes on a black board that follow the wall"""
+    bvh = tree(P[G == ID['paint']]); T, L = [], []
+    for side, z0, z1, y0, y1 in sides:
+        for s in (1, -1) if side == 0 else (side,):
+            rows = [(y0, .07), (y0 + .02, .025), (y0 + .07, 0), ((y0 + y1) / 2, 0), (y1 - .07, 0), (y1 - .02, .025), (y1, .07)]; x = []
+            for y, _ in rows: x.append(max([abs(h[0].x) for h in (bvh.ray_cast(Vector((s * 3, y, z)), Vector((-s, 0, 0)), 2.5) for z in np.linspace(z0, z1, 9)) if h[0]] or [0]))
+            for off, lab in ((.004, 'blk'), (.009, 'dark')):
+                q = [[((x[i] + off) * s, y, z0 + e), ((x[i] + off) * s, y, z1 - e)] for i, (y, e) in enumerate(rows)]
+                for a, b in zip(q, q[1:]):
+                    for t in ((a[0], b[0], b[1]), (a[0], b[1], a[1])): T.append(t if s > 0 else t[::-1]); L.append(ID[lab])
+                if lab == 'blk': # its edge, down to the wall
+                    ring = [r[0] for r in q] + [r[1] for r in q[::-1]]
+                    for a, b in zip(ring, ring[1:] + ring[:1]):
+                        c, d = ((p[0] - s * .035, p[1], p[2]) for p in (a, b))
+                        for t in ((a, c, d), (a, d, b)): T.append(t if s > 0 else t[::-1]); L.append(ID[lab])
+    T = np.array(T, float); F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); F /= np.linalg.norm(F, axis=1, keepdims=True); return T, np.repeat(F[:, None], 3, 1), np.array(L)
+
+def bridge(P, x0, x1, y0, y1):
+    """a slat of the grille that stopped at an emblem goes on across the gap: its outline as seen from the front at x0 and at x1, swept from one to the other with the bend it has beside the gap"""
+    bvh = tree(P); ys = np.linspace(y0, y1, max(5, round((y1 - y0) / .005) + 1)); look = lambda x: np.array([(lambda h: h.z if h else np.nan)(bvh.ray_cast(Vector((x, y, -9)), Vector((0, 0, 1)), 20)[0]) for y in ys]); a, b = look(x0), look(x1)
+    if np.isnan(a).any() or np.isnan(b).any(): raise ValueError(f'no slat at {x0} or {x1}, y {y0}..{y1}')
+    slope = np.nanmedian(np.concatenate([a - look(x0 - .04), b - look(x1 + .04)])) / .04; half = (x1 - x0) / 2; ts = np.linspace(-1, 1, 9); Z = np.array([a + (b - a) * (t + 1) / 2 + slope * half / 2 * (1 - t * t) for t in ts]); ys = np.concatenate([[y0], ys, [y1]]); Z = np.concatenate([Z[:, :1] + .03, Z, Z[:, -1:] + .03], 1)
+    Q = np.stack([np.repeat((x0 + (ts + 1) * half)[:, None], len(ys), 1), np.repeat(ys[None], len(ts), 0), Z], -1); V = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); V /= np.maximum(np.linalg.norm(V, axis=2, keepdims=True), 1e-12); T, N = [], []
+    for i in range(len(ts) - 1):
+        for j in range(len(ys) - 1):
+            for A, B in ((Q, T), (V, N)): p, q, r, s = A[i, j], A[i, j + 1], A[i + 1, j + 1], A[i + 1, j]; B += [(p, q, r), (p, r, s)]
+    return np.array(T), np.array(N)
+
 def run(kind):
     K = MODELS[kind]; P, N, U, M, names = load(K); keep = np.ones(len(P), bool); G = np.full(len(P), -1, np.int32); cabinHint = np.zeros(len(P), bool); rules = MODELS['_sets'][K['materials']] if isinstance(K['materials'], str) else K['materials']; boards, gone = [], []; todo = []; plates = np.zeros(len(P), bool)
     for i, nm in enumerate(names):
@@ -98,6 +147,7 @@ def run(kind):
         d = image(hit[2]); o = image(hit[3]) if len(hit) > 3 and hit[3] else None; h, w = d.shape[:2]; ix = np.nonzero(t)[0]
         W3 = np.array([[1 / 3] * 3, [.6, .2, .2], [.2, .6, .2], [.2, .2, .6]]); q = np.einsum('kc,ncd->nkd', W3, U[ix]); smp = lambda a: a[np.floor(q[..., 1] * a.shape[0]).astype(int) % a.shape[0], np.floor(q[..., 0] * a.shape[1]).astype(int) % a.shape[1], :3].mean(1); cd = smp(d); me = smp(o)[:, 2] if o is not None else np.zeros(len(ix))
         for a, i in enumerate(ix): G[i] = -2; todo_col[(kind, int(i))] = (cd[a], me[a], hit[1])
+        if hit[1] == 'whole': G[ix] = whole(P[ix], cd, d[np.floor(q[..., 1] * h).astype(int) % h, np.floor(q[..., 0] * w).astype(int) % w, 3].mean(1))
     # wheels
     C = P.mean(1); V = P[keep].reshape(-1, 3); axles = []; oval = S[2] / S[1] # a stretched model has oval wheels: they are made round again
     low = V[(V[:, 1] < .05) & (V[:, 0] > .3)]; zs = np.sort(low[:, 2]); cuts = np.nonzero(np.diff(zs) > .35)[0]; groups = np.split(zs, cuts + 1)
@@ -129,6 +179,11 @@ def run(kind):
             if new == 'drop': on[t] = False
             else: G[t] = ID[new]
     places(K.get('panes', []), keep)
+    for x0_, x1_, y0_, y1_, z0_, z1_ in K.get('emblems', []): # every loose piece that lies wholly in the box goes, before it can hide what is behind it
+        a, b = np.array([x0_, y0_, z0_]), np.array([x1_, y1_, z1_]); n = 0
+        for ls, p0, p1 in pieces(P, np.nonzero(keep & (C > a - .1).all(1) & (C < b + .1).all(1))[0]):
+            if (p0 >= a).all() and (p1 <= b).all(): keep[ls] = False; n += len(ls)
+        print('   emblem', n, 'triangles')
     # what can be seen; lamps and panes do not hide anything
     def resolve(sel, cabin):
         for i in np.nonzero(sel & (G == -2))[0]:
@@ -147,6 +202,7 @@ def run(kind):
         if G[i] in back and names[M[i]].split('/')[1] not in K.get('notCabin', []): G[i] = ID['in0' if G[i] != ID['light'] else 'in2']
     # what sticks out at the sides at the height of the windows is a mirror: a knock takes it off (src/car-damage.js)
     q0 = P[use].reshape(-1, 3); hb = q0[:, 1].max(); w0 = float(np.percentile(np.abs(P[use & (G == ID['paint']) & (C[:, 1] < hb * .5)][..., 0]), 99.5)); t = use & (np.abs(P[..., 0]).min(1) > w0 - .02) & (C[:, 1] > hb * .45) & (C[:, 2] < 0)
+    rear = P[use & (G == ID['paint']) & (C[:, 2] > 0)].reshape(-1, 3); wall = np.array([max([0, *np.abs(rear[np.abs(rear[:, 1] - h) < .12][:, 0])]) for h in np.arange(0, hb + .1, .05)]); t &= np.abs(P[..., 0]).min(1) > wall[np.clip((C[:, 1] / .05).round().astype(int), 0, len(wall) - 1)] + .008 # the wall of a bus is as wide up there, and it is no mirror
     G[t & (G == ID['paint'])] = ID['mirrorp']; G[t & np.isin(G, [ID[n] for n in ('clad', 'clad2', 'blk', 'grey', 'light', 'white', 'chrome', 'satin', 'dsteel', 'steel')])] = ID['mirror']
     lost = use & np.array([LABELS[NAMES[g]][0] == 'wheel' if g >= 0 else False for g in G]); G[lost] = ID['blk'] # rim colours exist only on wheels
     # badges and names of the makers: small loose pieces in the middle of the nose and the tail, and small bright ones anywhere on the tail. Loose dark boards there held the plate
@@ -167,6 +223,8 @@ def run(kind):
         if LABELS[NAMES[g]][0] != 'wheel': wg[i] = ID['tyre' if np.hypot(*wp[i].mean(0)[1:]) > R * .72 else {'chrome': 'rim', 'satin': 'rim', 'white': 'rim', 'light': 'rim', 'steel': 'rimd', 'grey': 'rimd', 'dsteel': 'rimk', 'clad2': 'rimk'}.get(NAMES[g], 'hole')]
     DW = dirs(60, -1); DW = DW[DW[:, 0] > -.15]; ws = seen(wp, tree(wp), DW); wf = ws[:, 1] > ws[:, 0]; wp[wf] = wp[wf][:, ::-1]; wn[wf] = wn[wf][:, ::-1]; F = np.cross(wp[:, 1] - wp[:, 0], wp[:, 2] - wp[:, 0]); bad = (np.einsum('nj,nkj->nk', F, wn) < 0); wn[bad] *= -1; wk = ws.sum(1) > 0
     seenBy = np.minimum(vis.max(1), 255); parts = {n: (P[t], N[t], G[t], seenBy[t]) for n, t in (('ext', use & ~cab), ('cabin', use & cab))}; 
+    if K.get('glaze'): e = parts['ext']; g = glaze(e[0], e[2], K['glaze']); parts['ext'] = tuple(np.concatenate([a, b.astype(a.dtype)]) for a, b in zip(e, (*g, np.full(len(g[2]), 40))))
+    for x0_, x1_, y0_, y1_, l in K.get('bridge', []): e = parts['ext']; g = bridge(e[0][~np.isin(e[2], GLASS)], x0_, x1_, y0_, y1_); k = len(g[0]); parts['ext'] = (np.concatenate([e[0], g[0]]), np.concatenate([e[1], g[1]]), np.append(e[2], [ID[l]] * k), np.append(e[3], [40] * k))
     for x, y, z, w, h, l in K.get('fill', []): # a flat board where a badge has left a hole
         q = np.array([[x + w, y - h, z], [x - w, y - h, z], [x - w, y + h, z], [x + w, y + h, z]]); e = parts['ext']; parts['ext'] = (np.concatenate([e[0], q[[[0, 1, 2], [0, 2, 3]]]]), np.concatenate([e[1], np.tile([0., 0., -1.], (2, 3, 1))]), np.append(e[2], [ID[l]] * 2), np.append(e[3], [40] * 2))
     parts['wheel'] = (wp[wk], wn[wk], wg[wk], np.minimum(ws.max(1), 255)[wk])

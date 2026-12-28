@@ -11,9 +11,10 @@ await MeshoptDecoder.ready;
 export const LOOKS = [
   [['sedan', 62], ['tucson', 14], ['duster', 7], ['prius', 12], ['tesla', 5]],
   [['tucson', 46], ['duster', 18], ['patrol', 20], ['q7', 16]],
-  [['vaz', 54], ['duster', 46]],
+  [['vaz', 58], ['duster', 24], ['micra', 18]],
   [['rosa', 1]],
-  [['ducato', 1]] ];
+  [['gazelle', 57], ['ducato', 22], ['sprinter', 21]],
+  [['bus', 1]] ];
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; };
 export const BOARDS = ['37  Көк базар — Парк', '92  Саяхат — Орбита', '121  Барахолка — Центр', '12  Т  Вокзал — Атакент'];
 /** 128 number plates of the 2012 pattern (white, flag and KZ on the left, region on the right; the numbers are invented) and the lit boards of the buses */
