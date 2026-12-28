@@ -1,4 +1,4 @@
-import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK} from './util.js';import {shrubs} from './trees.js';
+import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
 function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
@@ -7,7 +7,7 @@ function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f
 const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // how worn the asphalt is, from the floor under the oil in G of the ground picture (city/ground.js): yard 1, small street .65, avenue .3
 float wornBy(float g){return mix(mix(1.,.65,smoothstep(.02,.07,g)),.3,smoothstep(.29,.38,g));}
-float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}${CRACK}`;
+float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}${CRACK}${LAWN}`;
 function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new Float32Array(n*3),nn=new Float32Array(n*3),u=new Float32Array(n*2);for(let i=0;i<n;i++){p[3*i]=m.v[2*i];p[3*i+1]=y;p[3*i+2]=m.v[2*i+1];nn[3*i+1]=1;u[2*i]=m.v[2*i];u[2*i+1]=-m.v[2*i+1]}
  const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));const o=new THREE.Mesh(g,mat);o.receiveShadow=true;return o}
@@ -68,7 +68,7 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
   // cracks: thin and angular, along the street and across it; where the ground gave way a net of small blocks. Yards have the most, avenues little
   float zone=smoothstep(.50,.62,fbm(vG*.06+40.)+(worn-.55)*.24);vec2 cg=mat2(.9954,.0958,-.0958,.9954)*vG;float tar=tarLine(cg,worn*.8);cg=kink(cg);
   float cr=min(crack(cg,vec2(2.9,1.3),.38,3.,.16),crack(cg.yx,vec2(8.3,1.1),.1,17.,.2));diffuseColor.rgb*=1.-.5*zone*(1.-smoothstep(.003,.007+px*.7,cr))*min(1.,.2+.012/max(px,.001))*(1.-smoothstep(.06,.3,px));
-  float net=crackNet(cg);diffuseColor.rgb*=1.-.42*smoothstep(.62,.68,fbm(vG*.11+70.)+(worn-.65)*.3)*(1.-smoothstep(.002,.006+px*.6,net))*fi;
+  float net=crackNet(cg);diffuseColor.rgb*=1.-.42*step(.5,worn)*smoothstep(.69,.74,fbm(vG*.23+70.)+(worn-1.)*.1)*(1.-smoothstep(.002,.006+px*.6,net))*fi;
   // cracks closed with hot tar: straight lines, along or across
   diffuseColor.rgb*=1.-.5*(1.-smoothstep(.018,.03+px*.7,tar))*min(1.,.25+.04/max(px,.001))*(1.-smoothstep(.08,.4,px));
   // a manhole now and then
@@ -79,9 +79,7 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
   float tn=h21(id*.37),reg=vn(floor(q/14.)*3.1);vec3 c=reg>.62?vec3(.34,.2,.15):reg>.34?vec3(.335,.325,.31):vec3(.36,.3,.21);float band=step(.86,fract(q.x/2.4));c=mix(c,reg>.62?vec3(.33,.32,.3):vec3(.29,.16,.12),band*.8);
   c*=mix(1.,.8+.4*tn,fi)*(.86+.28*vn(vG*41.)*fi);c*=1.-.55*(1.-smoothstep(.002,.006+px*.6,jo))*fi;c*=.72+.5*fbm(vG*.17);c=mix(c,vec3(.27,.23,.18),.35*smoothstep(.5,.78,fbm(vG*.45+12.)));/* worn and stained where people stand */float wr=1.-texture2D(tDen,(vG-uDen.xy)*uDen.zw).a;if(wr>.02){c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.98,.93,.86),wr*.55)*(1.-.22*wr);float sp=vn(vG*3.7+8.);c*=1.-.3*wr*smoothstep(.72,.78,sp);}diffuseColor.rgb=litter(c,vG,.75);}`,
   norm:`{float px=max(length(dFdx(vG)),length(dFdy(vG)));if(px<.03){vec2 q=mat2(.9954,.0958,-.0958,.9954)*vG,p=q/vec2(.2,.1);float row=floor(p.y);p.x+=.5*mod(row,2.);vec2 id=vec2(floor(p.x),row),f=fract(p)*vec2(.2,.1),e=vec2(1.-smoothstep(0.,.012,f.x),1.-smoothstep(0.,.012,f.y))-vec2(1.-smoothstep(0.,.012,.2-f.x),1.-smoothstep(0.,.012,.1-f.y));vec2 ti=(vec2(h21(id),h21(id+7.))-.5)*.09;vec2 g=(-e*.55+ti)*(1.-smoothstep(.01,.03,px));normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}}`})));
- G.add(flat(W.grass,.13,surf('Grass004',2.4,{tint:0xffffff,ns:.8,dull:.74,/* the scan is of wet grass: dry it glittered like snow against the sun */extra:leaf,frag:`{vec3 gr=diffuseColor.rgb;float lum=dot(gr,vec3(.3,.6,.1));gr=mix(vec3(lum),gr,.46)*mix(vec3(.84,.92,.58),vec3(1.14,1.06,.66),fbm(vG*.05+4.))*(.78+.44*vn(vG*.83));
-  // August without rain: straw in wide patches, green only where somebody waters
-  gr=mix(gr,vec3(lum)*vec3(1.42,1.23,.74),.74*smoothstep(.40,.64,fbm(vG*.085+30.)+.22*(vn(vG*1.3)-.5)));
+ G.add(flat(W.grass,.13,surf('Grass004',2.4,{tint:0xffffff,ns:.8,dull:.74,/* the scan is of wet grass: dry it glittered like snow against the sun */extra:leaf,frag:`{vec3 gr=diffuseColor.rgb;float lum=dot(gr,vec3(.3,.6,.1));gr=dryLawn(gr,vG);
   vec3 dr=texture2D(tDirt,vG/2.3).rgb;float dl=dot(dr,vec3(.33));dr=mix(vec3(dl),dr,.45)*vec3(.62,.52,.40);float so=texture2D(tDen,(vG-uDen.xy)*uDen.zw).g;
   // soil shows through where the turf is thin: the blades themselves shape the edge
   float th=fbm(vG*.13)*.85+so*.42+vn(vG*2.6)*.16+vn(vG*7.)*.1;float d=smoothstep(.57,.73,th+(.09-lum)*1.3);diffuseColor.rgb=mix(gr,dr,d*.9);
