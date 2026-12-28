@@ -12,13 +12,17 @@ const CHOICE = { bench: [70, ['bench_iron', 'bench_cast', 'bench_iron']], bin: [
 // metres: from here the middle level, from here the far one, from here nothing
 const FAR = { bench: [15, 38, 130], bin: [13, 32, 100], stop: [24, 60, 260], lamp: [18, 45, 230], things: [16, 42, 150] }, CAP = 1400;
 export const models = { on: false, ver: 0, load, draw, mesh: null };
-let asked = false, solid = null, glass = null, ids = null;
+let asked = false, seen = null, solid = null, glass = null, ids = null;
 
-function load(lod) { if (asked || typeof document === 'undefined' || !document.body?.classList?.contains('ready')) return; asked = true;
+function load(lod) { if (!lod.hook) { lod.hook = true; for (const s of lod.sets) for (const m of s.ms) m.onBeforeRender = (r, sc, c) => { seen = [r, sc, c]; }; }
+  if (asked || typeof document === 'undefined' || !document.body?.classList?.contains('ready')) return; asked = true;
   go(lod).catch(e => console.warn('street furniture stays as built in code:', e?.message || e)); }
 async function go(lod) {
   const r = await fetch(print('./props/props.bin')); if (!r.ok) throw new Error('props.bin ' + r.status); const P = await readProps(await r.arrayBuffer()), map = await new THREE.TextureLoader().loadAsync('./props/' + P.picture);
-  map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 8; map.needsUpdate = true; build(P, map); let top = lod.group; while (top.parent) top = top.parent; top.add(solid, glass); models.on = true; models.ver++; }
+  map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 8; map.needsUpdate = true; build(P, map);
+  // the shaders are made beside the game, not in the frame that first needs them
+  if (seen) try { const [r, s, c] = seen; r.initTexture(map); await Promise.race([Promise.all([r.compileAsync(solid, c, s), r.compileAsync(glass, c, s)]), new Promise(f => setTimeout(f, 6000))]); } catch (e) { console.warn('props', e?.message); }
+  let top = lod.group; while (top.parent) top = top.parent; top.add(solid, glass); models.on = true; models.ver++; }
 
 /** one buffer for every kind and level; exported for the checks in node */
 export function build(P, map = null) {
