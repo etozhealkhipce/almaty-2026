@@ -1,4 +1,4 @@
-// Things of the square that no free model matches, after photographs of 2022-2024 (docs/SQUARE.md): the lamps with three lanterns, masts, notice stands, the two booths, benches of planks, the church shop.
+// Things of the square that no free model matches, after photographs of 2019-2024 (docs/SQUARE.md): the lamps with three lanterns, masts, notice stands, the two booths, benches of planks, the church shop.
 // No lettering anywhere. K.at() puts a thing on its foot; y is up, x along the front.
 import { mat, ring, grow } from '../landmarks/kit.js'; import { SHOP } from './plan.js'; import { hash } from './relief.js';
 const { cos, sin, PI, max, round, hypot } = Math;
