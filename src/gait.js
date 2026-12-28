@@ -32,3 +32,9 @@ export function footPoint(f,S,x,y,read=leg){const q=read(f,S),c=Math.cos,s=Math.
 export const TABLE={w:256,h:64,s:1.5};
 /** rows: stride 0..s, columns: phase; rgba = hip, knee, foot pitch, pelvis offset */
 export function table(){const{w,h,s}=TABLE,a=new Float32Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=leg(i/w,j/(h-1)*s);a.set([q.hip,q.knee,q.foot,q.pelvis],(j*w+i)*4)}return a}
+/** turns of the cranks per second at v m/s: he changes gear so that the legs stay between a slow push and a quick spin; uphill they go slower */
+export const spinAt=(v,grade=0)=>Math.min(v/1.9,.35+1.15*(1-Math.exp(-v/4.5)))*(1-.3*ss(.03,.1,grade));
+/** the cranks after h seconds. Pedalling: on; coasting: to the nearest level place, one foot ahead, one behind, and still. 0 = the left foot on top */
+export function turnCrank(a,v,h,push,grade=0){if(push)return v>0?a+spinAt(v,grade)*TAU*h:a;if(v<.6)return a;let d=Math.PI/2-a%Math.PI;if(d<-.9)d+=Math.PI;return a+d*(1-Math.exp(-6*h))}
+/** the ankle of a rider at angle a of his crank, 0 = on top: toes up a little on the way down, heel up through the bottom and behind */
+export const ankleAt=a=>-.13+.15*Math.sin(a+.35);

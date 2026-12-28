@@ -14,7 +14,7 @@
 //
 // step(dt, inp): throttle, brake 0..1, steer -1..1 (left +), boost (out of the saddle), space held (tap = hop, hold = handbrake), wheelie held,
 // skip / hop: one-frame presses, hand: handbrake directly; on foot mx, mz, run, hop.
-import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
+import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {turnCrank} from './gait.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
 export const G=9.81;
 /** Downhill he is let off the leash: pull = share of gravity (1 = real, this is an arcade), per = m/s of extra top speed per unit of grade, max = the most of it,
  *  up / bleed = how fast the extra comes and goes, m/s per second. 5% of slope: +16 km/h, 10%: +32, from 14%: +45. */
@@ -269,7 +269,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const px=me.x,pz=me.z,n=Math.max(1,Math.ceil(S*h/.13));
   for(let i=0;i<n&&base==='ride';i++){const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a);move(h/n,nfx*me.v+lx*me.vl,nfz*me.v+lz*me.vl,i?me.a:a0)}
   if(base!=='ride')return;
-  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);if(thr>0&&!slide.on)me.crank+=moved/5.4*TAU;// coasting, the cranks stand still
+  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);me.crank=turnCrank(me.crank,moved/h,h,thr>0&&!slide.on,me.grade);// gait.js: gears, level pedals when he coasts
   stuck=thr>.4&&!locked&&!air&&Math.abs(moved)<.3*h?stuck+h:0;
   if(stuck>.4){// walk the front wheel round; if even that fails, step the whole bike out
    const dirs=str?[Math.sign(str),-Math.sign(str)]:[1,-1];let done=false;for(const d of dirs){const na=me.a+d*2.4*h,m=WB*.5,cx=me.x-Math.sin(me.a)*m,cz=me.z-Math.cos(me.a)*m,x=cx+Math.sin(na)*m,z=cz+Math.cos(na)*m;if(!overlap(x,z,na)){me.x=x;me.z=z;me.a=na;done=true;break}if(!overlap(me.x,me.z,na)){me.a=na;done=true;break}}
@@ -370,7 +370,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),air=me.air>0,v=Math.abs(me.v);
   // the bars as drawn: into the turn with grip, against it in a slide
   const bar=slide.on?-slide.b*.75:v<.5?str*.45:Math.atan(yr*WB/Math.max(S,1.2))*1.1+str*.07;me.steer+=(clamp(bar,-.6,.6)-me.steer)*ease(slide.on?9:14,h);
-  const L=clamp(Math.atan(S*om/G)*.95+(slide.on?slide.s*.1:0),-.95,.95)+me.wobble*.16*Math.sin(T*11+1)+(thr&&v>1?.012*Math.sin(me.crank)*(me.boost?3.2:1):0)+(!thr&&v>.2&&v<1.6?.035*Math.sin(T*5.5)*(1.6-v):0),wl=13;
+  const L=clamp(Math.atan(S*om/G)*.95+(slide.on?slide.s*.1:0),-.95,.95)+me.wobble*.16*Math.sin(T*11+1)+(thr&&v>1?(me.boost||me.grade>.055?-.045:.012)*Math.sin(me.crank):0)/* out of the saddle the bike goes away from the foot that pushes */+(!thr&&v>.2&&v<1.6?.035*Math.sin(T*5.5)*(1.6-v):0),wl=13;
   if(rode){const k=me.wobble*.16*Math.sin(T*11+1);me.lean=clamp(rig.lean+k,-1.1,1.1);me.leanV=rig.leanV}
   else{me.leanV+=(wl*wl*(L-me.lean)-1.75*wl*me.leanV)*h;me.lean+=me.leanV*h}
   const acc=clamp(acc_,-12,11),D=acc*(acc>0?.009:.008),wd=13;me.diveV+=(wd*wd*(D-me.dive)-1.1*wd*me.diveV)*h;me.dive+=me.diveV*h;
