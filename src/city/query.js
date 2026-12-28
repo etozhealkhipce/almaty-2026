@@ -18,7 +18,9 @@ export function createQuery({hg,index,centre=null}){
  function floor(x,z,y,t=get(x,z)){best=null;const g=hg.y(x,z);bestY=g;if(!t||!t.floors||inC(x,z))return g;const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(!l)return g;const ref=y??g;let hole=false,bd=Math.abs(g-ref);
   for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<-.05||a>e.L+.05||b<-e.h||b>e.h)continue;const yy=e.ay+(e.by-e.ay)*Math.max(0,Math.min(1,a/e.L)),d=Math.abs(yy-ref);if((e.kind===2||e.kind===0)&&!hole){hole=true;if(!best)bd=1e9}if(d<bd||best&&d<=bd&&Math.abs(b)<Math.abs(bestLat)){bd=d;best=e;bestY=yy;bestLat=b}}return bestY}
  /** height of the floor nearest to y (default: the player's own height, see focus) */
- const gy=(x,z,y)=>{const t=get(x,z);return t!==null&&t.floors!==null?floor(x,z,y??focus.y,t):hg.y(x,z)};
+ const gy=(x,z,y)=>{const t=get(x,z);if(t===null)return hg.y(x,z);if(t.floors!==null)return floor(x,z,y??focus.y,t);return t.slabs?landing(t,x,z):hg.y(x,z)};
+ /** landings and steps laid by a zone (`slabs`): they lift the ground, so that wheels, walkers and he on foot all stand on them */
+ function landing(t,x,z){let y=hg.y(x,z);const{box:B,L}=t.slabs,a=x-t.X,b=z-t.Z;if(a<B[0]||b<B[1]||a>B[2]||b>B[3])return y;for(const s of L){const dx=a-s[0],dz=b-s[1],u=dx*s[2]+dz*s[3];if(u>s[4]||u<-s[4])continue;const v=dz*s[2]-dx*s[3];if(v<s[5]||v>=s[6])continue;const h=s[7]+(s[8]-s[7])*(v-s[5])/(s[6]-s[5]);if(h>y)y=h}return y}
  const cell=(t,x,z)=>t.raster[((z-t.Z)/RES|0)*N+((x-t.X)/RES|0)];
  /** surface code: 0…12 as in FORMAT.md, 9 outside the city. or a tile that is still on its way: ask ready() */
  const at=(x,z)=>{if(inC(x,z))return centre.at(x,z);const t=get(x,z);if(t===null)return 9;if(t.floors!==null){floor(x,z,focus.y,t);if(best)return 1}return cell(t,x,z)};

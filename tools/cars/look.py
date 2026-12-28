@@ -44,6 +44,10 @@ for K in J['cars']:
     row = []
     for v in J['views']:
         if v == 'grille': cam.data.angle = math.radians(24); c = Vector((0, -K['L'] / 2, max(.72, K['H'] * .34))); cam.location = c + Vector((-.35, -2.6, .3)) # for emblems
+        elif v == 'boot': cam.data.angle = math.radians(30); c = Vector((0, K['L'] / 2, K['H'] * (.62 if K['H'] < 2 else .45))); cam.location = c + Vector((-.3, 2.6, .25)) # lettering on the lid
+        elif v == 'helm': x, y, z = K['driver'][:3]; cam.data.angle = math.radians(65); c = Vector((-x, z - .6, y + .16)); cam.location = Vector((-x - .1, z - .12, y + .42)) # the steering wheel as the driver sees it
+        elif v in ('hub', 'cap'): r, z = K['wheel']; cam.data.angle = math.radians(30 if v == 'hub' else 11); c = Vector((K['W'] / 2, z, r)); cam.location = c + Vector((r * 4.6, -r * 1.2, r * .5)) # one front wheel
+        elif v[0] == '@': q = [float(t) for t in v[1:].split('/')]; cam.data.angle = math.radians(q[6]); c = Vector((-q[3], q[5], q[4])); cam.location = Vector((-q[0], q[2], q[1])) # a free camera, for the steering wheel
         elif v in ('nose', 'tail'): sg = -1 if v == 'nose' else 1; cam.data.angle = math.radians(40); c = Vector((0, sg * K['L'] / 2, max(.75, K['H'] * .38))); cam.location = c + Vector((-.9, sg * max(2.6, K['H'] * 1.35), .45)) # for badges and plates
         else: a, e = V[v]; d = K['L'] * 2.15 if v != 'eye' else 5.5; cam.data.angle = math.radians(27 if v != 'eye' else 50); c = Vector((0, 0, K['H'] * .46)); cam.location = c + Vector((math.sin(a) * math.cos(e) * d, -math.cos(a) * math.cos(e) * d, math.sin(e) * d))
         cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
