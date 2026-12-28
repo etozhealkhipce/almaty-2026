@@ -1,5 +1,5 @@
 // Zone opera: Abai avenue, the NORTH side only, from Zheltoksan east to Nazarbayev avenue, 570 m. Outlines and addresses come from OpenStreetMap; looks come from pictures that were only looked at: the KartaView drives 6312985 (November 2022), 6211417 (October 2022) and
-// 6046249 (September 2022), the theatre on Commons (2007), Wikipedia (2009) and dstools.ru (October 2026), the archive at number 39 on edu-kz.com (no date). Numbers 35, 37 and 47 are on the list of fronts renewed in 2026 and stay as they are; east of Nazarbayev avenue only one free house of five has a picture.
+// 6046249 (September 2022), the theatre on Commons (2007), Wikipedia (2009) and dstools.ru (October 2026), the archive at number 39 on edu-kz.com (no date). Numbers 35, 37 and 47 are on the list of fronts renewed in 2026 and stay as they are; Zheltoksan 168 was still being renewed in November 2026 and has the look of 2022; east of Nazarbayev avenue only one free house of five has a picture.
 // The crossings of Baiseitova and Nazarbayev are left to the zone republic. Format: README.md here.
 import {PALE,walls,trolley} from './opera-kit.js';
 export const houses=[
