@@ -9,7 +9,7 @@ import {rng} from './util.js';
 import {createWorldSource,RING,LEN,HW} from './street/source.js';
 export {LEN,HW};
 export const PHASE=36,GO=14; // the lights: east-west 0-14 s, north-south 18-32 s, all red in between
-const CIRC=[[-1.42,0,1.42],[-1.42,0,1.42],[-1.15,0,1.15],[-2.75,-.92,.92,2.75],[-1.8,-.6,.6,1.8]],RAD=[.96,.99,.92,1.27,1.08],AXLE=[1.42,1.4,1.25,2.12,1.62],TYRE=[.332,.37,.32,.39,.38];
+const CIRC=[[-1.42,0,1.42],[-1.42,0,1.42],[-1.15,0,1.15],[-2.75,-.92,.92,2.75],[-1.8,-.6,.6,1.8]],RAD=[.96,.99,.92,1.27,1.08],AXLE=[1.42,1.4,1.25,2.12,1.62],TYRE=[.36,.37,.325,.448,.38];
 /** v: speed, acc: how he pulls away, k: how close he follows, gap: metres left when standing, pat: seconds before he honks,
  *  lane: how readily he changes lanes, rt: reaction at green, amber: seconds of red he still takes, turn: likes corners */
 export const TEMPER={
@@ -95,7 +95,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
 
  // ---------- coming and going ----------
  const crowded=(c,r)=>{for(const o of cars)if(o!==c&&o.live&&Math.hypot(o.x-c.x,o.z-c.z)<r+(o.ty===3?5:0)+(c.ty===3?5:0))return true;return false};
- const fits=(ty,L)=>ty!==3||L.w>12&&L.outer&&!L.s?.park&&L.to;
+ const fits=(ty,L)=>ty!==3||L.w>12&&L.outer&&!L.s?.park&&(L.to||!!L.next||L.pts.length>160);// the lanes of the city have no `to`
  function fresh(c,L,k,{v=7,fade=0,tp,room=14}={}){if(k<8||!L.next&&L.pts.length-k<40)return false;c.tp=tp||pickTemper(c.ty);onLane(c,L,k);
   Object.assign(c,{v,off:0,ow:0,yaw:0,push:0,want:0,pit:0,pv:0,rol:0,rv:0,st:0,pass:null,lead:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,fear:0,stall:0,honk:0,ctl:null,evade:0,red:false,flee:0,broken:0,weave:0,think:R(),tx:12+R()*30,fade,gone:false});
   place(c);if(crowded(c,room)){c.live=false;c.x=c.z=1e6;return false}c.vm=(10.8+R()*3.8)*TEMPER[c.tp].v;c.live=true;c.id=++uid;c.vx=c.ux*v;c.vz=c.uz*v;return true}
@@ -121,6 +121,8 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   putCar,slot,nearest,rejoin,drop,near,place,get want(){return want},
   phase:()=>sim.T%PHASE,go:ew=>{const p=sim.T%PHASE;return ew?p<GO:p>=18&&p<18+GO},left:ew=>{const p=sim.T%PHASE;return ew?GO-p:18+GO-p}};
  const since=ew=>{const p=sim.T%PHASE;return ew?p-GO:(p+PHASE-32)%PHASE};// seconds since that side turned red
+ /** the last word: the step from (x0,z0) has brought it closer to a car it now stands in. Merging lanes and full crossings get this far */
+ const touches=(c,x0,z0)=>{for(const o of cars){if(o===c||!o.live)continue;const ex=o.x-c.x,ez=o.z-c.z;if(ex>9||ex<-9||ez>9||ez<-9)continue;if(ex*ex+ez*ez<(o.x-x0)**2+(o.z-z0)**2-1e-9&&overlap(c,o,.03))return true}return false};
 
  function drive(c,dt,far){
   if(c.flee>0)c.flee-=dt;const tp=TEMPER[c.tp],half=LEN[c.ty]/2,look=Math.min(46,c.v*c.v/6.5+half+7),own=HW[c.ty]+.16;let gap=1e9,red=false,lead=null;
@@ -168,7 +170,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   // ---- off the stage: too far away, at the end of the world, or hopelessly stuck where it hardly matters
   const dist=Math.hypot(c.x-centre.x,c.z-centre.z);c.gone=!c.hold&&(dist>RING.car[2]||c.stuck>32&&dist>40||c.stuck>75);
   const m=P.length;c.fade=c.gone?c.fade-dt*.8:Math.min(1,c.fade+dt*1.1,c.end?Math.max(0,(m-6-c.d)/9):1);if(c.end&&c.d>m-6||c.gone&&c.fade<=0){drop(c);return}
-  place(c);if(dt>0){c.vx=(c.x-x0)/dt;c.vz=(c.z-z0)/dt;spring(c,dt,(c.v-v0)/dt,c.d>d0?-Math.atan2(u0*c.uz-u1*c.ux,u0*c.ux+u1*c.uz)/dt:0)}}
+  place(c);if(touches(c,x0,z0)){c.d=d0;c.off=o0;c.v=c.ow=c.push=0;place(c)}if(dt>0){c.vx=(c.x-x0)/dt;c.vz=(c.z-z0)/dt;spring(c,dt,(c.v-v0)/dt,c.d>d0?-Math.atan2(u0*c.uz-u1*c.ux,u0*c.ux+u1*c.uz)/dt:0)}}
 
  sim.update=(dt,me,peds)=>{sim.T+=dt;for(const a of used)a.length=0;used.length=0;
   const far=!me||Math.abs(me.x)>9e4&&Math.abs(me.z)>9e4;ME.on=!far;if(!far){centre.x=ME.x=me.x;centre.z=ME.z=me.z;ME.v=Math.abs(me.v||0);ME.fx=-Math.sin(me.a||0);ME.fz=-Math.cos(me.a||0)}
@@ -183,5 +185,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  for(let i=0;i<count;i++)cars.push(blank(i,pickType()));
  look(centre);for(let i=0;i<want;i++)spawn(cars[i],centre,0,RING.car[1],1,40);
  return sim}
-/** oriented rectangles overlap? used by the test */
-export function overlap(a,b,m=0){if(Math.hypot(a.x-b.x,a.z-b.z)>12)return false;const ax=[[a.ux,a.uz],[-a.uz,a.ux],[b.ux,b.uz],[-b.uz,b.ux]],ext=(c,n)=>Math.abs(c.ux*n[0]+c.uz*n[1])*(LEN[c.ty]/2-m)+Math.abs(-c.uz*n[0]+c.ux*n[1])*(HW[c.ty]-m);return ax.every(n=>Math.abs((a.x-b.x)*n[0]+(a.z-b.z)*n[1])<ext(a,n)+ext(b,n))}
+/** half the length and width: of the model it is drawn as (c.kind, only in the browser), else of its type */
+const halfL=c=>(c.kind?.L||LEN[c.ty])/2,halfW=c=>c.kind?.W/2||HW[c.ty];
+/** oriented rectangles overlap? */
+export function overlap(a,b,m=0){if(Math.hypot(a.x-b.x,a.z-b.z)>12)return false;const ax=[[a.ux,a.uz],[-a.uz,a.ux],[b.ux,b.uz],[-b.uz,b.ux]],ext=(c,n)=>Math.abs(c.ux*n[0]+c.uz*n[1])*(halfL(c)-m)+Math.abs(-c.uz*n[0]+c.ux*n[1])*(halfW(c)-m);return ax.every(n=>Math.abs((a.x-b.x)*n[0]+(a.z-b.z)*n[1])<ext(a,n)+ext(b,n))}

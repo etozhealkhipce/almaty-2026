@@ -3,5 +3,5 @@ export const KINDS = {
   sedan: { driver: [-.37, .72, .12] }, prius: { driver: [-.36, .78, .1] }, tesla: { driver: [-.37, .72, .1] },
   tucson: { driver: [-.37, .92, .05] }, duster: { driver: [-.36, .92, .05] }, q7: { driver: [-.39, .95, 0] }, patrol: { driver: [-.4, 1.08, 0], rough: .008 },
   vaz: { driver: [-.33, .74, .1] }, ducato: { driver: [-.5, 1.28, -1.05] },
-  rosa: { driver: [-.55, 1.45, -2.9], cabin: 2600, rough: .009, info: { livery: 3, boards: [[2.62, .62, .1]] } }
+  rosa: { driver: [-.55, 1.45, -2.9], cabin: 2600, paint: 11000, rough: .009, info: { livery: 3, boards: [[2.62, .62, .1]] } }
 };

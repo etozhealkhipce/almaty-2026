@@ -18,7 +18,7 @@ class Sheet{constructor(extra=0){this.p=new Buf(Float32Array,6144);this.n=new Bu
  pack(kind){const n=this.p.n/3;if(!this.i.n)return null;const V=klass(n),I=klass(this.i.n),pos=new Float32Array(V*3),nor=new Int8Array(V*4),index=n<65536?new Uint16Array(I):new Uint32Array(I);pos.set(this.p.out);nor.set(this.n.out);index.set(this.i.out);const a={pos,nor};if(this.x){a.mix=new Uint8Array(V*4);a.mix.set(this.x.out)}
   return{kind,count:this.i.n,verts:V,index,sphere:sphere(pos,n),a}}}
 // what the soft ground is made of: colour (linear, 0…255) and how much of it covers the grass
-const SOFT={0:[0,0,0,0],10:[118,92,40,150],11:[70,58,24,110],12:[120,108,88,235],6:[118,98,72,255],7:[96,92,88,255],8:[92,58,40,255]};
+const SOFT={0:[0,0,0,0],10:[118,100,60,150],11:[70,58,24,110],12:[120,108,88,235],6:[118,98,72,255],7:[96,92,88,255],8:[92,58,40,255]};
 const area=r=>{let a=0;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)a+=r[j]*r[i+1]-r[i]*r[j+1];return a/2};
 const CONC=[.42,.41,.385];
 /** ras: raster of the tile, needed for the banks of unpaved ways (the simple picture from afar goes without) */
@@ -28,7 +28,7 @@ export function buildGround(T,hg,X,Z,ras=null){
  const flat=(S,rings,dy,c)=>{const v=[],h=[];rings.forEach((r,i)=>{if(i)h.push(v.length/2);for(const q of r)v.push(q)});const t=earcut(v,h);
   for(let i=0;i<t.length;i+=3){const a=t[i]*2,b=t[i+1]*2,d=t[i+2]*2,s=(v[b]-v[a])*(v[d+1]-v[a+1])-(v[d]-v[a])*(v[b+1]-v[a+1]);if(Math.abs(s)<1e-4)continue;
    pieces(s>0?[v[a],v[a+1],v[d],v[d+1],v[b],v[b+1]]:[v[a],v[a+1],v[b],v[b+1],v[d],v[d+1]],P=>{let f=-1,l=-1;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];hg.slope(x+X,z+Z,sl);const m=1/Math.hypot(sl[0],1,sl[1]),q=S.vert(x,y(x,z)+dy,z,-sl[0]*m,m,-sl[1]*m,c);if(f<0)f=q;else{if(l>=0)S.tri(f,l,q);l=q}}})}};
- for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.14);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,SOFT[k])}
+ for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.13/* level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,SOFT[k])}
  // ---- slabs over the ditches and the platforms of the bus stops (paths.js)
  for(const c of T.foot?.covers||[]){const r=c.ring;
   if(c.from!==undefined){/* asphalt thrown against the kerb: c.y at the kerb, c.from at the road */const P=[0,1,2,3].map(k=>[r[k*2],y(r[k*2],r[k*2+1])+(k<2?c.y:c.from+.004),r[k*2+1]]),l=Math.hypot(c.hi-c.lo,c.y),n=[-c.uz*c.y/l,(c.hi-c.lo)/l,c.ux*c.y/l],V=(S,q,m)=>S.vert(q[0],q[1],q[2],...m),a=P.map(q=>V(road,q,n));road.tri(a[0],a[2],a[1]);road.tri(a[0],a[3],a[2]);
@@ -110,7 +110,7 @@ export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)
  for(const r of T.rails||[])if(r.kind<2)for(let i=0;i+3<r.P.length;i+=2){const ax=r.P[i],az=r.P[i+1],bx=r.P[i+2],bz=r.P[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.1)continue;const ox=-(bz-az)/L*.76,oz=(bx-ax)/L*.76,m=Math.ceil(L/16);for(const s of[-1,1])for(let k=0;k<m;k++)slab(met,ax+(bx-ax)*k/m+ox*s,az+(bz-az)*k/m+oz*s,ax+(bx-ax)*(k+1)/m+ox*s,az+(bz-az)*(k+1)/m+oz*s,0,.12,.07,[.24,.2,.17])}
  return bars}
 // ---------------------------------------------------------------- the picture of the ground from afar: one colour per metre
-const FAR={0:[.115,.12,.045],1:[.135,.133,.128],2:[.235,.225,.205],3:[.09,.08,.06],4:[.16,.15,.13],5:[.07,.1,.11],6:[.2,.165,.12],7:[.17,.165,.155],8:[.18,.12,.085],9:[.115,.12,.045],10:[.21,.17,.075],11:[.09,.085,.03],12:[.24,.215,.175]};
+const FAR={0:[.155,.146,.075],1:[.172,.165,.148],2:[.235,.225,.205],3:[.09,.08,.06],4:[.16,.15,.13],5:[.07,.1,.11],6:[.2,.165,.12],7:[.17,.165,.155],8:[.18,.12,.085],9:[.155,.146,.075],10:[.205,.18,.105],11:[.09,.085,.03],12:[.24,.215,.175]};
 const sr=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)),hash=(x,z)=>{let h=Math.imul(x,374761393)+Math.imul(z,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 export const vnoise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z);let f=x-i,g=z-j;f=f*f*(3-2*f);g=g*g*(3-2*g);return(hash(i,j)*(1-f)+hash(i+1,j)*f)*(1-g)+(hash(i,j+1)*(1-f)+hash(i+1,j+1)*f)*g};
 const LUT=new Uint8Array(4096);for(let i=0;i<4096;i++)LUT[i]=sr(i/4095);
@@ -118,9 +118,14 @@ export function farPicture(a,n,X,Z,trees){const o=new Uint8Array(n*n*4),s=TILE/n
  const c=(n>>3)+1,g=new Float32Array(c*c);for(let j=0;j<c;j++)for(let i=0;i<c;i++)g[j*c+i]=vnoise((X+i*8*s)*.045,(Z+j*8*s)*.045);
  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const f=(i&7)/8,q=(j&7)/8,b=(j>>3)*c+(i>>3),N=(g[b]*(1-f)+g[b+1]*f)*(1-q)+(g[b+c]*(1-f)+g[b+c+1]*f)*q,C=FAR[a[k]]||FAR[0],soft=a[k]===0||a[k]>9,m=(soft?.62+.76*N:.85+.3*N)*(sh[k]?.68:1)*(.93+.14*hash(k,X));
   for(let e=0;e<3;e++)o[k*4+e]=LUT[Math.min(4095,C[e]*m*(sh[k]&&!e?1.12:1)*4095|0)];o[k*4+3]=255}return o}
-/** density picture for the near ground, 1 px a metre: R fallen leaves, G bare soil, B 255 = raised (not a road), A 255 less how trodden it is */
+/** density picture for the near ground, 1 px a metre: R fallen leaves, G bare soil, B 255 = raised (not a road), A 255 less how trodden it is. On asphalt G = oil in the middle of the lanes, A = 255 less the dust at the kerb */
 export function density(T,a,n){const o=new Uint8Array(n*n*4),s=TILE/n,w=Math.round(Math.sqrt(a.length)),k=w/n,R=new Float32Array(n*n).fill(18),G=new Float32Array(n*n);
  for(const t of T.trees){const r=(t[3]===0?t[2]*.5:t[2]*.24)/s,cx=(t[0]+.8)/s,cz=(t[1]-.6)/s,V=[[92,120],[70,110],[16,150],[8,170]][t[3]]||[92,120];for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(n-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(n-1,cx+r);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/r;if(d<1){const p=d<.45?0:(d-.45)/.55;R[j*n+i]+=V[0]*(d<.45?1-.4*d/.45:.6*(1-p));G[j*n+i]+=V[1]*(d<.45?1-.75*d/.45:.25*(1-p))}}}
  const S=T.plots?.soil;if(S&&n===TILE)for(let q=0;q<S.length;q++)if(S[q]){G[q]=Math.max(G[q],S[q]);R[q]*=.5}
+ const oil=n===TILE?lanes(T,n,(i,j)=>a[j*k*w+i*k]===1):null;
  const at=(i,j)=>a[Math.max(0,Math.min(n-1,j))*k*w+Math.max(0,Math.min(n-1,i))*k];
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i,c=at(i,j),rd=c===1;let r=R[q];if(rd){r*=.235;let e=0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){if(at(i+u,j+v)!==1)e+=22;if(at(i+u*2,j+v*2)!==1)e+=9}r+=Math.min(46,e)}o[q*4]=Math.min(255,r);o[q*4+1]=Math.min(255,G[q]);o[q*4+2]=rd||c===3||c===5?0:255;o[q*4+3]=255-(n===TILE&&T.foot?.wear?T.foot.wear[q]:0)}return o}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i,c=at(i,j),rd=c===1;let r=R[q];let e=0;if(rd){r*=.235;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){if(at(i+u,j+v)!==1)e+=22;if(at(i+u*2,j+v*2)!==1)e+=9}r+=Math.min(46,e)}o[q*4]=Math.min(255,r);o[q*4+1]=rd?(oil?oil[q]:0):Math.min(255,G[q]);o[q*4+2]=rd||c===3||c===5?0:255;o[q*4+3]=255-(rd?Math.min(110,e*2):n===TILE&&T.foot?.wear?T.foot.wear[q]:0)}return o}
+/** 0…255: how near the middle of a lane, by the same widths as the lane marks */
+function lanes(T,n,road){const o=new Uint8Array(n*n);for(const l of T.lines){if(l.cls>4||l.w<4.5||l.flags&4)continue;const m=Math.max(1,l.cls===4?l.w>5.4?2:1:l.lanes||Math.round(l.w/3.35)),lw=l.w/m,h=l.w/2,P=l.P;
+  for(let i=0;i+3<P.length;i+=2){const ax=P[i],az=P[i+1],L=Math.hypot(P[i+2]-ax,P[i+3]-az);if(L<.3)continue;const ux=(P[i+2]-ax)/L,uz=(P[i+3]-az)/L,z1=Math.min(n-1,Math.max(az,P[i+3])+h),x1=Math.min(n-1,Math.max(ax,P[i+2])+h);
+   for(let j=Math.max(0,Math.min(az,P[i+3])-h|0);j<=z1;j++)/* only the stretch of the row that the street crosses */{let a0=Math.max(0,Math.min(ax,P[i+2])-h|0),b0=x1;if(Math.abs(uz)>.05){const c=ax+(j+.5-az)*ux/uz,g=(h+1)/Math.abs(uz);a0=Math.max(a0,c-g|0);b0=Math.min(b0,c+g)}for(let k=a0;k<=b0;k++){const dx=k+.5-ax,dz=j+.5-az,t=dx*ux+dz*uz;if(t<-.5||t>L+.5)continue;const s=dz*ux-dx*uz+h;if(s<0||s>l.w||!road(k,j))continue;const d=(s/lw-Math.floor(s/lw)-.5)*lw/.62,v=255*Math.exp(-d*d);if(v>o[j*n+k])o[j*n+k]=v}}}}return o}

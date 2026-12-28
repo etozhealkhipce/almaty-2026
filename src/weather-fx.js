@@ -53,7 +53,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  function flare(x,y,z,s,r,g,b){if(nf>=FLARE)return;const i=nf*4,j=nf++*3,P=fP.array,C=fC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=s;C[j]=r*.55;C[j+1]=g*.55;C[j+2]=b*.55}/* the camera opens wider at night (grade.js), so the lights themselves are weaker */
  function decal(kind,x,y,z,ux,uz,len,wid,r,g,b){if(nd>=DECAL)return;const i=nd*4,j=nd++*3,P=dP.array,Q=dQ.array,C=dC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=kind;Q[i]=ux;Q[i+1]=uz;Q[i+2]=len;Q[i+3]=wid;C[j]=r*.38;C[j+1]=g*.38;C[j+2]=b*.38}
  /** the mirror image of a light on the wet road: where the eye would see it, drawn out towards the eye */
- function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140);decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,1+D*f*.16+H*.12,.14+D*.005,r*i,gr*i,b*i)}
+ function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7);/* one that lies at his feet is seen from above, and water mirrors little there */decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,1+D*f*.16+H*.12,.14+D*.005,r*i,gr*i,b*i)}
  // the lamps near him, taken over when the map is made
  const lp=new Float32Array(LAMPS*4),lb=new Float32Array(LAMPS*4),raw=new Float32Array(LAMPS*6);let ln=0,lm=0;
  function lights(){nf=nd=0;const on=lampsOn,car=Math.max(S.night,.45*S.rain,.8*S.fog,.5*S.haze*(S.haze>.5?1:0),.6*S.snowfall),wet=S.wet*(1-.75*S.snow)*(S.night*.85+.15);
@@ -109,7 +109,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   // the ground near him as a plane
   const d=6,gx=(gy(p.x+d,p.z)-gy(p.x-d,p.z))/(2*d),gz=(gy(p.x,p.z+d)-gy(p.x,p.z-d))/(2*d);wx[28]=gx;wx[29]=gz;wx[30]=gy(p.x,p.z)-gx*p.x-gz*p.z;
   const dark=Math.max(ss(.25,.7,s.night),s.fog>.7&&s.night>.05?.6:0);lampsOn=dark*s.power;
-  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*2.6;wx[6]=1+.75*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
+  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*2.1;wx[6]=1+.75*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
   if(p.mode!=='foot'&&p.mode!=='ragdoll'){const fx=-Math.sin(p.a),fz=-Math.cos(p.a),has=!!p.upgrades?.lights;wx[16]=p.x+fx*1.25;wx[17]=gy(p.x,p.z)+(p.y||0)+(p.air||0)+.95;wx[18]=p.z+fz*1.25;wx[19]=Math.max(s.night,.3*s.storm)*(has?3.2:1.6);const g=gx*fx+gz*fz-(has?.12:.17),n=1/Math.hypot(1,g);wx[20]=fx*n;wx[21]=g*n;wx[22]=fz*n}else wx[19]=0;
   // the colour of everything made of water in the air: a bit lighter than the haze behind it
   const f=scene.fog.color;uCol.value.setRGB(f.r*1.35+.02,f.g*1.35+.022,f.b*1.35+.026);
