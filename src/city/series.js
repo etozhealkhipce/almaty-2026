@@ -13,7 +13,7 @@ const inOld=(x,z)=>x>-2700&&x<1100&&z>-1700&&z<2700,inWest=(x,z)=>x<-3600&&x>-11
 // measured on street photographs, house by house: docs/HOUSES-COLOURS.md. A colour stands in a list as often as it was met, so change the table there first (band is not measured yet)
 export const WALLS={
  stalin:['#d3bb99','#d9c9a6','#d2c2a8','#e6dcc2','#c9b9a2','#d8c08f','#c99a45'],plaster:['#d9a25f','#ceb1ac','#a7a6a7','#c4b189','#c9a27c','#d8d5cb','#dcdadc','#b9bcb9'],
- brick:['#8a7c72','#7d7873','#877d74','#8f8b86','#8a7b78','#96887a'],panel:['#a2a3a2','#8b8a88','#a39c90','#b3aba0','#c2b5a6','#8f887b'],nine:['#ab9b88','#989797','#8d8277','#aea9a8','#847b6e','#a0907f','#897d7b','#b39c86','#8b8a82','#a49b82','#b3ada0','#b8b09a','#d9a24a','#afb6b1'],
+ brick:['#8a7c72','#7d7873','#877d74','#8f8b86','#8a7b78','#96887a'],panel:['#aaa69f','#979289','#a89f91','#b8aea1','#c6b8a7','#978d7f'],nine:['#b8a793','#a8a299','#9f9486','#b8b1a8','#968b7c','#b2a08c','#9c8f88','#c0a78e','#a29f92','#b3a98f','#bfb6a5','#c2b9a1','#d9a24a','#b6bab2'],
  stone:['#aba79f','#c9b69f','#a8997b','#cdb08c','#8f897f'],fresh:['#e1b8aa','#e3ddd0','#ece4d4','#e6e0da','#c3c6cc','#ac9d9c','#b09c86','#909da8','#8b8681','#c0a499','#5c5f66'],band:['#dcd8cd','#cec8b9','#c3beb3','#e3e0d7'],
  low:['#a09789','#958b7d','#a39b98','#9c9082','#c29a4c','#cfc3a4'],home:['#e3dfd6','#a39c93','#9a6a5c','#b8ab9f','#a5a19f','#a39682','#d6d7dc','#a9b7c4','#9c7d68','#8f8880','#aaa097']};
 /** roofs: slate is a grey without any colour, the shader makes waves of it; painted tin and zinc (the bluish greys) have a colour */
