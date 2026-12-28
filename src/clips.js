@@ -1,11 +1,12 @@
 // The baked motion capture (tools/bake-clips.mjs, public/anim/clips.bin): sampled straight into the hero's pose numbers,
 // so clips blend with the written poses and go through the same IK.
 export const CLIPS = { ready: false, by: { __proto__: null }, list: [] };
+import { print } from './print.js';
 let loading = null;
 export function loadClips(F, url = './anim/clips.bin') {
   return loading ??= (async () => {
     try {
-      const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status);
+      const res = await fetch(print(url)); if (!res.ok) throw new Error(url + ' ' + res.status);
       const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
       const data = new Int16Array(buf, 4 + n); let at = 0;
       const map = []; for (const [field, w] of head.fields) for (let c = 0; c < w; c++) map.push(F[field] + c);

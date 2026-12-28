@@ -1,7 +1,7 @@
 // The people close by: ready-made figures (Microsoft Rocketbox, MIT, see public/people/LICENSES.md) moved by recordings. Drawn in packs: one call for each figure and level of detail.
 // The bones of everybody in sight lie in one small texture, written each frame by src/crowd-pose.js; the mesh is bent in the vertex shader. people.js decides who is drawn here and who as the plain figure.
 // Nothing is fetched before start(): the plain figures of figure.js stand in until a file is there.
-import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer';
+import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
 import { CAST } from './crowd-cast.js'; import { NB, readClips, createWalker } from './crowd-pose.js';
 export const NAMES = Object.keys(CAST), SEATS = 56;
 /** how many of those who come may be in a suit at all; with the share of the figure about one man in twenty-five */
@@ -36,9 +36,9 @@ export function createCrowd(group, base = './people/') {
 {float m=texture2D(normalMap,vNormalMapUv).z,a=smoothstep(.7,.82,m),b=1.-smoothstep(.1,.2,abs(m-.5));gDye=max(a,b);vec3 c=diffuseColor.rgb;c=dyed(c,vT,uL.x,a);c=dyed(c,vU,uL.y,b);if(gDye<.5)c*=vI.w;diffuseColor.rgb=c;}`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.6,.88,gDye);')
           .replace('#include <normal_fragment_maps>', '{vec2 h=texture2D(normalMap,vNormalMapUv).xy*2.-1.;h*=normalScale;normal=normalize(tbn*vec3(h,sqrt(max(.05,1.-dot(h,h)))));}'); } }; m.customProgramCacheKey = () => 'crowd' + !!shadow; return m; };
-  async function picture(url, srgb) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
+  async function picture(url, srgb) { const r = await fetch(print(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
   async function load(i) {
-    const k = LOOKS[i], [buf, map, bump] = await Promise.all([fetch(base + k.name + '.bin').then(r => { if (!r.ok) throw new Error(k.name + ' ' + r.status); return r.arrayBuffer(); }), picture(base + k.name + '.avif', true), picture(base + k.name + '-n.avif', false)]);
+    const k = LOOKS[i], [buf, map, bump] = await Promise.all([fetch(print(base + k.name + '.bin')).then(r => { if (!r.ok) throw new Error(k.name + ' ' + r.status); return r.arrayBuffer(); }), picture(base + k.name + '.avif', true), picture(base + k.name + '-n.avif', false)]);
     const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), v = new Uint8Array(h.n * 24); let at = 4 + n; const take = l => { const r = new Uint8Array(buf, at, l); at += Math.ceil(l / 4) * 4; return r; };
     MeshoptDecoder.decodeVertexBuffer(v, h.n, 24, take(h.vb)); const s16 = new Int16Array(v.buffer), s8 = new Int8Array(v.buffer), u16 = new Uint16Array(v.buffer), P = new Int16Array(h.n * 4), N = new Int8Array(h.n * 4), U = new Uint16Array(h.n * 2), J = new Uint8Array(h.n * 4), W = new Uint8Array(h.n * 4);
     for (let q = 0; q < h.n; q++) { const o = q * 24; for (let c = 0; c < 4; c++) { P[q * 4 + c] = c < 3 ? s16[o / 2 + c] : 1; N[q * 4 + c] = c < 3 ? s8[o + 8 + c] : 0; J[q * 4 + c] = v[o + 16 + c]; W[q * 4 + c] = v[o + 20 + c]; } if (s16[o / 2 + 3]) J[q * 4] += 64; U[q * 2] = u16[o / 2 + 6]; U[q * 2 + 1] = u16[o / 2 + 7]; }
@@ -57,7 +57,7 @@ export function createCrowd(group, base = './people/') {
   /** the files come one after the other, the most frequent people first. Whatever fails, the plain figures stay */
   async function start() {
     if (begun) return; begun = true;
-    try { await MeshoptDecoder.ready; const r = await fetch(base + 'clips.bin'); if (!r.ok) throw new Error('clips ' + r.status); walker = createWalker(readClips(await r.arrayBuffer())); } catch (e) { console.warn('people', e.message); return; }
+    try { await MeshoptDecoder.ready; const r = await fetch(print(base + 'clips.bin')); if (!r.ok) throw new Error('clips ' + r.status); walker = createWalker(readClips(await r.arrayBuffer())); } catch (e) { console.warn('people', e.message); return; }
     for (const i of LOOKS.map((_, i) => i).sort((a, b) => (LOOKS[a].warm === 2) - (LOOKS[b].warm === 2) || LOOKS[b].share - LOOKS[a].share)) {
       let m; try { m = await load(i); } catch (e) { console.warn('people', e.message); continue; }
       if (!proved) { try { proved = await prove(m); } catch (e) { console.warn('people', e.message); } if (!proved) { console.warn('people: the plain figures stay'); return; } }
