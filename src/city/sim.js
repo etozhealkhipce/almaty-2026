@@ -11,8 +11,8 @@ export function fill(a,n,s,rings,val,only=-1){let lo=1e9,hi=-1e9,ne=0;for(const 
  const rows=j1-j0+1,head=new Int32Array(rows).fill(-1),next=new Int32Array(ne),X=new Float64Array(ne),D=new Float64Array(ne),E=new Int32Array(ne);let e=0;
  for(const r of rings){const m=r.length;for(let i=0,p=m-2;i<m;p=i,i+=2){let x0=r[p],z0=r[p+1],x1=r[i],z1=r[i+1];if(z0===z1)continue;if(z0>z1){let t=x0;x0=x1;x1=t;t=z0;z0=z1;z1=t}
   let a0=Math.ceil(z0/s-.5),a1=Math.ceil(z1/s-.5)-1;if(a1<j0||a0>j1)continue;if(a0<j0)a0=j0;if(a1>j1)a1=j1;if(a1<a0)continue;const d=(x1-x0)/(z1-z0);X[e]=x0+((a0+.5)*s-z0)*d;D[e]=d*s;E[e]=a1;next[e]=head[a0-j0];head[a0-j0]=e++}}
- const act=[],xs=[];for(let j=j0;j<=j1;j++){for(let q=head[j-j0];q>=0;q=next[q])act.push(q);xs.length=0;let w=0;for(let q=0;q<act.length;q++){const k=act[q];if(E[k]<j)continue;act[w++]=k;xs.push(X[k]);X[k]+=D[k]}act.length=w;
-  if(xs.length>2)xs.sort((p,q)=>p-q);else if(xs.length===2&&xs[0]>xs[1])xs.reverse();
+ const act=[],xs=[];for(let j=j0;j<=j1;j++){for(let q=head[j-j0];q>=0;q=next[q])act.push(q);xs.length=0;let w=0;for(let q=0;q<act.length;q++){const k=act[q];if(E[k]<j)continue;const x=X[k];let p=w-1;for(;p>=0&&xs[p]>x;p--){xs[p+1]=xs[p];act[p+1]=act[p]}xs[p+1]=x;act[p+1]=k;w++;X[k]=x+D[k]}act.length=w;
+  
   const o=j*n;for(let k=0;k+1<xs.length;k+=2){let i0=Math.ceil(xs[k]/s-.5),i1=Math.ceil(xs[k+1]/s-.5);if(i0<0)i0=0;if(i1>n)i1=n;if(only<0){if(i1>i0)a.fill(val,o+i0,o+i1)}else for(let i=i0;i<i1;i++)if(a[o+i]===only)a[o+i]=val}}}
 /** a stroke along a polyline */
 export function stroke(a,n,s,P,w,val,step=2,only=-1){for(let i=0;i+step+1<P.length;i+=step){const ax=P[i],az=P[i+1],bx=P[i+step],bz=P[i+step+1],L=Math.hypot(bx-ax,bz-az);if(L<1e-3)continue;const ox=-(bz-az)/L*w/2,oz=(bx-ax)/L*w/2;fill(a,n,s,[[ax+ox,az+oz,bx+ox,bz+oz,bx-ox,bz-oz,ax-ox,az-oz]],val,only)}}
