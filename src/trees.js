@@ -496,15 +496,23 @@ function depthMaterial(map, uniforms) {
   return m;
 }
 
-/** the same leaves in a BatchedMesh (src/plants.js): place and random number come from its matrix, the distances of a level from the corner (aBand), aStone = 1 is a boulder: no light comes through it */
+/** the same leaves in a BatchedMesh (src/plants.js): place and random number come from its matrix, the distances of a level from the corner (aBand), aStone.x = 1 is a boulder: no light comes through it; aStone.y = 1 has flowers: what is not green there keeps its colour, without dust and without the green of the light in the leaves */
 function batched(m) {
   const on = m.onBeforeCompile; m.onBeforeCompile = s => {
-    on(s); s.vertexShader = s.vertexShader.replace('attribute vec4 iTint;', 'vec4 iTint; attribute vec4 aBand; attribute float aStone; flat varying vec4 vBand; flat varying float vStone;').replace('vec3 transformed = treeWind(', 'iTint = vec4(1.0, 1.0, 1.0, fract(dot(batchingMatrix[3].xz, vec2(0.37, 0.73)))); vBand = aBand; vStone = aStone;\nvec3 transformed = treeWind(')
+    on(s); s.vertexShader = s.vertexShader.replace('attribute vec4 iTint;', 'vec4 iTint; attribute vec4 aBand; attribute vec2 aStone; flat varying vec4 vBand; flat varying float vStone, vBloom;').replace('vec3 transformed = treeWind(', 'iTint = vec4(1.0, 1.0, 1.0, fract(dot(batchingMatrix[3].xz, vec2(0.37, 0.73)))); vBand = aBand; vStone = aStone.x; vBloom = aStone.y;\nvec3 transformed = treeWind(')
       .replace('wxSeason(iTint.rgb, fract(iTint.w * 3.7))', 'iTint.rgb').replaceAll('instanceMatrix', 'batchingMatrix');
-    s.fragmentShader = s.fragmentShader.replace('uniform vec4 uBand;', 'flat varying vec4 vBand; flat varying float vStone;\n#define uBand vBand\n').replace('uniform float uThin;', 'uniform float uLeaf;\n#define uThin (uLeaf * (1.0 - vStone))\n').replace('if (uThin < 0.3)', 'if (false)').replace('max(wrap, 0.0) * 0.55', 'max(wrap, 0.0) * 0.55 * (1.0 - vStone)');
+    s.fragmentShader = s.fragmentShader.replace('uniform vec4 uBand;', 'flat varying vec4 vBand; flat varying float vStone, vBloom; float petal = 0.0;\n#define uBand vBand\n').replace('uniform float uThin;', 'uniform float uLeaf;\n#define uThin (uLeaf * (1.0 - vStone))\n').replace('if (uThin < 0.3)', 'if (false)').replace('max(wrap, 0.0) * 0.55', 'max(wrap, 0.0) * 0.55 * (1.0 - vStone)')
+      .replace('diffuseColor.a *= fade;', 'diffuseColor.a *= fade; petal = vBloom * smoothstep(0.0, 0.03, max(diffuseColor.r, diffuseColor.b) - diffuseColor.g * 1.1);').replace('vec3(0.3, 0.55, 0.15))), 0.24)', 'vec3(0.3, 0.55, 0.15))), 0.24 * (1.0 - petal))')
+      .replace('vec3(1.0), uWx[7].w)', 'vec3(1.0), max(uWx[7].w, petal))').replace('mix(vec3(0.80, 0.94, 0.50), vec3(1.12, 1.05, 0.55), uWx[7].w)', 'mix(mix(vec3(0.80, 0.94, 0.50), vec3(1.12, 1.05, 0.55), uWx[7].w), vec3(1.0, 0.9, 0.7), petal)');
     s.uniforms.uLeaf = s.uniforms.uThin;
   };
   m.customProgramCacheKey = () => 'tree-leaf-batch'; return m;
+}
+
+/** a bush of flat sprigs: one that is looked at along its face is a long loose streak, so it fades before it gets there; the others behind it fill the place */
+function edgeless(m) {
+  const on = m.onBeforeCompile; m.onBeforeCompile = s => { on(s); s.fragmentShader = s.fragmentShader.replace('diffuseColor.a *= fade;', 'diffuseColor.a *= fade * smoothstep(0.10, 0.34, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));'); };
+  m.customProgramCacheKey = () => 'tree-leaf-bush'; return m;
 }
 
 /* ---------- colour of one tree (linear albedo over a ~0.55 neutral leaf) ---------- */
@@ -655,6 +663,6 @@ export async function createTrees(list, opts = {}) {
     });
   }
   /** leaves out of another picture in the light and the wind of these trees: a material for each level, one for the shadow, one for a BatchedMesh */
-  const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => leafMaterial(map, u, v)), depth: depthMaterial(map, { uTime }), batch: batched(leafMaterial(map, u, null)) }; };
+  const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => edgeless(leafMaterial(map, u, v))), depth: depthMaterial(map, { uTime }), batch: batched(leafMaterial(map, u, null)) }; };
   return { group, update, stats, atlas, leaves };
 }
