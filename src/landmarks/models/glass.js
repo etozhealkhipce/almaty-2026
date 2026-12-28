@@ -4,7 +4,7 @@ const{hypot,round,max,min,abs,ceil}=Math;
 const inside=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
 /** curtain wall between two heights. st: {g: colours of panes, frame, bay, floor, base: height of a stone ground floor} */
 export function curtain(K,a,b,y0,y1,st){const l=hypot(a[0]-b[0],a[1]-b[1]);if(l<.05||y1-y0<.2)return;K.on(a,b,0,()=>{const R=K.R,G=st.g,n=max(1,round(l/(st.bay*2))),w=l/n,f=st.floor;
-  if(!K.q){const m=max(1,round((y1-y0)/14));for(let j=0;j<m;j++){const p=y0+(y1-y0)*j/m,q=y0+(y1-y0)*(j+1)/m;K.quad(G[j%G.length],[0,p,0],[l,p,0],[l,q,0],[0,q,0])}return}
+  if(!K.q){/* one sheet; the material draws the floors, their height goes in the dirt (20 to a metre) */K.b.d=round(f*20);K.quad(G[0],[0,y0,0],[l,y0,0],[l,y1,0],[0,y1,0]);K.b.d=0;return}
   for(let j=ceil((y0-1e-3)/f)-1;j*f<y1;j++){const p=max(y0,j*f),q=min(y1,(j+1)*f);if(q-p<.05)continue;for(let k=0;k<n;k++){K.seed=(R()*255)|0;K.quad(G[(R()*G.length)|0],[k*w,p,0],[k*w+w,p,0],[k*w+w,q,0],[k*w,q,0])}if(p>y0)K.box(st.frame,0,p-.05,0,l,p+.05,.05,'kblr');if(p+f/2<q)K.box(st.frame,0,p+f*.5-.025,0,l,p+f*.5+.025,.035,'kblr')}
   for(let k=0;k<=n*2;k++){const x=k*w/2;K.box(st.frame,max(0,x-.035),y0,0,min(l,x+.035),y1,.06,'kbt')}})}
 /** parts: [height, foot, roof, [x,z,…]] → walls, roofs */
@@ -27,7 +27,7 @@ export function glassParts(K,parts,st){const Q=parts.map(p=>{const P=[];for(let 
   else if(o.r===2){const I=grow(P,-4.2);for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],c=I[(i+1)%n],d=I[i];K.poly3(st.roof,[[b[0],H,b[1]],[a[0],H,a[1]],[d[0],H+3.4,d[1]],[c[0],H+3.4,c[1]]]);if(K.q)K.bar(st.edge,[a[0],H+.05,a[1]],[d[0],H+3.45,d[1]],.1,4)}K.flat(st.flat,I,H+3.4);K.sweep(st.edge,P,[[0,H-.15],[.12,H-.1],[.12,H+.1],[-.1,H+.15]]);if(K.q)vents(K,I[0][0],I[0][1],I[n>>1][0],I[n>>1][1],H+3.4,3)}
   else{K.flat(st.flat,P,H-.6);K.sweep(st.edge,P,[[0,H-.1],[.1,H],[.1,H+.12],[-.35,H+.14],[-.35,H-.6]])}}}
 const g=c=>mat('plaster',c,'glass');
-const NS={g:[g('#7097b3'),g('#7097b3'),g('#83a7bd'),g('#5f87a4'),g('#9db6c4'),g('#7799ae')],frame:mat('metal','#4d6170','solid',.5),edge:mat('metal','#b9c3c8','solid',.4),roof:mat('metal','#5d7183','solid',.35),spire:mat('metal','#5b6b77','solid',.45),dark:mat('metal','#3d4a55'),flat:mat('bitumen','#8b8f90'),stone:mat('granite','#8a6f66','solid',.3),bay:1.55,floor:3.4,base:7,bays:true};
+const NS={g:[g('#7097b3'),g('#7097b3'),g('#83a7bd'),g('#5f87a4'),g('#9db6c4'),g('#7799ae')],frame:mat('metal','#4d6170','solid',.5),edge:mat('metal','#b9c3c8','solid',.4),roof:mat('metal','#5d7183','solid',.35),spire:g('#5f87a4'),dark:mat('metal','#3d4a55'),flat:mat('bitumen','#8b8f90'),stone:mat('granite','#8a6f66','solid',.3),bay:1.55,floor:3.4,base:7,bays:true};
 const part=(x0,z0,x1,z1)=>NURLY.filter(p=>{let x=0,z=0;for(let i=0;i<p[3].length;i+=2){x+=p[3][i];z+=p[3][i+1]}x/=p[3].length/2;z/=p[3].length/2;return x>=x0&&x<x1&&z>=z0&&z<z1});
 /** four stars of towers; the origin of all of them is the middle of the quarter (-583, 3136) */
 const star=(ox,oz,...b)=>K=>K.at(-ox,0,-oz,0,()=>glassParts(K,part(...b),NS));

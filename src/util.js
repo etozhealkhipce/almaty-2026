@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 const tl=new THREE.TextureLoader();
-export function tex(name,srgb=true,rep=1){const t=tl.load('./tex/'+name+'.avif');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(rep,rep);return t}
+const kept=new Map();
+export function tex(name,srgb=true,rep=1){if(name==='Grass004_Color'){/* also asked for by the landmarks and the zones: one copy on the card; only the ground asks for a repeat, the others count in metres themselves */const o=kept.get(name);if(o){if(rep!==1)o.repeat.set(rep,rep);return o}}const t=tl.load('./tex/'+name+'.avif');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(rep,rep);kept.set(name,t);return t}
 export const rng=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 export class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.a=[];this.i=[]}
  quad(a,b,c,d,n,uv,col,ex){const o=this.p.length/3;for(const q of[a,b,c,d])this.p.push(...q);for(let k=0;k<4;k++){this.n.push(...n);if(col)this.c.push(...col);if(ex)this.a.push(...ex)}this.u.push(...uv);this.i.push(o,o+1,o+2,o,o+2,o+3)}
@@ -14,10 +15,16 @@ float crack(vec2 p,vec2 s,float amp,float sd,float gap){vec2 c=p/s;c.y+=fract(fl
  if(gap>0.&&fract(a*29.3)>.6){vec2 g=vec2(fract(a*13.1)>.5?.62:-.62,.785),q=vec2(x,y);d=min(d,length(q-g*clamp(dot(q,g),0.,s.y*.6)));}return d;}
 // small bends every third of a metre
 vec2 kink(vec2 p){vec2 z=mod(floor(p.yx/vec2(.34,2.9)),289.);p.x+=.1*(mix(h21(z),h21(z+vec2(1.,0.)),fract(p.y/.34))-.5);return p;}
-// where the ground gave way: a net of blocks of no two sizes
-float crackNet(vec2 p){return min(crack(p,vec2(.37,.29),.85,5.,0.),crack(p.yx,vec2(.33,.41),.85,9.,0.));}
+// where the ground gave way: metres to the edge between the two nearest of four scattered points, so the blocks have three to six straight sides and no row or column. Four hashes, as before
+float crackNet(vec2 p){p/=.27;vec2 i=floor(p-.5),A=vec2(0.),B=vec2(0.);float a=9.,b=9.;for(int k=0;k<4;k++){vec2 c=i+vec2(k&1,k>>1);float h=h21(mod(c,289.)+5.);vec2 q=c+.5+(vec2(fract(h*37.),fract(h*91.))-.5)*.85-p;float d=dot(q,q);if(d<a){b=a;B=A;a=d;A=q;}else if(d<b){b=d;B=q;}}return(b-a)*.5/max(length(B-A),.05)*.27;}
 // metres outside a line of tar over a closed crack, straight, along the street or across it; share = how many of the places have one
 float tarLine(vec2 p,float share){vec2 c=p/vec2(6.1,19.),k=floor(c);float h=h21(mod(k,289.)+41.);if(fract(h*61.)>=share)return 9.;vec2 q=(c-k-.5-vec2(fract(h*7.)-.5,fract(h*17.)-.5)*.5)*vec2(6.1,19.);bool w=fract(h*5.)>.62;if(w)q=q.yx;q.x+=q.y*(fract(h*19.)-.5)*.08;return max(abs(q.x),abs(q.y)-(w?1.6:2.5+4.*fract(h*29.))+.02);}
+`;
+/** the lawn of late August out of the picture Grass004 (gr) at a place g in metres; needs vn and fbm. The same everywhere: src/ground.js, landmarks/material.js, painted lawns of the zones (buildings.js) */
+export const LAWN=`
+vec3 dryLawn(vec3 gr,vec2 g){float lum=dot(gr,vec3(.3,.6,.1));gr=mix(vec3(lum),gr,.46)*mix(vec3(.84,.92,.58),vec3(1.14,1.06,.66),fbm(g*.05+4.))*(.78+.44*vn(g*.83));
+ // August without rain: straw in wide patches, green only where somebody waters
+ return mix(gr,vec3(lum)*vec3(1.42,1.23,.74),.74*smoothstep(.40,.64,fbm(g*.085+30.)+.22*(vn(g*1.3)-.5)));}
 `;
 export const NOISE=`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
