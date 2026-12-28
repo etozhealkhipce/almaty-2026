@@ -1,6 +1,6 @@
 // Makes public/people from the Microsoft Rocketbox avatars and recordings (MIT, see public/people/LICENSES.md).
 //  npm i --no-save sharp
-//  node tools/people/bake.mjs <folder with glb/*.glb and fbx/*.fbx> [names, clips]
+//  node tools/people/bake.mjs <folder with glb/*.glb and fbx/*.fbx> [names, clips]      NOPIC=1 leaves the pictures as they are
 //  glb: huggingface.co/datasets/codepawl/rocketbox-avatars-glb, objects/<name>/<name>.glb · fbx: github.com/microsoft/Microsoft-Rocketbox, Assets/Animations
 // <name>.bin: u32 length of the JSON, JSON, vertices (meshopt), three index lists · <name>.avif colour (alpha = hair) · <name>-n.avif: normal x, y and what may be dyed (0 nothing, 128 below, 255 above)
 import fs from 'node:fs'; import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
@@ -27,7 +27,15 @@ function dyeMap(p, bones, up, { bare, tunic }, n = 512) {
   for (let r = 0; r < 2; r++) { const o = out.slice(); for (let y = 2; y < n - 2; y++) for (let x = 2; x < n - 2; x++) { const i = y * n + x; if (!zone[i]) continue; const c = [0, 0, 0]; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const q = i + a * n + b; if (zone[q]) c[out[q]]++; } o[i] = c.indexOf(Math.max(...c)); } out = o; }
   return { n, out, skin, top, low };
 }
-const bin = [], looks = {};
+/** cloth under other cloth round the hips (trousers under a jacket) comes through when the leg swings: triangles that stay covered, with 5 cm to spare towards the hem, go */
+function hidden(P, N, tris) {
+  const at = v => V(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]), T = []; for (let t = 0; t < tris.length; t += 3) { const [a, b, c] = [0, 1, 2].map(k => at(tris[t + k])); if (Math.max(a.y, b.y, c.y) > .6 && Math.min(a.y, b.y, c.y) < 1.25) T.push([a, b, c, b.clone().sub(a).cross(c.clone().sub(a)).normalize(), t]); }
+  const ray = new THREE.Ray(), h = V(), memo = new Map(), under = (o, n, own) => { ray.origin.copy(o).addScaledVector(n, .0015); ray.direction.copy(n); for (const [a, b, c, m, t] of T) { if (Math.abs(a.x - o.x) > .2 || Math.abs(a.y - o.y) > .2 || m.dot(n) < .3 || own.has(t)) continue; if (ray.intersectTriangle(a, b, c, false, h) && h.distanceTo(o) < .05) return true; } return false; };
+  const of = new Map(); for (let t = 0; t < tris.length; t++) { const v = tris[t]; if (!of.has(v)) of.set(v, new Set()); of.get(v).add(t - t % 3); }
+  const lost = v => { if (memo.has(v)) return memo.get(v); const o = at(v); let r = false; if (o.y > .68 && o.y < 1.12) { const n = V(N[v * 3], 0, N[v * 3 + 2]); if (n.length() > .4) { n.normalize(); r = under(o, n, of.get(v)) && under(o.clone().add(V(0, -.05, 0)), n, of.get(v)); } } memo.set(v, r); return r; };
+  const out = []; for (let t = 0; t < tris.length; t += 3) if (!(lost(tris[t]) && lost(tris[t + 1]) && lost(tris[t + 2]))) out.push(tris[t], tris[t + 1], tris[t + 2]); return out;
+}
+const looks = {};
 for (const [name, C] of Object.entries(CAST)) {
   if (only && !only.includes(name)) continue; const a = await readAvatar(`${DIR}/glb/${C.of}.glb`), up = n => a.bones[a.up[a.bones.indexOf(n)]], bind = bindOf(a);
   // pictures
@@ -43,13 +51,14 @@ for (const [name, C] of Object.entries(CAST)) {
   for (const p of a.prims) { await put(p, false); await put(p, true); }
   for (let y = 0; y < AH / 2; y++) for (let x = 0; x < AW / 2; x++) nor[(y * AW / 2 + x) * 3 + 2] = x < 512 ? [0, 128, 255][dye.out[y * dye.n + x]] : 0;
   for (let y = 1016; y < 1024; y++) for (let x = 1528; x < 1536; x++) col.set([14, 15, 17, 255], (y * AW + x) * 4); // the phone
-  await sharp(col, { raw: { width: AW, height: AH, channels: 4 } }).avif({ quality: 56, effort: 6, chromaSubsampling: '4:2:0' }).toFile(OUT + name + '.avif');
-  await sharp(nor, { raw: { width: AW / 2, height: AH / 2, channels: 3 } }).avif({ quality: 54, effort: 6, chromaSubsampling: '4:4:4' }).toFile(OUT + name + '-n.avif');
+  if (!process.env.NOPIC) await sharp(col, { raw: { width: AW, height: AH, channels: 4 } }).avif({ quality: 56, effort: 6, chromaSubsampling: '4:2:0' }).toFile(OUT + name + '.avif');
+  if (!process.env.NOPIC) await sharp(nor, { raw: { width: AW / 2, height: AH / 2, channels: 3 } }).avif({ quality: 54, effort: 6, chromaSubsampling: '4:4:4' }).toFile(OUT + name + '-n.avif');
   // one mesh of all parts, the bones that are left, four per vertex
   const P = [], N = [], U = [], J = [], W = [], idx = [], parts = [];
   for (const p of a.prims) { const o = P.length / 3, [px, py, pw, ph] = PLACE[p.kind], c = p.pos.length / 3; for (let i = 0; i < c; i++) { P.push(-p.pos[i * 3], p.pos[i * 3 + 1], -p.pos[i * 3 + 2]); N.push(-p.nor[i * 3], p.nor[i * 3 + 1], -p.nor[i * 3 + 2]); U.push((px + Math.min(1, Math.max(0, p.uv[i * 2])) * pw) / AW, (py + Math.min(1, Math.max(0, p.uv[i * 2 + 1])) * ph) / AH);
       const w = {}; for (let q = 0; q < 4; q++) if (p.weight[i * 4 + q]) { const b = BONES.indexOf(keeper(a.bones[p.joint[i * 4 + q]], up)); w[b] = (w[b] || 0) + p.weight[i * 4 + q]; } const s = Object.entries(w).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = s.reduce((x, y) => x + y[1], 0); let left = 255; for (let q = 0; q < 4; q++) { const v = s[q] ? Math.min(left, q === s.length - 1 ? left : Math.round(s[q][1] / sum * 255)) : 0; left -= v; J.push(s[q] ? +s[q][0] : 0); W.push(v); } }
     parts.push({ kind: p.kind, i: Array.from(p.index, v => v + o) }); }
+  { const b = parts.find(p => p.kind === 'body'), n = b.i.length; b.i = hidden(P, N, b.i); console.log(name, 'covered triangles left out', (n - b.i.length) / 3); }
   const pos = Float32Array.from(P), att = new Float32Array(N.length / 3 * 5); for (let i = 0; i < N.length / 3; i++) att.set([N[i * 3], N[i * 3 + 1], N[i * 3 + 2], U[i * 2] * 2, U[i * 2 + 1] * 2], i * 5);
   const total = parts.reduce((s, p) => s + p.i.length / 3, 0), SHARE = { body: [2700, 850, 270], head: [1500, 420, 110], opacity: [760, 230, 90] };
   const lods = [0, 1, 2].map(l => parts.flatMap(p => { const t = SHARE[p.kind][l] * 3; if (p.i.length <= t) return p.i; const [r] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(p.i), pos, 3, att, 5, [.35, .35, .35, .6, .6].map(v => v / (l + 1)), null, t, 1, p.kind === 'opacity' || l === 2 ? ['Permissive'] : []); return Array.from(r); }));
