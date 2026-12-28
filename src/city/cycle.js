@@ -8,7 +8,9 @@ const rows=l=>l.flags&1?Math.max(1,Math.round(l.w/3.35)):2*Math.max(1,Math.round
 export function cycle(T,X,Z){if(T.cycle!==undefined)return;T.cycle=null;const posts=[],marks=[];
  for(const C of CYCLE){const to=(a,b)=>{const p=a+X-C.x,q=b+Z-C.z;return[p*C.ux+q*C.uz,q*C.ux-p*C.uz]},own=T.lines.filter(l=>l.cls<4&&C.has(l.P,X,Z));if(!own.length)continue;const wide=Math.max(...own.map(l=>l.w))/2,cut=[],stops=[],bars=[];
   // ---- the breaks: whatever comes over the kerb on this side (a street, a drive, a path), the zebras, the platforms of the stops
-  for(const l of T.lines){if(own.includes(l))continue;let p=null;for(let i=0;i<l.P.length;i+=2){const q=to(l.P[i],l.P[i+1]);if(p&&Math.min(p[1],q[1])<8.4&&Math.max(p[1],q[1])>wide*2/3){const at=o=>q[1]===p[1]?q[0]:p[0]+(q[0]-p[0])*Math.max(0,Math.min(1,(o-p[1])/(q[1]-p[1]))),a=at(wide*2/3-.5),b=at(wide+.5),h=l.cls>5?3:l.w/2+(l.cls<5?4:2);cut.push([Math.min(a,b)-h,Math.max(a,b)+h,l.cls<6])}p=q}}
+  // a cycle way of the map (class 8) that runs along the street is this lane once more and breaks nothing; one that crosses does
+  const same=(l,p,q)=>l.cls===8&&Math.abs(q[1]-p[1])<Math.abs(q[0]-p[0])/2;
+  for(const l of T.lines){if(own.includes(l))continue;let p=null;for(let i=0;i<l.P.length;i+=2){const q=to(l.P[i],l.P[i+1]);if(p&&!same(l,p,q)&&Math.min(p[1],q[1])<8.4&&Math.max(p[1],q[1])>wide*2/3){const at=o=>q[1]===p[1]?q[0]:p[0]+(q[0]-p[0])*Math.max(0,Math.min(1,(o-p[1])/(q[1]-p[1]))),a=at(wide*2/3-.5),b=at(wide+.5),h=l.cls>5?3:l.w/2+(l.cls<5?4:2);cut.push([Math.min(a,b)-h,Math.max(a,b)+h,l.cls<6])}p=q}}
   for(const v of T.zebras){const p=to(v[0],v[1]);if(Math.abs(p[1])<5){cut.push([p[0]-3,p[0]+3,false]);bars.push(p[0])}}for(const v of T.stops){const p=to(v[0],v[1]);if(p[1]>wide*2/3&&p[1]<wide+6){cut.push([p[0]-2,p[0]+2,false]);stops.push(p[0])}}
   cut.sort((a,b)=>a[0]-b[0]);const open=s=>s<3||s>C.L-3||cut.some(c=>s>c[0]&&s<c[1]);
   // a car that has just come out of a street or a drive still stands askew: no posts in the first metres after it
