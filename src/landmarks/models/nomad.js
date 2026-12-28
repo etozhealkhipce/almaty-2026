@@ -89,7 +89,7 @@ export function nomad(K){const o=K.o,w=(x,z)=>[x-o[0],z-o[1]],W=P=>P.map(p=>w(..
  for(let i=0;i<9;i++)Y.led(K,...w(-4622+i*7,732.9-i*.71),0,.9);lights(K,hs,N.H1)}
 export function nomad2(K){const o=K.o,w=(x,z)=>[x-o[0],z-o[1]],W=P=>P.map(p=>w(...p)),q=K.q,RY=N.RY;
  const NEW=K.old?{}:houses(K);K.kit=Object.values(NEW).flatMap(r=>r.lod);
- const hs=N.H2.map((h,i)=>NEW[i]?planned(K,h,NEW[i]):house(K,h,A2,i===1?N.TW[2]:null,i<2?[['КАНЦТОВАРЫ'],['ХИМЧИСТКА']]:null));{const P=hs[1].P;let k=0,b=0;for(let i=0;i<P.length;i++){const B=P[(i+1)%P.length],l=len(P[i],B);if(P[i][0]>B[0]&&P[i][1]>70&&l>b){b=l;k=i}}name(K,null,P[k],P[(k+1)%P.length],'NOMAD 2',.5,hs[1].f)}
+ const hs=N.H2.map((h,i)=>NEW[i]?planned(K,h,NEW[i]):house(K,h,A2,i===1?N.TW[2]:null,i<2?[['КАНЦТОВАРЫ'],['ХИМЧИСТКА']]:null));if(K.old){const P=hs[1].P;let k=0,b=0;for(let i=0;i<P.length;i++){const B=P[(i+1)%P.length],l=len(P[i],B);if(P[i][0]>B[0]&&P[i][1]>70&&l>b){b=l;k=i}}name(K,null,P[k],P[(k+1)%P.length],'NOMAD 2',.5,hs[1].f)}
  Y.drape(K,Y.ASPH,W(N.AREA2),.165);Y.skirt(K,W(N.AREA2));
  // paving along the houses, beds between dark walls on the east side, a lawn in the corner with the playground and the pitch
  const T=P=>Y.drape(K,Y.TILE,W(P),.18);T([[-4496.6,583.6],[-4493.4,582.8],[-4489.6,632],[-4486.6,668],[-4490.6,674],[-4494.6,674.4],[-4491.2,666],[-4494.4,632]]);T([[-4496.8,547],[-4464.4,540.6],[-4460,583],[-4464,582],[-4467.4,543.4],[-4493.4,548.6]]);T([[-4496.8,547],[-4493.4,548],[-4488.4,584],[-4491.8,584.4]]);T([[-4507.2,693],[-4460.8,687.4],[-4460.4,690.4],[-4506.8,696]]);T([[-4462.6,581],[-4460,583],[-4460.2,629],[-4460.4,664],[-4458.4,688],[-4461.4,688.4],[-4463.4,664],[-4466.6,630]]);
