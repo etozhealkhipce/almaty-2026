@@ -74,13 +74,16 @@ export function createHorizon({reach=450}={}){
 
 /** six planes (24 numbers, inside is positive): 0 the box is outside, 1 cut, 2 inside. m = metres of slack */
 const side=(F,n,m,x0,y0,z0,x1,y1,z1)=>{let r=2;for(let i=0;i<n;i+=4){const a=F[i],b=F[i+1],c=F[i+2],w=F[i+3]+m;if((a>0?a*x1:a*x0)+(b>0?b*y1:b*y0)+(c>0?c*z1:c*z0)+w<0)return 0;if((a>0?a*x0:a*x1)+(b>0?b*y0:b*y1)+(c>0?c*z0:c*z1)+w<0)r=1}return r};
+const GAP=3000;// corners of triangles
 /** Draws of each mesh only the cells that are needed: one list for the picture, one for each cascade of the shadow. A mesh stays one draw: the first run of
  *  neighbouring cells goes the usual way through three, the others follow in one multi-draw while everything is still bound.
  *  A mesh with nothing to show is moved to layer 1, which only the shadow camera looks at. */
 export function createCuller({gl,info,horizon}){const all=new Map(),md=gl.getExtension('WEBGL_multi_draw'),V=new Float64Array(24),stat={cells:0,drawn:0,behind:0,ms:0};let on=true,ver=-1,eyeKey='';
  const list=n=>({n:0,s:new Int32Array(n),b:new Int32Array(n),c:new Int32Array(n)});
  const rest=(o,R)=>{if(R.n<2)return;const k=R.n-1;let sum=0;if(o.type){if(md)md.multiDrawElementsWEBGL(gl.TRIANGLES,R.c,1,o.type,R.b,1,k);else for(let i=1;i<=k;i++)gl.drawElements(gl.TRIANGLES,R.c[i],o.type,R.b[i])}else if(md)md.multiDrawArraysWEBGL(gl.TRIANGLES,R.s,1,R.c,1,k);else for(let i=1;i<=k;i++)gl.drawArrays(gl.TRIANGLES,R.s[i],R.c[i]);for(let i=1;i<=k;i++)sum+=R.c[i];info.update(sum,gl.TRIANGLES,1)};
- const push=(o,R,a,c)=>{const k=R.n;if(k&&R.s[k-1]+R.c[k-1]===a){R.c[k-1]+=c;return}R.s[k]=a;R.b[k]=a*o.bytes;R.c[k]=c;R.n++},whole=(o,R)=>{R.n=1;R.s[0]=R.b[0]=0;R.c[0]=o.full};
+ const push=(o,R,a,c)=>{const k=R.n;if(k&&R.s[k-1]+R.c[k-1]===a){R.c[k-1]+=c;return}R.s[k]=a;R.b[k]=a*o.bytes;R.c[k]=c;R.n++},whole=(o,R)=>{R.n=1;R.s[0]=R.b[0]=0;R.c[0]=o.full},
+  /* a second draw costs more than a few hundred triangles that nobody sees: with small gaps between the first and the last cell all goes in one */
+  close=R=>{if(R.n<2)return;const e=R.n-1,a=R.s[0],w=R.s[e]+R.c[e]-a;let sum=0;for(let i=0;i<=e;i++)sum+=R.c[i];if(w-sum<=GAP){R.n=1;R.c[0]=w}};
  const begin=(o,R)=>o.m.geometry.setDrawRange(R.s[0],R.n?R.c[0]:0);
  return{stat,horizon,get on(){return on},set on(v){on=v;ver=-1;eyeKey=''},
   /** C = cells(), X,Z = where the tile starts, yOf = lift of the ground under a box (the sheared centre) */
@@ -94,10 +97,10 @@ export function createCuller({gl,info,horizon}){const all=new Map(),md=gl.getExt
    for(const o of all.values()){const m=o.m;if(!m.visible)continue;const R=o.main;if(!on){whole(o,R);m.layers.set(0);continue}
     const b=o.box,w=side(V,24,0,b[0],b[1],b[2],b[3],b[4],b[5]);R.n=0;if(w){/* most of the tiles are behind the first rows as a whole */if(o.at!==horizon.ver)o.all=horizon.hidden(b[0],b[1],b[2],b[3],b[4],b[5]);if(o.all){o.at=horizon.ver;o.seen.fill(2);stat.behind+=o.n;m.layers.set(1);continue}if(o.at!==horizon.ver){o.at=horizon.ver;o.seen.fill(0)}const{B,a,seen}=o;
      for(let i=0,k=0;i<o.n;i++,k+=6){stat.cells++;if(w===1&&!side(V,24,0,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5]))continue;if(!seen[i])seen[i]=horizon.hidden(B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5])?2:1;if(seen[i]===2){stat.behind++;continue}stat.drawn++;push(o,R,a[i*2],a[i*2+1])}}
-    m.layers.set(R.n?0:1)}
+    close(R);m.layers.set(R.n?0:1)}
    stat.ms+=(performance.now()-t0-stat.ms)*.05},
   /** before a cascade is drawn: C = planes of its camera, S = planes behind which no shadow can come into the picture (reach()), n of them */
   cascade(i,C,S,n,slack){for(const o of all.values()){const m=o.m;if(!o.sh){continue}if(!m.visible||!o.cast){m.castShadow=false;continue}const R=o.cur=o.sh[i];if(!on){whole(o,R);m.castShadow=true;continue}R.n=0;const b=o.box,p=side(C,24,.5,b[0],b[1],b[2],b[3],b[4],b[5]),q=p&&side(S,n,slack,b[0],b[1],b[2],b[3],b[4],b[5]);
-    if(q){const{B,a}=o;for(let e=0,k=0;e<o.n;e++,k+=6)if((p===2||side(C,24,.5,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5]))&&(q===2||side(S,n,slack,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5])))push(o,R,a[e*2],a[e*2+1])}m.castShadow=R.n>0}}}}
+    if(q){const{B,a}=o;for(let e=0,k=0;e<o.n;e++,k+=6)if((p===2||side(C,24,.5,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5]))&&(q===2||side(S,n,slack,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5])))push(o,R,a[e*2],a[e*2+1]);close(R)}m.castShadow=R.n>0}}}}
 /** the planes that a shadow cannot cross on its way (it goes along lx,ly,lz without end), out of F, and the two ends n0, n1 of a cascade in metres from the eye along fx,fy,fz. Returns how many numbers of `out` count */
 export function reach(F,out,eye,fx,fy,fz,n0,n1,lx,ly,lz){let n=0;const put=(a,b,c,d)=>{if(a*lx+b*ly+c*lz<=0){out[n++]=a;out[n++]=b;out[n++]=c;out[n++]=d}},e=fx*eye.x+fy*eye.y+fz*eye.z;for(let i=0;i<16;i+=4)put(F[i],F[i+1],F[i+2],F[i+3]);put(fx,fy,fz,-e-n0);put(-fx,-fy,-fz,e+n1);return n}
