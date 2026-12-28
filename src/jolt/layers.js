@@ -88,6 +88,7 @@ export function createLayers({ W = null, at = () => 1, q = null, load = null, ce
     if (q && !q.inCentre(x, z)) {
       const p = get(x, z)?.p; let y = p ? look(p, x - Math.floor(x / S) * S, z - Math.floor(z / S) * S) : NaN; const hole = y !== y; if (hole) y = level(at(x, z)); const t = q.get(x, z);
       if (t?.covers) for (const c of t.covers) { if (c.y <= y) continue; const dx = x - t.X - c.x, dz = z - t.Z - c.z, u = dx * c.ux + dz * c.uz, v = dz * c.ux - dx * c.uz; if (u < c.r && u > -c.r && v > c.lo && v < c.hi) y = c.from === undefined ? c.y : Math.max(y, c.y + (c.from - c.y) * (v - c.lo) / (c.hi - c.lo)); } /* slabs over the ditches */
+      if (t?.holes && y === 0) for (const h of t.holes) { const dx = x - t.X - h[0], dz = z - t.Z - h[1]; if (dx * dx + dz * dz > h[2] * h[2]) continue; const c = Math.cos(h[4]), s = Math.sin(h[4]), a = (dx * c + dz * s) / h[2], b = (dz * c - dx * s) / h[3], r = a * a + b * b; if (r < 1) y = -h[5] * Math.sqrt(1 - r); } /* potholes */
       return t?.floors ? deck(t, x, z, y, hole, p) : y;
     } else if (centre) { const y = look(centre, x, z); if (y === y) return y; }
     return level(at(x, z));
