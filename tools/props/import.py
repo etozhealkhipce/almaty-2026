@@ -37,12 +37,25 @@ for m in me.materials:
         W, H = 256, 512; y, x = np.mgrid[0:H, 0:W] / np.array([H, W]).reshape(2, 1, 1); g = np.stack([.75 - .45 * y, .22 + .2 * y, .1 + .45 * y], -1); r = lambda f, s: .5 * np.sin(x * f + s) + .3 * np.sin(x * f * 2.3 + s * 2) + .2 * np.abs(np.sin(x * f * 4.1 + s))
         for base, amp, col in ((.55, .12, (.75, .78, .85)), (.42, .1, (.16, .24, .36)), (.25, .07, (.05, .14, .09))): g = np.where((y < base + amp * r(7, base * 9))[..., None], np.array(col), g)
         im = bpy.data.images.new('poster', W, H); im.pixels.foreach_set(np.concatenate([np.clip(g[::-1], 0, 1) ** (1 / 2.2), np.ones((H, W, 1))], -1).astype(np.float32).ravel()); t = next(q for q in m.node_tree.nodes if q.type == 'TEX_IMAGE' and any(l.to_socket.name in ('Base Color', 'Emission Color', 'Color') for s in q.outputs for l in s.links)); t.image = im
+# foreign lettering: a clean piece of the same panel is laid over it in every picture of the material, with soft edges
+    for e, (x, y, w, h), (sx, sy) in J.get('patch', []):
+        if not re.search(e, m.name): continue
+        for im in {q.image for q in m.node_tree.nodes if q.type == 'TEX_IMAGE' and q.image}:
+            W, H = im.size; a = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, W, 4); k = W / 1024; X, Y, w_, h_, SX, SY = (int(v * k) for v in (x, y, w, h, sx, sy)); t = lambda n: np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / (12 * k), 0, 1)
+            g = np.minimum.outer(t(h_), t(w_))[..., None]; r0, r1 = H - Y - h_, H - SY - h_; a[r0:r0 + h_, X:X + w_] = a[r0:r0 + h_, X:X + w_] * (1 - g) + a[r1:r1 + h_, SX:SX + w_].copy() * g; im.pixels.foreach_set(a.ravel()); im.update()
 mats = [m.name if m else '' for m in me.materials]; cls = np.array([1 if hit(J.get('glass', []), mats[p.material_index]) else 2 if hit(J.get('glow', []), mats[p.material_index]) else 0 for p in me.polygons], np.uint8)
 # ---- new flat map of the whole thing, every face with its own place
 old = me.uv_layers.active; uv = me.uv_layers.new(name='atlas', do_init=False)
 for l in me.uv_layers: l.active_render = old is not None and l.name == old.name
 me.uv_layers.active = uv; uv = me.uv_layers['atlas']; me.uv_layers.active = uv
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.006, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+# parts that are hardly seen (goods behind dark glass) give their room in the picture to the others
+if J.get('dense'):
+    U = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['atlas'].uv.foreach_get('vector', U); U = U.reshape(-1, 2)
+    for p in me.polygons:
+        for e, k in J['dense']:
+            if re.search(e, mats[p.material_index]): U[p.loop_start:p.loop_start + p.loop_total] *= k
+    me.uv_layers['atlas'].uv.foreach_set('vector', U.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
 # ---- pictures: colour as light, roughness, shade in the corners with the ground below
 T = J['tex']; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; w = bpy.data.worlds.new('w'); S.world = w; w.light_settings.distance = .5
 def bake(kindof, how, samples):
