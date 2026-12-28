@@ -28,11 +28,11 @@ export function createRelief(q) {
     const n1 = lump(x / 4.7, z / 4.7), n2 = lump(x / 1.63 + 91, z / 1.63), n3 = lump(x / .61, z / .61 + 37), worn = -dip / .075;
     // soil: a mound with roots like spokes in it, outside of it the hollow that the watering has left
     let soil = 0, up = 0; const D = t.D, c0 = Math.max(0, (a - 2) / 4 | 0), c1 = Math.min(127, (a + 2) / 4 | 0), d0 = Math.max(0, (b - 2) / 4 | 0), d1 = Math.min(127, (b + 2) / 4 | 0);
-    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) { const c = cj * 128 + ci; for (let y = t.cells[c]; y < t.cells[c + 1]; y++) { const w = t.I[y]; if (w >= t.ntree || !R.tr[w]) continue; const dx = a - D[w * 8], dz = b - D[w * 8 + 1], l = Math.hypot(dx, dz), T = R.tr[w], far = T * 2.4 + .7; if (l > far + .6) continue;
-      const an = Math.atan2(dz, dx), sp = .5 + .5 * Math.sin(an * 5 + w * 1.7 + 1.3 * Math.sin(an * 2 + w)), y0 = (.07 + T * .34) * (1 - ss(T * .7, far, l)) * (.45 + .75 * sp) - .045 * ss(far - .5, far, l) * (1 - ss(far, far + .6, l)); if (Math.abs(y0) > Math.abs(up)) up = y0; soil = Math.max(soil, 1 - ss(far * .55, far + .3, l)); } }
+    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) { const c = cj * 128 + ci; for (let y = t.cells[c]; y < t.cells[c + 1]; y++) { const w = t.I[y]; if (w >= t.ntree || !R.tr[w]) continue; const dx = a - D[w * 8], dz = b - D[w * 8 + 1], l = Math.hypot(dx, dz), T = R.tr[w], far = T * 2.8 + .45; if (l > far + .6) continue;
+      const an = Math.atan2(dz, dx), sp = .5 + .5 * Math.sin(an * 5 + w * 1.7 + 1.3 * Math.sin(an * 2 + w)), y0 = Math.min(.17, .02 + T * .5) * (1 - ss(T * .7, far, l)) * (.45 + .75 * sp) - .045 * ss(far - .5, far, l) * (1 - ss(far, far + .6, l)); if (Math.abs(y0) > Math.abs(up)) up = y0; soil = Math.max(soil, 1 - ss(far * .55, far + .3, l)); } }
     const bare = o[1] = ss(.60, .72, .52 * lump(x / 6.3 + 7, z / 6.3) + .26 * lump(x / 1.31, z / 1.31 + 3) + .16 * n3 + .5 * worn + .42 * soil);
     const s = ss(.28, .95, e), lip = .032 * Math.exp(-(((e - .62) / .26) ** 2)) * n2 * 1.6;
-    o[0] = clamp(s * (dip + up + amp * (.15 * (n1 - .5) * (1 - .5 * worn) + .10 * (n2 - .5) * (1 - .6 * worn) + .055 * (n3 - .5)) - .035 * bare * (1 - soil) + lip), -.16, .24); return o; }
+    o[0] = clamp(s * (dip + up + amp * (.23 * (n1 - .5) * (1 - .5 * worn) + .18 * (n2 - .5) * (1 - .6 * worn) + .05 * (n3 - .5)) - .035 * bare * (1 - soil) + lip), -.16, .24); return o; }
   const at = (x, z) => look(x, z)[0];
 
   // -------------------------------------------------------------- one piece of the near ground

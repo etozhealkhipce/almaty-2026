@@ -4,29 +4,32 @@
 // On it stands grass, a second draw: tufts that the graphics card sets by itself in front of the eye, by a small map of height, edge and bare earth (tField).
 import * as THREE from 'three'; import { TNOISE, GROUND_NOISE } from './ground.js'; import { BLOCK, M, FADE, createRelief } from './relief.js';
 const ROOMS = 64, NEAR = FADE[1] + 3, CUT = 384, FIELD = 128;                          // pieces that have room; how far they reach; cells of the two maps (96 m, 32 m)
-const PATCH = 12, TUFTS = 10500, BLADES = 5;                                           // the grass: side of the square in front of the eye, tufts in it, blades of a tuft
+const PATCH = [10, 21], TUFTS = [6300, 4200], BLADES = 5;                              // the grass: sides of the two squares in front of the eye, tufts in each, blades of a tuft
+const AHEAD = PATCH[1] / 2 - 1.6;                                                      // metres from the eye to the middle of the big square, and of tField
 const wrap = (v, n) => ((v % n) + n) % n;
 /** uniforms for the material of the flat sheet and the grass */
 export const cutting = { tCut: { value: null }, tField: { value: null }, uEye: { value: new THREE.Vector3(1e6, 0, 1e6) }, uAhead: { value: new THREE.Vector2() } };
 /** what the flat sheet leaves out */
 export const CUTOUT = `if(max(abs(vG.x-uEye.x),abs(vG.y-uEye.z))<${(CUT / 8 - 3).toFixed(1)}&&texelFetch(tCut,ivec2(mod(floor(vG*4.),${CUT}.)),0).r>.5)discard;`;
 const ONESIDE = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
+/** in the vertex shader of the near ground: how deep a corner lies in the shadow of the bumps towards the sun (six steps over 2.2 m, by the map of the grass, so only where that map is) */
+const SHADE = `{vec2 p=position.xz+modelMatrix[3].xz,sd=uWx[9].xz;float sl=length(sd),tn=uWx[9].y/max(sl,.05);if(tn>.02&&tn<.6&&max(abs(p.x-uEye.x-uAhead.x*${AHEAD.toFixed(1)}),abs(p.y-uEye.z-uAhead.y*${AHEAD.toFixed(1)}))<11.){sd/=sl;float m=0.;for(int i=1;i<7;i++){float d=.13*float(i)+.04*float(i*i);ivec2 c=ivec2(mod(floor((p+sd*d)*4.+.5),${FIELD}.));m=max(m,texelFetch(tField,c,0).w-aRise.x-d*tn);}vRise.z=smoothstep(.0,.035,m)*rk*smoothstep(.6,.35,tn);}}`;
 /** src: a ground material of city/view.js (onTile) → the same with the relief in the vertex shader */
 export function reliefMaterial(src) {
-  const m = src.clone(), old = src.onBeforeCompile; m.side = THREE.DoubleSide; m.customProgramCacheKey = () => 'relief-soft'; m.onBeforeCompile = (s, r) => { old.call(src, s, r); s.uniforms.uEye = cutting.uEye;
-    s.vertexShader = 'attribute vec3 aRise;attribute vec4 aMark;uniform vec3 uEye;varying float vMark;varying vec2 vRise;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `float rk=1.-smoothstep(${FADE.map(v => v.toFixed(1)).join()},distance(position.xz+modelMatrix[3].xz,uEye.xz));vec3 objectNormal=normalize(vec3(normal.x-1.35*aRise.y*rk*normal.y,normal.y,normal.z-1.35*aRise.z*rk*normal.y));vMark=aMark.x;vRise=vec2(rk,aRise.x);`)
+  const m = src.clone(), old = src.onBeforeCompile; m.side = THREE.DoubleSide; m.normalScale.set(.42, .42); /* the blades are real here, their picture under a low sun was only noise */ m.customProgramCacheKey = () => 'relief-soft'; m.onBeforeCompile = (s, r) => { old.call(src, s, r); Object.assign(s.uniforms, cutting);
+    s.vertexShader = 'attribute vec3 aRise;attribute vec4 aMark;uniform vec3 uEye;uniform vec2 uAhead;uniform highp sampler2D tField;varying float vMark;varying vec3 vRise;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `float rk=1.-smoothstep(${FADE.map(v => v.toFixed(1)).join()},distance(position.xz+modelMatrix[3].xz,uEye.xz));vec3 objectNormal=normalize(vec3(normal.x-2.2*aRise.y*rk*normal.y,normal.y,normal.z-2.2*aRise.z*rk*normal.y));vMark=aMark.x;vRise=vec3(rk,aRise.x,0.);${SHADE}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=aRise.x*rk;');
-    s.fragmentShader = 'varying float vMark;varying vec2 vRise;\n' + s.fragmentShader.replace(CUTOUT, '')
+    s.fragmentShader = 'varying float vMark;varying vec3 vRise;\n' + s.fragmentShader.replace(CUTOUT, '')
       // what is bare here lies lower, so it is not up to the noise of the picture alone
       .replace('float th=fbm(vG*.13)*.85+', 'float th=mix(fbm(vG*.13)*.85,.30+.62*vMark,vRise.x)+')
-      // hollows see less of the sky
-      .replace('/*LOW*/', 'diffuseColor.rgb*=1.+vRise.x*clamp(vRise.y*4.2,-.42,.2);')
+      // hollows see less of the sky and keep the water: darker and greener; humps are dry
+      .replace('/*LOW*/', '{float h=vRise.x*clamp(vRise.y*11.,-1.,1.);diffuseColor.rgb*=mix(vec3(1.),h<0.?vec3(.60,.72,.60):vec3(1.20,1.12,1.),abs(h))*(1.-.6*vRise.z);}')
       .replace('#include <normal_fragment_begin>', ONESIDE); };
   return m;
 }
 /** grass: every tuft has its place in a square that repeats; the one copy in front of the eye is drawn. How high, how thick and which colour it is, the place in the world decides */
 function grass() {
-  const n = TUFTS, g = new THREE.InstancedBufferGeometry(), P = new Float32Array(BLADES * 9), a = new Float32Array(n * 4); let sd = 7; const R = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const n = TUFTS[0] + TUFTS[1], g = new THREE.InstancedBufferGeometry(), P = new Float32Array(BLADES * 9), a = new Float32Array(n * 4); let sd = 7; const R = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let b = 0; b < BLADES; b++) for (let c = 0; c < 3; c++) P.set([b, c === 2 ? 0 : c * 2 - 1, c === 2 ? 1 : 0], b * 9 + c * 3); for (let k = 0; k < n * 4; k++) a[k] = R();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aT', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   const m = new THREE.MeshStandardMaterial({ roughness: .95, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'relief-grass'; m.onBeforeCompile = s => { Object.assign(s.uniforms, cutting, { tNo: GROUND_NOISE });
@@ -35,17 +38,22 @@ attribute vec4 aT;uniform highp sampler2D tField;uniform vec3 uEye;uniform vec2 
 vec4 fieldAt(vec2 p){p*=4.;vec2 f=fract(p);ivec2 i=ivec2(mod(floor(p),${FIELD}.)),j=(i+1)&${FIELD - 1};return mix(mix(texelFetch(tField,i,0),texelFetch(tField,ivec2(j.x,i.y),0),f.x),mix(texelFetch(tField,ivec2(i.x,j.y),0),texelFetch(tField,j,0),f.x),f.y);}
 ${TNOISE}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
-      .replace('#include <begin_vertex>', `const float T=${PATCH}.;vec2 mid=uEye.xz+uAhead,q=mod(aT.xy*T-mid,T)-T*.5,w=q+mid;vec4 F=fieldAt(w);vec3 transformed=vec3(w.x,-1e4,w.y);vB=vec4(0.);
- // where it runs out: at the border of the square and a little before the relief itself does
- float k=smoothstep(T*.5,T*.5-2.,max(abs(q.x),abs(q.y)));
+      .replace('#include <begin_vertex>', `bool wide=gl_InstanceID>=${TUFTS[0]};float T=wide?${PATCH[1]}.:${PATCH[0]}.;vec2 mid=uEye.xz+uAhead*(T*.5-1.6),q=mod(aT.xy*T-mid,T)-T*.5,w=q+mid;vec4 F=fieldAt(w);vec3 transformed=vec3(w.x,-1e4,w.y);vB=vec4(0.);
+ float dc=distance(w,uEye.xz),edge=max(abs(q.x),abs(q.y));
+ // it runs out over a third of its square; the thin wide blades of the big square carry on where the dense small one ends
+ float k=smoothstep(T*.5,T*.5-(wide?6.:3.),edge)*(wide?smoothstep(3.5,8.,dc):1.);
  if(k>0.&&F.y>.05&&F.x>-9e3){float h0=h21(floor(aT.zw*911.)+3.),h1=fract(h0*57.),clump=vn(w/1.9+5.),wild=vn(w/13.+3.),edgy=1.-smoothstep(.12,.5,F.y);
   // thick in clumps and at the edges where no mower comes, thin where people walk
-  float on=step(aT.z,(.62+.5*smoothstep(.35,.7,clump)+.5*edgy)*(1.-.93*smoothstep(.15,.7,F.z)));
-  float hi=(.045+.05*aT.w+.13*smoothstep(.45,.85,clump)*(.25+wild)+.12*edgy*(.25+.9*h1))*(.7+.6*h0)*k*on;
-  float an=h1*6.283+position.x*2.4,bl=fract(aT.w*31.+position.x*.37),l=hi*(.65+.6*bl),c=cos(an),s=sin(an),wd=(.0055+hi*.028)*(1.-position.z);
+  float on=step(aT.z,(.78+.5*smoothstep(.35,.7,clump)+.4*edgy)*(1.-.93*smoothstep(.4,.85,F.z))*(.35+.65*k));
+  float hi=(.055+.05*aT.w+.13*smoothstep(.42,.8,clump)*(.3+wild)+.10*edgy*(.25+.9*h1))*(.7+.6*h0)*(.45+.55*k)*on*(wide?1.15:1.);
+  float an=h1*6.283+position.x*2.4,bl=fract(aT.w*31.+position.x*.37),l=hi*(.65+.6*bl),c=cos(an),s=sin(an),wd=(.005+hi*.026)*(1.-position.z)*(wide?2.2:1.);
   vec2 lean=vec2(c,s)*l*(.25+.75*fract(bl*7.))+vec2(.35,.1)*l*(.2+.5*vn(w*.4));
-  transformed=vec3(w.x+c*.02,F.x-.008,w.y+s*.02)+vec3(-s*wd*position.y,0.,c*wd*position.y)+vec3(lean.x,l,lean.y)*position.z;
-  vB=vec4(dryLawn(mix(vec3(.115,.128,.045),vec3(.215,.20,.10),smoothstep(.3,.9,h1+.3*(clump-.5))),w)*mix(.38,1.45,position.z*clamp(l/.09,.55,1.)),1.);}`);
+  transformed=vec3(w.x+c*.02,F.x-F.w*smoothstep(${FADE.map(v => v.toFixed(1)).join()},dc)-.008,w.y+s*.02)+vec3(-s*wd*position.y,0.,c*wd*position.y)+vec3(lean.x,l,lean.y)*position.z;
+  // straw among the green; against the sun it shines through
+  vec3 gr=dryLawn(mix(vec3(.13,.15,.05),vec3(.20,.19,.085),h1),w);gr=mix(gr,vec3(.36,.29,.15),(.25+.5*clump)*step(.55,fract(h1*13.+bl)));
+  gr*=mix(vec3(1.),F.w<0.?vec3(.66,.80,.64):vec3(1.14,1.08,1.),min(1.,abs(F.w)*11.));
+  float th=max(0.,dot(normalize(w-uEye.xz+1e-4),uWx[9].xz));
+  vB=vec4(gr*mix(.55,1.45+.9*th*th*step(.02,uWx[9].y),position.z*clamp(l/.08,.6,1.)),1.);}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;').replace('#include <map_fragment>', 'diffuseColor.rgb=vB.rgb;').replace('#include <normal_fragment_begin>', ONESIDE).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.3;material.specularColorBlended*=.3;material.specularF90=.1;'); };
   const o = new THREE.Mesh(g, m); o.name = 'grass'; o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
@@ -72,14 +80,14 @@ export function createReliefView({ relief, q, hg, material, group }) {
   return { mesh: m, grass: blades, stat, have,
     /** once a frame. ms: how long new pieces may take */
     update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = cutting.uEye.value.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements; all ||= Math.hypot(e.x - last.x, e.z - last.z) > 12; last.x = e.x; last.z = e.z; // a jump: all of it at once
-      { const l = Math.hypot(E[8], E[10]) || 1, k = (PATCH / 2 - 1.8) * Math.min(1, l * 2); cutting.uAhead.value.set(-E[8] / l * k, -E[10] / l * k); }
+      { const l = Math.hypot(E[8], E[10]) || 1, k = Math.min(1, l * 2); cutting.uAhead.value.set(-E[8] / l * k, -E[10] / l * k); }
       if (!O.set || Math.hypot(e.x - O.x, e.z - O.z) > 900) { for (const k of [...have.keys()]) drop(k); O.set = true; O.x = Math.round(e.x / 512) * 512; O.z = Math.round(e.z / 512) * 512; m.matrix.makeTranslation(O.x, 0, O.z); m.matrixWorldNeedsUpdate = true; }
       const far = (i, j) => Math.hypot(Math.max(i * BLOCK - e.x, 0, e.x - (i + 1) * BLOCK), Math.max(j * BLOCK - e.z, 0, e.z - (j + 1) * BLOCK));
       for (const [k, b] of have) if (far(b.i, b.j) > NEAR + 4 || b.t !== tileAt(b.i, b.j)) drop(k);
       const want = []; for (let j = Math.floor((e.z - NEAR) / BLOCK); j <= (e.z + NEAR) / BLOCK; j++) for (let i = Math.floor((e.x - NEAR) / BLOCK); i <= (e.x + NEAR) / BLOCK; i++) { const d = far(i, j), k = i * 65536 + j; if (d <= NEAR && !have.has(k)) want.push([d, i, j, k]); } want.sort((a, b) => a[0] - b[0]);
       for (const [, i, j, k] of want) { make(i, j, k); if (!all && performance.now() - t0 > ms) break; }
-      { const x = Math.round((e.x + cutting.uAhead.value.x) / BLOCK) - SIDE / 2, z = Math.round((e.z + cutting.uAhead.value.y) / BLOCK) - SIDE / 2; for (let j = z; j < z + SIDE; j++) for (let i = x; i < x + SIDE; i++) sow(i, j, have.get(i * 65536 + j) || null); }
-      fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; let tris = 0, close = false; for (const b of have.values()) if (b.room) { if (!close && far(b.i, b.j) < PATCH) close = true; if (fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; tris += b.all / 3; } }
+      { const x = Math.round((e.x + cutting.uAhead.value.x * AHEAD) / BLOCK) - SIDE / 2, z = Math.round((e.z + cutting.uAhead.value.y * AHEAD) / BLOCK) - SIDE / 2; for (let j = z; j < z + SIDE; j++) for (let i = x; i < x + SIDE; i++) sow(i, j, have.get(i * 65536 + j) || null); }
+      fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; let tris = 0, close = false; for (const b of have.values()) if (b.room) { if (!close && far(b.i, b.j) < PATCH[1]) close = true; if (fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; tris += b.all / 3; } }
       m.visible = S.n > 0; blades.visible = close; g.setDrawRange(S.s[0], S.n ? S.c[0] : 0); stat.blocks = have.size; stat.tris = tris; const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; stat.worst = Math.max(stat.worst * .995, t); } };
 }
 export { createRelief };
