@@ -34,7 +34,7 @@ export function createFar({boxes,hg,mountains,wall,centre}){
     for(const b of l){if(k>=cap)break;const y=hg.y(b[0],b[1]);W4.compose(P.set(b[0],y-1.5,b[1]),Q.setFromAxisAngle(Y,-b[4]),S.set(b[2]*2,b[5]+1.5,b[3]*2));W4.toArray(A,k*16);const c=cols[b[6]]||cols[0];C[k*3]=c[0];C[k*3+1]=c[1];C[k*3+2]=c[2];k++}yield}
   I.instanceMatrix.array.set(A);I.instanceColor.array.set(C);for(const a of[I.instanceMatrix,I.instanceColor]){a.clearUpdateRanges();a.addUpdateRange(0,k*a.itemSize);a.needsUpdate=true}I.count=k}
  // ---- the mountains: haze by the distance from the eye instead of from the centre, and a hole where the sheet lies
- if(mountains)mountains.traverse(o=>{const s=o.material;if(!s?.isShaderMaterial||!s.fragmentShader.includes('fo=smoothstep'))return;s.uniforms.uAt=uAt;s.uniforms.uHg=uHg;
+ if(mountains)mountains.traverse(o=>{const s=o.material;if(!s?.isShaderMaterial||s.uniforms.uAt||!s.fragmentShader.includes('fo=smoothstep'))return;/* one material for all pieces: change it once */s.uniforms.uAt=uAt;s.uniforms.uHg=uHg;
   s.fragmentShader=s.fragmentShader.replace('varying vec3 P,N;',`varying vec3 P,N;uniform vec2 uAt;uniform vec4 uHg;`).replace('vec3 n=normalize(N);',`{vec2 a=abs(P.xz-uAt);if(max(a.x,a.y)<${(HALF-90).toFixed(1)}&&P.x>uHg.x&&P.z>uHg.y&&P.x<uHg.z&&P.z<uHg.w)discard;}vec3 C=P-vec3(cameraPosition.x,0.,cameraPosition.z);vec3 n=normalize(N);`)
    .replace('d=length(P.xz)','d=length(C.xz)').replace('normalize(P)','normalize(C)').replace('atan(P.z,P.x)','atan(C.z,C.x)');s.needsUpdate=true});
  return{group,shown,land,boxes:I,
