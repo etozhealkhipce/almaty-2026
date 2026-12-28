@@ -1,8 +1,8 @@
 // The rider's ready-made body (Microsoft Rocketbox, MIT, see public/people/LICENSES.md), baked on to the bones of hero.js by tools/people/hero.mjs.
 // Gives {geo, map, bump}, or null when a file is missing, broken or too late: then hero.js sculpts the old body itself.
-import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer';
+import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
 async function read(base, bones) {
-  const file = async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r; };
+  const file = async f => { const r = await fetch(print(base + f)); if (!r.ok) throw new Error(f + ' ' + r.status); return r; };
   const picture = async (f, srgb) => { const t = new THREE.Texture(await createImageBitmap(await (await file(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
   const [buf, map, bump] = await Promise.all([file('hero.bin').then(r => r.arrayBuffer()), picture('hero.avif', true), picture('hero-n.avif', false), MeshoptDecoder.ready]);
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); if (h.bones !== bones) throw new Error('hero.bin was made for other bones');
