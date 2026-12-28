@@ -1,14 +1,14 @@
 // The second implementation of `source` (src/street/source.js): lanes, pavements, parked cars, bus stops and lights of the whole city, round the player.
 // Lanes come from the baked street graph, so they exist everywhere at once; pavements, zebras and parked cars from the tiles that are loaded.
 // source = createCitySource({city, W, still}); call source.update(x,z) once a frame. source.hit(x,z) answers for the parked cars (they move from place to place).
-import {inQuarter,cycleAt} from './zones/index.js';import {TILE} from './sim.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
+import {inQuarter,cycleAt} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
 /** places for parked cars in the yards of the landmarks */
 const YARD=SITES.flatMap(s=>(s.cars||[]).map(([x,z,ux,uz])=>({x,z,ux,uz,y:.17})));
 /** narrowest street with parked cars; distance of a parked car's middle from the kerb line; from the kerb line to the lane beside it */
 const NARROW=6.6,KERB=1.15,ROOM=3.32;
 /** where a lane runs in a street with parked cars on one side: near = the lane beside them; e = metres to the end of the line, where every street has its lanes in the usual places */
 const beside=(w,near,e)=>{const a=w*.25,b=near?w/2-ROOM:w/2-1.2,s=v=>v*v*(3-2*v),t=s(Math.min(1,e/16))*s(Math.max(0,Math.min(1,(w-6.2)/.4)));return a+(b-a)*t};
-const KEEP=400,CAP=900,LEN=[4.66,4.62,4.02],HW=[.91,.94,.87];
+const KEEP=400,CAP=900;
 /** start {x,z}: where the first cars and people stand · yard: parked cars of the centre's yards [[x,z,ux,uz,y]] (yards.json) */
 export function createCitySource({city,W=null,start=null,yard=[],slots=170,window=400}){
  const made=new Set(),G=city.graph,q=city.q,at=q.old,E=G.edges,car=E.map(e=>e.cls<=4&&!(e.flags&(4|64|128))&&e.w>=5),chainOf=new Int32Array(E.length).fill(-1),chains=[];
