@@ -229,7 +229,7 @@ function patch(m,shadow){m.onBeforeCompile=s=>{s.uniforms.uT=clock;s.uniforms.tG
     if(vKind>.5){if(vPart>4.5&&vPart<5.5)k=vec3(.012,.018,.045);if(vPart<.5&&vP.z<5.&&(abs(vP.y-1.245)<.022||abs(vP.y-1.04)<.016))k=vKind>1.5?vec3(.55,.55,.5):vec3(.42,.62,.03);}diffuseColor.rgb=k;}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=gPt>1.5&&gPt<2.5?.55:(vPart>3.5&&vPart<4.5)||vPart>6.5?.6:vPart>2.5&&vPart<3.5?.86:.95;').replace('#include <normal_fragment_maps>',RELIEF)}};m.customProgramCacheKey=()=>'ped2'+!!shadow;return m}
 /** share of the crowd in jackets, 0…1. s = state of the weather, y = metres over the centre */
 export const chill=(s,y=0)=>{const q=(a,b,v)=>Math.max(0,Math.min(1,(v-a)/(b-a)));return Math.max(q(450,1100,y),s?Math.max(.62*(s.night||0),.8*q(.05,.5,s.rain||0),q(17,9,s.temp??25),.35*(s.fog||0)):0)};
-export function createPeople(W,at,traffic,o={}){const sim=createPeopleSim(W,at,traffic,{extra:72,...o}),G=new THREE.Group(),R=rng(17),slope=W.slope,gy=W.gy||null,crowd=createCrowd(G);
+export function createPeople(W,at,traffic,o={}){const sim=createPeopleSim(W,at,traffic,{extra:72,...o}),G=new THREE.Group(),R=rng(17),slope=W.slope,gy=W.gy?.walk||W.gy||null,crowd=createCrowd(G);
  // Far away and until the files are there: four plain builds, each in a jacket and in summer clothes. Who he is (crowd.js: figure, sex, colours) is settled when he comes, so both pictures of him match.
  const V=[{hair:'short'},{hair:'long',fem:1},{hair:'bun',fem:1},{hair:'bun',fem:1}],SUM=[{summer:1},{summer:1},{summer:1},{summer:1,skirt:1}];
  const build=k=>k.sex==='m'?0:k.skirt?3:k.style==='long'?1:2,coat=k=>k.warm===2||!!k.suit;

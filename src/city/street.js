@@ -94,4 +94,7 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
   if(!job&&(stale||Math.abs(x-win.x0-window/2)>window/5||Math.abs(z-win.z0-window/2)>window/5)){stale=false;job=make()}if(job){const t=performance.now();do{const r=job.next();if(r.done){win=r.value;job=null;break}}while(performance.now()-t<ms)}return win}
  let seen=-1,lx=null,lz=0;
  function update(x,z){if(lx!==null){const dx=x-lx,dz=z-lz,l=Math.hypot(dx,dz);if(l>.02&&l<5){vx+=(dx/l-vx)*.05;vz+=(dz/l-vz)*.05}}lx=x;lz=z;ahead(x,z,seen<0?40:.8);if(Math.hypot(x-px,z-pz)>300)land=[x,z];if(land&&Math.hypot(x-land[0],z-land[1])>25)land=null;const v=city.version();if(v!==seen){const first=seen<0||!!land;seen=v;collect();stale=!!win;park(x,z,first)}else if(Math.hypot(x-px,z-pz)>45)park(x,z,Math.hypot(x-px,z-pz)>300)}
- return{start,at,lanes,pavement,parked,busStops,lit,signals,hit,update,chains,made,lanesOf,st:[],all:[],extra:[],bounds:q.bounds,get zebra(){return zebra}}}
+ // streets over each other: the height of the street a car runs on (null: only one there), and whether two things are on different levels
+ const L3=[0,0,0],level=c=>q.way?q.way(c.x,c.z,c.ux,c.uz,L3):null,high=(o,me)=>me?q.gy(o.x,o.z):o.lv;
+ const apart=(a,b,me)=>{if(!a||a.x===undefined||b.lv==null)return false;const h=high(a,me);return h!=null&&Math.abs(h-b.lv)>2.5};
+ return{level,apart,start,at,lanes,pavement,parked,busStops,lit,signals,hit,update,chains,made,lanesOf,st:[],all:[],extra:[],bounds:q.bounds,get zebra(){return zebra}}}

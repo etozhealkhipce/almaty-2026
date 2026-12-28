@@ -8,7 +8,7 @@ export function createQuery({hg,index,centre=null}){
  const get=(x,z)=>{const i=Math.floor(x/TILE)-i0,j=Math.floor(z/TILE)-j0;return i<0||j<0||i>=w||j>=h?null:S[j*w+i]};
  const tile=(i,j)=>{i-=i0;j-=j0;return i<0||j<0||i>=w||j>=h?null:S[j*w+i]};
  function add(i,j,sim){const o={...sim,i,j,X:i*TILE,Z:j*TILE,floors:null};if(sim.strips.length){// segments of streets off the ground, by 16 m cells
-   const F=new Map();for(const s of sim.strips){const P=s.P;for(let k=0;k+5<P.length;k+=3){const ax=P[k],az=P[k+1],bx=P[k+3],bz=P[k+4],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const e={ax,az,ay:P[k+2],by:P[k+5],ux:(bx-ax)/L,uz:(bz-az)/L,L,h:s.w/2,kind:s.kind},m=e.h+1;for(let a=Math.floor((Math.min(ax,bx)-m)/16);a<=(Math.max(ax,bx)+m)/16;a++)for(let b=Math.floor((Math.min(az,bz)-m)/16);b<=(Math.max(az,bz)+m)/16;b++){const c=a*4096+b;let l=F.get(c);l||F.set(c,l=[]);l.push(e)}}}o.floors=F}
+   const F=new Map();for(const s of sim.strips){const P=s.P;for(let k=0;k+5<P.length;k+=3){const ax=P[k],az=P[k+1],bx=P[k+3],bz=P[k+4],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const e={ax,az,ay:P[k+2],by:P[k+5],ta:s.T?.[k/3]||0,tb:s.T?.[k/3+1]||0/* cross slope, metres up per metre to the left of the way */,ux:(bx-ax)/L,uz:(bz-az)/L,L,h:s.w/2,kind:s.kind},m=e.h+1;for(let a=Math.floor((Math.min(ax,bx)-m)/16);a<=(Math.max(ax,bx)+m)/16;a++)for(let b=Math.floor((Math.min(az,bz)-m)/16);b<=(Math.max(az,bz)+m)/16;b++){const c=a*4096+b;let l=F.get(c);l||F.set(c,l=[]);l.push(e)}}}o.floors=F}
   if(!S[(j-j0)*w+i-i0])count++;S[(j-j0)*w+i-i0]=o;return o}
  const addGhost=(i,j,sim)=>{if(tile(i,j))return;add(i,j,sim).ghost=true;ghosts.push([i,j]);if(ghosts.length>8){const[a,b]=ghosts.shift();if(tile(a,b)?.ghost)remove(a,b)}},ghosts=[];
  const remove=(i,j)=>{const k=(j-j0)*w+i-i0;if(S[k]){S[k]=null;count--}};
@@ -16,9 +16,15 @@ export function createQuery({hg,index,centre=null}){
  // (a cutting has no ground and an embankment is solid: there the ground is no choice, or he would never get up a ramp)
  let best=null,bestY=0,bestLat=0;
  function floor(x,z,y,t=get(x,z)){best=null;const g=hg.y(x,z);bestY=g;if(!t||!t.floors||inC(x,z))return g;const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(!l)return g;const ref=y??g;let hole=false,bd=Math.abs(g-ref);
-  for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<-.05||a>e.L+.05||b<-e.h||b>e.h)continue;const yy=e.ay+(e.by-e.ay)*Math.max(0,Math.min(1,a/e.L)),d=Math.abs(yy-ref);if((e.kind===2||e.kind===0)&&!hole){hole=true;if(!best)bd=1e9}if(d<bd||best&&d<=bd&&Math.abs(b)<Math.abs(bestLat)){bd=d;best=e;bestY=yy;bestLat=b}}return bestY}
+  for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<-.05||a>e.L+.05||b<-e.h||b>e.h)continue;const w=Math.max(0,Math.min(1,a/e.L)),yy=e.ay+(e.by-e.ay)*w+b*(e.ta+(e.tb-e.ta)*w),d=Math.abs(yy-ref);if((e.kind===2||e.kind===0)&&!hole){hole=true;if(!best)bd=1e9}if(d<bd||best&&d<=bd&&Math.abs(b)<Math.abs(bestLat)){bd=d;best=e;bestY=yy;bestLat=b}}return bestY}
+ /** the floor for something that points along (fx,fz), a car: where streets lie over each other it is the one that runs its way, not the one nearest to the player. s takes the slope of a street off the ground. null: ask gy */
+ function way(x,z,fx,fz,s){const t=get(x,z);if(!t||!t.floors||inC(x,z))return null;const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(!l)return null;let two=false,b0=null,m=.8,y0=0,any=null,y1=0;
+  for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<-.05||a>e.L+.05||b<-e.h||b>e.h)continue;if(e.kind===1||e.kind===3)two=true;const w=Math.max(0,Math.min(1,a/e.L)),c=e.ta+(e.tb-e.ta)*w,y=e.ay+(e.by-e.ay)*w+b*c,q=Math.abs(e.ux*fx+e.uz*fz);any=e;if(q>m){m=q;b0=e;y0=y;s[2]=c}}
+  if(!any)return null;if(!b0){if(!two)return null;s[0]=s[1]=NaN;return hg.y(x,z)}const g=(b0.by-b0.ay)/b0.L,c=s[2];s[0]=b0.ux*g-b0.uz*c;s[1]=b0.uz*g+b0.ux*c;return y0}
  /** height of the floor nearest to y (default: the player's own height, see focus) */
  const gy=(x,z,y)=>{const t=get(x,z);if(t===null)return hg.y(x,z);if(t.floors!==null)return floor(x,z,y??focus.y,t);return t.slabs?landing(t,x,z):hg.y(x,z)};
+ /** for passers-by: over a covered street they are on the ground, also while he rides under them */
+ gy.walk=(x,z)=>{const t=get(x,z);if(t&&t.floors&&!inC(x,z)){const lx=x-t.X,lz=z-t.Z;for(const e of t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16))||[]){if(e.kind!==3)continue;const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz;if(a>=0&&a<=e.L&&Math.abs(dz*e.ux-dx*e.uz)<=e.h)return hg.y(x,z)}}return gy(x,z)};
  /** landings and steps laid by a zone (`slabs`): they lift the ground, so that wheels, walkers and he on foot all stand on them */
  function landing(t,x,z){let y=hg.y(x,z);const{box:B,L}=t.slabs,a=x-t.X,b=z-t.Z;if(a<B[0]||b<B[1]||a>B[2]||b>B[3])return y;for(const s of L){const dx=a-s[0],dz=b-s[1],u=dx*s[2]+dz*s[3];if(u>s[4]||u<-s[4])continue;const v=dz*s[2]-dx*s[3];if(v<s[5]||v>=s[6])continue;const h=s[7]+(s[8]-s[7])*(v-s[5])/(s[6]-s[5]);if(h>y)y=h}return y}
  const cell=(t,x,z)=>t.raster[((z-t.Z)/RES|0)*N+((x-t.X)/RES|0)];
@@ -52,4 +58,4 @@ export function createQuery({hg,index,centre=null}){
  const ready=(x,z)=>inC(x,z)||(get(x,z)!==null&&!get(x,z).ghost)||x<B.x0||z<B.z0||x>=B.x1||z>=B.z1;
  /** how fast he may go, 0…1: slows him down in front of a tile that is not there yet, stops him at its edge */
  function hold(x,z,vx,vz){const v=Math.hypot(vx,vz);if(v<.1)return ready(x,z)?1:0;for(let t=0;t<=1;t+=.125){const d=t*(v*1.6+8);if(!ready(x+vx/v*d,z+vz/v*d))return Math.max(0,(d-2)/(v*1.6+8))}return 1}
- return{at,old,gy,floor:(x,z,y)=>{const v=floor(x,z,y);return{y:v,strip:best}},still,view,canopy,solidsIn,ready,hold,info,focus,add,addGhost,code:at,remove,get,tile,bounds:B,inCentre:inC,get count(){return count},slope:hg.slope}}
+ return{at,old,gy,way,floor:(x,z,y)=>{const v=floor(x,z,y);return{y:v,strip:best}},still,view,canopy,solidsIn,ready,hold,info,focus,add,addGhost,code:at,remove,get,tile,bounds:B,inCentre:inC,get count(){return count},slope:hg.slope}}

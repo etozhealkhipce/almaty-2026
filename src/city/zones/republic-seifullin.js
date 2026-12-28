@@ -1,9 +1,10 @@
 // Zone republic: Seifullin avenue from Satpaev (z 2340) south to Al-Farabi (z 3440). The road runs between concrete walls to the bridge of Timiryazev street and climbs out of them again.
 // Outlines and storeys: OpenStreetMap, edited up to December 2026. Looks, only looked at: Wikimedia Commons, 19 June 2026 (the view north from the bridge: walls, railing, no trees, Forum grey) and 3 April 2024 (Keremet, 7/1, the towers);
 // KartaView 6211417 (12 October 2022); aluform.kz (Element Tower, May 2025); bc-forum.kz (609, May 2025); krisha.kz (Metropole, no date given); kn.kz (Keremet, no date given).
-// In the city the road lies about 5 m under Timiryazev street; the map of the game leaves it on the ground and lifts the street instead. The walls have the heights of the photographs above the road, so from the road it looks right; from the side roads one sees their backs.
+// The road lies in a cutting under Timiryazev street: republic-cut.js. No lettering, no emblem; the pattern of the railing is left out. Format: README.md here, tools: republic-parts.js.
+// Satpaev 20a is on the renewal list of 2026 and stays as it is.
 // Satpaev 20a is on the renewal list of 2026 and stays as it is. No lettering, no emblem; the pattern of the railing is left out. Format: README.md here, tools: republic-parts.js.
-import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,tools} from './republic-parts.js';import {P} from './kit.js';
+import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,tools} from './republic-parts.js';import {P} from './kit.js';import {CUT,around,beside,drawCut,marks as over} from './republic-cut.js';
 const BLIND=(lv,h,wall,o={})=>({lv,h,kind:4,k:15,sd:.2,wall,shape:0,bare:true,...o}),HOME=(lv,wall,o={})=>({lv,h:1.4+lv*3.1,kind:3,k:11,sd:.4,wall,shape:0,...o}),SANDY='#d8be88',STONE='#d6cfbd',METRO='#dcdcd7';
 /** the houses of Keremet that stand at the avenue; behind them the same walls without the bays */
 const KER=[[-1338,2549,13],[-1341,2568,10],[-1333,2592,13],[-1320,2634,10],[-1318,2653,10],[-1313,2674,10],[-1308,2697,10],[-1301,2724,10]],ROUND=[[-1274,2774,[[-1284.6,2764.8],[-1263.3,2763],[-1261.7,2783.6],[-1282.6,2785.1]]],[-1248,2762,[[-1259.2,2752.5],[-1237.9,2750.8],[-1236.4,2771.3],[-1257.2,2772.9]]]],CREAM=[[-1213,3137,22],[-1204,3186,22],[-1189,3237,13]],WHITES=[[-1308,3403,15],[-1279,3410,19],[-1260,3434,17]];
@@ -21,21 +22,23 @@ const steps=(a,b,d)=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+(b-a)*i/
 export const asphalt=[band(2518,2864,z=>ME(z)+3.5,z=>MW(z)-3.5),band(2902,3390,z=>ME(z)+(z>3290?8:3.5),z=>MW(z)-(z>3290?8:3.5))];
 /** no ditch where the walls stand */
 export const lawn=[band(2557,3076,z=>EK(z)+(z>2848&&z<2866?7:2.9),z=>EK(z)-6,3),band(2709,2866,z=>WK(z)+7,z=>WK(z)-2.8,3),band(2908,3098,z=>WK(z)+5,z=>WK(z)-2.8,3)];
-export const clear=[band(2524,2860,z=>ME(z)+.8,z=>MW(z)-.8),band(2904,3380,z=>ME(z)+.8,z=>MW(z)-.8),band(2560,2862,z=>EK(z)+3.6,z=>EK(z)-1.5),band(2888,3066,z=>EK(z)+3.2,z=>EK(z)-1.5),band(2712,2876,z=>WK(z)+1.5,z=>WK(z)-3.4),band(2904,3090,z=>WK(z)+1.5,z=>WK(z)-3.4)];
+export const clear=[around,band(2524,2860,z=>ME(z)+.8,z=>MW(z)-.8),band(2904,3380,z=>ME(z)+.8,z=>MW(z)-.8),band(2560,2862,z=>EK(z)+3.6,z=>EK(z)-1.5),band(2888,3066,z=>EK(z)+3.2,z=>EK(z)-1.5),band(2712,2876,z=>WK(z)+1.5,z=>WK(z)-3.4),band(2904,3090,z=>WK(z)+1.5,z=>WK(z)-3.4)];
 /** two lines and slanting strokes between them */
-export const marks=ISLE.flatMap(([a,b])=>[...[MW,ME].flatMap((f,k)=>steps(a,b,10).slice(1).map((z1,i,A)=>{const z0=i?A[i-1]:a,x0=f(z0)+(k?.1:-.1),x1=f(z1)+(k?.1:-.1),l=Math.hypot(x1-x0,z1-z0);return[+((x0+x1)/2).toFixed(2),+((z0+z1)/2).toFixed(2),+((x1-x0)/l).toFixed(4),+((z1-z0)/l).toFixed(4),+l.toFixed(2),.15]})),...steps(a+2,b-2,3.2).map(z=>{const w=ME(z)-MW(z),l=Math.hypot(w-.3,1.1);return[+((ME(z)+MW(z))/2).toFixed(2),+z.toFixed(2),+((w-.3)/l).toFixed(4),+(1.1/l).toFixed(4),+l.toFixed(2),.35]})]);
+export const marks=[...over,...ISLE.flatMap(([a,b])=>[...[MW,ME].flatMap((f,k)=>steps(a,b,10).slice(1).map((z1,i,A)=>{const z0=i?A[i-1]:a,x0=f(z0)+(k?.1:-.1),x1=f(z1)+(k?.1:-.1),l=Math.hypot(x1-x0,z1-z0);return[+((x0+x1)/2).toFixed(2),+((z0+z1)/2).toFixed(2),+((x1-x0)/l).toFixed(4),+((z1-z0)/l).toFixed(4),+l.toFixed(2),.15]})),...steps(a+2,b-2,3.2).map(z=>{const w=ME(z)-MW(z),l=Math.hypot(w-.3,1.1);return[+((ME(z)+MW(z))/2).toFixed(2),+z.toFixed(2),+((w-.3)/l).toFixed(4),+(1.1/l).toFixed(4),+l.toFixed(2),.35]})])];
 
 // ---------------------------------------------------------------- the walls: side (1 = east), from z to z, height above the road
-const WALL=[[1,2640,2861,EK,[[2640,.7],[2700,1.5],[2750,2],[2800,2.9],[2850,4.7],[2861,5]]],[1,2889,3060,EK,[[2889,4.9],[2920,4],[2950,2.6],[2980,1.7],[3010,1.2],[3060,.7]]],[-1,2712,2877,WK,[[2712,.7],[2750,1.3],[2800,3.2],[2850,4.9],[2877,5.2]]],[-1,2903,3088,WK,[[2903,5.2],[2940,4.3],[2970,3.4],[3000,2.1],[3040,1.1],[3088,.6]]]].map(([g,a,b,K,H])=>{const h=line(H);return{g,h,P:steps(a,b,5).map(z=>[K(z)+g*.6,z,h(z)])}});
+const WALL=[[1,2640,2721,EK,[[2640,.5],[2700,.6],[2721,.6]]]].map(([g,a,b,K,H])=>{const h=line(H);return{g,h,P:steps(a,b,5).map(z=>[K(z)+g*.6,z,h(z)])}});
 export const fences=WALL.map(({P})=>({kind:5,h:1.2,P:P.map(p=>r2([p[0],p[1]]))}));
-export const lamps=[[1,2658,2838,EK],[1,2922,3066,EK],[-1,2726,2834,WK],[-1,2930,3056,WK]].flatMap(([g,a,b,K])=>steps(a,b,36).map(z=>[...r2([K(z)+g*.42,z]),g>0?Math.PI:0,1]));
+/** in the cutting the lamps stand on the ground behind the wall */
+export const lamps=[...steps(2658,2712,27).map(z=>[...r2([EK(z)+.42,z]),Math.PI,1]),...[[-1,2748,2856],[-1,2904,3030],[1,2764,2868],[1,2912,3020]].flatMap(([g,a,b])=>steps(a,b,34).map(z=>[...beside(z,g,.6),g<0?Math.PI:0,1]))];
+export const cuts=[CUT];
 export const trees=[],build=[],cars=[],boards=[],masts=[],inlay=[];
 
 // ---------------------------------------------------------------- the picture
 const CONCRETE=[.36,.34,.31],RIBS=[.17,.155,.142],JOINT=[.27,.255,.235],BLUED=[.012,.05,.1],PANEG=[.035,.045,.055],PALEG=[.16,.17,.18],FRAME=[.5,.51,.52],ORANGE=C('#b9703f'),BLUEG=[.02,.05,.09],TEAL=[.02,.085,.1],SMOKE=[.035,.05,.065],FACE=C('#c9bfa9'),GREY=C('#63676a'),GREYD=C('#4c5053'),LILAC=C('#8a7bab'),COBALT=C('#41639f'),GOLD=C('#9a7436'),GREEN=C('#54706a'),BAND=C('#c9b27f');
 /** a retaining wall as Almaty has them: ribbed grey-brown concrete, a pale joint sunk in every 8 m, dark water runs under the cover, patches, a chipped edge; on top a cover of pale concrete and a black railing.
  * L: [x, z, foot, top] with heights above the ground there, face = 1: the road lies to the left of the way, -1 to the right. It is laid on the slab sheet (src/city/slab.js), whose grain and dirt run down the wall because they are counted by x and z */
-function worn({S,X,Z,here,y,hash},L,face){const T=S.slab,W=.34,DK=[.05,.046,.042];let run=0;
+function worn({S,X,Z,here,y,hash},L,face,rail=true){const T=S.slab,W=.34,DK=[.05,.046,.042];let run=0;
  for(let i=0;i+1<L.length;i++){const[a,b]=[L[i],L[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),r0=run;run+=l;if(l<.05||!here((a[0]+b[0])/2,(a[1]+b[1])/2))continue;const t=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[-t[1]*face,t[0]*face],lo=[y(a[0],a[1])+a[2],y(b[0],b[1])+b[2]],hi=[y(a[0],a[1])+a[3],y(b[0],b[1])+b[3]],
    F=s=>lo[0]+(lo[1]-lo[0])*s/l,H=s=>hi[0]+(hi[1]-hi[0])*s/l,p=(s,h,o)=>[a[0]-X+t[0]*s+n[0]*o,h,a[1]-Z+t[1]*s+n[1]*o],N=[n[0],0,n[1]],M=[-n[0],0,-n[1]],U=[0,1,0],c8=(c,k,d)=>[c[0]*k*255,c[1]*k*255,c[2]*k*255,d],uv=(s,h)=>[.08+.07*h,(r0+s)*2];
   // a piece of the face between s and e along, from h0 to h1 of the height 0…1; dirt at its top and foot
@@ -47,12 +50,11 @@ function worn({S,X,Z,here,y,hash},L,face){const T=S.slab,W=.34,DK=[.05,.046,.042
   for(let j=Math.ceil(r0/8)*8;j<r0+l;j+=8){const s=j-r0;if(s<.12||s>l-.12)continue;piece(s-.1,s+.1,0,1,W/2+.004,JOINT,1.05,110,130);for(const g of[-1,1])piece(s+g*.1-.012,s+g*.1+.012,0,1,W/2+.006,DK,1,200,200)}
   // the cover, 14 cm high, 7 cm over the face, with its own joints
   const cv=(s,e)=>{const v=[0,1].map(g=>g?W/2+.07:-W/2-.05),q=.92+.16*hash(a[0]+s,a[1],95),C=(d)=>c8(CONCRETE,q,d),x=[[.1,.1],[e-s,.1],[e-s,.4],[.1,.4]].map(z=>[r0+s+z[0],z[1]]);T.face([p(s,H(s)+.02,v[1]),p(e,H(e)+.02,v[1]),p(e,H(e)+.16,v[1]),p(s,H(s)+.16,v[1])],N,[C(200),C(200),C(60),C(60)],x);T.face([p(s,H(s)+.02,v[0]),p(e,H(e)+.02,v[0]),p(e,H(e)+.16,v[0]),p(s,H(s)+.16,v[0])],M,[C(150),C(150),C(60),C(60)],x);T.face([p(s,H(s)+.16,v[0]),p(e,H(e)+.16,v[0]),p(e,H(e)+.16,v[1]),p(s,H(s)+.16,v[1])],U,[C(80),C(80),C(110),C(110)],x);T.face([p(s,H(s)+.02,W/2),p(e,H(e)+.02,W/2),p(e,H(e)+.02,v[1]),p(s,H(s)+.02,v[1])],[0,-1,0],[C(220),C(220),C(220),C(220)],x)};for(let k=0;k<m;k++)cv(l*k/m,l*(k+1)/m);
-  const bar=(s,e,h0,h1,o)=>{for(const g of[-1,1]){const O=o*g;S.met.quad(p(s,H(s)+h0,O),p(e,H(e)+h0,O),p(e,H(e)+h1,O),p(s,H(s)+h1,O),[N[0]*g,0,N[2]*g],null,DARK)}};bar(0,l,.26,.31,.02);bar(0,l,1.14,1.19,.02);const B=Math.round(l/.36);for(let k=0;k<B;k++)bar(k*l/B,k*l/B+(k%7?.02:.06),.16,k%7?1.14:1.26,.015)}}
+  if(!rail)continue;const bar=(s,e,h0,h1,o)=>{for(const g of[-1,1]){const O=o*g;S.met.quad(p(s,H(s)+h0,O),p(e,H(e)+h0,O),p(e,H(e)+h1,O),p(s,H(s)+h1,O),[N[0]*g,0,N[2]*g],null,DARK)}};bar(0,l,.26,.31,.02);bar(0,l,1.14,1.19,.02);const B=Math.round(l/.36);for(let k=0;k<B;k++)bar(k*l/B,k*l/B+(k%7?.02:.06),.16,k%7?1.14:1.26,.015)}}
 export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,quad,wall,drum,faces}=tools(kit);
  // ---- the concrete walls
- for(const{g,P}of WALL)worn(kit,P.map(p=>[p[0],p[1],0,p[2]]),-g);
- // ---- lamps with three globes on the edges of the bridge
- for(const[a,b]of[[[-1301.7,2863.1,74.2],[-1332.8,2878.5,73.4]],[[-1296.7,2886.1,75.2],[-1328.2,2901.7,74.4]]])for(const t of[.08,.5,.92]){const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,h=a[2]+(b[2]-a[2])*t;if(!here(x,z))continue;const q=[x-X,h,z-Z];rod(S.met,q,[q[0],h+4.4,q[2]],.06,DARK);for(const[d,e]of[[0,4.7],[-.45,4.15],[.45,4.15]]){const u=[q[0]+d*.9,h+e,q[2]-d*.45];rod(S.met,[q[0],h+e-.35,q[2]],[u[0],u[1]-.15,u[2]],.025,DARK);for(const[r,s]of[[.2,0],[.27,.1],[.2,.2]])B(S.trim,u[0],u[1]+s,u[2],1,0,r*1.3,.1,r*1.3,WHITE)}}
+ for(const{g,P}of WALL)worn(kit,P.map(p=>[p[0],p[1],0,p[2]]),g);
+ drawCut(kit,{quad},worn);
 
  // ---- 22/5: five storeys of pale panels, at the corner towards Satpaev a stack of blue glass
  {const w=wall(-1490,2430,-1479.6,2429.3,-1482.2,2401.2);if(w)for(let f=0;f<5;f++){w.G(w.L-7,w.L-1.2,1.1+f*3.35,3.3+f*3.35,BLUEG,.14);w.B(S.trim,w.L-4.1,3.65+f*3.35,.12,6.2,.35,.16,WHITE)}}
