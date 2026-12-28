@@ -11,7 +11,7 @@ const PANES=['plaster','worn'].map(y=>[['#343b43',.3],['#3a424a',.38],['#2e353c'
 const FAR={cream:mat('plaster','#c3c4c1'),brown:mat('plaster','#7f7462'),stone:mat('concrete','#75716a'),dark:mat('metal','#33373c','solid',.2),boxC:mat('metal','#c3bfab'),boxB:mat('metal','#83735a')};
 const PAR=.8,DROP=2.2;/* parapet over TOP; how far the walls go below the floor */
 /** the house map: one picture for all walls, so many pixels a metre */
-export const MAP={px:12,w:2048,h:2048};
+export const MAP={px:11.5,w:2048,h:2048};
 class Buf{constructor(){this.n=0;this.q=[];}
  /** quad in world coordinates: points, uv in 0…1 of the sheet, sheet, tint, place on the house map (metres) or null */
  quad(P,U,l,t,H,n){this.q.push([P,U,l,t,H,n]);this.n+=4}
@@ -73,8 +73,8 @@ function wall(K,b,lod,org,A,B,cols,f,{door=null,blank=false,kind=''}={}){const l
       /* the ledge that follows the bow, sheet metal on it */g.lev('mould',-.03,L+.03,yl-.12,.22,0,.12);g.q(LAY.trim,[[-.03,yl+.1,.12],[L+.03,yl+.1,.12],[L+.03,yl+.12,-Z((a+c)/2)-.1],[-.03,yl+.12,-Z((a+c)/2)-.1]],[[0,.82],[L/2,.82],[L/2,.905],[0,.905]],[.8,.8,.8])})}
     K.M=O;skip.push([x,x+w]);continue}}
   // belt over the stone, moulding over the brown, a thin one at the ledge; cap of the parapet
-  const runs=(z,r,y,h,d,S)=>{let a=-z;for(const[p,q]of[...S,[l+z,l+z]]){if(p-a>.02){F.lev(r,a,p,y,h,0,d)}a=q}},open=cols.filter(c=>c[0]==='G').map(c=>[c[1],c[1]+c[2]]).concat(skip).sort((p,q)=>p[0]-q[0]);
-  runs(.05,'belt',HB,Y0-HB,.05,open);runs(.1,'mould',YB-.12,.22,.12,open);runs(.05,'white',Y0+LED*SH-.05,.1,.045,open);drip(0,l,YB-.12);
+  const runs=(z,r,y,h,d,S)=>{let a=-z;for(const[p,q]of[...S,[l+z,l+z]]){if(p-a>.02){F.lev(r,a,p,y,h,0,d)}a=q}},gl=cols.filter(c=>c[0]==='G'),span=L=>L.map(c=>[c[1],c[1]+c[2]]).concat(skip).sort((p,q)=>p[0]-q[0]),open=span(gl);
+  runs(.05,'belt',HB,Y0-HB,.05,span(gl.filter(c=>free(c[1],c[2]))));runs(.1,'mould',YB-.12,.22,.12,open);runs(.05,'white',Y0+LED*SH-.05,.1,.045,open);drip(0,l,YB-.12);
   F.lev('cope',-.05,l+.05,top-.03,.09,-.02,.09);if(kind==='mid')for(const x of[0,l-3.1]){/* raised piece of the parapet at both ends of the middle */F.wall('cream',x,top+.05,x+3.1,top+.95);F.lev('cope',x-.05,x+3.15,top+.92,.09,-.02,.09)}
   if(blank){/* cover strip of the expansion joint */F.up('white',l*.36,.09,YB+.1,top-.05,0,.03,[.93,.93,.93]);F.up('white',l*.36,.09,Y0,YB-.12,0,.03,[.6,.52,.4])}});}
 /** one facet of the round corner: glass from the foot to under the cap, one pane wide */
