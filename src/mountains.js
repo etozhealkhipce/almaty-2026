@@ -1,23 +1,44 @@
 import * as THREE from 'three';import {NOISE,rng,Geo} from './util.js';
-export function createMountains(W,buf,sunDir){const G=new THREE.Group(),{NA,NR,R0,R1}=W.mt,h=new Int16Array(buf);const p=new Float32Array((NA+1)*NR*3),ix=[];
- for(let r=0;r<NR;r++){const d=R0*(R1/R0)**(r/(NR-1));for(let a=0;a<=NA;a++){const t=a/NA*Math.PI*2,k=(r*(NA+1)+a)*3;p[k]=Math.sin(t)*d;p[k+1]=h[r*NA+a%NA]-(r<8?3:0);p[k+2]=Math.cos(t)*d;if(r<NR-1&&a<NA){const i=r*(NA+1)+a,j=i+NA+1;ix.push(i,j,i+1,i+1,j,j+1)}}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
- const m=new THREE.ShaderMaterial({fog:true,uniforms:{fogColor:{value:new THREE.Color()},fogDensity:{value:0},uW:{value:W.haze.w},sun:{value:sunDir},tH:{value:W.haze.tex},uH:{value:new THREE.Vector2(W.haze.u0,W.haze.k)},warm:{value:new THREE.Color(.98,.83,.66)}},vertexShader:`#include <common>
+/** public/mountains.bin (tools/mountains.py): a fan of heights round the cathedral, columns by the angle, rings by the distance → {NA,NR,ang,ring,h} */
+export async function readMountains(buf){let u=new Uint8Array(buf);if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const[id,NA,NR,unit]=new Int32Array(u.buffer,0,4);if(id!==0x4d54)throw new Error('mountains.bin: another format');const ang=new Float32Array(u.buffer,16,NA),ring=new Float32Array(u.buffer,16+NA*4,NR),o=16+(NA+NR)*4,n=NA*NR,h=new Float32Array(n),q=new Int32Array(n);
+ for(let r=0,k=0;r<NR;r++)for(let a=0;a<NA;a++,k++){const v=u[o+k]|u[o+n+k]<<8;q[k]=(v>>1^-(v&1))+(a?q[k-1]:0)+(r?q[k-NA]:0)-(a&&r?q[k-NA-1]:0);h[k]=q[k]*unit}return{NA,NR,ang,ring,h}}
+export function createMountains(W,{NA,NR,ang,ring,h},sunDir){const G=new THREE.Group(),MR=NR+1>>1,C=NA+1,p=new Float32Array(C*MR*3),uv=new Float32Array(C*MR*2),sl=new Uint8Array(C*NR*2),sn=new Float32Array(C),cs=new Float32Array(C);
+ for(let a=0;a<C;a++){sn[a]=Math.sin(ang[a%NA]);cs[a]=Math.cos(ang[a%NA])}
+ // every second ring is drawn; a crest that falls between two of them is moved to the nearer one, so the outline against the sky stays true
+ for(let r=0;r<MR;r++)for(let a=0;a<C;a++){const R=r*2,i=a%NA,k=R*NA+i,n=(r*C+a);let y=h[k];if(R+2<NR&&h[k+NA]>y&&h[k+NA]>h[k+2*NA])y=h[k+NA];p[n*3]=sn[a]*ring[R];p[n*3+1]=y-(ring[R]<1500?3:0);p[n*3+2]=cs[a]*ring[R];uv[n*2]=(a+.5)/C;uv[n*2+1]=(R+.5)/NR}
+ // the slopes of all rings as a picture: light and rock per pixel, finer than the triangles
+ for(let r=0;r<NR;r++){const r0=Math.max(0,r-1),r1=Math.min(NR-1,r+1),dr=ring[r1]-ring[r0];for(let a=0;a<C;a++){const i=a%NA,l=(i+NA-1)%NA,m=(i+1)%NA;let w=ang[m]-ang[l];if(w<=0)w+=Math.PI*2;const u=(h[r1*NA+i]-h[r0*NA+i])/dr,v=(h[r*NA+m]-h[r*NA+l])/(w*ring[r]),k=(r*C+a)*2,e=q=>Math.max(0,Math.min(255,Math.round((q*.25+.5)*255)));sl[k]=e(sn[a]*u+cs[a]*v);sl[k+1]=e(cs[a]*u-sn[a]*v)}}
+ const tS=new THREE.DataTexture(sl,C,NR,THREE.RGFormat);tS.unpackAlignment=1;tS.minFilter=THREE.LinearMipmapLinearFilter;tS.magFilter=THREE.LinearFilter;tS.generateMipmaps=true;tS.anisotropy=4;tS.needsUpdate=true;
+ const m=new THREE.ShaderMaterial({fog:true,defines:{RIDGE:''},uniforms:{fogColor:{value:new THREE.Color()},fogDensity:{value:0},uW:{value:W.haze.w},sun:{value:sunDir},tH:{value:W.haze.tex},uH:{value:new THREE.Vector2(W.haze.u0,W.haze.k)},warm:{value:new THREE.Color(.98,.83,.66)},tS:{value:tS}},vertexShader:`#include <common>
  #include <logdepthbuf_pars_vertex>
- varying vec3 P,N;void main(){P=position;N=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform vec3 sun,warm;uniform sampler2D tH;uniform vec2 uH;uniform vec4 uW[2];uniform vec3 fogColor;varying vec3 P,N;${NOISE}
- void main(){vec3 n=normalize(N);float e=P.y,d=length(P.xz);float a=fbm(P.xz*.0011),b=fbm(P.xz*.006),c=fbm(P.xz*.021);
- n=normalize(n+vec3(fbm(P.xz*.004+9.)-.5,0.,fbm(P.xz*.004+31.)-.5)*.75*smoothstep(300.,1200.,e)+vec3(b-.5,0.,c-.5)*.5);
- vec3 city=mix(vec3(.20,.19,.13),vec3(.33,.29,.2),b)*mix(1.,.7,c);vec3 grass=mix(vec3(.255,.235,.165),vec3(.155,.172,.105),a+.3*b-.1);vec3 forest=vec3(.035,.062,.042)*(.7+c);vec3 rock=mix(vec3(.20,.18,.165),vec3(.31,.285,.26),c);
- float north=smoothstep(-.1,.35,-N.z);vec3 col=mix(city,grass,smoothstep(60.,240.,e+b*80.));
- float fo=smoothstep(420.,800.,e+a*260.)*smoothstep(2150.,1850.,e+b*300.)*smoothstep(.36,.62,b*.6+c*.25+north*.32);col=mix(col,forest,fo);
- col=mix(col,rock,smoothstep(1750.,2300.,e+b*400.));float slope=1.-n.y;float sn=/* August: snow only on the highest tops */smoothstep(3200.,3800.,e+a*500.+north*330.-slope*760.+(c-.5)*420.);col=mix(col,vec3(.86,.9,.97),sn);
+ varying vec3 P,N;varying vec2 vR;void main(){P=position;N=vec3(0.,1.,0.);vR=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 sun,warm;uniform sampler2D tH,tS;uniform vec2 uH;uniform vec4 uW[2];uniform vec3 fogColor;varying vec2 vR;varying vec3 P,N;${NOISE}
+ void main(){vec3 n=normalize(N);
+ #ifdef RIDGE
+ {vec2 g=(texture2D(tS,vR).rg-.5)*4.;n=normalize(vec3(-g.x,1.,-g.y));}
+ #endif
+ float e=P.y,d=length(P.xz);float a=fbm(P.xz*.0011),b=fbm(P.xz*.006),c=fbm(P.xz*.021);float north=smoothstep(-.12,.3,-n.z),slope=1.-n.y;
+ n=normalize(n+vec3(fbm(P.xz*.004+9.)-.5,0.,fbm(P.xz*.004+31.)-.5)*.35*smoothstep(300.,1200.,e)+vec3(b-.5,0.,c-.5)*.3);
+ // from below: the town, dry grass with scrub in the hollows, the belt of spruce on the slopes that look north, meadows, rock and scree
+ vec3 city=mix(vec3(.20,.19,.13),vec3(.33,.29,.2),b)*mix(1.,.7,c);vec3 grass=mix(vec3(.255,.235,.165),vec3(.155,.172,.105),a+.3*b-.1);grass=mix(grass,vec3(.075,.095,.05)*(.7+.7*c),.75*smoothstep(150.,420.,e)*smoothstep(.30,.62,b*.5+c*.2+north*.35));
+ vec3 forest=vec3(.022,.042,.032)*(.7+c);vec3 rock=mix(vec3(.105,.102,.105),vec3(.225,.21,.198),c);vec3 col=mix(city,grass,smoothstep(60.,240.,e+b*80.));
+ col=mix(col,vec3(.135,.138,.075)*(.75+.5*b),smoothstep(1500.,2000.,e));
+ float fo=smoothstep(420.,800.,e+a*260.)*smoothstep(2150.,1800.,e+b*300.)*smoothstep(.30,.54,b*.55+c*.2+north*.42);col=mix(col,forest,fo);
+ col=mix(col,rock,max(smoothstep(1950.,2500.,e+b*400.),smoothstep(.17,.30,slope)*smoothstep(1100.,1900.,e)));
+ float sn=/* end of August: old snow only high up, on what is not steep and looks north */smoothstep(3350.,3850.,e+a*400.+north*300.-slope*900.+(c-.5)*420.);col=mix(col,vec3(.80,.85,.93),sn);
  float l=max(0.,dot(n,sun));vec3 L=col*(vec3(3.1,2.6,1.95)*l+vec3(.36,.46,.66));
- float f=1.-exp(-d/26000.-max(0.,1.-e/1700.)*d/19000.);float g=pow(max(0.,dot(normalize(P),sun)),5.);vec3 hz=texture2D(tH,vec2(uH.x+uW[1].z+atan(P.z,P.x)/6.283185,.5)).rgb*uH.y;vec3 air=mix(vec3(.50,.60,.76),hz,.45);air=mix(air,warm,g*.35);L=mix(L,air,f);L=mix(L,hz,smoothstep(3000.,13000.,d)*smoothstep(350.,-50.,e));
+ // the haze lies in the valley: what counts is how much of the way the eye goes through its lowest half kilometre. So the feet of the ridges pale one behind the other and the crests stay dark
+ float y0=max(cameraPosition.y,0.),dy=e-y0,lo=abs(dy)<30.?exp(-y0/520.):520.*(exp(-y0/520.)-exp(-max(e,0.)/520.))/dy;float f=1.-exp(-d/85000.-lo*d/12500.);
+ float g=pow(max(0.,dot(normalize(P),sun)),5.);vec3 hz=texture2D(tH,vec2(uH.x+uW[1].z+atan(P.z,P.x)/6.283185,.5)).rgb*uH.y;vec3 air=mix(vec3(.40,.51,.72),hz,.35);air=mix(air,warm,g*.35);L=mix(L,air,f);L=mix(L,hz*.78,.85*smoothstep(3500.,15000.,d)*smoothstep(350.,-50.,e));/* a little darker than the sky behind: the plain, and the far houses that take their colour from here */
  L*=uW[0].rgb;L+=vec3(1.,.6,.25)*uW[1].x*.55*step(.93,vn(P.xz*.035))*smoothstep(260.,120.,e)*(.4+.6*c);gl_FragColor=vec4(mix(L,fogColor,clamp(max(uW[0].w,uW[1].y*.8*smoothstep(1300.,2300.,e+a*500.)),0.,1.)),1.);}`});
- const o=new THREE.Mesh(g,m);o.frustumCulled=false;G.add(o);
+ // 37 pieces that share their corners: only those in front of the lens are drawn
+ const pa=new THREE.BufferAttribute(p,3),ua=new THREE.BufferAttribute(uv,2),near=ring.findIndex(r=>r>=10000)>>1,mid=ring.findIndex(r=>r>=26000)>>1,S=NA-79,fan=(n,u,v)=>Array.from({length:n},(_,k)=>[k*(S-1)/n,(k+1)*(S-1)/n,u,v]);
+ for(const[a0,a1,r0,r1]of[...fan(4,0,near),...fan(16,near,mid),...fan(16,mid,MR-1),[S-1,NA,0,MR-1]]){const ix=new Uint32Array((a1-a0)*(r1-r0)*6),b=new THREE.Box3(),v=new THREE.Vector3();let o=0;
+  for(let r=r0;r<r1;r++)for(let a=a0;a<a1;a++){const i=r*C+a,j=i+C;ix[o++]=i;ix[o++]=j;ix[o++]=i+1;ix[o++]=i+1;ix[o++]=j;ix[o++]=j+1}for(let r=r0;r<=r1;r++)for(let a=a0;a<=a1;a++)b.expandByPoint(v.fromArray(p,(r*C+a)*3));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',pa);g.setAttribute('uv',ua);g.setIndex(new THREE.BufferAttribute(ix,1));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());const q=new THREE.Mesh(g,m);q.name='ridge';q.matrixAutoUpdate=false;G.add(q)}
  // Kok-Tobe TV tower, 372 m, about 3.8 km south-east
- const kx=(76.9762-76.9532)*81080,kz=(43.2588-43.2285)*110574,d=Math.hypot(kx,kz),t=((Math.atan2(kx,kz)/(Math.PI*2))+1)%1*NA|0,r=Math.round(Math.log(d/R0)/Math.log(R1/R0)*(NR-1)),y=h[r*NA+t];
+ const kx=(76.9762-76.9532)*81080,kz=(43.2588-43.2285)*110574,kd=Math.hypot(kx,kz),ka=Math.atan2(kx,kz),at=(l,v)=>{let k=0;for(let i=0;i<l.length;i++)if(Math.abs(l[i]-v)<Math.abs(l[k]-v))k=i;return k},y=h[at(ring,kd)*NA+at(ang,ka)];
  const pts=[[13,0],[7,30],[5.6,110],[5.2,140],[9.5,146],[10,166],[5,172],[4,236],[2,240],[1.8,300],[.8,304],[.6,372]].map(q=>new THREE.Vector2(...q));const tw=new THREE.Mesh(new THREE.LatheGeometry(pts,14),new THREE.MeshStandardMaterial({color:0xb9b6b2,roughness:.7}));tw.position.set(kx,y-6,kz);G.add(tw);
  return G}
 /** Filler city beyond the mapped blocks: the same street grid, simple houses, tree-lined yards. */
