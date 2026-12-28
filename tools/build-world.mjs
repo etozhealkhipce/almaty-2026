@@ -142,7 +142,7 @@ const base=S[1]/S[0],sx=S[2]/S[4],sz=S[3]/S[5];console.log('base',base,'slope x,
 const NA=900,NR=150,R0=900,R1=33000,m=new Int16Array(NA*NR);let hi=0;for(let r=0;r<NR;r++){const d=R0*(R1/R0)**(r/(NR-1));for(let a=0;a<NA;a++){const t=a/NA*Math.PI*2,e=elev(Math.sin(t)*d,Math.cos(t)*d)-base-d*d/2/6371000/1.15;m[r*NA+a]=Math.round(e);hi=Math.max(hi,e)}}console.log('peak above city',hi);
 // the northern steppe is flat; the DEM is noisy there beyond ~23 km
 for(let r=135;r<NR;r++)for(let a=0;a<NA;a++)if(Math.cos(a/NA*Math.PI*2)<-.1)m[r*NA+a]=m[134*NA+a];
-fs.writeFileSync('public/mountains.bin',Buffer.from(m.buffer));
+// public/mountains.bin is made by tools/mountains.py; here the heights are only needed for the plane of the centre
 // the game gets the raster with its old 60 m margin
 const cw=Math.ceil((B.x1-B.x0+120)/rast.R),chh=Math.ceil((B.z1-B.z0+120)/rast.R),co=(MG-60)/rast.R,crop=new Uint8Array(cw*chh);for(let y=0;y<chh;y++)crop.set(rast.a.subarray((y+co)*rast.w+co,(y+co)*rast.w+co+cw),y*cw);
 fs.writeFileSync('public/surface.bin',zlib.gzipSync(Buffer.from(crop.buffer)));

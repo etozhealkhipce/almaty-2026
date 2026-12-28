@@ -42,7 +42,8 @@ const L=(z,d,k=1)=>[...r2(at(z,d)),d>0?Math.PI:0,k];
 /** white balls along the garden before the hall */
 export const lamps=[1974,2030,2044,2058,2072,2086].map(z=>L(z,-22.4,0));
 export const cars=[];
-export const boards=[[1988,-11,175,0,1],[2171.5,-11.2,175,6,1],[2171.5,12.4,175,3,1],[2122.5,-18,265,5,1],[2137,15.5,265,2,1],[2262,-11.6,175,4,1]].map(([z,d,a,q,k])=>[...r2(at(z,d)),a,q,k]);
+/** the back of a board shows picture q+3: at Satpaev no picture comes twice, whichever side one sees */
+export const boards=[[1988,-11,175,0,1],[2171.5,-11.2,175,6,1],[2171.5,12.4,175,3,1],[2122.5,-18,265,5,1],[2137,15.5,265,4,1],[2262,-11.6,175,7,1]].map(([z,d,a,q,k])=>[...r2(at(z,d)),a,q,k]);
 export const masts=[[2322,-9.6,175,5]].map(([z,d,a,l])=>[...r2(at(z,d)),a,l]);
 
 // ---------------------------------------------------------------- the picture
