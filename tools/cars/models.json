@@ -1,0 +1,32 @@
+{
+  "tucson":  { "files": ["tucson.glb"], "L": 4.475, "materials": "razor24" },
+  "duster":  { "files": ["duster.glb"], "L": 4.315, "materials": "razor24" },
+  "q7":      { "files": ["q7.glb"], "L": 5.052, "plates": [0.5, null], "fill": [[0, 0.85, -2.41, 0.19, 0.075, "clad"]], "places": [["chrome", "drop", 0, 0.19, 0.77, 0.93, -9, -2.3], ["clad", "drop", 0, 0.19, 0.775, 0.925, -9, -2.455]], "materials": "razor24" },
+  "ducato":  { "files": ["ducato.glb"], "L": 5.413, "plates": [null, 0.8], "materials": "razor24" },
+  "sedan":   { "files": ["carla/Car/4Wheeled/LincolnMKZ2020/SM_Lincoln2020Parked.glb"], "yaw": -90, "L": 4.891, "R": 0.342, "panes": [["glass", "lens", 0, 2, 0.3, 0.92, -3, -1.5], ["glass", "lens", 0, 2, 0.3, 1.0, 1.7, 3]], "materials": [
+      ["LicensePlate", "plate"], ["/MI_GlassExt", "glass"], ["/MI_VehicleLights", "beam"], ["bodywork", "paint"],
+      ["/MI_Interior", "wheel", "carla/Car/4Wheeled/LincolnMKZ2020/Materials/M_Interior_Lincoln_d.png", "carla/Car/4Wheeled/LincolnMKZ2020/Materials/M_Interior_Lincoln_ormh.png"]],
+    "places": [["beam", "tail", 0, 2, 0, 3, 0, 9], ["chrome|satin|steel|light|white", "mesh", 0, 0.36, 0.52, 0.8, -9, -2.1], ["blk|clad|clad2|chrome|satin|dsteel", "paint", 0.72, 2, 0.72, 1.02, 1.3, 2.05]] },
+  "patrol":  { "files": ["carla/Car/4Wheeled/NissanPatrol2021/SM_Patrol2021Parked.glb"], "yaw": -90, "L": 5.17, "R": 0.4, "materials": [
+      ["LicensePlate", "plate"], ["/MI_GlassInt", "drop"], ["/MI_GlassExt_Lights", "lens"], ["/MI_GlassExt", "glass"], ["/MI_Lights", "beam"], ["BodyWork", "paint"],
+      ["/MI_Details", "wheel", "carla/Car/4Wheeled/NissanPatrol2021/Materials/T_Interior_NissanPatrol2021_d.png", "carla/Car/4Wheeled/NissanPatrol2021/Materials/T_Interior_NissanPatrol2021_ormh.png"]],
+    "places": [["beam", "tail", 0, 2, 0, 3, 0, 9]] },
+  "prius":   { "files": ["carla/Car/4Wheeled/Toyota_Prius/SK_Toyota_Prius.glb"], "yaw": -90, "L": 4.54, "R": 0.32, "panes": [["glass", "lens", 0.3, 2, 0.3, 0.95, -3, -1.3], ["glass", "lens", 0.5, 2, 0.5, 1.02, 1.6, 3]], "materials": [
+      ["Skyblue", "drop"], ["LicensePLate", "plate"], ["/GlassInstance", "glass"], ["/Glass/", "glass"], ["MI_BodyW", "paint"], ["CoverWheelMat", "wheel", "carla/Car/4Wheeled/Toyota_Prius/Texturas/Vh_Car_toyotaPrius_CoverWheelMat_BaseColor.png"], ["LightFrontDownMat", "fog"], ["_LightMat", "lamp"], ["OrangeMetal", "amber"],
+      ["AluminiumBlack", "blk"], ["Aluminium|aluminium", "satin"], ["Rubber|plasti", "clad"]],
+    "places": [["lamp", "beam", 0, 2, 0, 3, -9, 0], ["lamp|satin|amber", "tail", 0.45, 2, 0.68, 1.12, 1.6, 9]] },
+  "tesla":   { "files": ["carla/Car/4Wheeled/Tesla/SM_TeslaM3_v2.glb", "carla/Car/4Wheeled/Tesla/SM_TeslaM3_v2_Lights.glb"], "yaw": -90, "L": 4.69, "R": 0.334, "materials": [
+      ["LicensePLate", "plate"], ["CarLightGlass", "glass"], ["WorldGrid|_Lights/", "beam"], ["CarGlass", "glass"], ["CarExterior", "paint"], ["Interior", "tex", "carla/Car/4Wheeled/Tesla/Materials/M_Tesla_details_d.png", "carla/Car/4Wheeled/Tesla/Materials/M_Tesla_details_orm.png"], ["Wheels", "wheel", "carla/Car/4Wheeled/Tesla/Materials/M_tesla_wheels_d.png", "carla/Car/4Wheeled/Tesla/Materials/M_tesla_wheels_orm.png"]],
+    "places": [["beam", "tail", 0, 2, 0, 3, 0, 9]] },
+  "rosa":    { "files": ["carla/Bus/Mitsubishi_FusoRosa/SK_Mitsubishi_FusoRosa.glb", "carla/Bus/Mitsubishi_FusoRosa/Glasses/SM_glass_ext_1_FusoRosa.glb", "carla/Bus/Mitsubishi_FusoRosa/SM_Lights_FusoRosa.glb"], "yaw": -90, "L": 7.73, "stretch": [0.94, 0.94, 1], "R": 0.39, "names": [[0.8, 1.12]], "materials": [
+      ["LicensePlate", "plate"], ["GlassExt_Lights", "lens"], ["GlassExt", "glass"], ["MI_Lights", "beam"], ["BodyWork", "paint"], ["Interior", "wheel", "carla/Bus/Mitsubishi_FusoRosa/Materials/T_Interior_FusoRosa_D.png", "carla/Bus/Mitsubishi_FusoRosa/Materials/T_Interior_FusoRosa_ORM.png"]],
+    "places": [["beam", "tail", 0, 2, 0, 4, 0, 9]] },
+  "vaz":     { "files": ["vaz2107.glb"], "L": 4.145, "R": 0.3, "materials": [
+      ["/Windows/", "glass"], ["/CarBody/", "paint"], ["/Details_Transparent/", "lens"], ["/Interior/", "in1"], ["/Bottom/", "wheel", "#Bottom"], ["/Details/", "tex", "#Details"]],
+    "plates": [0.423, 0.678], "places": [["paint", "satin", 0, 2, 0.3, 0.56, -9, -1.93], ["paint", "satin", 0, 2, 0.3, 0.56, 1.93, 9], ["lens", "beam", 0, 2, 0, 3, -9, 0], ["lens", "tail", 0, 2, 0, 3, 0, 9]] },
+  "_sets": { "razor24": [
+      ["/varnish/", "paint"], ["wheel_rubber", "tyre"], ["/(metal|chrome)/\\S+_wheel_", "rim"], ["/black_plastic/\\S+_[FB][LR]_wheel", "rimk"], ["/(metal_dark|brakes)/", "disc"],
+      ["/glass/\\S+(backlights|frontlights)", "lens"], ["/glass/", "glass"], ["/front_lamps/", "beam"], ["/brakelights_red/", "tail"], ["/(back_blinkers|blinker_lamps)/", "amber"], ["/rearlights_white/", "rev"],
+      ["/mirror_", "glassm"], ["/chrome/\\S+(front|back)lights", "lamp"], ["/black_plastic/\\S+(front|back)lights", "lampd"], ["/sits_leather/", "in1"], ["/interior/", "in2"], ["/panel/", "in0"], ["/\\S+/\\S+interior", "in0"],
+      ["/black_plastic/", "clad"], ["/metal/", "satin"], ["/chrome/", "chrome"]] }
+}

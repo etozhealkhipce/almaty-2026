@@ -57,7 +57,7 @@ npm i --no-save playwright-core && npx playwright-core install chromium   # од
 npm run build
 npm run look                                                              # проверка, что игра жива: shots/
 node tools/places/look.cjs dist shots views.json 1280x720                 # свободная камера в любом месте
-node tools/cars/look.cjs shots/car.png camry 34,side                      # одна машина без игры
+node tools/cars/look.mjs shots/car.png tucson+vaz 34,side                 # машины без игры и без браузера, нужен Blender, см. docs/CARS.md
 ```
 
 `views.json`: `[{"name":"abaya","cam":[x,метры_над_землёй,z],"to":[x,метры,z],"hour":17,"fov":58}]`. Если есть видеокарта, добавь `GPU=1`: без неё один вид рисуется минуту и дольше. Папка `shots/` в git не попадает. Свет, дымку и цвет суди только с полной картинкой: `"query":"?lite&post&shadow&nolock"` в первом виде. Ещё в виде можно задать `"weather":"rain"` и `"shade":true` (одна тень в углах).
@@ -88,7 +88,7 @@ z = −(широта − 43.2588) × 110574
 | земля центра, деревья, горы | `src/ground.js`, `src/trees.js`, `src/mountains.js` |
 | свет, небо, воздух, тени, погода | `src/light.js` (час и погода одним правилом на весь город, `look` для камеры), `src/weather.js`, `src/weather-fx.js` |
 | выдержка, кривая, цвет, тень в углах; пятна под машинами и людьми | `src/grade.js`, `src/contact.js` |
-| машины и трафик | `tools/cars/` → `public/cars/cars.bin`, `src/cars.js`, `src/traffic.js` |
+| машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](docs/CARS.md) |
 | прохожие | `src/people.js`, `src/figure.js` |
 | велосипедист и движения | `src/hero.js`, `src/motion.js`, `src/clips.js`, `src/gait.js` |
 | велосипед и езда | `src/rides.js`, `src/drive.js`, `src/jolt/` |
@@ -100,7 +100,7 @@ z = −(широта − 43.2588) × 110574
 - **Своя зона, свой файл.** Город поделён на зоны, см. [docs/PLAN.md](docs/PLAN.md). Работаешь в зоне: меняй только `src/city/zones/<зона>.js` и `<зона>.data.js`.
 - **Общие файлы** (`main.js`, `hero.js`, `drive.js`, `light.js`, `series.js`, `facade.js`, `ground.js`) меняй маленькими правками отдельным PR. Не форматируй их и не переноси строки: строки здесь длинные, и любое форматирование даёт конфликт на весь файл.
 - **Запекать `public/city` может только один человек одновременно**, потому что меняются все плитки разом. Только по задаче с меткой `bake`. Если хватает поправки в коде поверх плитки, делай поправку.
-- То же для `public/cars/cars.bin` и `public/anim/clips.bin`: один файл, один исполнитель.
+- То же для `public/cars/*.bin` и `public/anim/clips.bin`: один файл, один исполнитель.
 - Случайность в городе идёт от координат (`hash(x,z)` в `series.js`), не от `Math.random()`: дом должен выглядеть одинаково у всех и всегда.
 
 ## Правила

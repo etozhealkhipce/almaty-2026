@@ -9,7 +9,7 @@ import {rng} from './util.js';
 import {createWorldSource,RING,LEN,HW} from './street/source.js';
 export {LEN,HW};
 export const PHASE=36,GO=14; // the lights: east-west 0-14 s, north-south 18-32 s, all red in between
-const CIRC=[[-1.42,0,1.42],[-1.42,0,1.42],[-1.15,0,1.15],[-4.1,-2.05,0,2.05,4.1],[-2,-.67,.67,2]],RAD=[.96,.99,.92,1.27,1.08],AXLE=[1.35,1.35,1.35,2.9,1.65],TYRE=[.335,.36,.31,.475,.35];
+const CIRC=[[-1.42,0,1.42],[-1.42,0,1.42],[-1.15,0,1.15],[-2.75,-.92,.92,2.75],[-1.8,-.6,.6,1.8]],RAD=[.96,.99,.92,1.27,1.08],AXLE=[1.42,1.4,1.25,2.12,1.62],TYRE=[.332,.37,.32,.39,.38];
 /** v: speed, acc: how he pulls away, k: how close he follows, gap: metres left when standing, pat: seconds before he honks,
  *  lane: how readily he changes lanes, rt: reaction at green, amber: seconds of red he still takes, turn: likes corners */
 export const TEMPER={

@@ -1,0 +1,12 @@
+{
+  "paint": ["paint", "#ffffff", 0], "glass": ["glass", "#ffffff", 0], "dark": ["glass", "#5a5a5a", 0], "lens": ["glass", "#c8c8c8", 0],
+  "blk": ["detail", "#0a0b0c", -12], "clad": ["detail", "#1b1c1e", -11], "clad2": ["detail", "#2c2e30", -11], "grey": ["detail", "#4a4c4e", -11], "light": ["detail", "#8d8f90", -11], "white": ["detail", "#d4d6d6", 0],
+  "under": ["detail", "#0b0b0c", -4], "mesh": ["detail", "#0c0d0e", -10],
+  "chrome": ["detail", "#c9cdd1", -7], "satin": ["detail", "#8f9498", -7], "steel": ["detail", "#6d7175", -7], "dsteel": ["detail", "#33363a", -7],
+  "beam": ["detail", "#eef3f6", -5], "drl": ["detail", "#f4f8ff", -8], "fog": ["detail", "#c8ced2", -3], "lampd": ["detail", "#1b1e21", -3], "lamp": ["detail", "#7d858b", -3],
+  "tail": ["detail", "#98090f", -2], "taild": ["detail", "#5d070b", -3], "amber": ["detail", "#c0651a", -9], "rev": ["detail", "#c9ced0", -3],
+  "in0": ["detail", "#131314", -4], "in1": ["detail", "#2b2a29", -4], "in2": ["detail", "#56534d", -4], "in3": ["detail", "#8a857a", -4], "in4": ["detail", "#6a4e36", -4], "in5": ["detail", "#27507a", -4],
+  "skin": ["detail", "#8a5a41", -1], "cloth": ["detail", "#27303d", -1], "hair": ["detail", "#120e0c", -1],
+  "tyre": ["wheel", "#121213", 0], "hole": ["wheel", "#070707", 0], "disc": ["wheel", "#4a4c4f", 0], "rim": ["wheel", "#a7abb0", 1], "rimd": ["wheel", "#55585c", 1], "rimk": ["wheel", "#141517", 1],
+  "mirrorp": ["paintm", "#ffffff", -6], "mirror": ["detail", "#1a1b1d", -6], "glassm": ["detail", "#9fb0bb", -6]
+}

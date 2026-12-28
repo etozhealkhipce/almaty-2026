@@ -1,18 +1,19 @@
-// The cars of the traffic as pictures: geometry from public/cars/cars.bin (made by tools/cars/bake.mjs, own work), drawn in five
+// The cars of the traffic as pictures: ready-made models with a free licence (public/cars/LICENSES.md), made ready by tools/cars (docs/CARS.md), drawn in five
 // calls whatever stands in the street (THREE.BatchedMesh): paint, glass, trim with lamps and wheels, plates and boards, the shade under the car.
+//  cars.bin = middle and far level of every kind, loaded at the start; near.bin = the full level, fetched when the game already runs (until then the middle one stands in)
 //  loadCars(buffer) → {kinds, looks: which kinds belong to which `ty` of the traffic, materials …}      createFleet(cars, n, …) → the instances (life.js)
 // Per car, in one float texture (aX in the shaders): x wheel angle + 8 x steering, y fade + 2 x damage slot, z plate + 128 brake + 256 driven + 512 x (pitch, roll),
 //  w livery (0 none, 1 taxi, 2 police, 3 city bus, 4 trolleybus) + 8 hazard/turn light + 16 x dirt (0..15)
-// Per vertex aW: x > 0 = part of a wheel whose centre is (y,z) = aW (y + 10 = the rim); x < 0 = what it is, see LABELS in tools/cars/kit.mjs.
+// Per vertex aW: x > 0 = part of a wheel whose centre is (y,z) = aW (y + 10 = the rim); x < 0 = what it is, see tools/cars/labels.json.
 import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer';
 await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
 export const LOOKS = [
-  [['camry', 15], ['k5', 11], ['accent', 17], ['camry30', 10], ['ev', 6]],
-  [['tucson', 15], ['jolion', 13], ['prado', 10], ['rx', 8]],
-  [['hatch', 10], ['vaz', 7], ['nexia', 0]],
-  [['bus', 7], ['trolley', 3]],
-  [['gazelle', 6], ['truck', 5]] ];
+  [['sedan', 12], ['prius', 9], ['tesla', 6]],
+  [['tucson', 15], ['duster', 9], ['q7', 8], ['patrol', 8]],
+  [['vaz', 8], ['duster', 6]],
+  [['rosa', 1]],
+  [['ducato', 1]] ];
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; };
 export const BOARDS = ['37  Көк базар — Парк', '92  Саяхат — Орбита', '121  Барахолка — Центр', '12  Т  Вокзал — Атакент'];
 /** 128 number plates of the 2012 pattern (white, flag and KZ on the left, region on the right; the numbers are invented) and the lit boards of the buses */
@@ -70,7 +71,7 @@ if(slat>.5){float u=vOb.y/.026,p=fwidth(u),k=mix(smoothstep(.12,.3,abs(fract(u)-
 float drv=vSt.y,k5=.35+1.3*cell;totalEmissiveRadiance+=f2*(vSt.x*vec3(2.1,.018,.012)*k5+drv*night*vec3(.55,.006,.004)*k5+vSt.z*vec3(1.9,.42,.02)*k5+vec3(.03,.0,.0)*cell)+f5*drv*(vec3(1.,.95,.84)*(.12+3.4*night)*(.6+.6*cell))+f8*drv*vec3(.9,.95,1.)*(.55+1.5*night)+f9*vSt.z*vec3(2.2,.75,.02)*k5;`)
     .replace('#include <opaque_fragment>', 'outgoingLight *= (1.-.6*cabin)*mix(smoothstep(.0014, .0022, max(vColor.r, max(vColor.g, vColor.b))),1.,hub);\n#include <opaque_fragment>'); };
   // tinted glass: what is behind it is dimmed, the reflection is added at full strength and hides more at a flat angle. A darker pane (rear windows) has a darker vertex colour
-  glass.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a=vColor.r>.9?opacity:.8;').replace('#include <premultiplied_alpha_fragment>', '').replace('#include <opaque_fragment>', 'diffuseColor.a=mix(diffuseColor.a,.93,pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));\n#include <opaque_fragment>'); };
+  glass.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a=vColor.r>.9?opacity:vColor.r>.4?.14:.8;/* window, clear lens of a lamp, dark window */').replace('#include <premultiplied_alpha_fragment>', '').replace('#include <opaque_fragment>', 'diffuseColor.a=mix(diffuseColor.a,.93,pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));\n#include <opaque_fragment>'); };
   plate.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vMapUv.y>16./18.)totalEmissiveRadiance+=diffuseColor.rgb*2.2;'); };
   const ao = canvasTex(128, 256, (c, w, h) => { const d = c.createImageData(w, h), ss = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = Math.max(0, Math.abs(x / (w - 1) * 2 - 1) - .55) / .45, v = Math.max(0, Math.abs(y / (h - 1) * 2 - 1) - .78) / .22; d.data[(y * w + x) * 4 + 3] = 215 * (1 - ss(0, 1, Math.hypot(u, v))); } c.putImageData(d, 0, 0); });
   const contact = new THREE.MeshBasicMaterial({ map: ao, color: '#000', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -93,34 +94,49 @@ const plateGeo = K => { const g = new Bag().geo(), p = [], n = [], u = [], ix = 
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; };
 
 /** how high the body is over a point z of its length (bonnet, screen, roof, boot): for whoever stands on it */
-const heights = (H, LB, L) => { const n = 24, h = new Float32Array(n).fill(-1); for (const i of H.I[0]) { const x = H.P[i * 3], y = H.P[i * 3 + 1], p = LB[H.G[i]].part; if (x < .1 || x > .55 || p !== 'paint' && p !== 'glass') continue; const k = Math.min(n - 1, Math.max(0, Math.floor((H.P[i * 3 + 2] / L + .5) * n))); if (y > h[k]) h[k] = y; }
+const heights = (H, LB, L) => { const n = 24, h = new Float32Array(n).fill(-1); for (const i of H.I[0]) { const x = Math.abs(H.P[i * 3]), y = H.P[i * 3 + 1], p = LB[H.G[i]].part; if (x < .1 || x > .55 || p !== 'paint' && p !== 'glass') continue; const k = Math.min(n - 1, Math.max(0, Math.floor((H.P[i * 3 + 2] / L + .5) * n))); if (y > h[k]) h[k] = y; }
   for (let k = 0; k < n; k++) if (h[k] < 0) { let a = k, b = k; while (a >= 0 && h[a] < 0) a--; while (b < n && h[b] < 0) b++; h[k] = a < 0 ? h[b] : b >= n ? h[a] : h[a] + (h[b] - h[a]) * (k - a) / (b - a); }
   return z => { const t = Math.min(n - 1, Math.max(0, (z / L + .5) * n - .5)), k = Math.min(n - 2, Math.floor(t)); return h[k] + (h[k + 1] - h[k]) * (t - k); }; };
-/** the file as an ArrayBuffer → {kinds:[{name,L,W,H,lamp,tail,roof,lods:[{paint,glass,detail}],plateG,contactG}], types (for car-damage.js), looks} */
+const PART = ['paint', 'glass', 'detail'];
+/** 'CAR2', length of the JSON, JSON, blobs → {head, mesh: p => {P,N,G,I}} */
+function open(buf) { const b = new Uint8Array(buf); if (u32(b, 0) !== 0x32524143) throw new Error('cars.bin'); const jl = u32(b, 4); return { head: JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl))), mesh: p => read(b, 8 + jl, p) }; }
+/** one level of one kind as three geometries: body B and a wheel W set down four times */
+function level(K, LB, B, W, l) { const out = {}; for (const part of PART) { const G = new Bag(), t = g => { const p = LB[g].part; return p === part || part === 'paint' && p === 'paintm' ? LB[g] : null; }; G.put(B, B.I[l], t);
+    if (part === 'detail') for (const z of K.wz) for (const mx of [false, true]) G.put(W, W.I[l], g => LB[g].part === 'wheel' ? LB[g] : null, { mx, at: [K.wx, K.R, z], flag: L => [K.R + 10 * L.f, z] });
+    out[part] = G.geo(part !== 'paint', part !== 'glass'); } return out; }
+/** what the full level will need in the batches: [corners, indices] */
+const room = K => PART.map(p => { const c = K.near.body, w = K.near.wheel.wheel, a = (c[p] || [0, 0]).slice(); if (p === 'paint' && c.paintm) { a[0] += c.paintm[0]; a[1] += c.paintm[1]; } if (p === 'detail') { a[0] += w[0] * 2 * K.wz.length; a[1] += w[1] * 2 * K.wz.length; } return [Math.max(3, a[0]), Math.max(3, a[1])]; });
+/** the geometry of cars.bin without anything drawn: {labels, kinds: [{name,L,W,H,R,lamp,tail,plate,lid,roof,topY,room,lods: [null, middle, far]}]} */
+export function readKinds(buf) { const f = open(buf), col = new THREE.Color(), LB = f.head.labels.map(([part, c, fl]) => ({ part, f: fl, c: col.set(c).toArray() }));
+  return { LB, kinds: f.head.kinds.map((K, index) => { const B = f.mesh(K.body), W = f.mesh(K.wheel); return { ...K, index, topY: heights(B, LB, K.L), room: room(K), lods: [null, level(K, LB, B, W, 0), level(K, LB, B, W, 1)] }; }) }; }
+/** near.bin → for kind i its full level; made one at a time, because each costs some milliseconds */
+export function readNear(buf, cars) { const f = open(buf); return i => { const K = cars.kinds[i], q = f.head.kinds[i]; if (q.name !== K.name) throw new Error('near.bin does not belong to cars.bin'); return level(K, cars.LB, f.mesh(q.body), f.mesh(q.wheel), 0); }; }
+/** the file as an ArrayBuffer → {kinds, by name, looks, materials M, types (for car-damage.js)} */
 export function loadCars(buf) {
-  const b = new Uint8Array(buf); if (u32(b, 0) !== 0x31524143) throw new Error('cars.bin'); const jl = u32(b, 4), head = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl))), o = 8 + jl, col = new THREE.Color(), LB = head.labels.map(([part, c, f]) => ({ part, f, c: col.set(c).toArray() })), of = part => g => LB[g].part === part ? LB[g] : null, wheels = head.wheels.map(w => ({ ...w, m: read(b, o, w) }));
-  const kinds = head.kinds.map((K, index) => { const H = read(b, o, K.half), F = K.full && read(b, o, K.full), W = wheels[K.wheel], lods = [0, 1, 2].map(l => { const out = {}; for (const part of ['paint', 'glass', 'detail']) { const B = new Bag(), t = part === 'paint' ? g => LB[g].part === 'paint' || LB[g].part === 'paintm' ? LB[g] : null : of(part); for (const mx of [false, true]) B.put(H, H.I[l], t, { mx }); if (F) B.put(F, F.I[l], t);
-        if (part === 'detail') for (const z of K.wz) for (const mx of [false, true]) { const tw = K.info?.twin && z > 0 ? 1 : 0; for (let d = 0; d <= tw; d++) B.put(W.m, W.m.I[Math.min(l, 1)], of('wheel'), { mx, at: [K.wx - d * .27, K.R, z], flag: L => [K.R + 10 * L.f, z] }); }
-        out[part] = B.geo(part !== 'paint', part !== 'glass'); } return out; });
-    return { ...K, index, topY: heights(H, LB, K.L), lods, plateG: plateGeo(K), contactG: new THREE.PlaneGeometry(K.W * 1.32, K.L * 1.12).rotateX(-Math.PI / 2).translate(0, .012, 0) }; });
+  const { LB, kinds } = readKinds(buf); for (const K of kinds) { K.plateG = plateGeo(K); K.contactG = new THREE.PlaneGeometry(K.W * 1.32, K.L * 1.12).rotateX(-Math.PI / 2).translate(0, .012, 0); }
   const shared = { tX: { value: null } }, M = materials(shared), by = Object.fromEntries(kinds.map(k => [k.name, k])), looks = LOOKS.map(l => l.filter(([n, w]) => by[n] && w).map(([n, w]) => [by[n].index, w]));
-  return { kinds, by, looks, shared, M, types: [{ parts: [M.paint, M.glass, M.detail, M.plate, M.contact].map(material => ({ material })) }] };
+  return { LB, kinds, by, looks, shared, M, types: [{ parts: [M.paint, M.glass, M.detail, M.plate, M.contact].map(material => ({ material })) }] };
 }
+const unpack = async blob => { const b = await blob.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
 /** the file as it comes from the net: packed (gzip), or already unpacked by a proxy on the way */
-export async function readCars(blob) { let b = await blob.arrayBuffer(); const h = new Uint8Array(b, 0, 2); if (h[0] === 31 && h[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return loadCars(b); }
+export const readCars = async blob => loadCars(await unpack(blob));
 /** a kind for a car of that ty: r 0..1 */
 export const pickLook = (cars, ty, r) => { const l = cars.looks[ty]?.length ? cars.looks[ty] : cars.looks.find(q => q.length); let s = 0; for (const q of l) s += q[1]; r *= s; for (const q of l) if ((r -= q[1]) <= 0) return q[0]; return l[0][0]; };
 
 const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sp = new THREE.Sphere(), cp = new THREE.Vector3(), M4 = new THREE.Matrix4();
 /** n instances; same calls as Lod: set(i, matrix), color, extra(i,x,y,z,w), look(i, kind), update(camera) */
-export function createFleet(cars, n, { near = [17, 50], far = 330, slope = [0, 0], seat = null, gy = null } = {}) {
+export function createFleet(cars, n, { near = [17, 50], far = 330, detail = './cars/near.bin', slope = [0, 0], seat = null, gy = null } = {}) {
   const { kinds, M, shared } = cars, G = new THREE.Group(), X = new Float32Array(64 * Math.ceil(n / 64) * 4), tex = shared.tX.value = new THREE.DataTexture(X, 64, Math.ceil(n / 64), THREE.RGBAFormat, THREE.FloatType), m = new Float32Array(n * 16), kind = new Int16Array(n), lod = new Int8Array(n).fill(-1), PARTS = ['paint', 'glass', 'detail', 'plate', 'contact'];
-  const mesh = PARTS.map((p, k) => { const geos = kinds.flatMap(K => p === 'plate' ? [K.plateG] : p === 'contact' ? [K.contactG] : K.lods.map(l => l[p])), v = geos.reduce((s, g) => s + g.attributes.position.count, 0), i = geos.reduce((s, g) => s + g.index.count, 0), B = new THREE.BatchedMesh(n, v, i, M[p]); B.ids = geos.map(g => B.addGeometry(g)); for (let q = 0; q < n; q++) { B.addInstance(B.ids[0]); B.setVisibleAt(q, false); } B.perObjectFrustumCulled = false; B.sortObjects = false; B.frustumCulled = false; B.castShadow = p === 'paint' || p === 'detail'; B.receiveShadow = p !== 'contact'; B.name = 'cars ' + p; G.add(B); return B; });
-  const paint = mesh[0], geoOf = (k, l, p) => mesh[p].ids[p > 2 ? k : k * 3 + l]; for (const K of kinds) for (const l of K.lods) for (const p in l) l[p] = null;// the batches have their own copy
-  return { group: G, mesh, n, kind,
+  const mesh = PARTS.map((p, k) => { const geos = kinds.flatMap(K => p === 'plate' ? [K.plateG] : p === 'contact' ? [K.contactG] : [K.lods[1][p], K.lods[1][p], K.lods[2][p]]),
+      // the near level gets its room now and its triangles later; until then the middle one lies there
+      size = geos.map((g, q) => { const a = [g.attributes.position.count, g.index.count]; if (k > 2 || q % 3) return a; const r = kinds[q / 3].room[k]; return [Math.max(a[0], r[0]), Math.max(a[1], r[1])]; }), B = new THREE.BatchedMesh(n, size.reduce((s, a) => s + a[0], 0), size.reduce((s, a) => s + a[1], 0), M[p]); B.ids = geos.map((g, q) => B.addGeometry(g, ...size[q])); for (let q = 0; q < n; q++) { B.addInstance(B.ids[0]); B.setVisibleAt(q, false); } B.perObjectFrustumCulled = false; B.sortObjects = false; B.frustumCulled = false; B.castShadow = p === 'paint' || p === 'detail'; B.receiveShadow = p !== 'contact'; B.name = 'cars ' + p; G.add(B); return B; });
+  const paint = mesh[0], geoOf = (k, l, p) => mesh[p].ids[p > 2 ? k : k * 3 + l]; for (const K of kinds) K.lods = null;// the batches have their own copy
+  /** the full level: fetched once the cars are drawn, one kind at a time between frames */
+  let asked = false; const full = async () => { const r = await fetch(detail); if (!r.ok) throw new Error(detail + ' ' + r.status); const next = readNear(await unpack(await r.blob()), cars); for (let k = 0; k < kinds.length; k++) { await new Promise(f => setTimeout(f, 30)); const g = next(k); PARTS.slice(0, 3).forEach((p, q) => mesh[q].setGeometryAt(geoOf(k, 0, q), g[p])); } };
+  return { group: G, mesh, n, kind, full,
     set(i, M) { m.set(M.elements, i * 16); }, color(i, c) { paint.setColorAt(i, c); }, look(i, k) { if (kind[i] !== k) { kind[i] = k; lod[i] = -1; } },
     extra(i, a, b, c, d) { X[i * 4] = a; X[i * 4 + 1] = b; X[i * 4 + 2] = c; X[i * 4 + 3] = d; },
-    update(cam) { cam.getWorldPosition(cp); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let any = false;
+    update(cam) { if (!asked && detail) { asked = true; full().catch(e => console.warn('cars: the near level did not load', e.message)); } cam.getWorldPosition(cp); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let any = false;
       for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], d = Math.hypot(x - cp.x, z - cp.z); let l = d > far ? -1 : d < near[0] ? 0 : d < near[1] ? 1 : 2; if (l >= 0 && d > 28) { sp.center.set(x, m[o + 13] + (gy ? gy(x, z) : slope[0] * x + slope[1] * z) + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) l = -1; }
         const was = lod[i]; if (l < 0) { if (was !== -2) { for (const B of mesh) B.setVisibleAt(i, false); lod[i] = -2; } continue; } any = true;
         if (was !== l) { mesh.forEach((B, p) => { B.setGeometryIdAt(i, geoOf(kind[i], l, p)); if (was < 0) B.setVisibleAt(i, p < 3 || l < 2 || p === 4); else if (p === 3) B.setVisibleAt(i, l < 2); }); lod[i] = l; }

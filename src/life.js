@@ -1,7 +1,7 @@
 import * as THREE from 'three';import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';import {rng,Geo} from './util.js';import {Lod} from './lod.js';import {createSim,GO} from './traffic.js';import {createPeople} from './people.js';import {createProps} from './vehicles.js';import {dentCars} from './car-damage.js';import {createFleet,pickLook} from './cars.js';
 // paints: what is on the streets there, most of it white, silver, black; old small cars have the colours of their time
 const PAL=[0xe4e5e4,0xe4e5e4,0xe4e5e4,0xb9bdc0,0x8b9094,0x6b7074,0x141518,0x141518,0x33383e,0x5d1417,0x1a2f52,0x2c4a42,0x9c9180],OLD=[0xd9d8d0,0xc9b98f,0x6e1a1a,0x3d5a78,0x2f4a35,0x8b9094,0x1c2c55],VAN=[0xe4e5e4,0xe4e5e4,0xe4e5e4,0x2c5a94,0xc9cdd0],EV=[0xe4e5e4,0x33383e,0xc85a1c,0x4a5a68,0x141518],TAXI=[0xe4e5e4,0xe4e5e4,0xe0a50c,0xe0a50c,0xb9bdc0];
-const coat=(name,ty,r)=>{const l=name==='vaz'?OLD:name==='ev'?EV:ty===4?VAN:ty===3?[0xffffff]:PAL;return l[r*l.length|0]};
+const coat=(name,ty,r)=>{const l=name==='vaz'?OLD:name==='tesla'?EV:ty===4?VAN:ty===3?[0xffffff]:PAL;return l[r*l.length|0]};
 let clock=0;const signals=[];
 /** lamps [red, amber, green, red man, green man] of the heads for one direction */
 const lampsOf=(ew,T)=>{const p=T%36,t=ew?p:(p+18)%36;// t=0: green starts
