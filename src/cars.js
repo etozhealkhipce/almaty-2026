@@ -5,7 +5,7 @@
 // Per car, in one float texture (aX in the shaders): x wheel angle + 8 x steering, y fade + 2 x damage slot, z plate + 128 brake + 256 driven + 512 x (pitch, roll),
 //  w livery (0 none, 1 taxi, 2 police, 3 city bus, 4 trolleybus) + 8 hazard/turn light + 16 x dirt (0..15)
 // Per vertex aW: x > 0 = part of a wheel whose centre is (y,z) = aW (y + 10 = the rim); x < 0 = what it is, see tools/cars/labels.json.
-import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer';
+import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js';
 await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
 export const LOOKS = [
@@ -132,7 +132,7 @@ export function createFleet(cars, n, { near = [17, 50], far = 330, detail = './c
       size = geos.map((g, q) => { const a = [g.attributes.position.count, g.index.count]; if (k > 2 || q % 3) return a; const r = kinds[q / 3].room[k]; return [Math.max(a[0], r[0]), Math.max(a[1], r[1])]; }), B = new THREE.BatchedMesh(n, size.reduce((s, a) => s + a[0], 0), size.reduce((s, a) => s + a[1], 0), M[p]); B.ids = geos.map((g, q) => B.addGeometry(g, ...size[q])); for (let q = 0; q < n; q++) { B.addInstance(B.ids[0]); B.setVisibleAt(q, false); } B.perObjectFrustumCulled = false; B.sortObjects = false; B.frustumCulled = false; B.castShadow = p === 'paint' || p === 'detail'; B.receiveShadow = p !== 'contact'; B.name = 'cars ' + p; G.add(B); return B; });
   const paint = mesh[0], geoOf = (k, l, p) => mesh[p].ids[p > 2 ? k : k * 3 + l]; for (const K of kinds) K.lods = null;// the batches have their own copy
   /** the full level: fetched once the cars are drawn, one kind at a time between frames */
-  let asked = false; const full = async () => { const r = await fetch(detail); if (!r.ok) throw new Error(detail + ' ' + r.status); const next = readNear(await unpack(await r.blob()), cars); for (let k = 0; k < kinds.length; k++) { await new Promise(f => setTimeout(f, 30)); const g = next(k); PARTS.slice(0, 3).forEach((p, q) => mesh[q].setGeometryAt(geoOf(k, 0, q), g[p])); } };
+  let asked = false; const full = async () => { const r = await fetch(print(detail)); if (!r.ok) throw new Error(detail + ' ' + r.status); const next = readNear(await unpack(await r.blob()), cars); for (let k = 0; k < kinds.length; k++) { await new Promise(f => setTimeout(f, 30)); const g = next(k); PARTS.slice(0, 3).forEach((p, q) => mesh[q].setGeometryAt(geoOf(k, 0, q), g[p])); } };
   return { group: G, mesh, n, kind, full,
     set(i, M) { m.set(M.elements, i * 16); }, color(i, c) { paint.setColorAt(i, c); }, look(i, k) { if (kind[i] !== k) { kind[i] = k; lod[i] = -1; } },
     extra(i, a, b, c, d) { X[i * 4] = a; X[i * 4 + 1] = b; X[i * 4 + 2] = c; X[i * 4 + 3] = d; },
