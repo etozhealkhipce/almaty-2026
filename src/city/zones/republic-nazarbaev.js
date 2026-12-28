@@ -18,11 +18,11 @@ export const trees=[...YOUNG.map((p,i)=>[...p,+(5+.6*Math.sin(i*2.3)).toFixed(1)
 export const inlay=[],clear=[[[-410.5,1870],[-404.5,1870],[-404.5,1886],[-410.5,1886]]],ground=[],fences=[],lamps=[],cars=[],boards=[],masts=[];
 
 // ---------------------------------------------------------------- the picture
-const BLUE=[.035,.085,.2],SKY=[.09,.15,.19],PIER=C('#d3d6d6'),TILE=C('#aeb4b8'),SLOT=[.05,.055,.06],TURQ=C('#6fb7ab'),CREAM=C('#d8d2c2'),GOLD=C('#a8873a'),WOOD=C('#b98a52'),BAND=C('#b9b1a4'),BROWN=C('#857a6b'),ROOF=C('#3f4246');
+const BLUE=[.02,.046,.09],SKY=[.09,.15,.19],PIER=C('#d3d6d6'),TILE=C('#aeb4b8'),SLOT=[.05,.055,.06],TURQ=C('#6fb7ab'),CREAM=C('#d8d2c2'),GOLD=C('#a8873a'),WOOD=C('#b98a52'),BAND=C('#b9b1a4'),BROWN=C('#857a6b'),ROOF=C('#3f4246');
 export function draw(kit){const{S,here,rod}=kit,{post,loc,quad,wall,arch}=tools(kit);
  // ---- the hotel: ten strips of blue glass between pale piers to the south, nearly all glass towards Abai, grey tiles and one narrow slit on the gables, a plain dark board over the glass
  for(const[a,b,g]of[[[-419.9,1848.4],[-458.1,1852],.45],[[-456.4,1869.3],[-418.3,1865.8],.3]]){const w=wall(-428,1858,...a,...b);if(!w)continue;const n=10,d=(w.L-2.4)/n;
-  for(let i=0;i<n;i++){const u=1.2+d*(i+.5);w.G(u-d*g,u+d*g,4,34.2,BLUE,.1);for(let k=0;k<12;k++)w.B(S.met,u,4+k*2.72,.13,d*g*2,.12,.06,STEEL);w.B(S.met,u,19.1,.14,.08,30.2,.06,STEEL)}
+  for(let i=0;i<n;i++){const u=1.2+d*(i+.5);for(let k=0;k<11;k++){const q=kit.hash(i+g*40,k,93),c=q<.26?.22:.55+.75*q;w.G(u-d*g,u+d*g,4+k*2.745,4+(k+1)*2.745,BLUE.map(v=>v*c),.1)}for(let k=0;k<12;k++)w.B(S.met,u,4+k*2.72,.13,d*g*2,.12,.06,STEEL);w.B(S.met,u,19.1,.14,.08,30.2,.06,STEEL)}
   for(let i=0;i<=n;i++)w.B(S.trim,1.2+d*i,19,.22,d*(.96-2*g),31.4,.44,PIER);w.B(S.met,w.L*.55,36.6,.2,w.L*.42,1.4,.2,DARK);w.G(1.2,w.L-1.2,.3,3.6,NIGHT,.1)}
  for(const[a,b,u]of[[[-418.3,1865.8],[-419.9,1848.4],.42],[[-458.1,1852],[-456.4,1869.3],.5]]){const w=wall(-428,1858,...a,...b);if(!w)continue;for(let h=3;h<38;h+=2.9)w.B(S.trim,w.L/2,h,.02,w.L,.07,.06,TILE);w.G(w.L*u-.45,w.L*u+.45,4,33,SLOT,.1,S.met)}
 
