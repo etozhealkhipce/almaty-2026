@@ -47,7 +47,7 @@ export function createCarDamage({player=null}={}){
   if(how==='fist'||force>1&&!bus){const f=dent(d,clamp(px,-.6,.6),front?.95:1.05,e*(hl-.75),1,deep);return done(c,d,front?'bonnet':'boot',px,.95,e*(hl-.75),f)}
   const f=dent(d,clamp(px,-.65,.65),.52,e*hl,2,deep);return done(c,d,'bumper',px,.5,pz,f)}
  /** both feet on top of it, at the local point (x,z); the windscreen goes when somebody jumps close to it */
- function stomp(c,x,z,force=1){const d=rec(c),roof=Math.abs(z)<LEN[c.ty]*.27,bus=c.ty>2;const f=dent(d,clamp(x,-.6,.6),bus?(c.ty===3?2.95:2.1):c.kind?c.kind.topY(z)-.02:roof?1.42:.98,z,1,.07+.035*force);
+ function stomp(c,x,z,force=1){const d=rec(c),roof=Math.abs(z)<LEN[c.ty]*.27,bus=c.ty>2;const f=dent(d,clamp(x,-.6,.6),bus?(c.ty===4?2.4:2.95):c.kind?c.kind.topY(z)-.02:roof?1.42:.98,z,1,.07+.035*force);
   if(!bus&&!roof&&z<0&&z>-1.45&&!(d.crack&16)){d.crack|=16;d.hit=[clamp(x,-.4,.4),1.15];return done(c,d,'screen',x,1.15,-.7)}return done(c,d,roof?'roof':z<0?'bonnet':'boot',x,roof?1.46:.97,z,f)}
  /** something hard drawn along the side while he moves: grows from where it began. → the result once, when it has become long enough to hurt */
  function scratch(c,x,z){locate(c,x,z,at);if(!at.side||at.d>1.1||c.ty>2)return null;const d=rec(c),o=at.side>0?0:2,s=d.sc,z0=clamp(at.pz,-LEN[c.ty]/2+.15,LEN[c.ty]/2-.15),was=s[o+1]-s[o];

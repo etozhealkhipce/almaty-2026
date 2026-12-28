@@ -35,7 +35,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  // after stepping aside on to the grass the way starts at the nearest path
  const snap=c=>{if(c<0||cost[c])return c;for(let r=1;r<5;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const e=c+b*w+a;if(e>=0&&e<N&&cost[e])return e}return -1};
  const route=(p,lim)=>{const c=snap(cell(p.x,p.z));if(c<0||!cost[c])return false;const g=goal(c,p.x,p.z);if(g<0)return false;const q=path(c,g,lim);if(!q||q.length<8)return false;p.P=pull(q);p.k=1;p.off=(R()-.35)*.45;return true};
- const inCar=(x,z)=>{if(traffic)for(const c of traffic.cars){if(!c.live)continue;const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)<7&&Math.abs(dz)<7&&Math.abs(dx*c.ux+dz*c.uz)<(c.ty===3?5.6:c.ty>3?3.25:2.65)&&Math.abs(dx*c.uz-dz*c.ux)<(c.ty===3?1.6:1.25))return true}return false};
+ const inCar=(x,z)=>{if(traffic)for(const c of traffic.cars){if(!c.live)continue;const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)<7&&Math.abs(dz)<7&&Math.abs(dx*c.ux+dz*c.uz)<(c.ty===5?6.3:c.ty===3?4.3:c.ty>3?3.35:2.65)&&Math.abs(dx*c.uz-dz*c.ux)<(c.ty===3||c.ty===5?1.6:1.25))return true}return false};
  const free=(x,z)=>{const c=cell(x,z);return c>=0&&(cost[c]||open[c])};
  /** velocity [vx,vz] of a person who has to leave the way of the bicycle, or null. The bicycle covers 0.15 m behind to 1.35 m ahead of me. */
  const avoid=(p,me)=>{const dx=p.x-me.x,dz=p.z-me.z;if(Math.abs(dx)>20||Math.abs(dz)>20)return null;const d=me.v<-.1?-1:1,fx=-Math.sin(me.a||0),fz=-Math.cos(me.a||0),al=(dx*fx+dz*fz)*d-(d>0?1.3:.1),lat=-dx*fz+dz*fx,mv=Math.abs(me.v||0);
