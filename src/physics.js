@@ -40,7 +40,7 @@ function frame(Y,right){Y=norm(Y);let X=sub(right,mul(Y,dot(right,Y)));if(len(X)
 /** v rotated by q, into out */
 export function rotate(q,x,y,z,out){const tx=2*(q.y*z-q.z*y),ty=2*(q.z*x-q.x*z),tz=2*(q.x*y-q.y*x);out.x=x+q.w*tx+q.y*tz-q.z*ty;out.y=y+q.w*ty+q.z*tx-q.x*tz;out.z=z+q.w*tz+q.x*ty-q.y*tx;return out}
 /** a car as a body that somebody can roll over: [half width, half height, half length, height of the middle] of the lower part and of the cabin */
-const carParts=ty=>ty>2?[ty===3?[HW[3],1.45,LEN[3]/2,1.5]:[HW[ty],1.05,LEN[ty]/2,1.3]]:[[HW[ty],.4,LEN[ty]/2,.55],[HW[ty]*.8,.27,LEN[ty]*.24,1.18]];
+const carParts=ty=>ty>2?[ty===3||ty===5?[HW[ty],1.45,LEN[ty]/2,1.5]:[HW[ty],1.05,LEN[ty]/2,1.3]]:[[HW[ty],.4,LEN[ty]/2,.55],[HW[ty]*.8,.27,LEN[ty]*.24,1.18]];
 const yawQ=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)});
 function nlerp(a,b,t,o){const s=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0?-1:1;o.x=a.x+(b.x*s-a.x)*t;o.y=a.y+(b.y*s-a.y)*t;o.z=a.z+(b.z*s-a.z)*t;o.w=a.w+(b.w*s-a.w)*t;const l=Math.hypot(o.x,o.y,o.z,o.w)||1;o.x/=l;o.y/=l;o.z/=l;o.w/=l}
 
