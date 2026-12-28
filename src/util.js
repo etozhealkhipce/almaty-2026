@@ -26,6 +26,8 @@ vec3 dryLawn(vec3 gr,vec2 g){float lum=dot(gr,vec3(.3,.6,.1));gr=mix(vec3(lum),g
  // August without rain: straw in wide patches, green only where somebody waters
  return mix(gr,vec3(lum)*vec3(1.42,1.23,.74),.74*smoothstep(.40,.64,fbm(g*.085+30.)+.22*(vn(g*1.3)-.5)));}
 `;
+/** share of a pixel that a row of windows covers: x in window bays, d = width of the window in bays, w = width of the pixel in bays. Exact, so it needs no hash and does not shimmer; smaller than a bay it goes over into the mean */
+export const ROWS='\nfloat rowOf(float x,float d,float w){w=max(w*1.5,.01);vec2 a=vec2(x+.5*w,x-.5*w)-.5+.5*d;a=floor(a)*d+min(fract(a),vec2(d));return mix(clamp((a.x-a.y)/w,0.,1.),d,smoothstep(.75,1.25,w));}\n// lit windows too small to be seen one by one: a light here and there, in cells of 1, 2, 4 … windows so that none is smaller than a pixel. g = bay and storey, px = the pixel in them, sd = the house, w = how many are lit; needs h21\nfloat farLit(vec2 g,vec2 px,float sd,float w){vec2 c=exp2(ceil(log2(max(px*1.4,vec2(1.)))));float k=max(c.x,c.y);return step(1.-w*.32,h21(floor(g/c)+sd*97.+k*7.))*.42;}\n';
 export const NOISE=`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
