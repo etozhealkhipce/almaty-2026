@@ -8,8 +8,8 @@ export function readPlaces(b){const d=new DataView(b.buffer,b.byteOffset,b.byteL
 /** the footprint of a thing in the tile: [x, z, ux, uz, half length, half width] each */
 export const feet=(x,z,ry,kind)=>{const c=Math.cos(ry),s=Math.sin(ry);return FEET[kind].b.map(([u,v,l,w])=>[x+u*c+v*s,z-u*s+v*c,c,-s,l,w])};
 /** may it stand here? ok(code of the ground), door = metres it stays away from doors */
-export function fits(T,a,x,z,ry,kind,{ok=c=>c===0||c===2||c===8||c===10||c===11,door=2.6,gap=.25,own=null}={}){const F=FEET[kind],r=F.r;if(x<r+.6||z<r+.6||x>TILE-r-.6||z>TILE-r-.6)return false;
- for(const[bx,bz,ux,uz,l,w]of feet(x,z,ry,kind)){const L=l+.3,W=w+.3,n=Math.ceil(L/.4),m=Math.ceil(W/.4);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const p=bx+ux*L*i/n-uz*W*j/m,q=bz+uz*L*i/n+ux*W*j/m;if(!ok(a[(q/RES|0)*N+(p/RES|0)]))return false}
+export function fits(T,a,x,z,ry,kind,{ok=c=>c===0||c===2||c===8||c===10||c===11,door=2.6,gap=.25,own=null}={}){const F=FEET[kind],r=F.r,keep=T.court?.keep;if(x<r+.6||z<r+.6||x>TILE-r-.6||z>TILE-r-.6)return false;
+ for(const[bx,bz,ux,uz,l,w]of feet(x,z,ry,kind)){const L=l+.3,W=w+.3,n=Math.ceil(L/.4),m=Math.ceil(W/.4);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const p=bx+ux*L*i/n-uz*W*j/m,q=bz+uz*L*i/n+ux*W*j/m;const k=(q/RES|0)*N+(p/RES|0);if(!ok(a[k])||keep&&keep[k])return false}
   const near=(px,pz,g)=>{const dx=px-bx,dz=pz-bz;return Math.hypot(Math.max(0,Math.abs(dx*ux+dz*uz)-l),Math.max(0,Math.abs(dz*ux-dx*uz)-w))<g},R=l+w,by=(px,pz,g)=>Math.abs(px-bx)<R+g&&Math.abs(pz-bz)<R+g&&near(px,pz,g);
   for(const t of T.trees)if(by(t[0],t[1],.55))return false;for(const t of T.lamps)if(by(t[0],t[1],.5))return false;for(const t of T.posts||[])if(by(t.x,t.z,t.r+.3))return false;for(const L of[T.doors,T.fronts||[]])for(const d of L)if(Math.abs(d.x-bx)<R+door+1&&Math.abs(d.z-bz)<R+door+1&&near(d.x+Math.cos(d.a)*1.2,d.z+Math.sin(d.a)*1.2,door-1))return false;
   for(const g of T.gates||[])if(by(g.x,g.z,g.w/2+1.6))return false;for(const b of T.boxes||[])if(by(b.x,b.z,Math.hypot(b.hl,b.hw)+.2))return false;
@@ -29,6 +29,8 @@ export function furnish(T,X,Z,a){if(T.things)return;const out=T.things=[];if(!T.
  // the big parks have their own benches, the streets and yards the heavy ones with concrete feet
  const soft=(x,z)=>{let n=0;for(let k=0;k<16;k++){const p=x+Math.cos(k*.3927)*(k%2?14:7),q=z+Math.sin(k*.3927)*(k%2?14:7),c=p<0||q<0||p>=TILE||q>=TILE?0:a[(q/RES|0)*N+(p/RES|0)];if(c===1)n-=2;else if(c===4)n-=3;else n++}return n>11};
  const P=T.osm||[];for(const[what,face,x,z]of P){if(what<3){const cell=hash(Math.floor((x+X)/80)*80,Math.floor((z+Z)/80)*80,73);place(x,z,what===2?'bench_slab':soft(x,z)?cell<.5?'bench_iron':'bench_cast':cell<.7?'bench':'bench_cast',2.7,0,face)}}
+ // ---- at the doors of the blocks of flats, where the map has none (courts.js)
+ for(const[x,z,ry,kind]of T.court?.bench||[])if(!out.some(o=>o[3].startsWith('bench')&&Math.hypot(o[0]-x,o[1]-z)<3)&&fits(T,a,x,z,ry,kind,{door:2.4,ok:c=>c===0||c===10||c===11}))put(x,z,ry,kind);
  for(const[what,,x,z]of P)if(what===3)place(x,z,hash(Math.floor((x+X)/80)*80,Math.floor((z+Z)/80)*80,74)<.6?'bin':'bin_stone',2.7);
  for(const[what,,x,z]of P)if(what===4){const kind=hash(x+X,z+Z,75)<.6?'container':'container_dark',p=place(x,z,kind,5);if(p)for(const m of[1,-1]){const q=[p[0]+Math.cos(p[2])*1.75*m,p[1]-Math.sin(p[2])*1.75*m];if(fits(T,a,...q,p[2],kind))put(...q,p[2],kind)}}
  for(const[what,,x,z]of P)if(what===5)place(x,z,'rack',3);
