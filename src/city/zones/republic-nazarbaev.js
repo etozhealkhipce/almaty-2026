@@ -4,7 +4,7 @@
 // Left as they are: 174a, 176, 193 and 220 are on the renewal list of 2026 and no dated picture of the finished walls was found; 174b, 189/1, 189/2 and Satpaev 13 have no usable picture or are on the list. The metal tower before 187a is an artwork and is not shown.
 // Format: README.md here, tools: republic-parts.js.
 import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,tools} from './republic-parts.js';import {P} from './kit.js';
-const BLIND=(lv,h,wall,o={})=>({lv,h,kind:4,k:15,sd:.2,wall,shape:0,...o});
+const BLIND=(lv,h,wall,o={})=>({lv,h,kind:4,k:15,sd:.2,wall,shape:0,bare:true,...o});
 export const houses=[
  [-428,1858,BLIND(12,38.9,'#bfc4c8')],[-319,1836,P(3,'#2f7d63',.5,{kind:8,h:11,shape:1,roof:'#4b4e52'})],
  [-449,1933,BLIND(4,13.7,'#b8392f',{roof:'#5f7f5c'})],[-432,1923,BLIND(3,10.5,'#d3cdbf')],[-418,1990,{lv:4,h:13.7,kind:1,k:12,sd:.5,wall:'#ddc4a2',shape:0,roof:'#7a4238'}],
