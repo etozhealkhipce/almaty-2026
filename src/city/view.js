@@ -25,7 +25,7 @@ export function createView({renderer,ground,houses,centre=null}){
  const horizon=createHorizon(),cull=createCuller({gl:renderer.getContext(),info:renderer.info,horizon});
  const M={...H,road:onTile(H.road,'road',3.1),pave:onTile(H.pave,'pave',2.2),
   // field, wood, scree, dirt road, ballast, sports ground: one sheet, the colour comes with the corner
-  soft:onTile(H.soft,'soft',2.4,`if(vS.a>.004){vec3 q=texture2D(tDirt,vG/2.3).rgb;float l=dot(q,vec3(.33));vec3 e=vS.rgb*(.35+2.2*l)*(.7+.6*fbm(vG*.09))*(vS.a>.98?mix(.8+.4*grain(vG*34.),1.,clamp(length(fwidth(vG))*26.,0.,1.)):1.);diffuseColor.rgb=mix(diffuseColor.rgb,e,vS.a*mix(.75+.5*vn(vG*.7),1.,step(.98,vS.a)));}`)};
+  soft:onTile(H.soft,'soft',2.4,`if(vS.a>.004){vec3 q=texture2D(tDirt,vG/2.3).rgb;float l=dot(q,vec3(.33));vec3 e=vS.rgb*(.35+2.2*l)*(.7+.6*fbm(vG*.09))*(vS.a>.98?mix(.8+.4*vn(vG*34.),1.,clamp(length(fwidth(vG))*26.,0.,1.)):1.);diffuseColor.rgb=mix(diffuseColor.rgb,e,vS.a*mix(.75+.5*vn(vG*.7),1.,step(.98,vS.a)));}`)};
  const wallUV='{vec2 w=abs(normal.y)>.5?position.xz:vec2(position.z*normal.x-position.x*normal.z,position.y);vMapUv=w*.5;';
  for(const k of['conc','aryk']){const s=H[k],m=new THREE.MeshStandardMaterial({color:s.color,map:s.map,normalMap:s.normalMap,roughness:s.roughness,side:s.side});m.customProgramCacheKey=()=>'city-'+k+!!s.normalMap;m.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <uv_vertex>',wallUV+(s.normalMap?'vNormalMapUv=w*.5;}':'}'));
   // the bottom of a ditch in August: silt and dry leaves on old concrete, a thin dark trickle that comes and goes
