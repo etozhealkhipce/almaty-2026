@@ -45,7 +45,7 @@ ${TNOISE}`)
   float an=h1*6.283+position.x*2.4,bl=fract(aT.w*31.+position.x*.37),l=hi*(.65+.6*bl),c=cos(an),s=sin(an),wd=(.0055+hi*.028)*(1.-position.z);
   vec2 lean=vec2(c,s)*l*(.25+.75*fract(bl*7.))+vec2(.35,.1)*l*(.2+.5*vn(w*.4));
   transformed=vec3(w.x+c*.02,F.x-.008,w.y+s*.02)+vec3(-s*wd*position.y,0.,c*wd*position.y)+vec3(lean.x,l,lean.y)*position.z;
-  vB=vec4(dryLawn(mix(vec3(.17,.17,.075),vec3(.30,.27,.15),smoothstep(.3,.9,h1+.3*(clump-.5))),w)*mix(.38,1.45,position.z*clamp(l/.09,.55,1.)),1.);}`);
+  vB=vec4(dryLawn(mix(vec3(.115,.128,.045),vec3(.215,.20,.10),smoothstep(.3,.9,h1+.3*(clump-.5))),w)*mix(.38,1.45,position.z*clamp(l/.09,.55,1.)),1.);}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;').replace('#include <map_fragment>', 'diffuseColor.rgb=vB.rgb;').replace('#include <normal_fragment_begin>', ONESIDE).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.3;material.specularColorBlended*=.3;material.specularF90=.1;'); };
   const o = new THREE.Mesh(g, m); o.name = 'grass'; o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
