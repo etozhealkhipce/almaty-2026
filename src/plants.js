@@ -4,11 +4,11 @@
 //  beds      flower beds of OpenStreetMap (in plants.bin), a metre at a time, only on lawn and earth
 //  boulders  the things named stone… of city/furniture.js; solid there already
 // The last three are one BatchedMesh: one draw, and one more for the shadow of the boulders. If the files do not come, the old bushes and boxes stay.
-import * as THREE from 'three'; import { print } from './print.js'; import { readPlants } from './plants-read.js'; import { sunShadow } from './light.js';
+import * as THREE from 'three'; import { print } from './print.js'; import { readPlants } from './plants-read.js'; import { sunShadow } from './light.js'; import { seat } from './city/height.js'; import FEET from './plants-feet.json' with { type: 'json' };
 const CAP = 1900, STONES = 260/* the first places are the boulders': the shadow pass draws these and stops */, SOFT = new Set([0, 10, 11]), REACH = 230;
 const hash = (a, b, k) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(k, 974634777); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 
-const geometry = (l, bands, scale = 1) => { const g = new THREE.BufferGeometry(), f = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); f('position', scale === 1 ? l.pos : l.pos.map(v => v * scale), 3); f('normal', l.nor, 3); f('uv', l.uv, 2); f('aLeaf', l.leaf, 3); if (bands) { const b = new Float32Array(l.n * 4); for (let i = 0; i < l.n; i++) b.set(bands, i * 4); f('aBand', b, 4); f('aStone', l.stone, 1); } g.setIndex(new THREE.BufferAttribute(l.index, 1)); return g; };
+const geometry = (l, bands, scale = 1) => { const g = new THREE.BufferGeometry(), f = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); f('position', scale === 1 ? l.pos : l.pos.map(v => v * scale), 3); f('normal', l.nor, 3); f('uv', l.uv, 2); f('aLeaf', l.leaf, 3); if (bands) { const b = new Float32Array(l.n * 4); for (let i = 0; i < l.n; i++) b.set(bands, i * 4); f('aBand', b, 4); const s = new Float32Array(l.n * 2); for (let i = 0; i < l.n; i++) { s[i * 2] = l.stone[i]; s[i * 2 + 1] = l.bloom[i]; } f('aStone', s, 2); } g.setIndex(new THREE.BufferAttribute(l.index, 1)); return g; };
 
 /** flower beds as squares of about a metre: [{x, z, a, l, w, kind}], the same for everybody */
 export function squares(beds) { const out = []; beds.forEach(P => { const n = P.length / 2; let A = 0, best = null; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += P[i * 2] * P[j * 2 + 1] - P[j * 2] * P[i * 2 + 1]; }
@@ -38,15 +38,17 @@ export function build(P, map, { trees, q, hg }) {
   const M = new THREE.Matrix4(), S = [0, 0], tiles = new Map(), hy = (x, z) => hg.y(x, z) + .13;
   const thing = (L, name, e) => { const k = kinds[name]; if (!k || !e.every(Number.isFinite)) return; const s = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); L.push({ k, m: Float32Array.from(e), x: e[12], y: e[13], z: e[14], r: k.r * s, h: k.hi[1] * e[5], at: [-1, -1, -1] }); };
   /** all that stands on a tile, once its ground is known */
-  function read(t) { const L = [], put = (n, e) => thing(L, n, e), X = t.X, Z = t.Z, sim = t.sim; for (const f of sim.hedges || []) hedgeRow(f, X, Z, hy, put);
-    for (const o of sim.things || []) if (o[3].startsWith('stone') && kinds[o[3]]) { const x = o[0] + X, z = o[1] + Z; hg.slope(x, z, S); M.makeRotationY(o[2]).setPosition(x, hy(x, z) - Math.hypot(S[0], S[1]) * kinds[o[3]].r * .5, z); put(o[3], M.elements); }
+  function read(t) { const L = [], rocks = [], put = (n, e) => thing(L, n, e), X = t.X, Z = t.Z, sim = t.sim; for (const f of sim.hedges || []) hedgeRow(f, X, Z, hy, put);
+    for (const o of sim.things || []) if (o[3].startsWith('stone') && kinds[o[3]]) { const x = o[0] + X, z = o[1] + Z; /* it leans with the slope, and a little deeper on a steep one */hg.slope(x, z, S); M.makeRotationY(o[2]).setPosition(x, .13 - Math.hypot(S[0], S[1]) * kinds[o[3]].r * .2, z); seat(hg, M.elements); put(o[3], M.elements); const B = FEET.kinds[o[3]].b[0]; rocks.push([x, z, Math.cos(o[2]), -Math.sin(o[2]), B[2], B[3]]); }
     for (const b of beds.get(t.k) || []) { const c = Math.cos(b.a), s = Math.sin(b.a); let ok = true; for (const [u, v] of [[0, 0], [-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) if (!SOFT.has(q.at(b.x + u * b.l * c - v * b.w * s, b.z + u * b.l * s + v * b.w * c))) ok = false; if (!ok) continue; hg.slope(b.x, b.z, S); const turn = hash(Math.round(b.x), Math.round(b.z), 82) < .5 ? 1 : -1, l = b.l * turn, w = b.w * turn; put(b.kind, [c * l, (S[0] * c + S[1] * s) * l, s * l, 0, 0, .9 + .2 * hash(Math.round(b.x), Math.round(b.z), 83), 0, 0, -s * w, (S[1] * c - S[0] * s) * w, c * w, 0, b.x, hy(b.x, b.z), b.z, 1]); }
-    const B = { L, sim, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }; for (const o of L) { B.x0 = Math.min(B.x0, o.x - o.r); B.x1 = Math.max(B.x1, o.x + o.r); B.z0 = Math.min(B.z0, o.z - o.r); B.z1 = Math.max(B.z1, o.z + o.r); } return B; }
+    const B = { L, rocks, sim, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }; for (const o of L) { B.x0 = Math.min(B.x0, o.x - o.r); B.x1 = Math.max(B.x1, o.x + o.r); B.z0 = Math.min(B.z0, o.z - o.r); B.z1 = Math.max(B.z1, o.z + o.r); } return B; }
   const hide = (o, l) => { const id = o.at[l]; if (id < 0) return; o.at[l] = -1; mesh.setVisibleAt(id, false); free[o.k.stone ? 0 : 1].push(id); if (o.k.stone) stones--; drawn--; }, clear = o => { for (let l = 0; l < 3; l++) hide(o, l); };
   const show = (o, l) => { if (o.at[l] >= 0) return; const id = free[o.k.stone ? 0 : 1].pop(); if (id === undefined) { if (!o.k.stone) short = true; return; } o.at[l] = id; mesh.setGeometryIdAt(id, o.k.ids[l]); mesh.setMatrixAt(id, M.fromArray(o.m)); mesh.setVisibleAt(id, true); if (o.k.stone) stones++; drawn++; };
   const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), eye = new THREE.Vector3(); let n = 0;
   /** town = tiles of city/index.js, V = horizon of the houses (visible.js) or null */
-  function update(town, cam, V) { if (n++ % 15 === 0) { for (const [k, b] of tiles) if (town.get(k)?.sim !== b.sim) { b.L.forEach(clear); tiles.delete(k); } let one = false; for (const t of town.values()) if (t.sim && !tiles.has(t.k) && !one) { tiles.set(t.k, read(t)); one = n > 1; } }
+  function update(town, cam, V) { if (n++ % 15 === 0) { for (const [k, b] of tiles) if (town.get(k)?.sim !== b.sim) { b.L.forEach(clear); tiles.delete(k); } 
+      // one tile at a time, the one he is in first
+      let next = null, dn = 1e9; for (const t of town.values()) if (t.sim && !tiles.has(t.k)) { const d = Math.hypot(t.X + 256 - cam.matrixWorld.elements[12], t.Z + 256 - cam.matrixWorld.elements[14]); if (d < dn) { dn = d; next = t; } } if (next) tiles.set(next.k, read(next)); }
     eye.setFromMatrixPosition(cam.matrixWorld); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     // a park with thousands of squares of flowers: the far ones go first, never those before the rider
     if (short) near = Math.max(.3, near * .93); else if (free[1].length > CAP * .3) near = Math.min(1, near * 1.004); short = false;
@@ -54,7 +56,9 @@ export function build(P, map, { trees, q, hg }) {
       for (const o of b.L) { const d = Math.hypot(o.x - eye.x, o.z - eye.z); let ok = d < o.k.end * (o.k.stone ? 1 : near); if (ok && d > 6) { sp.center.set(o.x, o.y + o.h / 2, o.z); sp.radius = o.r + (o.k.stone ? 1.5 : .3); ok = fr.intersectsSphere(sp) && !(V && d > 12 && V.behind(o.x, o.z, o.r * 2, o.y + o.h + .3)); }
         for (let l = 0; l < 3; l++) { const B = o.k.bands[l]; if (ok && d > B[0] - .5 && d < B[3] + .5) show(o, l); else hide(o, l); } } }
     mesh.visible = drawn > 0; }
-  return { mesh, update, tiles, get stones() { return stones; }, get drawn() { return drawn; } }; }
+  /** the dark patch under every boulder, as under the cars (src/contact.js) */
+  const contact = put => { for (const b of tiles.values()) if (b.on) for (const r of b.rocks) put(...r, .6); };
+  return { mesh, update, contact, tiles, get stones() { return stones; }, get drawn() { return drawn; } }; }
 
 /** fetches the files, makes texture and shaders beside the game, then exchanges the bushes and shows the rest */
 export async function createPlants({ renderer, scene, cam, group, trees, q, hg }) {
