@@ -36,7 +36,7 @@
 import {rng} from '../util.js';
 export const RING={car:[110,235,290],man:[55,125,150]};// not nearer than, not farther than, given up beyond
 /** by ty: 0 saloon, 1 crossover, 2 small car, 3 bus, 4 van or small lorry. What a car looks like inside its kind is c.look (life.js) */
-export const LEN=[4.66,4.62,4.02,10.6,5.8],HW=[.91,.94,.87,1.25,1.04];
+export const LEN=[4.7,4.7,4.2,7.75,5.45],HW=[.92,.95,.89,1.2,1.08];
 
 export function createWorldSource(W,at,{seed=31,yards=110,window=0}={}){
  const R=rng(seed),B=W.bounds,inB=(x,z,m)=>x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m;
