@@ -1,13 +1,13 @@
 # People of the street
 
-Twelve adults and their recorded motion from the **Microsoft Rocketbox Avatar Library**, Copyright (c) 2020 Microsoft, MIT License
+Sixteen adults and their recorded motion from the **Microsoft Rocketbox Avatar Library**, Copyright (c) 2020 Microsoft, MIT License
 (read at https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md on 28 Dec 2026; the text is below and has to stay with the files).
 Paper: Gonzalez-Franco et al., "The Rocketbox library and the utility of freely available rigged avatars", Frontiers in Virtual Reality 2020, doi:10.3389/frvir.2020.561558.
 
 | here | avatar of the library |
 |---|---|
-| aigul, dana, asel, olga, nina, saule | Female_Adult_03, Sports_Female_02, Female_Adult_08, 17, 02, 05 |
-| timur, ivan, boris, viktor, arman, daniyar | Male_Adult_09, 01, 14, Business_Male_07, Male_Adult_10, Business_Male_02 |
+| aigul, dana, asel, olga, nina, saule, madina | Female_Adult_03, Sports_Female_02, Female_Adult_08, 17, 02, 05, Female_Party_02 |
+| timur, ivan, boris, viktor, arman, daniyar, denis, sergey, alikhan | Male_Adult_09, 01, 14, Business_Male_07, Male_Adult_10, Business_Male_02, Male_Adult_16, 11, 08 |
 | clips.bin | 26 recordings of `Assets/Animations`: walk (slow, stroll, neutral, fast), run_slow, idle_neutral, idle_look_around, gestic_talk, gestic_listen, cell_phone_textmessage, cell_phone_talk for women (f_) and men (m_) |
 
 The avatars were read from the GLB copy by CodePawl, https://huggingface.co/datasets/codepawl/rocketbox-avatars-glb (MIT too), the recordings from the original repository.

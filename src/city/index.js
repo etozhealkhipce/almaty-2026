@@ -5,7 +5,7 @@
 //   scene.add(city.group); await city.ready(x, z);              tiles round the start
 //   every frame: city.update(cam, player, dt)
 import {V} from './bake.js';import './precision.js';import * as THREE from 'three';import {gunzip,decodeHeight,decodeFar} from '../../tools/city/decode.mjs';import {createHeights,planeGrid,seat} from './height.js';import {createView} from './view.js';import {createCityTrees} from './trees.js';import {createFar} from './far.js';import {createQuery} from './query.js';import {treesOf} from './treelist.js';import {synthIndex} from './synth.js';import {TILE} from './sim.js';import {Lod} from '../lod.js';
-export {cropCentre,cropHouses,mergeBlocks} from './centre.js';export {seat} from './height.js';export {TILE};
+export {cropCentre,cropHouses,mergeBlocks} from './centre.js';export {seat} from './height.js';export {TILE};import {centreBlocks} from './centre.js';
 /** how far each kind of work reaches from the player, metres to the nearest edge of a tile: [load, drop] */
 export const REACH={detail:[360,540],base:[1250,1560]};
 const get=async(u,o)=>{const r=await fetch(u+V,o);if(!r.ok)throw new Error(u+' '+r.status);return r};
@@ -14,9 +14,9 @@ export async function loadCity(base='./city/',{synth=false,onprogress=()=>{}}={}
  const bin=async n=>{const b=await gunzip(await(await get(base+n)).arrayBuffer());onprogress(n);return b};
  const[index,h,f,streets]=await Promise.all([get(base+'index.json').then(r=>r.json()),bin('height.bin'),bin('far.bin'),get(base+'streets.json').then(r=>r.json())]);if(index.version!==1)console.warn('city data version',index.version);
  const g=decodeHeight(h);return{base,index,hg:createHeights({W:g.W,H:g.H,x0:g.x0,z0:g.z0,cell:g.cell,h:g.h}),far:decodeFar(f),streets}}
-export async function createCity({renderer,W=null,centreAt=null,ground,houses,mountains=null,props=null,data,workers=2,budget=1.5,reach=REACH}){
+export async function createCity({renderer,cull=true,W=null,centreAt=null,ground,houses,mountains=null,props=null,data,workers=2,budget=1.5,reach=REACH}){
  const{index,hg}=data,C=index.centre||W&&W.centre||null,q=createQuery({hg,index,centre:C&&centreAt?{rect:C,at:centreAt}:null});
- const view=createView({renderer,ground,houses,centre:C}),group=view.group,trees=await createCityTrees();group.add(trees.group);
+ const view=createView({renderer,ground,houses,centre:C}),group=view.group,trees=await createCityTrees();view.cull.on=cull;group.add(trees.group);
  const far=createFar({boxes:data.far,hg,mountains,wall:index.wall,centre:C});group.add(far.group);
  if(W){const T={trees:[...W.trees.map(t=>[t[0],t[1],t[2],t[3]]),...trees.shrubs.map(s=>[s.x,s.z,s.h,4,s.tone])]};trees.add(trees.prepare(treesOf(T,hg,0,0),0,0))}
  // ---------------------------------------------------------------- workers
@@ -33,13 +33,13 @@ export async function createCity({renderer,W=null,centreAt=null,ground,houses,mo
  const miss=t=>{t.fail=(t.fail||0)+1;t.again=performance.now()+Math.min(20000,250*2**t.fail)};
  function putBase(t,r){t.base=2;const v=t.baseV=(t.baseV||0)+1,B=t.B={parts:[],far:null,crowns:null,trees:r?.trees||new Float32Array(0)};if(!r){t.base=0;miss(t);return}
   step(t,'base',()=>{B.far=view.far(t.X,t.Z,hg,r);B.far.visible=false});for(const p of r.parts)step(t,'base',()=>{const m=view.mesh(p,t.X,t.Z);m.visible=false;B.parts.push(m)});step(t,'base',()=>{B.crowns=view.crowns(r,t.X,t.Z);if(B.crowns)B.crowns.visible=false});
-  step(t,'base',()=>{t.base=3;for(const m of B.parts)m.visible=true;if(B.crowns)B.crowns.visible=true;B.far.visible=t.detail!==3;far.tile(t.i,t.j,true);if(t.sim)t.sim.trees=B.trees;if(t.D?.doors){doors(t)}if(t.detail===3)wood(t)})}
+  step(t,'base',()=>{t.base=3;for(const m of B.parts)m.visible=true;view.horizon.add(t.k,r.blocks,t.X,t.Z);if(B.crowns)B.crowns.visible=true;B.far.visible=t.detail!==3;far.tile(t.i,t.j,true);if(t.sim)t.sim.trees=B.trees;if(t.D?.doors){doors(t)}if(t.detail===3)wood(t)})}
  const doors=t=>{const f=t.B?.parts.find(m=>m.name==='facade');if(f&&t.D?.doors){view.setDoors(f,t.D.doors);t.D.doors=null}},wood=t=>{if(!t.wood&&t.B?.trees.length){t.wood=trees.prepare(t.B.trees,t.X,t.Z);trees.add(t.wood)}};
  function putDetail(t,r){if(!r){t.detail=0;miss(t);return}t.fail=0;t.detail=2;t.detailV=(t.detailV||0)+1;const D=t.D={parts:[],doors:r.doors};t.sim=q.add(t.i,t.j,r.sim);if(t.B)t.sim.trees=t.B.trees;furniture=true;simV++;for(const f of onsim)f(t);
   for(const p of r.parts)step(t,'detail',()=>{const m=view.mesh(p,t.X,t.Z);m.visible=false;D.parts.push(m)});step(t,'detail',()=>view.setDensity(t.i,t.j,r.den));if(t.base===3)step(t,'detail',()=>doors(t));if(t.base===3)step(t,'detail',()=>wood(t));
   step(t,'detail',()=>{t.detail=3;for(const m of D.parts)m.visible=true;if(t.B?.far)t.B.far.visible=false;if(t.base===3){doors(t);wood(t)}/* the base may have come up while this was being put up: without this the tile stayed without trees */})}
  function dropDetail(t){t.detailV=(t.detailV||0)+1;for(const m of t.D?.parts||[])view.drop(m);t.D=null;t.detail=0;q.remove(t.i,t.j);t.sim=null;furniture=true;simV++;if(t.wood){trees.remove(t.wood);t.wood=null}if(t.B?.far&&t.base===3)t.B.far.visible=true;for(const f of onsim)f(t,true)}
- function dropBase(t){if(t.detail>1)dropDetail(t);t.baseV=(t.baseV||0)+1;if(t.B){for(const m of t.B.parts)view.drop(m);if(t.B.crowns)view.drop(t.B.crowns);if(t.B.far)view.dropFar(t.B.far)}t.B=null;t.base=0;far.tile(t.i,t.j,false)}
+ function dropBase(t){if(t.detail>1)dropDetail(t);t.baseV=(t.baseV||0)+1;if(t.B){view.horizon.remove(t.k);for(const m of t.B.parts)view.drop(m);if(t.B.crowns)view.dropCrowns(t.B.crowns);if(t.B.far)view.dropFar(t.B.far)}t.B=null;t.base=0;far.tile(t.i,t.j,false)}
  const onsim=new Set();let furniture=true,simV=0;
  // ---------------------------------------------------------------- what to load next: nearest first, ahead of him before behind him
  const me={x:0,z:0,vx:0,vz:0,seen:false};let scan=0;
@@ -62,6 +62,7 @@ export async function createCity({renderer,W=null,centreAt=null,ground,houses,mo
  const M=new THREE.Matrix4();function furnish(){furniture=false;const near=[...tiles.values()].filter(t=>t.sim).sort((a,b)=>dist(a.i,a.j,me.x,me.z)-dist(b.i,b.j,me.x,me.z));for(const f of F){let n=0;for(const t of near)for(const p of f.list(t.sim)){if(n>=f.cap)break;M.makeRotationY(p[2]).setPosition(p[0]+t.X,.13,p[1]+t.Z);seat(hg,M.elements);f.l.set(n++,M)}f.l.n=n}}
  // ---------------------------------------------------------------- frame
  const eye=new THREE.Vector3(),dir=new THREE.Vector3(),detailParts=[];ground.traverse(o=>{if(o.isMesh&&(o.material===view.H.conc||o.material===view.H.aryk||o.material===view.H.paint)){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();detailParts.push(o)}});houses.traverse(o=>{if(o.isMesh&&(o.material===view.M.trim||o.material===view.M.met||o.material===view.M.glass||o.material===view.M.bits)){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();detailParts.push(o)}});
+ if(W&&C){for(const g of[ground,houses]){const L=[];g.traverse(o=>{if(o.isMesh)L.push(o)});for(const o of L)view.split(o,index.slope[0],index.slope[1])}view.horizon.add('centre',centreBlocks(W,C,index.slope),0,0)}
  const api={group,view,trees,far,q,hg,index,data,base,tiles,stat,C,W,
   at:q.old,code:q.at,gy:q.gy,slope:q.slope,still:q.still,seeView:q.view,canopy:q.canopy,solidsIn:q.solidsIn,hold:q.hold,info:q.info,onsim,
   /** one tile's simulation data only (a far end of a route); done(sim or null) */
@@ -69,9 +70,9 @@ export async function createCity({renderer,W=null,centreAt=null,ground,houses,mo
   /** p {x,z,y,vx,vz}: the player; y = the height he is at (for bridges) */
   update(cam,p,dt,ms=budget){const t0=performance.now();me.x=p.x;me.z=p.z;me.vx=p.vx||0;me.vz=p.vz||0;q.focus.y=p.y??null;cam.getWorldDirection(dir);me.fx=dir.x;me.fz=dir.z;eye.setFromMatrixPosition(cam.matrixWorld);
    if(!me.seen||++scan%6===0){me.seen=true;plan()}run(ms);if(furniture&&scan%5===0)furnish();const left=ms-(performance.now()-t0);if(left>.2)far.update(eye.x,eye.z,left);
-   view.update(cam,hg,C?q.inCentre(eye.x,eye.z):false);trees.update(cam,p.t||0);for(const f of F)if(f.l.n)f.l.update(cam);
+   view.look(cam);view.update(cam,hg,C?q.inCentre(eye.x,eye.z):false);const V=view.cull.on?view.horizon:null;trees.update(cam,p.t||0,V);for(const f of F)if(f.l.n)f.l.update(cam,V);view.solid(api.landmarks?.group,V);
    if(scan%10===0){for(const o of detailParts){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-eye.x,s.center.z-eye.z)-s.radius<REACH.detail[1]}
-    for(const t of tiles.values()){const d=dist(t.i,t.j,eye.x,eye.z),c=d<230;if(t.shade!==c&&t.B){t.shade=c;for(const m of t.B.parts)m.castShadow=c}const k=t.B?.crowns;if(k){const hi=d<650;if(k.userData.hi!==hi){k.userData.hi=hi;const g=view.crown;k.geometry.setDrawRange(hi?0:g.hi,hi?g.hi:g.lo)}}}}
+    for(const t of tiles.values()){const d=dist(t.i,t.j,eye.x,eye.z),c=d<230;if(t.shade!==c&&t.B){t.shade=c;for(const m of t.B.parts)view.cull.cast(m,c)}const k=t.B?.crowns;if(k)k.userData.hi=d<650}}
    const t=performance.now()-t0;stat.ms+=(t-stat.ms)*.05;stat.worst=Math.max(stat.worst*.995,t);if(!q.ready(p.x,p.z))stat.late++},
   /** everything round a point, waiting for it: at the start and after a jump. radius of the full detail; onprogress 0…1 */
   async ready(x,z,{r=200,all=false,onprogress=()=>{}}={}){me.x=x;me.z=z;me.vx=me.vz=0;me.fx??=0;me.fz??=-1;me.seen=true;const need=()=>{let n=0,k=0;for(const t of tiles.values()){const d=dist(t.i,t.j,x,z);if(t.fail>3||!inB(t.i,t.j))continue;if(d<(all?reach.detail[0]:r)){n+=2;k+=(t.detail===3)+(t.base===3)}else if(all&&d<reach.base[0]){n++;k+=t.base===3}}return n?k/n:0};
