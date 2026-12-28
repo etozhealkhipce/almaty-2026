@@ -427,7 +427,7 @@ export function createRideModel(kind = 'bike', upgrades = {}) {
   }
   update(0, NONE);
   return {
-    group, kind, set, update, grips, wheelbase: S.wb, /** he puts his feet on a floor (hero.js: the step-through pose) */ deck: !!S.deck , park(on) { park = !!on; },
+    group, kind, set, update, grips, wheelbase: S.wb, /** he puts his feet on a floor (hero.js: the step-through pose) */ deck: !!S.deck, pedals: !!S.pedals, park(on) { park = !!on; },
     /** a car wash, or a puddle: 0..1 */
     get mud() { return mudNow; }, set mud(v) { mudNow = clamp(+v || 0, 0, 1); },
     /** compression of the ends in metres, for the sounds: [front, rear] */
