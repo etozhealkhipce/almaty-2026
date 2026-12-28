@@ -1,11 +1,10 @@
 // Zone republic: Dostyk avenue from Beryozovaya (z 2460) up to z 3800, 1.4 km uphill to the south, 58 metres of height. Outlines and addresses come from OpenStreetMap, storeys too unless the photographs show
 // another number; looks come from street photographs that were only looked at: KartaView drives 5986601 (August 2022) and 529065 (August 2017). Both look south: east is on their left, west on the right.
 // Along the avenue everything is written by z and by the distance from its middle, + = east; at() turns that into a place. Houses no picture shows are not listed and keep the general look. Format: README.md here.
-import {M,SHOP,P} from './kit.js';
+import {M,SHOP,P} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,road,tools} from './republic-parts.js';
 const AXIS=[[361.9,2401.9],[366.7,2452.8],[371.2,2480.3],[380.9,2520],[404.6,2605],[424.6,2678.1],[430.5,2701.2],[473.5,2851.7],[503.8,2958.3],[518.4,3007.8],[536.9,3072],[577.6,3214.8],[610.1,3330.9],[624.9,3384.1],[669,3541.8],[679.5,3579.5],[722.3,3732.3],[758,3860.2]];
-/** a point of the avenue: z along its middle, o metres to the east of it */
-export const at=(z,o)=>{let i=0;while(i<AXIS.length-2&&AXIS[i+1][1]<z)i++;const[a,b]=AXIS[i],[c,d]=AXIS[i+1],l=Math.hypot(c-a,d-b),t=(z-b)/(d-b);return[a+(c-a)*t+(d-b)/l*o,z-(c-a)/l*o]};
-const C=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2),r2=p=>p.map(v=>+v.toFixed(2)),strip=(z0,z1,o0,o1)=>{const Z=[z0,...AXIS.map(p=>p[1]).filter(z=>z>z0+1&&z<z1-1),z1];return[...Z.map(z=>r2(at(z,o1))),...Z.reverse().map(z=>r2(at(z,o0)))]},box4=(z0,z1,o0,o1)=>[at(z0,o0),at(z0,o1),at(z1,o1),at(z1,o0)].flatMap(r2);
+/** at(z, o): a point of the avenue, z along its middle, o metres to the east of it */
+export const{at,strip,box4}=road(AXIS);
 
 // ---------------------------------------------------------------- houses
 const SLAB={lv:9,kind:4,k:0,sd:.8,wall:'#b5a692',h:29.4,shape:0},ROSE='#dcc3ab',TOWER=(lv,h)=>M(lv,'#c9b299',.55,{h}),CREAM=(lv,h,o)=>({lv,kind:4,k:11,sd:.55,wall:'#ddceb0',h,shape:0,...o});
@@ -67,27 +66,14 @@ export const boards=[[2546,-10.2,0,2],[2600,-10.2,3,2],[2986,-10.2,6,2],[3032,-1
 export const masts=[[2816,-9.8,165,5],[3090,-9.6,165,5],[3204,-9.6,165,6],[3348,13,345,8],[3860,-9.6,165,5]].map(([z,d,a,l])=>[...r2(at(z,d)),a,l]);
 
 // ---------------------------------------------------------------- the picture
-const PALE=[.62,.61,.57],WHITE=[.72,.71,.68],STEEL=[.3,.31,.32],DARK=[.05,.052,.056],BROWN=C('#8a6455'),CAP=C('#a98672'),ROCK=C('#6d564f'),BRICK=C('#9c6450'),TEAL=[.025,.34,.3],GRASS=[.13,.17,.05],NIGHT=[.03,.036,.042];
+const BROWN=C('#8a6455'),CAP=C('#a98672'),ROCK=C('#6d564f'),BRICK=C('#9c6450'),TEAL=[.025,.34,.3],GRASS=[.13,.17,.05];
 /** gantries with signs and lights over the whole avenue; the first two hang on a rope between concrete posts */
 const GANTRY=[[2672,1],[2707,1],[3541.5,0],[3582,0]];
 /** yellow warnings on two legs, screens on a dark foot: z, distance; the last number is the height */
 const WARN=[2752,2788,2890,2926,3788,3818].map(z=>[z,-9.9]),SCREEN=[[2717,-11.4,7.4,[.55,.09,.02],[.03,.03,.04]],[3599.3,-13.5,7.6,[.02,.12,.42],[.03,.3,.07]],[3429,-12.9,8.4,[.6,.61,.63],[.04,.05,.1]]];
 /** marigolds in the islands of the crossing */
 const BEDS=[[3277,3285,-21,-13],[3302,3307,-19,-15.6],[3331,3342,-19.6,-14.6]];
-export function draw(kit){const{S,X,Z,T,here,y,box:B,rod,hash}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'}),loc=(p,h=0)=>[p[0]-X,y(p[0],p[1])+h,p[1]-Z],up=(p,v)=>[p[0],p[1]+v,p[2]];
- /** four points and the side they look to, wound the right way whatever the order */
- const quad=(m,a,b,c,d,n,col)=>{const u=[0,1,2].map(i=>b[i]-a[i]),v=[0,1,2].map(i=>c[i]-a[i]),g=(u[1]*v[2]-u[2]*v[1])*n[0]+(u[2]*v[0]-u[0]*v[2])*n[1]+(u[0]*v[1]-u[1]*v[0])*n[2];g<0?m.quad(d,c,b,a,n,null,col):m.quad(a,b,c,d,n,null,col)};
- /** the house under a point: its floor, and its outline with a normal at every corner */
- const house=(hx,hz)=>{const x=hx-X,z=hz-Z;for(const b of S.bs||[]){if(b.gone||b.part)continue;const Q=b.P;let c=false;for(let i=0,j=Q.length-2;i<Q.length;j=i,i+=2)if((Q[i+1]>z)!==(Q[j+1]>z)&&x<(Q[j]-Q[i])*(z-Q[i+1])/(Q[j+1]-Q[i+1])+Q[i])c=!c;if(!c)continue;
-   const E=S.planes[b.ix],n=Q.length/2,V=Array.from({length:n},(_,i)=>[Q[i*2],Q[i*2+1]]),N=V.map((v,i)=>{const q=V[(i+1)%n],dx=q[0]-v[0],dz=q[1]-v[1],l=Math.hypot(dx,dz)||1;return[dz/l,-dx/l,l]}),K=V.map((v,i)=>{const a=N[(i+n-1)%n],k=N[i],q=[a[0]+k[0],a[1]+k[1]],l=Math.hypot(...q)||1,m=Math.min(1.6,1/Math.max(.4,(q[0]*k[0]+q[1]*k[1])/l));return[q[0]/l*m,q[1]/l*m,a[0]*k[1]-a[1]*k[0]]});
-   return{V,N,K,y:(u,v,h)=>E.a+E.gx*u+E.gz*v+h}}return null};
- /** a band round a house from h0 to h1, `out` metres before the wall, on the edges that `pick` takes; top and bottom closed when `lid` */
- const ring=(H,m,h0,h1,out,col,pick=()=>true,lid=true,out1=out)=>{const n=H.V.length,p=(i,o,h)=>{const v=H.V[i],k=H.K[i],a=v[0]+k[0]*o,b=v[1]+k[1]*o;return[a,H.y(a,b,h),b]};for(let i=0;i<n;i++){const j=(i+1)%n,N=H.N[i];if(N[2]<.05||!pick(H.V[i][0]+X,H.V[i][1]+Z,N,H.K[i][2],H.K[j][2]))continue;quad(m,p(i,out,h0),p(j,out,h0),p(j,out1,h1),p(i,out1,h1),[N[0],0,N[1]],col);if(lid){quad(m,p(i,out1,h1),p(j,out1,h1),p(j,-.1,h1),p(i,-.1,h1),[0,1,0],col);quad(m,p(i,out,h0),p(j,out,h0),p(j,-.1,h0),p(i,-.1,h0),[0,-1,0],col)}}};
- /** a wall from left to right as seen from outside: at(along, up, out), boxes and panes on it */
- const wall=(hx,hz,ax,az,bx,bz)=>{const H=house(hx,hz);if(!H)return null;const l=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/l,tz=(bz-az)/l,nx=-tz,nz=tx,pt=(u,h,o)=>{const x=ax-X+tx*u+nx*o,z=az-Z+tz*u+nz*o;return[x,H.y(x,z,h),z]};return{L:l,H,pt,n:[nx,0,nz],B:(m,u,h,o,w,hh,d,c)=>B(m,...pt(u,h,o),tx,tz,w,hh,d,c,true),G:(u0,u1,h0,h1,c,o=.12,m=S.gl)=>quad(m,pt(u0,h0,o),pt(u1,h0,o),pt(u1,h1,o),pt(u0,h1,o),[nx,0,nz],c)}};
- /** a drum or a cone round a point on the floor of a house */
- const drum=(H,cx,cz,m,r0,h0,r1,h1,c,n=24)=>{const x=cx-X,z=cz-Z,p=(k,r,h)=>{const a=k*Math.PI*2/n;return[x+Math.cos(a)*r,H.y(x,z,h),z+Math.sin(a)*r]};for(let k=0;k<n;k++){const a=(k+.5)*Math.PI*2/n,l=Math.hypot(r1-r0,h1-h0)||1,N=[Math.cos(a)*(h1-h0)/l,(r0-r1)/l,Math.sin(a)*(h1-h0)/l];quad(m,p(k,r0,h0),p(k+1,r0,h0),p(k+1,r1,h1),p(k,r1,h1),h1===h0?[0,r1<r0?1:-1,0]:N,c)}};
-
+export function draw(kit){const{S,X,Z,T,here,y,box:B,rod,hash}=kit,{post,loc,quad,house,ring,wall,drum,gantry}=tools(kit);
  // ---- slabs of nine storeys: columns of loggias with ochre fronts, the uppermost under an arch
  for(const[hx,hz,...q]of[[317,2517,326.4,2537.2,319.6,2473.2],[358,2633,367.4,2659.8,361.1,2594.1],[352,2571,360.6,2589.2,357.9,2561.9]]){const W=wall(hx,hz,...q);if(!W)continue;const n=Math.round(W.L/6.4),b=W.L/n;for(let i=0;i<n;i++){const u=(i+.5)*b;for(let f=1;f<9;f++){const h=1.4+f*3.1;W.G(u-1.5,u+1.5,h+.9,h+2.5,NIGHT,.07,S.met);W.B(S.trim,u,h+.4,.3,3.1,1.05,.6,C(hash(i*7,f*3,hx)<.3?'#8f8a80':'#9c8748'));for(const g of[-1,1])W.B(S.trim,u+g*1.6,h+1.2,.22,.18,3.1,.44,C('#b5a692'))}
    const p=(a,r)=>W.pt(u+Math.cos(a)*r,28.4+Math.sin(a)*r*.75,.24);for(let k=0;k<6;k++){const a=k*Math.PI/6,c=a+Math.PI/6;quad(S.trim,p(a,1.45),p(a,1.75),p(c,1.75),p(c,1.45),W.n,C('#c4b6a2'));quad(S.met,W.pt(u,28.35,.2),p(a,1.45),p(c,1.45),W.pt(u,28.35,.2),W.n,NIGHT)}}}
@@ -181,9 +167,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box:B,rod,hash}=kit,post=(x,z,r)=
  {const W=wall(785,3744,756.2,3729.1,768.8,3772.2);if(W){W.B(S.trim,9,20.4,-2.5,17,1.6,6,C('#dcdddc'));W.B(S.met,17,21.1,.5,6,.3,3,DARK);W.B(S.met,9.5,16.9,.16,6,.9,.1,[.05,.07,.12])}}
 
  // ---- gantries over the avenue, screens, warnings
- for(const[z,rope]of GANTRY){const m=at(z,0);if(!here(...m))continue;const a=at(z,-9.7),b=at(z,9.7),l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l,Y=Math.max(y(...a),y(...b)),p=(u,h,v=0)=>[a[0]-X+tx*u-tz*v,Y+h,a[1]-Z+tz*u+tx*v];for(const q of[a,b]){const g=loc(q,-.2);rod(S.trim,g,[g[0],Y+(rope?8.2:7.4),g[2]],rope?.2:.15,rope?C('#a8a69f'):PALE);post(g[0],g[2],.26);if(!rope){const v=[g[0]-tz*1.1,g[1],g[2]+tx*1.1];rod(S.trim,v,[g[0],Y+6.8,g[2]],.1,PALE);post(v[0],v[2],.2)}}
-  if(rope)rod(S.met,p(0,7.1),p(l,7.1),.07,PALE);else for(const v of[-.4,.4]){for(const h of[6.3,7.2])rod(S.met,p(0,h,v),p(l,h,v),.06,PALE);for(let k=0;k<13;k++)rod(S.met,p(k*l/13,k%2?6.3:7.2,v),p((k+1)*l/13,k%2?7.2:6.3,v),.03,PALE)}
-  /* from the right of those who ride up: names of streets, blue lanes, a yellow rhomb, the light, more names; grey backs for the others */for(const[u,w,c]of[[2.2,2.8,WHITE],[5.1,2.4,[.02,.12,.4]],[7.1,1.1,[.55,.4,.03]],[8.4,.4,DARK],[10.2,2.4,WHITE],[13,2.6,WHITE]].slice(0,rope?4:6)){const q=p(u,6.5,-.55);B(S.met,q[0],q[1],q[2],tx,tz,w,1.15,.1,c,true);const v=p(u,6.5,-.47);B(S.met,v[0],v[1],v[2],tx,tz,w,1.15,.06,[.3,.31,.31],true)}for(const k of[-.6,0,.6]){const q=p(5.1+k,6.45,-.62);B(S.met,q[0],q[1],q[2],tx,tz,.12,.75,.04,WHITE,true)}}
+ for(const[z,rope]of GANTRY)if(here(...at(z,0)))gantry(at,z,rope);
  for(const[z,d,h,c0,c1]of SCREEN){const p=at(z,d);if(!here(...p))continue;const q=at(z,d+1),tx=q[0]-p[0],tz=q[1]-p[1],Y=y(...p),b=(v,u,hh,w,dd,c)=>B(S.met,p[0]-X-tz*v,Y+u,p[1]-Z+tx*v,tx,tz,w,hh,dd,c,true);b(0,h/2,h+.2,2.3,.5,DARK);for(const v of[-.27,.27]){b(v,h*.72,h*.44,2.05,.05,c0);b(v,h*.33,h*.3,2.05,.05,c1);b(v*1.06,h*.8,.5,1.2,.05,WHITE)}post(p[0]-X,p[1]-Z,.7)}
  for(const[z,d]of WARN){const p=at(z,d);if(!here(...p))continue;const q=at(z,d+1),tx=q[0]-p[0],tz=q[1]-p[1],Y=y(...p),b=(v,u,hh,w,dd,c,e=0)=>B(S.met,p[0]-X-tz*v+tx*e,Y+u,p[1]-Z+tx*v+tz*e,tx,tz,w,hh,dd,c,true);for(const e of[-.35,.35])b(0,1,2.3,.07,.07,STEEL,e);b(0,3.4,2.6,1.35,.1,[.62,.36,.01]);b(-.07,3.85,.8,.75,.04,WHITE);b(-.07,2.95,.7,.7,.04,WHITE);post(p[0]-X,p[1]-Z,.4)}
  // ---- marigolds: tufts of orange over green
