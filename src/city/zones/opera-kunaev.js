@@ -1,7 +1,7 @@
 // Zone opera: Kunaev street from Kabanbai Batyr south to Abai avenue, 780 m. Outlines and addresses come from OpenStreetMap; storeys and looks come from pictures that were only looked at: KartaView drive 6312985 of November 2022, the crossing of Kurmangazy street on
 // Commons (2026), the hotel Dostyk after vlast.kz (2016) and the fire station after Kursiv (November 2025, before its overhaul was finished). Left as the rules draw them: the houses on the list of renewed fronts (Kunaev 164, Kurmangazy 31 and 32, Abai 23 and 27) and those the trees hide (122, 130); 181B has its storeys, use and colour from the map only.
 // Number 151 is a building site on the map since October 2026, so nothing stands there. Format: README.md here.
-import {SHOP} from './kit.js';import {PALE,WHITE,STEEL,DARK,walls,shops} from './opera-kit.js';
+import {SHOP} from './kit.js';import {PANE,PALE,WHITE,STEEL,DARK,walls,shops} from './opera-kit.js';
 const FLATS=(lv,wall,h,o)=>({lv,kind:4,k:0,sd:.5,wall,h,shape:1,roof:'#6a645d',...o});
 export const houses=[
  // the west side: 135 of grey-brown plaster, 139 with its gable, 153 over the supermarket, the long house at Shevchenko behind a dark pavilion, the hotel Dostyk, the green number 181
@@ -50,6 +50,8 @@ export const boards=[
  [-201.9,978.9,176,2,1],[-166.1,1170.4,356,5,1]];
 export const masts=[
  [-189.3,1139.7,176,7],[-171,1324,176,7],[-151.8,1517.2,176,7],[-143.5,1350.2,356,7]];
+/** the clipped hedge between the pavement and the spruces of the hotel */
+export const fences=[{kind:2,h:.95,P:[[-147.6,1563.1],[-147.2,1568.1],[-146.7,1573.1],[-146.2,1578.1],[-145.8,1583.3],[-145.1,1588.5],[-144.7,1593.5],[-144.2,1598.5],[-143.8,1603.5],[-143.2,1608.5],[-142.8,1613.5],[-142.2,1618.5],[-141.8,1623.3],[-141.2,1627.9],[-140.7,1632.9],[-141.5,1638],[-139.8,1642.9],[-139.2,1647.9],[-138.9,1652.9]]}];
 /** the tall screen before Shevchenko street */
 const SCREEN=[-169.8,1291];
 /** walls that carry something: a point in the house, then the wall from left to right as seen from outside */
@@ -77,9 +79,14 @@ export function draw(kit){const{S,X,Z,T,here,y,box}=kit,{wall}=walls(kit,WALL),p
   for(const u of c){W.B(S.trim,u,10.6,.5,5,11.6,1,CREAM);for(const[h,t]of[[14.1,2.7],[10.1,1.9],[6.9,1.7]])W.B(S.gl,u,h,1.02,3.1,t,.08,GLASS);for(const g of[-1,1]){W.B(S.trim,u+g*1.45,15.3,1.05,.7,.55,.1,CREAM);W.B(S.trim,u+g*2.5,9.5,.62,.5,9.4,1.24,PALE)}}
   // the ribs lean outwards: three steps
   for(const[h,o]of[[17.1,.5],[17.7,.85],[18.3,1.15]])W.B(S.met,W.L/2,h,o/2,W.L+o*2,.58,o,SILVER);const k=Math.round(W.L/.9);for(let i=0;i<=k;i++)W.B(S.met,i*W.L/k,17.9,1.02,.16,1.5,.42,[.62,.64,.66])});
- // its portico along Kurmangazy street: a heavy cream band bent inwards, on eight grey columns
- each(['hotN'],W=>{const n=16,O=u=>5.6+3*((2*u/W.L-1)**2),P=i=>{const u=i*W.L/n;return[u,O(u)]};for(let i=0;i<n;i++){const[a,p]=P(i),[b,q]=P(i+1);for(const[h0,h1,d]of[[4.1,5,0],[5,5.35,.35],[5.35,5.9,.15]]){const Q=(u,o,h)=>W.at(u,h,o);S.trim.quad(Q(a,p+d,h0),Q(b,q+d,h0),Q(b,q+d,h1),Q(a,p+d,h1),[W.nx,0,W.nz],null,CREAM);S.trim.quad(Q(b,q-1.1-d,h0),Q(a,p-1.1-d,h0),Q(a,p-1.1-d,h1),Q(b,q-1.1-d,h1),[-W.nx,0,-W.nz],null,CREAM);S.trim.quad(Q(a,p+d,h1),Q(b,q+d,h1),Q(b,q-1.1-d,h1),Q(a,p-1.1-d,h1),[0,1,0],null,CREAM);S.trim.quad(Q(b,q+d,h0),Q(a,p+d,h0),Q(a,p-1.1-d,h0),Q(b,q-1.1-d,h0),[0,-1,0],null,CREAM.map(v=>v*.6))}}
-  for(const u of[.35,W.L-.35])W.B(S.trim,u,4.95,4.1,.7,1.75,8.3,CREAM);for(let i=0;i<8;i++){const u=.6+i*(W.L-1.2)/7,o=O(u)-.55,p=W.at(u,0,o);W.B(S.trim,u,1.4,o,.75,5.6,.75,[.27,.27,.255]);post(p[0],p[2],.5)}W.B(S.gl,W.L/2,1.7,.28,9,3.2,.1,WARM)});
+ // its portico along Kurmangazy street, on the line of the fence: from the corners straight, then in a curve to the gate in the middle. A heavy cream band on grey columns, a low stone wall between them, the gate bay open
+ each(['hotN'],W=>{const LINE=[[3.4,.3],[3.4,12],[8.9,12],[10.4,9.4],[14,7.3],[17.7,6.8],[21,7.3],[24.5,9],[27.3,11.7],[32.8,11.8],[32.8,.3]],run=(m,a,b,h,hh,d,c,over=d)=>{const p=W.at(a[0],h,a[1]),q=W.at(b[0],h,b[1]),l=Math.hypot(q[0]-p[0],q[2]-p[2]);if(l>.05)box(m,(p[0]+q[0])/2,p[1],(p[2]+q[2])/2,(q[0]-p[0])/l,(q[2]-p[2])/l,l+over,hh,d,c,true)},O=u=>{for(let i=1;i+2<LINE.length;i++)if(u<=LINE[i+1][0])return LINE[i][1]+(LINE[i+1][1]-LINE[i][1])*(u-LINE[i][0])/(LINE[i+1][0]-LINE[i][0]);return 11.8};
+  for(let i=0;i+1<LINE.length;i++){run(S.trim,LINE[i],LINE[i+1],4.65,1.1,1.1,CREAM,.4);run(S.trim,LINE[i],LINE[i+1],5.4,.42,1.6,CREAM,.55)}
+  const C=[...Array.from({length:8},(_,i)=>[3.4+i*4.2,O(3.4+i*4.2)]),[3.4,7.7],[3.4,3.6],[32.8,7.7],[32.8,3.6]];/* the ground falls away from the floor of the house: everything stands on the ground */const G=(u,o)=>{const p=W.at(u,0,o);return y(p[0]+X,p[2]+Z)-p[1]};for(const[u,o]of C){const p=W.at(u,0,o),g=G(u,o)-.3;W.B(S.trim,u,(g+4.2)/2,o,.75,4.2-g,.75,[.27,.27,.255]);post(p[0],p[2],.5)}
+  for(let i=0;i<7;i++)if(i!==3)for(let k=0;k<4;k++){const f=q=>{const u=3.4+(i+q/4)*4.2;return[u,O(u)]};run(S.trim,f(k),f(k+1),Math.max(G(...f(k)),G(...f(k+1)))+.1,1.1,.42,[.33,.32,.28],.05)}for(const u of[3.4,32.8])for(let k=0;k<4;k++)run(S.trim,[u,.3+k*2.9],[u,3.2+k*2.9],G(u,1.75+k*2.9)+.1,1.1,.42,[.33,.32,.28],.05);
+  // the stair, the glazed front and the round revolving door before it
+  const m=17.7,r=1.65,n=12,D=[.07,.08,.088],top=.8;W.B(S.trim,m,-.5,1.6,8.4,2.6,3.2,[.2,.19,.175]);{const h=top-G(m,6),s=Math.max(4,Math.round(h/.17));for(let i=0;i<s-1;i++)W.B(S.trim,m,top-(i+1)*h/s-.6,3.33+i*.3,5,1.2,.32,i%2?[.15,.14,.13]:[.175,.165,.15])}W.B(S.gl,m,2.3,.2,8.2,3,.1,GLASS);for(let i=0;i<=6;i++)W.B(S.met,m-4.1+i*8.2/6,2.3,.3,.12,3,.1,PALE);
+  const c=i=>{const a=Math.PI*(i/n);return[m-Math.cos(a)*r,.3+Math.sin(a)*r*1.35]};for(let i=0;i<n;i++){const a=c(i),b=c(i+1),p=W.at(a[0],top,a[1]),q=W.at(b[0],top,b[1]),P=W.at(a[0],top+2.3,a[1]),Q=W.at(b[0],top+2.3,b[1]),l=Math.hypot(q[0]-p[0],q[2]-p[2]),N=[-(q[2]-p[2])/l,0,(q[0]-p[0])/l];S.gl.quad(p,q,Q,P,N,PANE,D);run(S.trim,a,b,top+2.6,.62,.16,WHITE,.05);if(i%2===0)W.B(S.met,a[0],top+1.15,a[1],.09,2.3,.09,PALE)}W.B(S.met,m+r,top+1.15,.3,.09,2.3,.09,PALE);W.B(S.trim,m,top+2.86,1.3,r*2-.5,.1,2,WHITE)});
  // ---- 181: cream pilasters and window frames on green, a round pediment in the middle with a round window, balusters on the edge of the roof
  each(['green'],W=>{const[k,b]=bay(W,3.1),m=W.L/2,r=4.6,n=14;for(let i=0;i<=k;i++)W.B(S.trim,.45+i*b,5.6,.16,.5,10.4,.32,CREAM);for(let i=0;i<k;i++)for(let f=0;f<3;f++){const u=.45+(i+.5)*b,h=.75+f*3.5;W.B(S.trim,u,h+2.6,.12,1.9,.28,.24,CREAM);W.B(S.trim,u,h+.62,.12,1.9,.2,.24,CREAM)}for(const h of[3.9,11.2])W.B(S.trim,m,h,.25,W.L+.3,.4,.5,CREAM);
   for(let i=0;i<Math.round(W.L/.7);i++){const u=.35+i*.7;if(Math.abs(u-m)>r+.2)W.B(S.trim,u,11.75,.2,.22,.7,.22,CREAM)}W.B(S.trim,m,12.15,.2,W.L+.2,.16,.4,CREAM);
