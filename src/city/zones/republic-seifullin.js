@@ -20,7 +20,7 @@ const steps=(a,b,d)=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+(b-a)*i/
 /** both rings reach over the carriageways: only what lies wholly inside is turned, and roads never are. To the south the piece of the map ends at z 3385 */
 export const asphalt=[band(2518,2864,z=>ME(z)+3.5,z=>MW(z)-3.5),band(2902,3390,z=>ME(z)+(z>3290?8:3.5),z=>MW(z)-(z>3290?8:3.5))];
 /** no ditch where the walls stand */
-export const lawn=[band(2557,3076,z=>EK(z)+2.9,z=>EK(z)-6,3),band(2709,2866,z=>WK(z)+7,z=>WK(z)-2.8,3),band(2908,3098,z=>WK(z)+5,z=>WK(z)-2.8,3)];
+export const lawn=[band(2557,3076,z=>EK(z)+(z>2848&&z<2866?7:2.9),z=>EK(z)-6,3),band(2709,2866,z=>WK(z)+7,z=>WK(z)-2.8,3),band(2908,3098,z=>WK(z)+5,z=>WK(z)-2.8,3)];
 export const clear=[band(2524,2860,z=>ME(z)+.8,z=>MW(z)-.8),band(2904,3380,z=>ME(z)+.8,z=>MW(z)-.8),band(2560,2862,z=>EK(z)+3.6,z=>EK(z)-1.5),band(2888,3066,z=>EK(z)+3.2,z=>EK(z)-1.5),band(2712,2876,z=>WK(z)+1.5,z=>WK(z)-3.4),band(2904,3090,z=>WK(z)+1.5,z=>WK(z)-3.4)];
 /** two lines and slanting strokes between them */
 export const marks=ISLE.flatMap(([a,b])=>[...[MW,ME].flatMap((f,k)=>steps(a,b,10).slice(1).map((z1,i,A)=>{const z0=i?A[i-1]:a,x0=f(z0)+(k?.1:-.1),x1=f(z1)+(k?.1:-.1),l=Math.hypot(x1-x0,z1-z0);return[+((x0+x1)/2).toFixed(2),+((z0+z1)/2).toFixed(2),+((x1-x0)/l).toFixed(4),+((z1-z0)/l).toFixed(4),+l.toFixed(2),.15]})),...steps(a+2,b-2,3.2).map(z=>{const w=ME(z)-MW(z),l=Math.hypot(w-.3,1.1);return[+((ME(z)+MW(z))/2).toFixed(2),+z.toFixed(2),+((w-.3)/l).toFixed(4),+(1.1/l).toFixed(4),+l.toFixed(2),.35]})]);
