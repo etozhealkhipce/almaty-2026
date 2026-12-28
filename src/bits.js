@@ -23,7 +23,7 @@ const BITS=`
   /* washing on a line, a carpet, a cupboard */float cl=step(.45,r3)*step(abs(b.y-1.95),.34)*step(.25,h21(vec2(floor(b.x/.42),r)));vec3 cc=.12+.6*vec3(h21(vec2(floor(b.x/.42),r*3.)),h21(vec2(floor(b.x/.42),r*5.)),h21(vec2(floor(b.x/.42),r*7.)));back=mix(back,cc,cl*step(.06,fract(b.x/.42))*(side?0.:1.));back*=.75;
   if(side)back=vec3(.1,.1,.095);
   /* glazing */
-  float pw=k==7?.95:mix(.5,.85,r2);pw=sw/max(1.,floor(sw/pw+.5));bool wood=r2>.62&&k!=7;vec3 fc=k==7?vec3(.09,.09,.095):r2<.62?vec3(.72,.72,.7):r2<.82?vec3(.24,.14,.08):vec3(.3,.36,.38);
+  float pw=k==7?.95:mix(.5,.85,r2);pw=sw/max(1.,floor(sw/pw+.5));bool wood=r2>.8&&k!=7;vec3 fc=k==7?vec3(.09,.09,.095):r2<.8?vec3(.72,.72,.7):r2<.92?vec3(.24,.14,.08):vec3(.3,.36,.38);
   float fr=min(abs(fract(sx/pw+.5)-.5)*pw,se)-(wood?.045:.035);float y1=y-ph;fr=min(fr,min(abs(y1-.02),wood?abs(y1-.95):abs(y1-1.7))-.035);
   float cu=step(.45,h21(vec2(floor(sx/pw),r*31.)));vec3 gla=mix(vec3(.025,.03,.035),vec3(.3,.28,.24)*(.6+.5*fract(r*7.))*(.85+.15*sin(sx*37.)),cu*.55);gla=mix(gla,vec3(.12,.09,.07)*(.6+.8*vn(b*vec2(3.,2.))),step(y1,.6)*.6);
   vec3 up=open?back:mix(gla,fc,LB(fr));float gg=open?0.:(1.-LB(fr))*fade;
