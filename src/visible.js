@@ -25,18 +25,18 @@ export function cells(p){const P=p.a.pos,small=P instanceof Int16Array,st=small?
 /** houses as closed blocks: count of corners, height of the wall's top at its lowest corner, corners x,z … (positive area) One flat array, coordinates of the tile. planes = the floors (slopes.js) */
 export function blocks(bs,planes){const o=[];for(const b of bs){if(b.gone||b.m||b.h<2.4||b.a<18||b.P.length<6)continue;const e=planes[b.ix];let top=1e9;for(let i=0;i<b.P.length;i+=2)top=Math.min(top,e.a+e.gx*b.P[i]+e.gz*b.P[i+1]);if(!Number.isFinite(top))continue;o.push(b.P.length/2,top+b.h);for(const v of b.P)o.push(v)}return new Float32Array(o)}
 
-const BINS=1024,Q=BINS/4,R0=6,STEP=1.22,RINGS=28,RAD=new Float32Array(RINGS).map((_,i)=>R0*STEP**i),LOGS=1/Math.log(STEP),LOW=-1e9;
-/** the last ring that ends before d; -1: nothing is so near */
-const ring=d=>{if(d<R0)return-1;let r=Math.log(d/R0)*LOGS|0;if(r>=RINGS)return RINGS-1;if(RAD[r]>d)r--;return r};
+const BINS=1024,Q=BINS/4,R0=6,STEP=1.22,RINGS=28,RAD=new Float32Array(RINGS).map((_,i)=>R0*STEP**i),LOW=-1e9;
+/** the last ring that ends before d (-1: nothing is so near), by whole metres. who asks rounds down, a wall rounds up: both on the safe side */
+const RING=new Int8Array(2048);for(let d=0,r=-1;d<2048;d++){while(r+1<RINGS&&RAD[r+1]<=d)r++;RING[d]=r}const ring=d=>RING[d<2047?d|0:2047];
 /** direction as a number of bins, 0 … BINS, from +z over +x: not the angle but the way round a square that stands on its corner. It only has to grow with the angle, and it costs one division */
 const turn=(x,z)=>x>=0?z>=0?(x+z>0?x/(x+z)*Q:0):Q-z/(x-z)*Q:z<0?2*Q+x/(x+z)*Q:3*Q+z/(z-x)*Q;
 /** the ray between two bins */
 const DX=new Float64Array(BINS),DZ=new Float64Array(BINS);for(let i=0;i<BINS;i++){const q=i/Q|0,f=i/Q-q,v=[[f,1-f],[1-f,-f],[-f,f-1],[f-1,f]][q];DX[i]=v[0];DZ[i]=v[1]}
-export function createHorizon({reach=700}={}){
+export function createHorizon({reach=450}={}){
  const H=new Float32Array(RINGS*BINS),far=new Float32Array(BINS),
   // a bin where a house begins or ends: what part of it is filled from the right and from the left, how far off and how high. Two houses wall to wall fill it together
   up=new Float32Array(BINS),upT=new Float32Array(BINS),upD=new Float32Array(BINS),dn=new Float32Array(BINS),dnT=new Float32Array(BINS),dnD=new Float32Array(BINS),sets=new Map(),E={x:1e9,y:0,z:0,near:0};let ver=0,ms=0,used=0,dirty=true,U=new Float64Array(64);
- const put=(b,d,t)=>{const r=ring(d)+1;if(r<RINGS&&H[r*BINS+b]<t)H[r*BINS+b]=t};
+ const put=(b,d,t)=>{const r=ring(d+1)+1;if(r<RINGS&&H[r*BINS+b]<t)H[r*BINS+b]=t};
  function house(A,o,n,ex,ez,h,D0){let a=turn(A[o]-ex,A[o+1]-ez),lo=a,hi=a,last=a;if(U.length<n+1)U=new Float64Array(n*2);U[0]=a;
   // unrolled round the eye: a house takes one closed interval of directions
   for(let i=1;i<=n;i++){const k=(i===n?0:i)*2+o,b=turn(A[k]-ex,A[k+1]-ez);let d=b-last;if(d>BINS/2)d-=BINS;else if(d<-BINS/2)d+=BINS;a+=d;last=b;U[i]=a;if(a<lo)lo=a;if(a>hi)hi=a}
@@ -85,14 +85,14 @@ export function createCuller({gl,info,horizon}){const all=new Map(),md=gl.getExt
  return{stat,horizon,get on(){return on},set on(v){on=v;ver=-1;eyeKey=''},
   /** C = cells(), X,Z = where the tile starts, yOf = lift of the ground under a box (the sheared centre) */
   add(m,C,X=0,Z=0){const g=m.geometry,n=C.length/8,B=new Float64Array(n*6),box=[1e9,1e9,1e9,-1e9,-1e9,-1e9],a=new Int32Array(n*2);for(let i=0;i<n;i++){const o=i*8;a[i*2]=C[o];a[i*2+1]=C[o+1];for(let k=0;k<6;k++){const v=C[o+2+k]+(k%3===0?X:k%3===2?Z:0);B[i*6+k]=v;box[k]=k<3?Math.min(box[k],v):Math.max(box[k],v)}}
-   const I=g.index,o={m,n,a,B,box,full:g.drawRange.count===Infinity?(I||g.attributes.position).count:g.drawRange.count,cast:m.castShadow,bytes:I?I.array.BYTES_PER_ELEMENT:1,type:I?I.array.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT:0,main:list(n),sh:m.userData.casts!==false?[list(n),list(n)]:null,seen:new Uint8Array(n),at:-1,cur:null};whole(o,o.main);
+   const I=g.index,o={m,n,a,B,box,full:g.drawRange.count===Infinity?(I||g.attributes.position).count:g.drawRange.count,cast:m.castShadow,bytes:I?I.array.BYTES_PER_ELEMENT:1,type:I?I.array.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT:0,main:list(n),sh:m.userData.casts!==false?[list(n),list(n)]:null,seen:new Uint8Array(n),at:-1,all:false,cur:null};whole(o,o.main);
    m.onBeforeRender=()=>{begin(o,o.main)};m.onAfterRender=()=>{rest(o,o.main)};if(o.sh){for(const R of o.sh)whole(o,R);m.onBeforeShadow=()=>{begin(o,o.cur||o.main)};m.onAfterShadow=()=>{if(o.cur)rest(o,o.cur)}}all.set(m,o);return o},
   remove(m){if(!all.delete(m))return;m.onBeforeRender=m.onAfterRender=m.onBeforeShadow=m.onAfterShadow=()=>{};m.layers.set(0)},
   cast(m,v){m.castShadow=v;const o=all.get(m);if(o)o.cast=v},
   /** once a picture: F = planes of the view. The horizon has looked already */
   update(F){const t0=performance.now();stat.cells=stat.drawn=stat.behind=0;V.set(F);
    for(const o of all.values()){const m=o.m;if(!m.visible)continue;const R=o.main;if(!on){whole(o,R);m.layers.set(0);continue}
-    const b=o.box,w=side(V,24,0,b[0],b[1],b[2],b[3],b[4],b[5]);R.n=0;if(w){if(o.at!==horizon.ver){o.at=horizon.ver;o.seen.fill(0)}const{B,a,seen}=o;
+    const b=o.box,w=side(V,24,0,b[0],b[1],b[2],b[3],b[4],b[5]);R.n=0;if(w){/* most of the tiles are behind the first rows as a whole */if(o.at!==horizon.ver)o.all=horizon.hidden(b[0],b[1],b[2],b[3],b[4],b[5]);if(o.all){o.at=horizon.ver;o.seen.fill(2);stat.behind+=o.n;m.layers.set(1);continue}if(o.at!==horizon.ver){o.at=horizon.ver;o.seen.fill(0)}const{B,a,seen}=o;
      for(let i=0,k=0;i<o.n;i++,k+=6){stat.cells++;if(w===1&&!side(V,24,0,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5]))continue;if(!seen[i])seen[i]=horizon.hidden(B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5])?2:1;if(seen[i]===2){stat.behind++;continue}stat.drawn++;push(o,R,a[i*2],a[i*2+1])}}
     m.layers.set(R.n?0:1)}
    stat.ms+=(performance.now()-t0-stat.ms)*.05},

@@ -1,0 +1,8 @@
+[
+ {"name": "yard-cull", "eval": "g.pause=false;g.cull(true);await go(-4684,3796,40,1);g.pause=true;await frames(4);const i=g.info(true);return [i.frame,g.info()]"},
+ {"name": "yard-all", "eval": "g.cull(false);await frames(4);const i=g.info(true);return [i.frame,g.info()]"},
+ {"name": "koktobe-cull", "eval": "g.pause=false;g.cull(true);await go(1500,2300,300,1);g.pause=true;await frames(4);const i=g.info(true);return [i.frame,g.info()]"},
+ {"name": "koktobe-all", "eval": "g.cull(false);await frames(4);const i=g.info(true);return [i.frame,g.info()]"},
+ {"name": "centre-cull", "eval": "g.pause=false;g.cull(true);await go(-100,0.5,90,1);g.pause=true;await frames(4);const i=g.info(true);return [i.frame,g.info()]"},
+ {"name": "centre-all", "eval": "g.cull(false);await frames(4);const i=g.info(true);return [i.frame,g.info()]"}
+]
