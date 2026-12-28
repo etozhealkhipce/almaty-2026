@@ -1,10 +1,12 @@
-// What the streets of the zone opera draw in the same way: things on the walls of a house, signs and covers of shops, the wires of the trolley buses. Not data; used by opera-abylai.js and opera-kabanbai.js.
+// What the streets of the zone opera draw in the same way: things on the walls of a house, signs and covers of shops, the wires of the trolley buses. Not data; used by the opera-*.js files.
 export const PALE=[.62,.62,.59],WHITE=[.72,.71,.67],STEEL=[.3,.31,.32],DARK=[.05,.052,.056],CREAM=[.6,.52,.38];
 /** wall(name) → the wall of WALL in the frame of its house: a point in the house, then the wall from left to right as seen from the street. null when the house belongs to another tile */
 export const walls=(kit,WALL)=>{const{S,X,Z,box}=kit;
  // what hangs on a house follows its floor, not the ground: the floor is level, the streets climb
  const floor=(x,z)=>{for(const b of S.bs||[]){if(b.gone||b.part)continue;const P=b.P;let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>z)!==(P[j+1]>z)&&x<(P[j]-P[i])*(z-P[i+1])/(P[j+1]-P[i+1])+P[i])c=!c;if(c)return S.planes[b.ix]}return null};
  const wall=n=>{const[hx,hz,ax,az,bx,bz]=WALL[n],e=floor(hx-X,hz-Z);if(!e)return null;const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,at=(u,h,o)=>{const x=ax-X+tx*u+nx*o,z=az-Z+tz*u+nz*o;return[x,e.a+e.gx*x+e.gz*z+h,z]};return{L,nx,nz,at,B:(m,u,h,o,l,hh,d,c)=>box(m,...at(u,h,o),tx,tz,l,hh,d,c,true)}};return{floor,wall}};
+/** dressed ground floors, left open where the windows and arches are: wall, colour, colour of the plinth */
+export const dressed=({S},wall,stone)=>{for(const[n,c,p=c.map(v=>v*.85)]of stone){const W=wall(n);if(!W)continue;const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;for(let i=0;i<=k;i++){const e=i===0||i===k,l=e?bw/2-.42:bw-1.62;W.B(S.trim,i===0?l/2:i===k?W.L-l/2:.45+i*bw,2.05,.05,l,4.1,.1,c)}W.B(S.trim,W.L/2,4.2,.06,W.L,.34,.14,c.map(v=>v*1.15));/* and the plinth down to the ground, high on the lower end */W.B(S.trim,W.L/2,-1.7,.06,W.L,3.9,.13,p)}};
 /** shops: wall, from, to in metres along it, height, depth of the awning (0 = boards with signs, below 0 = a flat cover on posts), colours */
 export const shops=(kit,wall,strips)=>{const{S,X,Z,T,y,rod}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});
  for(const[n,a,b,h,k,...C]of strips){const W=wall(n);if(!W)continue;const m=C.length,l=(b-a)/m;C.forEach((c,i)=>{const u=a+(i+.5)*l;if(!k)W.B(S.met,u,h,.16,l-.14,.9,.24,c);else if(k<0){W.B(S.met,u,h,-k/2,l,.24,-k,c);for(const e of[-l/2+.2,l/2-.2]){const p=W.at(u+e,0,-k-.12);rod(S.met,[p[0],y(p[0]+X,p[2]+Z)-.2,p[2]],W.at(u+e,h,-k-.12),.05,STEEL);post(p[0],p[2],.14)}}

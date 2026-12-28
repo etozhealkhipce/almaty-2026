@@ -1,6 +1,6 @@
 // Zone opera: Abylai Khan avenue from Bogenbai Batyr south to Abai. Outlines and addresses come from OpenStreetMap, storeys too unless the photographs show another number; looks come from street photographs
 // (KartaView drives 6019513 of September, 6211417 of October, 6315625, 6312889 and 6312985 of November 2022, 7741001 of September 2023, and Wikimedia Commons) that were only looked at. Houses the trees hide on every picture are not listed and keep the general look. Format: README.md here.
-import {P,SHOP} from './kit.js';import {PALE,WHITE,STEEL,DARK,CREAM,walls,shops,trolley} from './opera-kit.js';
+import {P,SHOP} from './kit.js';import {PALE,WHITE,STEEL,DARK,CREAM,walls,dressed,shops,trolley} from './opera-kit.js';
 /** a house of the fifties with pilasters, a cornice and a ground floor of dressed stone; sd over .7 = arches below, plain windows above */
 const ST=(lv,h,wall,roof,o)=>({lv,kind:3,k:1,sd:.8,wall,h,shape:1,roof,...o}),APRICOT='#deb183';
 export const houses=[
@@ -132,7 +132,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,post=(x,z,r)=>(T.pos
  for(const[n,bay,h0,h1,w,d]of pilasters){const W=wall(n);if(!W)continue;const k=Math.max(1,Math.floor((W.L-.9)/bay)),bw=(W.L-.9)/k;for(let i=0;i<=k;i++){const u=.45+i*bw;W.B(S.trim,u,(h0+h1)/2,d/2,w,h1-h0,d,WHITE);W.B(S.trim,u,h1-.35,d/2+.05,w+.24,.7,d+.12,PALE);W.B(S.trim,u,h0+.2,d/2+.04,w+.14,.4,d+.1,PALE)}W.B(S.trim,W.L/2,h1+.3,.2,W.L+.3,.6,.44,WHITE)}
  // the porch of the conservatory: four white columns under the cornice of its second floor, a brown door between them
  {const W=wall('consS');if(W){for(let i=0;i<4;i++){const u=1.6+i*(W.L-3.2)/3;W.B(S.trim,u,4.2,.75,.72,8,.72,WHITE);W.B(S.trim,u,7.95,.75,1.05,.6,1.05,PALE);W.B(S.trim,u,.35,.75,1,.5,1,PALE);const p=W.at(u,0,.75);post(p[0],p[2],.42)}W.B(S.trim,W.L/2,8.65,.55,W.L+.4,.75,1.4,WHITE);W.B(S.trim,W.L/2,1.7,.1,2.4,3.3,.14,[.24,.1,.03])}}
- for(const[n,c]of stone){const W=wall(n);if(!W)continue;const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;for(let i=0;i<=k;i++){const e=i===0||i===k,l=e?bw/2-.42:bw-1.62;W.B(S.trim,i===0?l/2:i===k?W.L-l/2:.45+i*bw,2.05,.05,l,4.1,.1,c)}W.B(S.trim,W.L/2,4.2,.06,W.L,.34,.14,c.map(v=>v*1.15));/* and the plinth down to the ground, high on the lower end */W.B(S.trim,W.L/2,-1.7,.06,W.L,3.9,.13,c.map(v=>v*.85))}
+ dressed(kit,wall,stone);
  shops(kit,wall,strips);
  // white arches round the windows of the ochre house
  {const W=wall('ochre');if(W){const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;for(let i=0;i<k;i++){const u=.45+(i+.5)*bw,p=(a,r)=>W.at(u+Math.cos(a)*r,2.62+Math.sin(a)*r,.13);for(const g of[-1,1])W.B(S.trim,u+g*.8,1.35,.07,.24,2.55,.14,WHITE);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,.68),p(a,.92),p(b,.92),p(b,.68),[W.nx,0,W.nz],null,WHITE)}}}}
