@@ -2,24 +2,21 @@
 // where it was: a small map of cells (tCut) tells its material what to leave out, and only where a neighbour on every side is drawn here too, so no gap can open.
 // Farther than FADE the relief has sunk into the level of the sheet, there a piece comes or goes unseen. One draw (the pieces in the picture in one multi-draw), no shadow pass.
 // On it stands grass, a second draw: tufts that the graphics card sets by itself in front of the eye, by a small map of height, edge and bare earth (tField).
-import * as THREE from 'three'; import { TNOISE, GROUND_NOISE } from './ground.js'; import { BLOCK, M, FADE, createRelief } from './relief.js';
-const ROOMS = 64, NEAR = FADE[1] + 3, CUT = 384, FIELD = 128;                          // pieces that have room; how far they reach; cells of the two maps (96 m, 32 m)
+import * as THREE from 'three'; import { TNOISE, GROUND_NOISE, GROUND_DEN } from './ground.js'; import { cutting, CUTOUT, CUT, FIELD } from './relief-cut.js'; import { BLOCK, M, FADE, createRelief } from './relief.js';
+const ROOMS = 64, NEAR = FADE[1] + 3;                                                  // pieces that have room; how far they reach
 const PATCH = [10, 21], TUFTS = [6300, 4200], BLADES = 5;                              // the grass: sides of the two squares in front of the eye, tufts in each, blades of a tuft
 const AHEAD = PATCH[1] / 2 - 1.6;                                                      // metres from the eye to the middle of the big square, and of tField
 const wrap = (v, n) => ((v % n) + n) % n;
-/** uniforms for the material of the flat sheet and the grass */
-export const cutting = { tCut: { value: null }, tField: { value: null }, uEye: { value: new THREE.Vector3(1e6, 0, 1e6) }, uAhead: { value: new THREE.Vector2() } };
-/** what the flat sheet leaves out */
-export const CUTOUT = `if(max(abs(vG.x-uEye.x),abs(vG.y-uEye.z))<${(CUT / 8 - 3).toFixed(1)}&&texelFetch(tCut,ivec2(mod(floor(vG*4.),${CUT}.)),0).r>.5)discard;`;
+const DEN = { t: { value: null }, b: { value: null }, city: null };                     // dirt and wear: the centre has a picture of its own
 const ONESIDE = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
 /** in the vertex shader of the near ground: how deep a corner lies in the shadow of the bumps towards the sun (six steps over 2.2 m, by the map of the grass, so only where that map is) */
 const SHADE = `{vec2 p=position.xz+modelMatrix[3].xz,sd=uWx[9].xz;float sl=length(sd),tn=uWx[9].y/max(sl,.05);if(tn>.02&&tn<.6&&max(abs(p.x-uEye.x-uAhead.x*${AHEAD.toFixed(1)}),abs(p.y-uEye.z-uAhead.y*${AHEAD.toFixed(1)}))<11.){sd/=sl;float m=0.;for(int i=1;i<7;i++){float d=.13*float(i)+.04*float(i*i);ivec2 c=ivec2(mod(floor((p+sd*d)*4.+.5),${FIELD}.));m=max(m,texelFetch(tField,c,0).w-aRise.x-d*tn);}vRise.z=smoothstep(.0,.035,m)*rk*smoothstep(.6,.35,tn);}}`;
 /** src: a ground material of city/view.js (onTile) → the same with the relief in the vertex shader */
 export function reliefMaterial(src) {
-  const m = src.clone(), old = src.onBeforeCompile; m.side = THREE.DoubleSide; m.normalScale.set(.42, .42); /* the blades are real here, their picture under a low sun was only noise */ m.customProgramCacheKey = () => 'relief-soft'; m.onBeforeCompile = (s, r) => { old.call(src, s, r); Object.assign(s.uniforms, cutting);
+  const m = src.clone(), old = src.onBeforeCompile; m.side = THREE.DoubleSide; m.normalScale.set(.42, .42); /* the blades are real here, their picture under a low sun was only noise */ m.customProgramCacheKey = () => 'relief-soft'; m.onBeforeCompile = (s, r) => { old.call(src, s, r); Object.assign(s.uniforms, cutting); DEN.city ??= { t: s.uniforms.tDen, b: s.uniforms.uDen }; s.uniforms.tDen = DEN.t; s.uniforms.uDen = DEN.b;
     s.vertexShader = 'attribute vec3 aRise;attribute vec4 aMark;uniform vec3 uEye;uniform vec2 uAhead;uniform highp sampler2D tField;varying float vMark;varying vec3 vRise;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `float rk=1.-smoothstep(${FADE.map(v => v.toFixed(1)).join()},distance(position.xz+modelMatrix[3].xz,uEye.xz));vec3 objectNormal=normalize(vec3(normal.x-2.2*aRise.y*rk*normal.y,normal.y,normal.z-2.2*aRise.z*rk*normal.y));vMark=aMark.x;vRise=vec3(rk,aRise.x,0.);${SHADE}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=aRise.x*rk;');
-    s.fragmentShader = 'varying float vMark;varying vec3 vRise;\n' + s.fragmentShader.replace(CUTOUT, '')
+    s.fragmentShader = 'varying float vMark;varying vec3 vRise;\n' + s.fragmentShader.replace(CUTOUT, '').replace('uniform vec3 uEye;', '')
       // what is bare here lies lower, so it is not up to the noise of the picture alone
       .replace('float th=fbm(vG*.13)*.85+', 'float th=mix(fbm(vG*.13)*.85,.30+.62*vMark,vRise.x)+')
       // hollows see less of the sky and keep the water: darker and greener; humps are dry
@@ -66,28 +63,28 @@ export function createReliefView({ relief, q, hg, material, group }) {
   const free = []; for (let k = ROOMS - 1; k >= 0; k--) free.push([k * relief.corners, k * relief.indices]); // rooms: [first corner, first index]
   const map = (n, a, f, t) => { const x = new THREE.DataTexture(a, n, n, f, t); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.unpackAlignment = 1; x.needsUpdate = true; return x; };
   const cut = cutting.tCut.value = map(CUT, new Uint8Array(CUT * CUT), THREE.RedFormat, THREE.UnsignedByteType), field = cutting.tField.value = map(FIELD, new Float32Array(FIELD * FIELD * 4).fill(-1), THREE.RGBAFormat, THREE.FloatType), SIDE = FIELD / M, owner = new Array(SIDE * SIDE).fill(null);
-  const have = new Map(), O = { x: 0, z: 0, set: false }, last = { x: 1e9, z: 1e9 }, fr = new THREE.Frustum(), pm = new THREE.Matrix4(), S = { n: 0, s: new Int32Array(ROOMS), b: new Int32Array(ROOMS), c: new Int32Array(ROOMS) }, stat = { blocks: 0, tris: 0, ms: 0, worst: 0 }; let md;
-  const tileAt = (i, j) => q.get(i * BLOCK + 4, j * BLOCK + 4); // a piece lives as long as the data of its tile
+  const eye = new THREE.Vector3(), have = new Map(), O = { x: 0, z: 0, set: false }, last = { x: 1e9, z: 1e9 }, fr = new THREE.Frustum(), pm = new THREE.Matrix4(), S = { n: 0, s: new Int32Array(ROOMS), b: new Int32Array(ROOMS), c: new Int32Array(ROOMS) }, stat = { blocks: 0, tris: 0, ms: 0, worst: 0 }; let md;
+  const tileAt = (i, j) => q.inCentre(i * BLOCK + 4, j * BLOCK + 4) ? relief.centre : q.get(i * BLOCK + 4, j * BLOCK + 4); // a piece lives as long as the data of its tile
   const hole = (b, on) => { const D = cut.image.data; for (let v = 0; v < M; v++) { const o = wrap(b.j * M + v, CUT) * CUT; for (let u = 0; u < M; u++) D[o + wrap(b.i * M + u, CUT)] = on && b.cut[v * M + u] ? 255 : 0; } cut.needsUpdate = true; };
   /** the map for the grass is a ring of 4 x 4 pieces: each place belongs to the piece nearest to the eye */
   const sow = (i, j, b) => { const o = wrap(j, SIDE) * SIDE + wrap(i, SIDE); if (owner[o] === b) return; owner[o] = b; const D = field.image.data; for (let v = 0; v < M; v++) { const p = ((wrap(j, SIDE) * M + v) * FIELD + wrap(i, SIDE) * M) * 4; if (b?.field) D.set(b.field.subarray(v * M * 4, (v + 1) * M * 4), p); else D.fill(-1, p, p + M * 4); } field.needsUpdate = true; };
   function drop(k) { const b = have.get(k); have.delete(k); if (b.room) { free.push(b.room); hole(b, false); } }
-  function make(i, j, k) { if (!free.length) return; const B = relief.block(i, j, hg, O.x, O.z); if (!B) { have.set(k, { i, j, t: tileAt(i, j), room: null }); return; } const room = free.pop(), [v0, i0] = room;
+  function make(i, j, k) { if (!free.length) return; const B = relief.block(i, j, hg, O.x, O.z); if (!B || !B.all) { have.set(k, { i, j, t: tileAt(i, j), room: null, field: B?.field, box: B?.field ? new THREE.Box3() : null }); return; } const room = free.pop(), [v0, i0] = room;
     for (const [n, s] of [['pos', 3], ['nor', 4], ['rise', 3], ['mark', 4], ['mix', 4]]) { at[n].array.set(B[n], v0 * s); at[n].addUpdateRange(v0 * s, B.n * s); at[n].needsUpdate = true; } const A = at.idx.array; for (let e = 0; e < B.all; e++) A[i0 + e] = B.idx[e] + v0; at.idx.addUpdateRange(i0, B.all); at.idx.needsUpdate = true;
     let lo = 1e9, hi = -1e9; for (let e = 1; e < B.n * 3; e += 3) { lo = Math.min(lo, B.pos[e]); hi = Math.max(hi, B.pos[e]); } const b = { i, j, t: tileAt(i, j), room, cut: B.cut, field: B.field, all: B.all, box: new THREE.Box3(new THREE.Vector3(i * BLOCK, lo - .2, j * BLOCK), new THREE.Vector3((i + 1) * BLOCK, hi + .3, (j + 1) * BLOCK)) }; have.set(k, b); hole(b, true); }
   m.onBeforeRender = r => { md ??= r.getContext().getExtension('WEBGL_multi_draw'); };
   m.onAfterRender = r => { if (S.n < 2) return; const gl = r.getContext(); if (md) md.multiDrawElementsWEBGL(gl.TRIANGLES, S.c, 1, gl.UNSIGNED_INT, S.b, 1, S.n - 1); else for (let k = 1; k < S.n; k++) gl.drawElements(gl.TRIANGLES, S.c[k], gl.UNSIGNED_INT, S.b[k]); let t = 0; for (let k = 1; k < S.n; k++) t += S.c[k]; r.info.update(t, gl.TRIANGLES, 1); };
   return { mesh: m, grass: blades, stat, have,
     /** once a frame. ms: how long new pieces may take */
-    update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = cutting.uEye.value.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements; all ||= Math.hypot(e.x - last.x, e.z - last.z) > 12; last.x = e.x; last.z = e.z; // a jump: all of it at once
-      { const l = Math.hypot(E[8], E[10]) || 1, k = Math.min(1, l * 2); cutting.uAhead.value.set(-E[8] / l * k, -E[10] / l * k); }
+    update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = eye.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements; all ||= Math.hypot(e.x - last.x, e.z - last.z) > 12; last.x = e.x; last.z = e.z; Object.assign(cutting.uEye.value, { x: e.x, y: e.y, z: e.z }); if (DEN.city) { const c = q.inCentre(e.x, e.z) && GROUND_DEN.tex; DEN.t.value = c ? GROUND_DEN.tex : DEN.city.t.value; DEN.b.value = c ? GROUND_DEN.box : DEN.city.b.value; } // a jump: all of it at once
+      { const l = Math.hypot(E[8], E[10]) || 1, k = Math.min(1, l * 2); cutting.uAhead.value.x = -E[8] / l * k; cutting.uAhead.value.y = -E[10] / l * k; }
       if (!O.set || Math.hypot(e.x - O.x, e.z - O.z) > 900) { for (const k of [...have.keys()]) drop(k); O.set = true; O.x = Math.round(e.x / 512) * 512; O.z = Math.round(e.z / 512) * 512; m.matrix.makeTranslation(O.x, 0, O.z); m.matrixWorldNeedsUpdate = true; }
       const far = (i, j) => Math.hypot(Math.max(i * BLOCK - e.x, 0, e.x - (i + 1) * BLOCK), Math.max(j * BLOCK - e.z, 0, e.z - (j + 1) * BLOCK));
       for (const [k, b] of have) if (far(b.i, b.j) > NEAR + 4 || b.t !== tileAt(b.i, b.j)) drop(k);
       const want = []; for (let j = Math.floor((e.z - NEAR) / BLOCK); j <= (e.z + NEAR) / BLOCK; j++) for (let i = Math.floor((e.x - NEAR) / BLOCK); i <= (e.x + NEAR) / BLOCK; i++) { const d = far(i, j), k = i * 65536 + j; if (d <= NEAR && !have.has(k)) want.push([d, i, j, k]); } want.sort((a, b) => a[0] - b[0]);
       for (const [, i, j, k] of want) { make(i, j, k); if (!all && performance.now() - t0 > ms) break; }
       { const x = Math.round((e.x + cutting.uAhead.value.x * AHEAD) / BLOCK) - SIDE / 2, z = Math.round((e.z + cutting.uAhead.value.y * AHEAD) / BLOCK) - SIDE / 2; for (let j = z; j < z + SIDE; j++) for (let i = x; i < x + SIDE; i++) sow(i, j, have.get(i * 65536 + j) || null); }
-      fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; let tris = 0, close = false; for (const b of have.values()) if (b.room) { if (!close && far(b.i, b.j) < PATCH[1]) close = true; if (fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; tris += b.all / 3; } }
+      fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; let tris = 0, close = false; for (const b of have.values()) if (b.field) { if (!close && far(b.i, b.j) < PATCH[1]) close = true; if (b.room && fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; tris += b.all / 3; } }
       m.visible = S.n > 0; blades.visible = close; g.setDrawRange(S.s[0], S.n ? S.c[0] : 0); stat.blocks = have.size; stat.tris = tris; const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; stat.worst = Math.max(stat.worst * .995, t); } };
 }
 export { createRelief };

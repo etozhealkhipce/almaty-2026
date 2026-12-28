@@ -1,5 +1,5 @@
 // Everything of the city that touches the GPU: materials taken over from the hand-made centre, pooled buffers, meshes of a tile.
-import * as THREE from 'three';import {NOISE,rng} from '../util.js';import {TREE} from './treelist.js';import {slabMaterial} from './slab.js';import {sprayMaterial} from '../landmarks/spray.js';import {TILE} from './sim.js';import {cells,cellAt,createHorizon,createCuller,reach} from '../visible.js';import {sunShadow,sunDir,CASCADES} from '../light.js';import {cutting,reliefMaterial,CUTOUT} from '../relief-view.js';
+import * as THREE from 'three';import {NOISE,rng} from '../util.js';import {TREE} from './treelist.js';import {slabMaterial} from './slab.js';import {sprayMaterial} from '../landmarks/spray.js';import {TILE} from './sim.js';import {cells,cellAt,createHorizon,createCuller,reach} from '../visible.js';import {sunShadow,sunDir,CASCADES} from '../light.js';import {reliefMaterial} from '../relief-view.js';
 const DEN=4;// the density picture of the near ground covers 4 x 4 tiles and wraps round
 export const HAND=[330,390];// metres: real trees give way to simple crowns here
 const NIL={};for(const C of[Int8Array,Uint8Array,Uint16Array,Uint32Array,Int16Array,Float32Array])NIL[C.name]=new C(0);
@@ -21,11 +21,11 @@ export function createView({renderer,ground,houses,centre=null}){
   m.customProgramCacheKey=()=>'city-'+key;m.onBeforeCompile=(s,r)=>{old.call(src,s,r);if(s.uniforms.tDen){s.uniforms.tDen=tDen;s.uniforms.uDen=uDen}
    const R=rep.toFixed(4),uv=v=>`${v}=fract(vec2(modelMatrix[3].x,-modelMatrix[3].z)/${R})+vec2(position.x,-position.z)/${R};`;
    s.vertexShader=s.vertexShader.replace('vG=position.xz;','vG=position.xz+modelMatrix[3].xz;'+(more?'vS=aS;':'')).replace('#include <uv_vertex>',uv('vMapUv')+(src.normalMap?uv('vNormalMapUv'):'')+(src.roughnessMap?uv('vRoughnessMapUv'):''));
-   if(more){Object.assign(s.uniforms,cutting);s.vertexShader=s.vertexShader.replace('varying vec2 vG;','varying vec2 vG;attribute vec4 aS;varying vec4 vS;');s.fragmentShader=s.fragmentShader.replace('varying vec2 vG;','varying vec2 vG;varying vec4 vS;uniform sampler2D tCut;uniform vec3 uEye;').replace('#include <color_fragment>',more+'\n#include <color_fragment>')}};return m};
+   if(more){s.vertexShader=s.vertexShader.replace('varying vec2 vG;','varying vec2 vG;attribute vec4 aS;varying vec4 vS;');s.fragmentShader=s.fragmentShader.replace('varying vec2 vG;','varying vec2 vG;varying vec4 vS;').replace('#include <color_fragment>',more+'\n#include <color_fragment>')}};return m};
  const horizon=createHorizon(),cull=createCuller({gl:renderer.getContext(),info:renderer.info,horizon});
  const M={...H,road:onTile(H.road,'road',3.1),pave:onTile(H.pave,'pave',2.2),
   // field, wood, scree, dirt road, ballast, sports ground: one sheet, the colour comes with the corner
-  soft:onTile(H.soft,'soft',2.4,CUTOUT+`if(vS.a>.004){vec3 q=texture2D(tDirt,vG/2.3).rgb;float l=dot(q,vec3(.33));vec3 e=vS.rgb*(.35+2.2*l)*(.7+.6*fbm(vG*.09))*(vS.a>.98?mix(.8+.4*vn(vG*34.),1.,clamp(length(fwidth(vG))*26.,0.,1.)):1.);diffuseColor.rgb=mix(diffuseColor.rgb,e,vS.a*mix(.75+.5*vn(vG*.7),1.,step(.98,vS.a)));}`)};
+  soft:onTile(H.soft,'soft',2.4,`if(vS.a>.004){vec3 q=texture2D(tDirt,vG/2.3).rgb;float l=dot(q,vec3(.33));vec3 e=vS.rgb*(.35+2.2*l)*(.7+.6*fbm(vG*.09))*(vS.a>.98?mix(.8+.4*vn(vG*34.),1.,clamp(length(fwidth(vG))*26.,0.,1.)):1.);diffuseColor.rgb=mix(diffuseColor.rgb,e,vS.a*mix(.75+.5*vn(vG*.7),1.,step(.98,vS.a)));}`)};
  const wallUV='{vec2 w=abs(normal.y)>.5?position.xz:vec2(position.z*normal.x-position.x*normal.z,position.y);vMapUv=w*.5;';
  for(const k of['conc','aryk']){const s=H[k],m=new THREE.MeshStandardMaterial({color:s.color,map:s.map,normalMap:s.normalMap,roughness:s.roughness,side:s.side});m.customProgramCacheKey=()=>'city-'+k+!!s.normalMap;m.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <uv_vertex>',wallUV+(s.normalMap?'vNormalMapUv=w*.5;}':'}'));
   // the bottom of a ditch in August: silt and dry leaves on old concrete, a thin dark trickle that comes and goes

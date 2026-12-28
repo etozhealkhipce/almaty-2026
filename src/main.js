@@ -52,7 +52,7 @@ const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 
 // ================= the game =================
 const [mHero,mRides,mAudio]=await modules;
-const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});
+const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});city.relief.centre?.things(hand);/* what stands on a lawn stands level */
 function still(x,z){return solids.still(x,z)}const hit=solids.hit;
 const rampModel=createRampModel(solids.ramps.list,(x,z)=>level(at(x,z)),160,W.seat);flat.add(rampModel.mesh);
 // ramps and slippery leaves of the tiles; the leaves are drawn with a second mesh of the same picture
