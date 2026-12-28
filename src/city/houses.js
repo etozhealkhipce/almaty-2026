@@ -12,13 +12,17 @@ const seg2=(x,z,P)=>{let b=1e9;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2){con
 function dress(bs,X,Z){const own=bs.map((_,i)=>i),f=i=>{while(own[i]!==i)i=own[i]=own[own[i]];return i},at=new Map();
  bs.forEach((b,i)=>{b.sr=b.look?{k:b.look.k,wall:b.look.wall,roof:b.look.roof||null,sd:b.look.sd,known:true}:series(b,b.cx+X,b.cz+Z,Math.hypot(b.x1-b.x0,b.z1-b.z0));if(b.look||b.gar||b.kind===5||b.gone)return;for(let k=0;k<b.P.length;k+=2){const x=Math.round(b.P[k]),z=Math.round(b.P[k+1]);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const j=at.get((x+u)*65536+z+v);if(j!==undefined&&j!==i&&f(i)!==f(j)){const o=bs[j];if((o.h-b.h)**2<4||Math.min(o.a,b.a)<.4*Math.max(o.a,b.a))own[f(i)]=f(j)}}at.set(x*65536+z,i)}});
  const top=new Map();bs.forEach((b,i)=>{const r=f(i),o=top.get(r);if(!o||b.a>o.a)top.set(r,b)});bs.forEach((b,i)=>{const o=top.get(f(i));if(o!==b&&b.st===o.st&&o.sr.k!==4&&(o.k==='flat'||o.k==='tower')===(b.k==='flat'||b.k==='tower')&&(o.lv>2)===(b.lv>2))b.sr=o.sr});return f}
-/** T decoded tile, tab = index.json tables; raster a (detail only) gets the porches stamped in */
-export function buildHouses(T,tab,hg,X,Z,a=null){
+/** the houses of a tile as the builder wants them, each with its series (b.sr) */
+export function houseList(T,tab,X,Z){
  const H=T.houses,bs=H.map((h,ix)=>{const P=h.rings[0].slice();let hs=h.rings.slice(1);const A=area(P);if(A<0){const q=[];for(let i=P.length-2;i>=0;i-=2)q.push(P[i],P[i+1]);P.splice(0,P.length,...q)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);z0=Math.min(z0,P[i+1]);z1=Math.max(z1,P[i+1])}
   const gar=h.kind===6||h.kind===7&&h.h<=6;return{ix,gone:!!h.gone,P,H:hs,h:Math.max(2.2,h.h),m:h.flags&1?h.min:0,lv:Math.max(1,h.lv),c:tab.wall[h.wall]||'#d9c9a5',r:tab.roof[h.roofc]||'#77756f',s:['flat','hipped','gabled','dome','pyramid'][h.roof]||'flat',k:KMAP[h.kind]||'office',a:Math.abs(A),id:ix,st:h.flags&8?'g':h.flags&4?'h':undefined,x0,x1,z0,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,kind:h.kind,part:!!(h.flags&2),gar:gar&&!h.look,look:h.look,doors:null}});
  for(const d of T.doors)if(bs[d.house]&&!bs[d.house].m)(bs[d.house].doors??=[]).push([d.x,d.z]);
  for(const b of bs)if(b.gar&&b.h>6)b.h=6;const one=dress(bs,X,Z);
+ return{H,bs,one}}
+/** T decoded tile, tab = index.json tables; raster a (detail only) gets the porches stamped in */
+export function buildHouses(T,tab,hg,X,Z,a=null){
+ const{H,bs,one}=houseList(T,tab,X,Z);
  // ---- floors: what touches and looks alike is one building and has one floor, unless the ground falls too much under it; parts stand on the floor of the house they belong to
  const inn=new Map();for(const l of[T.doors,T.fronts])for(const d of l){let q=inn.get(d.house);q||inn.set(d.house,q=[]);q.push([d.x+Math.cos(d.a)*1.2,d.z+Math.sin(d.a)*1.2])}
  const planes=new Array(bs.length),sets=new Map(),fall=l=>{let lo=1e9,hi=-1e9;for(const b of l)for(let i=0;i<b.P.length;i+=2){const v=hg.y(b.P[i]+X,b.P[i+1]+Z);lo=Math.min(lo,v);hi=Math.max(hi,v)}return hi-lo},set=l=>{const e=floorPlane(l.map(b=>b.P),l.flatMap(b=>inn.get(b.ix)||[]),hg,X,Z);for(const b of l)planes[b.ix]={...e}};

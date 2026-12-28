@@ -3,7 +3,7 @@
 import bpy, sys, os, re, json, math, struct
 import numpy as np
 from mathutils import Vector, Matrix
-kind, src, cache = sys.argv[sys.argv.index('--') + 1:][:3]; J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models.json')))[kind]
+kind, src, cache = sys.argv[sys.argv.index('--') + 1:][:3]; J = json.load(open(os.environ.get('MODELS') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models.json')))[kind]
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 (bpy.ops.wm.usd_import if src.endswith(('usda', 'usdc', 'usd')) else bpy.ops.import_scene.gltf)(filepath=src)
 hit = lambda l, n: any(re.search(e if isinstance(e, str) else e[0], n) for e in l)
