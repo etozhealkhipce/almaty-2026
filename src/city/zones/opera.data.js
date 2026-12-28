@@ -1,4 +1,5 @@
 // Zone opera, street by street, house by house. Outlines, storeys and addresses come from OpenStreetMap, looks from street photographs that were only looked at. Every street has its own file, this one puts them together. Format: README.md here.
-import * as AB from './opera-abylai.js';
-export const houses=AB.houses,clear=AB.clear,ground=AB.ground,trees=AB.trees,lamps=AB.lamps,fences=AB.fences,boards=AB.boards,masts=AB.masts;
-export const draw=kit=>{AB.draw(kit)};
+import * as AB from './opera-abylai.js';import * as KA from './opera-kabanbai.js';
+const STREETS=[AB,KA],all=k=>STREETS.flatMap(s=>s[k]||[]);
+export const houses=all('houses'),build=all('build'),clear=all('clear'),ground=all('ground'),trees=all('trees'),lamps=all('lamps'),fences=all('fences'),boards=all('boards'),masts=all('masts');
+export const draw=kit=>{for(const s of STREETS)s.draw(kit)};
