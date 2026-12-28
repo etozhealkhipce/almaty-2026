@@ -1,6 +1,6 @@
 // How the landmarks are lit: one MeshStandardMaterial for every solid surface (sixteen CC0 surfaces of ambientcg.com in two texture arrays, chosen by the
 // corner), glass with rooms behind it, bronze, water and lamps by the `kind` in the same draw call; and a transparent one for the spray of fountains.
-import * as THREE from 'three';import {NOISE,CRACK,LAWN,tex} from '../util.js';import {print} from '../print.js';
+import * as THREE from 'three';import {NOISE,CRACK,LAWN,tex} from '../util.js';import {print} from '../print.js';import {uT,sprayMaterial} from './spray.js';
 const S=512,N=16;
 /** two arrays of 16 layers; grey until the pictures have come */
 function arrays(base){const mk=(fill,srgb)=>{const d=new Uint8Array(4*4*N*4);for(let i=0;i<d.length;i++)d[i]=fill[i%4];const t=new THREE.DataArrayTexture(d,4,4,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.generateMipmaps=true;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
@@ -8,7 +8,7 @@ function arrays(base){const mk=(fill,srgb)=>{const d=new Uint8Array(4*4*N*4);for
   for(let i=0;i<N;i++){g.drawImage(im,0,-i*S);a.set(g.getImageData(0,0,S,S).data,i*S*S*4);await new Promise(r=>setTimeout(r))}im.close();t.dispose();t.image={data:a,width:S,height:S,depth:N};t.needsUpdate=true})).catch(e=>console.error('landmarks: surfaces',e));return{c,n,ready}}
 // metres covered by one picture of each layer
 const SIZE=[3.2,3,2.05,3,3.2,2.2,1.4,2.4,3,1.1,3,1.9,1.9,2.6,2,2.6];
-export function materials(base){const T=arrays(base),uT={value:0},grass=tex('Grass004_Color');
+export function materials(base){const T=arrays(base),grass=tex('Grass004_Color');
  const m=new THREE.MeshStandardMaterial({roughness:.9});m.customProgramCacheKey=()=>'landmark8';
  m.onBeforeCompile=s=>{s.uniforms.tC={value:T.c};s.uniforms.tN={value:T.n};s.uniforms.uSz={value:SIZE};s.uniforms.uT=uT;s.uniforms.tGr={value:grass};
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
@@ -58,8 +58,4 @@ precision highp sampler2DArray;uniform sampler2DArray tC,tN;uniform sampler2D tG
   .replace('#include <emissivemap_fragment>',`{int k=int(lX.y+.5);if(k==1)totalEmissiveRadiance+=mix(vec3(1.,.66,.34),vec3(.95,.88,.74),step(.6,lX.z/255.))*lLit*.34*lEm*step(.01,uWx[2].w);else if(k==0&&int(lX.z+.5)==3)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.46)*lD*lD*2.2*uWx[1].y;else if(k==4)totalEmissiveRadiance+=vec3(1.,.8,.5)*(.04+1.5*uWx[1].y);else if(k==6)totalEmissiveRadiance+=lC*lLit*(.35+.6*uWx[1].y);}`)
   /* what flats mirror here is a bright hazy sky, not the deep blue of the painted one */.replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n#if defined(USE_ENVMAP)&&defined(RE_IndirectSpecular)\nif(lGl>.5&&lSh>0.){if(lTg>.5){/* the town opposite stands in the mirror too */vec3 v=(vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz;radiance*=mix(.4,1.,smoothstep(0.,.025,v.y-.02-.10*vn(vec2(atan(v.x,v.z)*9.,3.))));}float L=dot(radiance,vec3(.21,.72,.07));float D=max(uWx[2].g,1e-3),Q=D*pow(max(L/D,1e-4),.62);radiance=mix(radiance*Q/max(L,1e-4),vec3(.92,1.,1.09)*Q,.74)*lSh*1.3;}\n#endif')
  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,lTint,lGl);if(lTg>.5)material.specularColorBlended*=.12;/* a flat facet that caught the sun went white from edge to edge */')};
- const spray=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1});spray.customProgramCacheKey=()=>'landmark-spray';
- spray.onBeforeCompile=s=>{s.uniforms.uT=uT;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aUv;varying vec2 lU;varying vec3 lW;').replace('#include <project_vertex>','#include <project_vertex>\nlU=aUv;lW=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;varying vec2 lU;varying vec3 lW;'+NOISE).replace('#include <map_fragment>',`{float y=lU.y,x=abs(lU.x),w=.1+.75*pow(y,1.6);float core=smoothstep(w,w*.2,x);float n=vn(vec2(lW.x*6.+lW.z*6.,lW.y*3.-uT*9.))*.6+vn(vec2(lW.x*15.+lW.z*13.,lW.y*7.-uT*16.))*.5;float fall=smoothstep(.95,.3,x)*smoothstep(0.,.25,y)*.35*vn(vec2((lW.x+lW.z)*4.,lW.y*1.5+uT*7.));
- float a=(core*smoothstep(.25,.75,n+.25*(1.-y))+fall*smoothstep(.4,.8,n))*smoothstep(1.,.82,y);diffuseColor=vec4(vec3(.86,.9,.93),a*.75);}`).replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz+normal*.3);')};
- return{main:m,spray,uT,ready:T.ready,arrays:T}}
+ return{main:m,spray:sprayMaterial(),uT,ready:T.ready,arrays:T}}
