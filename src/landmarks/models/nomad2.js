@@ -1,12 +1,14 @@
 // Nomad 2 from its kit of parts: walls with real holes, frames, sashes, sills, boxes of the air conditioners, belts and mouldings, laid out by nomad2-plan.js.
 // Runs in the worker of the landmarks (no three). Surfaces come from the baked sheets (src/landmarks/baked.js); glass goes into the common mesh of the landmarks,
 // so the rooms behind it are the same as everywhere. lod 0 near, 1 middle, 2 far (only the common material, nothing to download).
-import {mat,ring,rnd} from '../kit.js';import {pane,len} from './facade.js';import * as N from './nomad-data.js';
+import {mat,ring,rnd} from '../kit.js';import {len} from './facade.js';import * as N from './nomad-data.js';
 import {HB,Y0,SH,NF,BROWN,LED,YB,TOP,WY,WH,AY,AW,AH,AD,BAND,LOW,BOW,LAY,TRIM,PART,SIZE,LONG,SHORT,HOUSES,columns,pieces} from './nomad2-plan.js';
 const{min,max,round,floor,abs,hypot}=Math;
 /** colours of the parts that are tinted: the steel of the sheets is neutral */
-const CREAM=[.95,.91,.74],BRONZE=[.33,.265,.17],GREY=[.31,.28,.22],ONE=[1,1,1];
-const FAR={cream:mat('plaster','#cbc7bb'),brown:mat('plaster','#85745a'),stone:mat('concrete','#777065'),dark:mat('metal','#33373c','solid',.2),boxC:mat('metal','#c3bfab'),boxB:mat('metal','#83735a')};
+const CREAM=[.86,.85,.74],BRONZE=[.33,.265,.17],GREY=[.31,.28,.22],ONE=[1,1,1];
+/** the glazing of the photographs is dark: tinted panes that give back little of the sky, a lighter one here and there */
+const PANES=['plaster','worn'].map(y=>[['#343b43',.3],['#3a424a',.38],['#2e353c',.24],['#30363c',.2],['#434c55',.5],['#2b3036',.16],['#3b4248',.34],['#4a5054',.22]].map(([c,g])=>mat(y,c,'glass',g))),pane=(K,t=0)=>PANES[t][floor(K.R()*8)];
+const FAR={cream:mat('plaster','#c3c4c1'),brown:mat('plaster','#7f7462'),stone:mat('concrete','#75716a'),dark:mat('metal','#33373c','solid',.2),boxC:mat('metal','#c3bfab'),boxB:mat('metal','#83735a')};
 const PAR=.8,DROP=2.2;/* parapet over TOP; how far the walls go below the floor */
 /** the house map: one picture for all walls, so many pixels a metre */
 export const MAP={px:12,w:2048,h:2048};
@@ -33,7 +35,7 @@ class Face{constructor(K,b,lod,org){this.K=K;this.b=b;this.lod=lod;this.o=org}
  up(r,x,w,a,b,z,d,t=ONE){const S=2,[r0,r1]=TRIM[r],l=LAY.trim,Z=z+d,U=[0,(b-a)/S];this.q(l,[[x,a,Z],[x+w,a,Z],[x+w,b,Z],[x,b,Z]],[[U[0],r1/S],[U[0],r0/S],[U[1],r0/S],[U[1],r1/S]],t);if(this.lod||d<.02)return;const c=(r0+r1)/2/S,k=c+.004;this.q(l,[[x+w,a,Z],[x+w,a,z],[x+w,b,z],[x+w,b,Z]],[[0,c],[0,k],[U[1],k],[U[1],c]],t);this.q(l,[[x,a,z],[x,a,Z],[x,b,Z],[x,b,z]],[[0,c],[0,k],[U[1],k],[U[1],c]],t)}
  /** a part of the parts sheet on a quad */
  part(p,P,t=ONE){const[a,b,c,d]=PART[p].map(v=>v/2);this.q(LAY.parts,P,[[a,b],[c,b],[c,d],[a,d]],t)}
- glass(x,y,w,h,z,g,seed){const K=this.K;if(this.lod)return;K.seed=seed??floor(K.R()*255);K.stain(g,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],[0,0,.5,.5],null,[[0,y%SH],[w,y%SH],[w,y%SH+h],[0,y%SH+h]]);K.seed=0}
+ glass(x,y,w,h,z,g,seed){const K=this.K;if(this.lod)return;K.seed=seed??floor(K.R()*255);K.stain(g,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],[.3,.3,.78,.78],null,[[0,y%SH],[w,y%SH],[w,y%SH+h],[0,y%SH+h]]);K.seed=0}
  /** window: hole, frame, two sashes of which one opens, sill of sheet metal with a drip edge */
  window(s,x,y,w,h){const e=.2,z=-e,f=.065,n=this.K;this.reveal(s,x,y,w,h,e);const m=x+w/2;this.glass(x,y,w/2,h,z+.012,pane(n));this.glass(m,y,w/2,h,z+.012,pane(n));
   for(const u of[x,x+w-f])this.up('frame',u,f,y,y+h,z,.05);for(const v of[y,y+h-f])this.lev('frame',x+f,x+w-f,v,f,z,.05);this.up('frame',m-.04,.08,y+f,y+h-f,z,.055);
@@ -42,7 +44,7 @@ class Face{constructor(K,b,lod,org){this.K=K;this.b=b;this.lod=lod;this.o=org}
  /** one storey of a glazed strip w wide in c panes from x at height y, glass in the plane z */
  strip(x,y,w,c,z,{first=false,h=SH}={}){const K=this.K,g=w/c,f=.065;const[s0,s1]=TRIM.span,S=2,b=first?0:BAND;if(!first)this.q(LAY.trim,[[x,y,z+.02],[x+w,y,z+.02],[x+w,y+BAND,z+.02],[x,y+BAND,z+.02]],[[x/S,s0/S],[(x+w)/S,s0/S],[(x+w)/S,s1/S],[x/S,s1/S]]);
   const lo=y+b,mi=lo+LOW,hi=y+h,op=floor(K.R()*c);let sd=0;for(let i=0;i<c;i++){const a=x+g*i;if(i%2===0)sd=floor(K.R()*255);const p=pane(K,1);this.glass(a,lo,g,LOW,z+.01,p,sd);this.glass(a,mi,g,hi-mi,z+.01,p,sd);
-   if(!this.lod&&(c<3||i%3===1)&&K.R()<.85){const r=min(.6,g-.2),u=i&&c<3?a+.08:a+g-.08-r;this.part('rad',[[u,lo+.09,z+.014],[u+r,lo+.09,z+.014],[u+r,lo+.36,z+.014],[u,lo+.36,z+.014]],[.4,.42,.45])}}
+   if(!this.lod&&!first&&(c<3||i%3===1)&&K.R()<.85){const r=min(.6,g-.2),u=i&&c<3?a+.08:a+g-.08-r;this.part('rad',[[u,lo+.09,z+.014],[u+r,lo+.09,z+.014],[u+r,lo+.36,z+.014],[u,lo+.36,z+.014]],[.4,.42,.45])}}
   this.lev('frame',x,x+w,lo-f/2,f,z,.06);this.lev('frame',x,x+w,mi-f/2,f,z,.06);this.lev('frame',x,x+w,hi-f/2-.01,f,z,.06);
   if(!this.lod){const a=x+g*op+.045,e=x+g*(op+1)-.045;for(const u of[a,e-.05])this.up('sash',u,.05,mi+.035,hi-.05,z+.02,.065);for(const v of[mi+.035,hi-.095])this.lev('sash',a+.05,e-.05,v,.05,z+.02,.065)}}
  /** uprights of a strip over its whole height */

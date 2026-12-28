@@ -15,7 +15,7 @@ function material(c,n,h){const m=new THREE.MeshStandardMaterial({roughness:.85})
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aUv,aH;attribute vec4 aL,aT;varying vec2 bU,bM;varying vec3 bT;flat varying vec2 bL;').replace('#include <project_vertex>','#include <project_vertex>\nbU=aUv;bM=aH;bT=aT.rgb*(255./128.);bL=aL.xy;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray bC,bN;uniform sampler2D bH;varying vec2 bU,bM;varying vec3 bT;flat varying vec2 bL;float bAO=1.,bR=.85;vec3 bNm=vec3(0.,0.,1.);')
   .replace('#include <color_fragment>',`{float l=floor(bL.x+.5);vec3 u=vec3(bU,l),q=texture(bC,u).rgb*bT,n=texture(bN,u).rgb;
- /* the same sheet larger and turned takes the repetition out of long walls */if(l<2.5){vec3 w=vec3(.21,.72,.07);q*=mix(1.,dot(texture(bC,vec3(bU.yx*.23+.37,l)).rgb,w)/max(.01,dot(textureLod(bC,vec3(.5,.5,l),12.).rgb,w)),.6);}
+ /* the plain stucco, larger and turned, takes the repetition out of long walls (the other sheets have joints that would show twice) */if(l<2.5){vec3 w=vec3(.21,.72,.07);q*=mix(1.,dot(texture(bC,vec3(bU.yx*.23+.37,0.)).rgb,w)/max(.01,dot(textureLod(bC,vec3(.5,.5,0.),12.).rgb,w)),l<.5?.8:1.6);}
  if(bL.y>1.){vec3 h=texture(bH,bM).rgb;bAO=h.r;q*=(.88+.24*h.b)*mix(vec3(.97,.99,1.03),vec3(1.03,1.,.96),h.b);q=mix(q,q*vec3(.42,.385,.34),h.g*.9);n.b=mix(n.b,.95,h.g*.6);}else bAO=.88;
  q*=mix(1.,bAO,.4);bNm=vec3(n.rg*2.-1.,1.);bR=clamp(n.b,.08,1.);diffuseColor.rgb=q;}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=bR;')

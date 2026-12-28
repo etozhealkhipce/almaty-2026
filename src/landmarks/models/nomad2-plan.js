@@ -29,7 +29,7 @@ export const share=(L,l)=>{const w=s=>s.split(' ').reduce((a,q)=>a+parseFloat(q.
 export function pieces(A,B,L){const l=len(A,B),[a,b]=share(L,l),t=[(A[0]-B[0])/l,(A[1]-B[1])/l],n=[-t[1],t[0]],p=(u,k)=>[B[0]+t[0]*u+n[0]*k,B[1]+t[1]*u+n[1]*k],o=L.out,X=s=>s,Q=[];
  // from the left end to the right one, seen from outside
  const W=(P,R,s,kind)=>Q.push({A:R,B:P,l:len(P,R),cols:columns(X(s),len(P,R)),kind});
- W(p(0,0),p(a,0),L.parts[0],'end');W(p(a,0),p(a,o),o>1?'B.95':'P1','side');W(p(a,o),p(b,o),L.parts[1],'mid');W(p(b,o),p(b,0),o>1?'B.95':'P1','side');W(p(b,0),p(l,0),L.parts[2],'end');return Q}
+ W(p(0,0),p(a,0),L.parts[0],'end');W(p(a,0),p(a,o),o>1?'P.1* B.95 P.1*':'P1','side');W(p(a,o),p(b,o),L.parts[1],'mid');W(p(b,o),p(b,0),o>1?'P.1* B.95 P.1*':'P1','side');W(p(b,0),p(l,0),L.parts[2],'end');return Q}
 /** houses that are drawn from this plan: index in H2, the edges of the outline (index of the first point) and what they are. The other edges are plain walls */
 const E=['yard','blank','back','blank'];
 export const HOUSES=[{i:2,ring:[[-4488.2,667.8],[-4492,632.4],[-4466.6,629.5],[-4462.8,665.1]],edges:E},{i:3,ring:[[-4487.6,632],[-4493.4,584.7],[-4468,581.6],[-4462.1,628.9]],edges:E},{i:4,ring:[[-4488.7,584.2],[-4493.6,548.1],[-4467,542.6],[-4462.5,580.8]],edges:E}].map(h=>({...h,door:H2[h.i].door}));

@@ -27,7 +27,7 @@ def main(job: str, plan: str, out: str, scans: str = '', px: int = 2048, samples
         if job == 'house' and scans:  # here: the folder with the baked sheets, for the test pictures
             for p in pathlib.Path(scans).glob('*_*.png'): f.add(p, 'sheets/' + p.name)
         elif scans:
-            for d in ('Plaster002', 'Plaster003', 'plaster_grey_04', 'beige_wall_002', 'sandstone_blocks_08', 'granite_tile_03'):
+            for d in ('Plaster002', 'plaster_grey_04', 'beige_wall_002'):
                 for p in pathlib.Path(scans, d).glob('*.jpg'):
                     if any(k in p.name for k in ('Color', 'NormalGL', 'Roughness', 'Diffuse', 'nor_gl', 'Rough')): f.add(p, f'scans/{d}/{p.name}')
     jobs = [names[i::split] for i in range(split)] if job == 'sheets' else [names]
