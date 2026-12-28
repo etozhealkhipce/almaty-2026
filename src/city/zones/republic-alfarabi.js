@@ -3,7 +3,7 @@
 // Where the drive shows a building site and a newer source a house, the house stands here. The glass stars of Nurly Tau have models of their own in src/landmarks.
 // Written by x along the avenue and metres from the middle between its carriageways, + = south, uphill. Format: README.md here, tools: republic-parts.js.
 import {M,HALL} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,road,tools} from './republic-parts.js';
-const R=road([[3400,250],[3401.5,272],[3409.5,372],[3416,512],[3416,604],[3412.5,705],[3417,735],[3424,760],[3443.5,796],[3478.3,844.4],[3534.5,908],[3581,957],[3642,1024],[3721,1110],[3808,1205]]);
+const R=road([[3400,250],[3401.5,272],[3409.5,372],[3416,512],[3416,604],[3412.5,705],[3417,735],[3424,760],[3443.5,796],[3478.3,844.4],[3534.5,908],[3581,957],[3642,1024],[3721,1110],[3808,1205],[3844.5,1244],[3965,1378]]);
 /** a point of the avenue: x along it, o metres to the south of its middle */
 export const at=(x,o)=>{const[z,q]=R.at(-x,o);return[-q,z]};
 const run=(x0,x1,step=12)=>{const n=Math.max(1,Math.ceil(Math.abs(x1-x0)/step));return Array.from({length:n+1},(_,i)=>x0+(x1-x0)*i/n)},strip=(x0,x1,o0,o1)=>[...run(x0,x1).map(x=>r2(at(x,o0))),...run(x1,x0).map(x=>r2(at(x,o1)))];
@@ -39,13 +39,19 @@ const STAIRS=[[[-927.5,3519.2],[-913.8,3507.5]],[[-895.4,3556.6],[-882,3545.2]]]
 const TIN=[[-1078,-1120]],SITE=[[-1064,-1130]];
 const side=([a,b],w)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/l*w,(b[0]-a[0])/l*w];return[r2([a[0]+n[0],a[1]+n[1]]),r2([b[0]+n[0],b[1]+n[1]])]};
 export const fences=[...GRANITE.map(P=>({kind:5,h:1.25,P})),...TIN.map(([a,b])=>({kind:5,h:2.3,P:run(a,b).map(x=>r2(at(x,-27.5)))})),...SITE.map(([a,b])=>({kind:5,h:3,P:run(a,b).map(x=>r2(at(x,28)))})),...BROWN.map(P=>({kind:5,h:1.1,P})),...STAIRS.flatMap(s=>[-2.5,2.5].map(w=>({kind:5,h:1.1,P:side(s,w)}))),
- {kind:3,h:.8,P:run(-816,-640).map(x=>r2(at(x,-.8)))},...[[-1002,-976],[-926,-896]].map(([a,b])=>({kind:2,h:1,P:run(a,b).map(x=>r2(at(x,0)))}))];
+ {kind:3,h:.8,P:run(-816,-640).map(x=>r2(at(x,-.8)))}];
 /** no elms and no railings between the carriageways, open lawns on the south side, nothing before the red walls */
-export const clear=[strip(-256,-1200,-4.4,4.4),strip(-440,-700,13,40),strip(-700,-900,13.5,27),strip(-905,-1130,14,28),strip(-270,-440,14,30),strip(-270,-420,-24,-9),strip(-420,-690,-26,-9),strip(-890,-1055,-30,-13),strip(-268,-290,30,60)];
+export const clear=[strip(-1130,-1385,-5,5),strip(-256,-1200,-4.4,4.4),strip(-440,-700,13,40),strip(-700,-900,13.5,27),strip(-905,-1130,14,28),strip(-270,-440,14,30),strip(-270,-420,-24,-9),strip(-420,-690,-26,-9),strip(-890,-1055,-30,-13),strip(-268,-290,30,60)];
 export const ground=[],cars=[];
+/** between the carriageways the map has paving, paths and two ditches; the drive shows a kerb and a lawn, narrow under the guard rail and wide west of it */
+export const lawn=[strip(-366,-1385,-7,7)];
+/** there the map lets the kerb jump 1.6 m to the side within 3 m: the jump is drawn out over 19 m */
+export const nudge=[/* these two lie on an edge of the neighbour and go only a part of the way, or a crack opens */[-905.4,3536.9,4.9,-4.48,.2],[-908.5,3539.7,-1.95,1.78,.12],[-905,3536.4,5.9,-5.4,1.4],...[[-906,3541.3],[-906.7,3540.9],[-907.3,3540.7],[-908.5,3540.1]].map(([x,z])=>[x,z,-5.9,5.4,.25])];
 /** planted by the pictures and tried on the ground of the tiles: x, z, height, kind */
 const e='elm',o='oak',s='street',w='birch';
-export const trees=[
+/** the clipped shrubs on that lawn stand in clumps */
+const SHRUB=[[-1002,-976],[-926,-896],[-1062,-1048]].flatMap(([a,b])=>Array.from({length:Math.round(Math.abs(b-a)/1.15)},(_,i)=>{const p=r2(at(Math.min(a,b)+i*1.15,.35*Math.sin(i*2.1)));return[...p,+(1.05+.3*Math.sin(i*1.7)).toFixed(2),4]}));
+export const trees=[...SHRUB,
  [-563.9,3387.1,8.7,3],[-550.5,3387.4,6.8,3],[-540.6,3388.4,8.2,3],[-508.6,3387.8,7.6,3],[-478,3385.2,6.5,3],[-469.8,3385.2,6.2,3],[-462,3385.4,6.4,3],[-396.8,3378,7.7,3],[-389.2,3376.2,7,3],[-383.7,3376.2,7.2,3],[-373.6,3376.5,8.7,3],[-366.2,3374.9,8.2,3],[-358,3375.6,7.3,3],[-350.1,3374.9,8.4,3],
  [-342.9,3372.7,7.7,3],[-335.3,3373.1,7.1,3],[-326.3,3372.9,8.9,3],[-320.4,3371.7,6.4,3],[-310,3371.8,7.9,3],[-300.7,3371.3,7.4,3],[-669.5,3385.1,13,e],[-659.2,3387,12.1,e],[-648.7,3387.7,12.5,e],[-639.5,3387.5,12.9,e],[-628.5,3388.4,14.4,e],[-619.2,3388.4,13.1,e],[-763.3,3401.8,9,o],[-744.5,3396.5,9,o],
  [-734.3,3393.9,9.2,o],[-862.4,3464.7,8.8,e],[-851.7,3455.8,8,o],[-841.9,3448.6,9.8,o],[-834,3442.2,10.5,o],[-824.2,3435,11.6,e],[-812.6,3427.5,8.9,o],[-921.8,3515,7.4,2],[-911.7,3506.9,7.6,2],[-905.1,3500.3,8,2],[-897,3493.2,6.8,2],[-888,3485.8,7.4,2],[-1052.3,3634.4,8.7,e],[-1041.6,3624.4,9,e],
@@ -62,7 +68,7 @@ export const boards=[[-440,25,92,4,2],[-585,14.8,90,7,2],[-690,15.4,85,6,2],[-75
 export const masts=[[-466,12,90,5],[-412,-13,268,5]].map(([x,d,a,l])=>[...r2(at(x,d)),a,l]);
 
 // ---------------------------------------------------------------- the picture
-const SAND=C('#bfa57f'),BARK=C('#6b574a'),GOLD=C('#a8814e'),GLASS=[.05,.1,.17],BLUE=[.09,.2,.36],GRANIT=C('#80463d'),TERRA=C('#a5735f'),LAWN=[.12,.19,.045],STONEC=C(STONE),LIME=C(JURA),ALUM=C(ALU),CORTEN=C('#7a4128'),LEAF=[.05,.1,.03];
+const SAND=C('#bfa57f'),BARK=C('#6b574a'),GOLD=C('#a8814e'),GLASS=[.05,.1,.17],BLUE=[.09,.2,.36],GRANIT=C('#80463d'),TERRA=C('#a5735f'),STONEC=C(STONE),LIME=C(JURA),ALUM=C(ALU),CORTEN=C('#7a4128'),LEAF=[.05,.1,.03];
 /** screens on a dark foot, frames of blue and yellow over a carriageway: where the photographs have them */
 const SCREEN=[[-962,18.8,[.02,.05,.42],[.1,.4,.6]],[-776,-17.6,[.02,.05,.42],[.5,.08,.02]],[-1112,-20.8,[.02,.05,.42],[.62,.6,.6]]],FRAME=[[-1096,3.3,18.2],[-925,-21.6,-3.8]];
 /** marigolds along both kerbs of the lawn */
@@ -70,8 +76,7 @@ const MARI=[[-1128,-1062],[-972,-930],[-890,-832]];
 export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,loc,quad,house,ring,wall,drum,faces}=tools(kit),all=()=>true;
  /** level pieces along a line of points: middle, direction, length */
  const pieces=(P,step,f)=>{let j=0;for(let k=0;k+1<P.length;k++){const[a,b]=[P[k],P[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L;for(let i=0;i<n;i++,j++){const x=a[0]+(b[0]-a[0])*(i+.5)/n,z=a[1]+(b[1]-a[1])*(i+.5)/n;if(here(x,z))f(x,z,tx,tz,L/n,j)}}};
- // ---- the lawn between the carriageways with its flowers
- for(const x of run(-812,-1196,4).slice(0,-1)){const x1=x-4;if(!here(...at(x-2,0)))continue;const p=(u,d)=>{const q=at(u,d);return loc(q,.2)};quad(S.trim,p(x,-2.6),p(x,2.6),p(x1,2.6),p(x1,-2.6),[0,1,0],LAWN.map(v=>v*(.85+.3*hash(x,7,60))))}
+ // ---- the flowers on the lawn between the carriageways
  for(const[a,b]of MARI)for(let x=a;x<b;x+=1.05)for(const d of[-2.1,2.1]){const p=at(x+hash(x,d,61)*.4,d);if(!here(...p))continue;const r=hash(p[0],p[1],62),g=loc(p,.2);B(S.trim,g[0],g[1]+.1,g[2],.8,.6,.8,.22,.75,[.05,.1,.02]);B(S.trim,g[0],g[1]+.26,g[2],.6,.8,.55,.13,.55,r<.8?[.66,.4,.02]:[.6,.2,.02])}
 
  // ---- the offices: sheets of blue glass with fine lines, bands of steel at every floor
