@@ -6,9 +6,9 @@ import numpy as np
 PI = math.pi
 # name: (layer of the sheets, colour sRGB). Layers: 0 painted wood, 1 painted sheet metal, 2 smooth stained wall, 3 plates and ornaments, 4 granite
 MAT = {
-    'yellow': (2, '#e9c06e'), 'cream': (2, '#efd08c'), 'white': (0, '#eceef0'), 'shade': (0, '#c3c8d2'), 'red': (0, '#c4262c'), 'blue': (0, '#1f76b8'), 'green': (1, '#5aae95'),
-    'lime': (1, '#7dbb72'), 'plinth': (0, '#86301f'), 'granite': (4, '#9b9a98'), 'iron': (1, '#24272b'), 'door': (1, '#27333c'), 'ochre': (0, '#c9932f'), 'darkroof': (1, '#4a7f70'), 'grey': (1, '#8f9596'), 'brass': (1, '#a97f36'),
-    'ribgold': (1, '#c79a4a'), 'pw': (3, '#ffffff'), 'pb': (3, '#2f86cf'), 'pg': (3, '#35a08c'), 'pr': (3, '#cf2b30'), 'cap': (3, '#ffffff'), 'rosette': (0, '#b3202a'), 'dark': (0, '#1a1c1e'),
+    'yellow': (2, '#e8c383'), 'cream': (2, '#ecd09a'), 'white': (0, '#e9ebec'), 'shade': (0, '#b9bfc8'), 'red': (0, '#c2322f'), 'blue': (0, '#1a78b4'), 'green': (1, '#5fae97'), 'pipe': (1, '#e4e6e7'), 'teal': (1, '#58a8a6'),
+    'lime': (1, '#86ba7c'), 'plinth': (0, '#86301f'), 'granite': (4, '#9b9a98'), 'iron': (1, '#24272b'), 'door': (1, '#27333c'), 'ochre': (0, '#c9932f'), 'darkroof': (1, '#4a7f70'), 'grey': (1, '#8f9596'), 'brass': (1, '#a97f36'),
+    'ribgold': (1, '#c6a052'), 'pw': (3, '#ffffff'), 'pb': (3, '#ffffff'), 'pg': (3, '#ffffff'), 'pr': (3, '#ffffff'), 'cap': (3, '#ffffff'), 'rosette': (0, '#b3202a'), 'dark': (0, '#1a1c1e'),
     'gold': (-1, '#ffffff'), 'glass': (-2, '#ffffff'), 'stain': (-2, '#7a3038'), 'lamp': (-3, '#fff2da'), 'lacew': (-4, '#eef0f2'), 'lacei': (-4, '#2a2e33'), 'laceg': (-4, '#d9a441'),
 }
 NAMES = list(MAT); MID = {n: i for i, n in enumerate(NAMES)}
@@ -34,7 +34,7 @@ def ear(P):
 
 class K:
     def __init__(s, D=2):
-        s.D = D; s.M = [np.eye(4)]; s.comp = 'x'; s.F = []; s.drips = []; s.night = 0
+        s.D = D; s.M = [np.eye(4)]; s.comp = 'x'; s.F = []; s.drips = []; s.R = np.random.default_rng(1907)
 
     # ---- frames
     def push(s, m): s.M.append(s.M[-1] @ m)
@@ -44,6 +44,9 @@ class K:
     def move(s, x=0, y=0, z=0, rx=0, ry=0, rz=0, k=1):
         m = np.eye(4); c, d = math.cos(rz), math.sin(rz); A = np.array([[c, -d, 0], [d, c, 0], [0, 0, 1.]]); c, d = math.cos(rx), math.sin(rx); B = np.array([[1, 0, 0], [0, c, -d], [0, d, c.real]]); c, d = math.cos(ry), math.sin(ry); C = np.array([[c, 0, d], [0, 1, 0], [-d, 0, c]])
         m[:3, :3] = C @ B @ A * k; m[:3, 3] = (x, y, z); return _F(s, m)
+    def shy(s, x=0, y=0, a=1):
+        """a repeated part, fitted by hand: a few millimetres and a fifth of a degree off"""
+        e = s.R.normal(0, 1, 5).clip(-2, 2); return s.move(x + e[0] * .004 * a, y + e[1] * .003 * a, e[2] * .003 * a, rz=e[3] * .0022 * a, rx=e[4] * .0025 * a)
     def side(s, ang, d, y=0):
         """frame of a wall whose outward direction has the angle ang in the plan (0 = +x east, 90 = +z south), d metres from the origin"""
         a = math.radians(ang); o = (math.cos(a), 0, math.sin(a)); return s.frame((o[0] * d, y, o[2] * d), (o[2], 0, -o[0]), o)
@@ -174,7 +177,7 @@ class K:
                 a, b = u[i], u[(i + 1) % len(P)]
                 if (a - v) * (b - v) < 0: X.append(P[i] + (P[(i + 1) % len(P)] - P[i]) * (v - a) / (b - a))
             if len(X) == 2:
-                a, b = X; w = h * .014; t = n * .035; s.add([a - w, a + t, a + w, b - w, b + t, b + w], [(0, 1, 4, 3), (1, 2, 5, 4)] if np.dot(np.cross(a + t - (a - w), b - a), n) > 0 or True else [], mat); s.add([a - w, a + t, a + w, b - w, b + t, b + w], [(3, 4, 1, 0), (4, 5, 2, 1)], mat)
+                a, b = X; w = h * .014; t = n * .035; f = [(0, 1, 4, 3), (1, 2, 5, 4)] if np.dot(np.cross(t + w, b - a), n) > 0 else [(3, 4, 1, 0), (4, 5, 2, 1)]; s.add([a - w, a + t, a + w, b - w, b + t, b + w], f, mat)
 
 
 class _F:

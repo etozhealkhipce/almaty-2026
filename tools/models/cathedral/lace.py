@@ -2,14 +2,18 @@
 python3 lace.py <out.png>    CELLS = place of every pattern (u0, v0, u1, v1), v upwards"""
 import math, sys
 S = 1024; PI = math.pi
-BOX = {'crest': (0, 0, 512, 244), 'rail': (0, 256, 256, 512), 'grille': (256, 256, 512, 704), 'mesh': (520, 256, 776, 512), 'gablecrest': (520, 0, 1016, 216), 'gcross': (784, 256, 1016, 536), 'snow': (784, 544, 1016, 904), 'dormercrest': (0, 712, 496, 968), 'bracket': (520, 520, 776, 728), 'valance': (520, 736, 776, 806)}
+BOX = {'crest': (0, 0, 512, 244), 'rail': (0, 256, 256, 512), 'grille': (256, 256, 512, 704), 'mesh': (520, 256, 776, 512), 'gablecrest': (520, 0, 1016, 216), 'gcross': (784, 256, 1016, 536), 'snow': (784, 544, 1016, 904), 'dormercrest': (0, 712, 496, 968), 'bracket': (520, 520, 776, 728), 'valance': (520, 736, 776, 806), 'fleur': (520, 816, 776, 984)}
 CELLS = {n: ((a + 1) / S, 1 - (d - 1) / S, (c - 1) / S, 1 - (b + 1) / S) for n, (a, b, c, d) in BOX.items()}
 
 
 def draw():
     from PIL import Image, ImageDraw
-    k = 4; im = Image.new('L', (S * k, S * k), 0); g = ImageDraw.Draw(im)
+    k = 4; im = Image.new('L', (S * k, S * k), 0); g = None; last = [None, None]
     def cell(n):
+        nonlocal g
+        if last[0]: b = tuple(v * k for v in BOX[last[0]]); im.paste(last[1].crop(b), b)
+        if not n: return
+        last[0], last[1] = n, Image.new('L', (S * k, S * k), 0); g = ImageDraw.Draw(last[1])
         a, b, c, d = BOX[n]; w, h = c - a, d - b
         P = lambda x, y: ((a + x * w) * k, (d - y * h) * k)
         class C:
@@ -21,9 +25,9 @@ def draw():
             def spiral(s, x, y, r, a0, turn, t, r1=.12): s.line([(x + r * (1 - (1 - r1) * i / 30) * math.cos(a0 + turn * i / 30) / w, y + r * (1 - (1 - r1) * i / 30) * math.sin(a0 + turn * i / 30) / h) for i in range(31)], t)
         return C()
     c = cell('crest')  # rails, posts with small crosses, two rows of rings with a dot, slanting braces (47, 48)
-    for y in (.03, .80): c.line([(0, y), (1, y)], 9)
-    for x in (0, .5, 1): c.line([(x, 0), (x, .96)], 9); c.line([(x - .035, .89), (x + .035, .89)], 8)
-    for i in range(8): x = (i + .5) / 8; y = .25 if i % 2 else .58; c.ring(x, y, 27, 9); c.dot(x, y, 8); c.line([(i / 8, .05 if i % 2 == 0 else .78), ((i + 1) / 8, .78 if i % 2 == 0 else .05)], 6) if i % 2 == 0 else None
+    for y in (.04, .80): c.line([(0, y), (1, y)], 15)
+    for x in (0, .5, 1): c.line([(x, 0), (x, .96)], 14); c.line([(x - .04, .89), (x + .04, .89)], 12)
+    for i in range(8): x = (i + .5) / 8; y = .25 if i % 2 else .58; c.line([(i / 8, .05), ((i + 1) / 8, .78)], 8) if i % 2 == 0 else None; c.ring(x, y, 37, 15); c.dot(x, y, 15)
     c = cell('rail')
     for x, sx in ((.5, -1), (.5, 1)):
         for y, sy in ((.5, 1), (.5, -1)): c.spiral(x + sx * .24, y + sy * .24, 50, PI * (.5 if sx * sy > 0 else 1.5), sx * sy * 9, 9); c.spiral(x + sx * .13, y + sy * .10, 24, 0, sx * sy * 7, 8)
@@ -39,7 +43,7 @@ def draw():
     A = [(.5 + .36 * math.cos(t), .12 + .82 * math.sin(t)) for t in [PI * i / 40 for i in range(41)]]; c.poly(A); c.poly([(.03, .02), (.97, .02), (.97, .2), (.03, .2)]); c.dot(.045, .2, 20); c.dot(.955, .2, 20); c.dot(.045, .2, 7, 0); c.dot(.955, .2, 7, 0)
     for i in range(7):
         t = PI * (i + .5) / 7; x, y = .5 + .25 * math.cos(t), .14 + .56 * math.sin(t); c.dot(x, y, 26, 0); u, v = .5 + .13 * math.cos(t), .14 + .30 * math.sin(t); c.dot(u, v, 14, 0)
-    for i in range(7): t = PI * (i + .5) / 7; c.line([(.5, .15), (.5 + .33 * math.cos(t), .15 + .75 * math.sin(t))], 7)
+    for i in range(7): t = PI * (i + .5) / 7; c.dot(.5 + .185 * math.cos(t), .14 + .44 * math.sin(t), 8, 0); c.line([(.5, .15), (.5 + .33 * math.cos(t), .15 + .75 * math.sin(t))], 7)
     c.poly([(.44, .18), (.56, .18), (.5, .46)]); c.dot(.5, .3, 6, 0)
     c = cell('gcross')  # cut cross with trefoil ends over two curls (47, 48)
     c.line([(.5, .1), (.5, .95)], 26); c.line([(.2, .66), (.8, .66)], 24)
@@ -57,7 +61,10 @@ def draw():
     c.poly([(0, 1), (1, 1), (1, .88), (.55, .74), (.24, .5), (.1, .2), (.08, 0), (0, 0)])
     for x, y, r in ((.12, .82, 17), (.32, .82, 15), (.52, .87, 11), (.7, .92, 7), (.1, .6, 12), (.24, .66, 9), (.07, .4, 8), (.05, .22, 5)): c.dot(x, y, r, 0)
     c = cell('valance'); c.poly([(0, 1), (1, 1), (1, .5), (0, .5)]); [c.poly([(i / 8, .55), ((i + 1) / 8, .55), ((i + .5) / 8, .02)]) for i in range(8)]; [c.dot((i + .5) / 8, .62, 6, 0) for i in range(8)]
-    a = im.resize((S, S), Image.LANCZOS); out = Image.new('RGBA', (S, S), (255, 255, 255, 0)); out.putalpha(a); return out
+    c = cell('fleur')  # leaf ornament on the canopy (03, 47)
+    c.poly([(.5, 1), (.58, .8), (.54, .72), (.66, .74), (.7, .56), (.6, .52), (.72, .42), (.84, .44), (.88, .28), (.98, .22), (1, .02), (0, .02), (.02, .22), (.12, .28), (.16, .44), (.28, .42), (.4, .52), (.3, .56), (.34, .74), (.46, .72), (.42, .8)])
+    for x, y, r in ((.5, .6, 10), (.38, .26, 13), (.62, .26, 13), (.2, .17, 9), (.8, .17, 9), (.5, .22, 9)): c.dot(x, y, r, 0)
+    cell(None); a = im.resize((S, S), Image.LANCZOS); out = Image.new('RGBA', (S, S), (255, 255, 255, 0)); out.putalpha(a); return out
 
 
 if __name__ == '__main__': draw().save(sys.argv[1])
