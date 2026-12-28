@@ -6,9 +6,9 @@ const ST=(lv,h,wall,roof,o)=>({lv,kind:3,k:1,sd:.8,wall,h,shape:1,roof,...o}),AP
 export const houses=[
  // ---- the west side from north to south: pale plaster behind the old elms, the pavilion at Karasai Batyr, straw-coloured blocks as far as Kabanbai Batyr
  [-968,686,ST(4,13.7,'#ddd6c3','#8d8d8b',{shape:0,sd:.5})],[-964,794,ST(4,13.7,'#cfc7b4','#8d8d8b',{shape:0,sd:.5,shops:2})],[-932,828,SHOP(1,'#3f5a49',{h:4.2})],
- [-966,882,P(4,'#dccf9f',.5,{h:14,shape:1,roof:'#a5a39d'})],[-946,912,P(4,'#dccf9f',.5,{h:14,shape:1,roof:'#a5a39d',shops:2})],[-932,975,ST(3,11.4,'#ddd2a4','#a5a39d',{shops:2})],[-983,1013,ST(3,11.4,'#ddd2a4','#a5a39d')],
+ [-966,882,P(4,'#dccf9f',.5,{h:14,shape:1,roof:'#a5a39d'})],[-946,912,P(4,'#dccf9f',.5,{h:14,shape:1,roof:'#a5a39d',shops:2})],[-932,975,ST(3,11.4,'#ddd2a4','#a5a39d',{shops:2})],[-983,1013,ST(3,11.4,'#e3cf96','#a5a39d')],
  // the weathered corner house of Kabanbai Batyr, then the first of a pair of straw-coloured fronts with a balustrade, and its long wing with arches
- [-927,1092,P(4,'#948876',.5,{h:14.4,shape:1,roof:'#55504a'})],[-920,1118,ST(4,16,'#d3c49a','#7d7a74',{shape:0,sd:.5,kind:4})],[-918,1162,ST(3,12.4,'#dacba0','#6b4c4c',{kind:4})],[-904,1200.5,SHOP(1,'#dcd8cd',{h:4.2})],
+ [-927,1092,P(4,'#94806c',.5,{kind:4,h:14.4,shape:1,roof:'#55504a'})],[-920,1118,ST(4,16,'#d3c49a','#7d7a74',{shape:0,sd:.5,kind:4})],[-918,1162,ST(3,12.4,'#dacba0','#6b4c4c',{kind:4})],[-904,1200.5,SHOP(1,'#dcd8cd',{h:4.2})],
  // south of Zhambyl: the ochre house with white arches, two cream blocks behind Shevchenko, the academy with white pilasters
  [-928,1312,P(4,'#dcc48d',.5,{h:13.7,shape:0})],[-893,1381,ST(3,12.2,'#e8b44e','#9b9b99')],[-917,1441,P(4,'#ddd4ae',.5,{h:14,shape:1,roof:'#a19f9a'})],[-888,1457,P(4,'#ddd4ae',.5,{h:14,shape:1,roof:'#a19f9a'})],[-914,1498,{lv:5,kind:4,k:12,sd:.4,wall:'#9a9691',h:16.9,shape:0}],
  [-878,1549,{lv:3,kind:4,k:0,sd:.5,wall:APRICOT,h:14.4,shape:1,roof:'#9b9b99'}],[-893,1576,{lv:3,kind:4,k:0,sd:.5,wall:APRICOT,h:14.4,shape:1,roof:'#9b9b99'}],
