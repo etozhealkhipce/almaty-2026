@@ -161,7 +161,7 @@ def run(kind):
     if gone: print('   badges', len(gone), gone[:8])
     places(K.get('places', []), use)
     wp, wn, wg = P[one].copy(), N[one].copy(), G[one].copy(); wp -= [wx * side, R, zc]; wp[..., 2] /= oval
-    wg[(wg == ID['rimk']) & (np.hypot(wp[..., 1], wp[..., 2]).mean(1) > R * .77)] = ID['tyre'] # black this far out is rubber, not a black rim
+    far_out = np.hypot(wp[..., 1], wp[..., 2]).mean(1) / R; wg[(wg == ID['rimk']) & (far_out > .77) | np.isin(wg, [ID['rim'], ID['rimd']]) & (far_out > .8)] = ID['tyre'] # this far out it is rubber, whatever the texture looks like
     if side < 0: wp[..., 0] *= -1; wn[..., 0] *= -1; wp = wp[:, ::-1]; wn = wn[:, ::-1]
     for i, g in enumerate(wg):
         if LABELS[NAMES[g]][0] != 'wheel': wg[i] = ID['tyre' if np.hypot(*wp[i].mean(0)[1:]) > R * .72 else {'chrome': 'rim', 'satin': 'rim', 'white': 'rim', 'light': 'rim', 'steel': 'rimd', 'grey': 'rimd', 'dsteel': 'rimk', 'clad2': 'rimk'}.get(NAMES[g], 'hole')]
