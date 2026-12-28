@@ -42,8 +42,8 @@ vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod
 // ---- the air, one rule for everything that has fog: thicker with the way through it, thinner with the height (the city lies in its haze, the foothills stand
 // out of it), and bright and warm where one looks towards the sun. Plain exp(-x) at first, so that far houses pale one after another instead of ending in a white
 // wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
-export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=max(0.,dot(d,uWx[9].xyz)),q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
-float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);return 1.-exp(-x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x));}`;
+export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*uWx[6].w*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
+float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */return 1.-exp(-mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens)));}`;
 {const S=THREE.ShaderChunk;S.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif\n';S.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
  S.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogDensity;varying vec3 vAir;\n'+AIR_GLSL+'\n#endif\n';S.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,airCol(fogColor,normalize(vAir)),airK(fogDensity,vAir));\n#endif\n'}
 const BODY=`
@@ -154,7 +154,7 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const moon=el<-5,E=(moon?47:Math.max(5,el))*RAD,B=(moon?205:az)*RAD;T.dir.set(Math.sin(B)*Math.cos(E),Math.sin(E),-Math.cos(B)*Math.cos(E));
  if(!light.fixed&&T.dir.dot(sunDir)<.99996){sunDir.copy(T.dir);sun.copy(T.dir);L.position.copy(T.dir)}
  if(moon){L.color.copy(T.moon);L.intensity=.42*ss(-5,-11,el)*(1-.9*thick)*(1-.6*smog)}
- else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*ss(-2.5,11,el)*(1-.96*thick)*(1-.6*Math.min(1,smog))}
+ else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*(1-.12*low)*ss(-2.5,11,el)*(1-.96*thick)*(1-.6*Math.min(1,smog))}
  // ---- the light of the sky: how much, and its colour
  let k=.105+.895*day*day;k*=1+.22*cloud-.1*rain-.28*storm-.12*Math.min(1,smog);k*=1+(LIFT-1)*day*(1-.75*thick);k+=.085*glow;const t=T.tint.setRGB(1,1,1).lerp(T.dusk,low*.8*(1-cloud*.6)).lerp(T.night,night*.9);{const g=cloud*(1-.6*night);t.r*=1+(T.grey.r-1)*g;t.b*=1+(T.grey.b-1)*g}t.lerp(T.brown,Math.min(1,smog)*.75*day);
  if(flash){k+=flash*.75;t.lerp(T.moon,flash*.5)}

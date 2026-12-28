@@ -7,3 +7,5 @@ shots
 .cache-cars
 .impeccable
 .cache-props
+__pycache__/
+*.pyc

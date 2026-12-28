@@ -1,0 +1,37 @@
+{
+ "sources": {
+  "privet": {"in": "sand3d-nature", "id": "nature-12226621e38365fe6ac5", "path": "usda/0000/nature-12226621e38365fe6ac5.usda", "keep": "leaf|twig|branch|stem", "title": "privet, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-12226621e38365fe6ac5.usda"},
+  "spirea": {"in": "sand3d-nature", "id": "nature-2c007b8a5c92f09a9bf7", "path": "usda/0000/nature-2c007b8a5c92f09a9bf7.usda", "keep": "leaf|seed|spent|shoot|cane", "title": "spirea, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-2c007b8a5c92f09a9bf7.usda"},
+  "hedge": {"in": "sand3d-nature", "id": "nature-52ad5fdb220d5dfa171d", "path": "usda/0000/nature-52ad5fdb220d5dfa171d.usda", "keep": "oval_leaf|stem|twig", "title": "privet berry hedge, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-52ad5fdb220d5dfa171d.usda"},
+  "petunia": {"in": "sand3d-nature", "id": "nature-8aa4b8b7e5e6b7c11d90", "path": "usda/0000/nature-8aa4b8b7e5e6b7c11d90.usda", "drop": "grass|meadow", "title": "hybrid petunia, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-8aa4b8b7e5e6b7c11d90.usda"},
+  "marigold": {"in": "sand3d-nature", "id": "nature-24194c35f667339adc3f", "path": "usda/0000/nature-24194c35f667339adc3f.usda", "drop": "grass", "title": "marigold, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-24194c35f667339adc3f.usda"},
+  "chrysanthemum": {"in": "sand3d-nature", "id": "nature-3cc2d35be9374c0750f2", "path": "usda/0000/nature-3cc2d35be9374c0750f2.usda", "drop": "grass|turf", "title": "chrysanthemum, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-3cc2d35be9374c0750f2.usda"},
+  "dusty": {"in": "sand3d-nature", "id": "nature-86d6ee350238d7a07609", "path": "usda/0000/nature-86d6ee350238d7a07609.usda", "drop": "moss|substrate", "title": "dusty miller, realistic", "by": "Sandflow", "licence": "CC BY 4.0", "url": "https://huggingface.co/datasets/Sandflow/sand3d-nature/blob/main/usda/0000/nature-86d6ee350238d7a07609.usda"}
+ },
+ "tiles": {
+  "privet_a": {"px": [240, 240], "sprig": "privet", "pick": 0, "size": [1.05, 1.05], "deep": 0.5},
+  "privet_b": {"px": [240, 240], "sprig": "privet", "pick": 1, "size": [1.05, 1.05], "deep": 0.5},
+  "privet_c": {"px": [240, 240], "sprig": "privet", "pick": 2, "size": [1.05, 1.05], "deep": 0.5},
+  "spirea_a": {"px": [240, 240], "sprig": "spirea", "pick": 0, "size": [0.62, 0.62], "deep": 0.4},
+  "spirea_b": {"px": [240, 240], "sprig": "spirea", "pick": 1, "size": [0.62, 0.62], "deep": 0.4},
+  "spirea_d": {"px": [240, 240], "sprig": "spirea", "pick": 3, "size": [0.62, 0.62], "deep": 0.4},
+  "privet": {"px": [240, 240], "whole": "privet", "look": 0.5, "copies": [[0, 0, -0.35, 0, 1], [-0.3, -0.2, -0.45, 2, 0.9], [0.3, 0.2, -0.6, 4, 0.9]], "w": 3.7, "h": 1.95},
+  "spirea": {"px": [240, 240], "whole": "spirea", "look": 0, "copies": [[0, 0, -0.3, 0, 1], [-0.15, 0.1, -0.36, 1.2, 1], [0.1, -0.1, -0.42, 2.4, 1], [0.2, 0.2, -0.3, 3.9, 1], [-0.2, -0.1, -0.5, 5, 1]], "w": 2.4, "h": 0.95},
+  "hedge_in": {"px": [496, 432], "wall": "hedge", "period": 1.2, "copies": [[0, 0, 0, 0, 0.62], [0.6, 0.02, 0, 3.1416, 0.62], [0.3, 0.01, 0.44, 0, 0.62], [-0.3, 0.03, 0.44, 3.1416, 0.62]], "z": [0.06, 1.27], "from": 0.05, "to": 0.5},
+  "hedge_out": {"px": [496, 432], "wall": "hedge", "period": 1.2, "copies": [[0, 0, 0, 0, 0.62], [0.6, 0.02, 0, 3.1416, 0.62], [0.3, 0.01, 0.44, 0, 0.62], [-0.3, 0.03, 0.44, 3.1416, 0.62]], "z": [0.06, 1.27], "from": 0, "to": 0.07},
+  "hedge_top": {"px": [496, 240], "wall": "hedge", "period": 1.2, "copies": [[0, 0, 0, 0, 0.62], [0.6, 0.02, 0, 3.1416, 0.62], [0.3, 0.01, 0.44, 0, 0.62], [-0.3, 0.03, 0.44, 3.1416, 0.62]], "top": true, "y": [-0.3, 0.3]},
+  "hedge_end": {"px": [112, 208], "end": "hedge", "copies": [[0, 0, 0, 0, 0.62], [0, 0, 0.44, 3.1416, 0.62], [-0.1, 0, 0.22, 0, 0.62]], "y": [-0.3, 0.3], "z": [0.06, 1.27]},
+  "petunia_row": {"px": [496, 160], "bed": ["petunia"], "n": 6, "scale": 1.05, "h": 0.34, "deep": 0.3, "seed": 3},
+  "petunia_top": {"px": [240, 240], "bed": ["petunia"], "n": 10, "scale": 1.05, "h": 0.34, "top": true, "seed": 4, "above": 0.1},
+  "marigold_row": {"px": [496, 240], "bed": ["chrysanthemum", "marigold", "chrysanthemum", "marigold"], "n": 11, "scale": 0.62, "h": 0.5, "deep": 0.3, "seed": 5},
+  "marigold_top": {"px": [240, 240], "bed": ["chrysanthemum", "marigold", "chrysanthemum", "marigold"], "n": 24, "scale": 0.62, "top": true, "seed": 6, "above": 0.1},
+  "dusty_row": {"px": [496, 160], "bed": ["dusty"], "n": 8, "scale": 1.0, "h": 0.34, "deep": 0.3, "seed": 7},
+  "dusty_top": {"px": [112, 112], "bed": ["dusty"], "n": 12, "scale": 1.0, "top": true, "seed": 8, "above": 0.1}
+ },
+ "stones": {
+  "stone": {"source": "polyhaven", "id": "rock_moss_set_02", "only": "rock11", "size": ["x", 1.5], "tris": [700, 180, 40], "tex": 256, "sink": 0.14, "grey": 0.45, "gain": 1.0, "title": "Rock Moss Set 02", "by": "Kless Gyzen", "licence": "CC0 1.0", "url": "https://polyhaven.com/a/rock_moss_set_02"},
+  "stone_flat": {"source": "polyhaven", "id": "rock_moss_set_02", "only": "rock12", "size": ["x", 1.0], "tris": [460, 130, 30], "tex": 256, "sink": 0.14, "grey": 0.45, "gain": 1.0, "title": "Rock Moss Set 02", "by": "Kless Gyzen", "licence": "CC0 1.0", "url": "https://polyhaven.com/a/rock_moss_set_02"},
+  "stone_small": {"source": "polyhaven", "id": "rock_moss_set_02", "only": "rock07", "size": ["x", 0.7], "tris": [320, 90, 24], "tex": 256, "sink": 0.14, "grey": 0.45, "gain": 1.0, "title": "Rock Moss Set 02", "by": "Kless Gyzen", "licence": "CC0 1.0", "url": "https://polyhaven.com/a/rock_moss_set_02"},
+  "stone_big": {"source": "polyhaven", "id": "rock_moss_set_01", "only": "rock05", "size": ["y", 2.5], "tris": [900, 220, 50], "tex": 256, "sink": 0.14, "grey": 0.75, "gain": 0.85, "title": "Rock Moss Set 01", "by": "Kless Gyzen", "licence": "CC0 1.0", "url": "https://polyhaven.com/a/rock_moss_set_01"}
+ }
+}

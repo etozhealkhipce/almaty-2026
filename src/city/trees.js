@@ -48,4 +48,6 @@ export async function createCityTrees({base='./tex/',cap=900}={}){
   for(let c=0;c<2;c++)for(let q=0;q<late.length;q+=4)if(late[q]===c){const s=late[q+1];put(s,late[q+2],late[q+3]);s.ns[1]=s.n;if(!c)s.ns[0]=s.n}late.length=0;
   for(const p of protos)for(const c of p.sets)for(const s of[c.A,c.S]){if(!s.mat)continue;for(const a of[s.mat,s.tin]){a.clearUpdateRanges();if(s.n){a.addUpdateRange(0,s.n*a.itemSize);a.needsUpdate=true}}for(const m of s.out){m.count=s.ns?0:s.n;m.visible=s.n>0}}
   stat.drawn=drawn;stat.ms=performance.now()-t0}
- return{group,update,prepare,redo(){changed=true},add:o=>{tiles.add(o);changed=true},remove:o=>{tiles.delete(o);changed=true},stat,protos,shrubs:mine}}
+ /** other bushes (src/plants.js): forms = [[geometry of each level] for each of the two], height 1. Places, distances and shadows stay; the twigs are in the picture, so their meshes go */
+ function dress(forms,map){const{mats,depth}=src.leaves(map,'shrub');of[4].forEach((p,i)=>{const F=forms[i%forms.length].map(g=>g.scale(p.H,p.H,p.H));p.sets.forEach((s,L)=>{const m=(g,k,more)=>({geometry:F[k],material:mats[k],customDepthMaterial:depth,...more});s.A.src=[m(0,L,{renderOrder:-4+L,castShadow:false,receiveShadow:true})];if(s.S.src.length)s.S.src=[m(0,Math.max(1,L),{renderOrder:9,castShadow:true,receiveShadow:false})];for(const c of[s.A,s.S])if(c.src.length)grow(c,c.cap)})});changed=true}
+ return{group,update,prepare,dress,leaves:src.leaves,redo(){changed=true},add:o=>{tiles.add(o);changed=true},remove:o=>{tiles.delete(o);changed=true},stat,protos,shrubs:mine}}
