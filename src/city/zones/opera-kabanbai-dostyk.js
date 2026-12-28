@@ -1,10 +1,10 @@
 // Zone opera: Kabanbai Batyr street from Kunaev east to Dostyk, the continuation of opera-kabanbai-east.js. Outlines, storeys and addresses come from OpenStreetMap, looks from street photographs (KartaView drive 6350153 of November 2022)
 // that were only looked at. The houses of Dostyk avenue itself are not described here. Format: README.md here.
-import {P,L as PANEL,SHOP} from './kit.js';import {PALE,WHITE,STEEL,DARK,CREAM,walls,shops,trolley} from './opera-kit.js';
+import {P,L as PANEL,SHOP} from './kit.js';import {PALE,WHITE,STEEL,DARK,CREAM,walls,shops,trolley,tone,paint} from './opera-kit.js';
 const OLD=(lv,wall,h)=>P(lv,wall,.5,{h,shape:1,roof:'#5a5652'}),SCHOOL=(wall,h,roof)=>({lv:3,kind:8,k:0,sd:.5,wall,h,shape:1,roof});
 export const houses=[
- // the north side: five storeys with ribbons of windows and the painted end wall, the yellow school, a pink house of one storey, grey plaster with balconies and shops
- [-162,932,{lv:5,kind:3,k:12,sd:.4,wall:'#a89c86',h:16.9,shape:0}],[-31,881,{...SCHOOL('#ecd27c',14,'#7a4a3e'),lv:4}],[56,912,{lv:1,kind:8,k:8,sd:.5,wall:'#d8a58f',h:5,shape:1,roof:'#a8483a'}],[175,902,OLD(5,'#948a7d',17)],[202,901,SHOP(1,'#b5a78c',{h:4.2})],
+ // the north side: five storeys with ribbons of windows and the painted end wall, the school, pale to the street and yellow to its yard, a pink house of one storey, grey plaster with balconies and shops
+ [-162,932,{lv:5,kind:3,k:12,sd:.4,wall:'#a89c86',h:16.9,shape:0}],[-31,881,{...SCHOOL('#e6dcae',14,'#7a4a3e'),lv:4}],[56,912,{lv:1,kind:8,k:8,sd:.5,wall:'#d8a58f',h:5,shape:1,roof:'#a8483a'}],[175,902,OLD(5,'#948a7d',17)],[202,901,SHOP(1,'#b5a78c',{h:4.2})],
  // the south side: the pale blue house with white columns, the tower of white panels, two wings of a school under red roofs behind the trees, two houses of dark grey plaster, the chemist
  [-161,992,{lv:2,kind:4,k:8,sd:.5,wall:'#c3d0da',h:7,shape:1,roof:'#8f9aa5'}],[-79,982,PANEL(12,'#cdcac2',.8,{h:38.9,shape:0})],[-6,990,SCHOOL('#dccb9c',11,'#a8523f')],[62,994,SCHOOL('#dccb9c',10.5,'#a8523f')],[119,956,OLD(5,'#857d72',17)],[155,953,OLD(4,'#857d70',14)],[204,950,SHOP(1,'#8d9096',{h:4.2})]];
 /** the verges are planted anew below, by the pictures */
@@ -43,16 +43,23 @@ const RED=[.3,.03,.025],SKY=[.5,.56,.62],SAND=[.48,.4,.29],YELLOW=[.72,.4,.02],B
 /** shops, see opera-kit.js. No names on the signs */
 const strips=[['long',2,62,3.9,0,DARK,DARK,DARK,DARK,DARK],['long',72,97,3.6,1.5,RED,RED,RED],['grey',1.5,10,3.9,0,CREAM],['grey',10,17,3.9,0,[.38,.03,.13]],['grey',18,30,3.9,0,[.08,.12,.32],PALE],['grey',31,38,3.5,1.2,[.5,.16,.03]],['grey',39,47,3.8,0,[.12,.2,.05]],['grey',54,74,3.6,0,DARK,DARK,DARK],['dark',1,12,3.7,0,DARK,DARK],['dark',14,20,3.7,0,[.35,.05,.25]],
  ['dark4',1.5,10,3.7,0,DARK],['dark4',11.5,20,3.7,0,PALE],['dark4',22,51,3.7,1.1,DARK,DARK,DARK,DARK],['chemist',.3,11.7,3.5,0,[.06,.065,.075]]];
-/** the painted end wall that looks at Kunaev: only its big patches of colour, no copy of the picture. Middle, half width and half height in metres, colour; the later lies over the earlier */
-const PAINT=[[5.4,10.6,4.4,4.6,[.03,.3,.4]],[3.4,14.2,2.7,1.6,[.02,.4,.5]],[3.1,14.1,1.8,.9,[.45,.58,.6]],[3.3,7.7,2.2,3.2,[.5,.16,.03]],[3.4,11.6,1.15,1.35,[.5,.36,.2]],[3.6,11.4,.7,.95,[.52,.31,.19]],[7.3,8.2,2.1,3.1,[.2,.02,.04]],[7.1,10.4,1.1,.75,[.4,.4,.42]],[7.1,11.6,.75,.95,[.52,.31,.19]],[7.1,12.8,1.2,.7,[.2,.05,.05]],[8.6,5.3,1.9,1.4,[.02,.2,.4]],[6.4,4.4,1.8,.9,[.4,.04,.05]],[5,5.5,.9,.6,[.6,.6,.57]]];
+/** the painted end wall that looks at Kunaev: two people in headscarves before teal waves, only the patches of colour measured on a street photograph, no copy of the picture. See paint in opera-kit.js */
+const PAINT=[
+ [[.02,.33,.42],[4.1,14.3,3.1,13.9,2.9,12.3,4.3,10.9,7.7,9.8,9.6,8.7,10.6,9,11,9.8,11.2,11.4,10.6,12.3,10.5,13.6,9.6,14.6,8,14.5,7.7,15.2,6.9,16,5.6,16.2,4.7,15.9,4.1,15.2]],[[.015,.05,.16],[4.4,14.5,7,15.8,6.5,16.1,4.2,15]],[[.015,.05,.16],[7,10.8,8.1,11.8,7.6,12.4,6.6,11.4]],[[.015,.05,.16],[3.3,10.4,3.3,11.7,2.1,11.1,1.5,10.2]],
+ [[.015,.05,.16],[10.4,10,11,9.8,11.2,10.9,10.9,11.7,10.1,11.4]],[[.62,.64,.62],[4.1,14.2,4.1,15.1,4.6,15.9,5.6,16.2,6.9,16,7.7,15.2,7.7,14.7,7.1,14.4,6.4,14.9],1],[[.27,.19,.15],[4.3,9.7,6.2,10.2,6.7,11.7,5.9,12.1,5.2,12.6,4.3,11.7,3.9,10.6]],[[.55,.17,.03],[5.5,8.4,6.9,7.3,8.5,7.4,8.6,8.7,7.7,10.3,6.2,10.3,4.3,9.8]],[[.64,.34,.03],[6.5,10.4,7.3,10.2,7.7,10.9,7.2,11.5,6.3,11.4]],
+ [[.5,.33,.21],[5.4,12.5,5.9,11.9,6.5,12,6.9,12.5,6.8,13.5,6.1,13.7,5.4,13.1]],[[.32,.21,.08],[5.5,13,6.1,13.6,6.8,13.5,6.7,14.1,5.9,14.4,5.1,14.1,4.9,13.3]],[[.52,.47,.41],[6,9.8,6.9,9.6,7.2,10,6.3,10.6,5.7,10.6]],[[.27,.015,.03],[7.4,10.2,8,9.2,9.2,8.6,10.1,9.8,9.9,11.8,9,11.4,8.1,11.9,7,11.3]],[[.33,.35,.39],[8.1,11.4,8.5,10.7,9.4,11.1,10,11.9,10,13.1,9.2,13.2,8,12.2]],
+ [[.5,.33,.21],[8.1,12.4,8.6,12.1,9.1,12.7,9,13.6,7.9,13.6]],[[.33,.35,.39],[8.6,13.9,9.8,13.5,9.9,14,9.4,15,8.6,15.3,7.8,15,7.5,14.2]],[[.22,.06,.05],[7.4,13.7,8.6,13.6,9.9,13.2,9.9,14,8.1,14.6,7.4,14.4]],[[.02,.33,.42],[1.3,8,2.4,8.6,2.3,9.8,1.3,9.4]],[[.36,.19,.08],[1.3,6.2,4,5.2,7.7,5.3,9.6,5.7,10,6.5,7.7,5.9,3.7,6.3,1.2,7]],
+ [[.42,.02,.03],[4.5,5.9,7.7,5.8,10,6.5,9.9,7.2,7.7,6.8,5.6,6.9,4.3,6.4]],[[.2,.05,.17],[5.6,6.1,7.2,6.3,6.9,7.3,5.4,7.1]],[[.02,.17,.48],[7.8,6.2,9,6.5,9.6,7.3,8.5,7.4,7.7,7]],[[.62,.64,.62],[8,8.6,9.6,8.5,9.5,9,8,9.1]],[[.62,.64,.62],[9,5.9,9.4,6.2,9,6.4,8.7,6.2]],[[.22,.45,.47],[9.7,8.9,10.7,8.9,10.8,10.2,9.8,10.1,9.3,9.5]],[[.015,.05,.16],[10.8,7,11.8,7.6,12.2,8.4,11.4,8.2,10.6,7.4]],
+ [[.02,.33,.42],[10.7,6.7,11.3,6.8,11.8,7.6,10.6,7]],[[.22,.45,.47],[5.3,3.6,6.9,4.3,6.6,5.1,4.5,5,4.1,4]],[[.22,.45,.47],[8.1,3.9,8.3,4.6,8.8,5.1,7.8,5.1,7.7,4]]];
 export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WALL),post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});shops(kit,wall,strips);
  for(const g of[-1,1])trolley(kit,POSTS.filter(p=>p[2]===g),g*.092,-g*.9958);
- {const W=wall('end');if(W){W.B(S.trim,W.L/2,9.5,.05,W.L-.1,14.4,.08,[.45,.39,.29]);PAINT.forEach(([u,h,a,b,c],i)=>{const p=k=>W.at(u+Math.cos(k*Math.PI/8)*a,h+Math.sin(k*Math.PI/8)*b,.13+i*.03);for(let k=1;k<15;k+=2)S.trim.quad(p(0),p(k),p(k+1),p(Math.min(15,k+2)),[W.nx,0,W.nz],null,c)})}}
+ {const W=wall('end');if(W){W.B(S.trim,W.L/2,9.5,.05,W.L-.1,14.4,.08,[.45,.39,.29]);paint(kit,W,PAINT)}}
  // white columns with brown capitals before tall windows and a wooden door, a white cornice; the walls towards the street are blank
  {const W=wall('portico');if(W){W.B(S.gl,W.L/2,3,.1,W.L-.5,5.4,.1,[.05,.055,.06]);for(const h of[1.9,3.9])W.B(S.trim,W.L/2,h,.18,W.L-.4,.16,.1,WHITE);W.B(S.trim,W.L*.52,1.35,.2,1.7,2.6,.14,[.36,.17,.04]);for(let i=0;i<8;i++){const u=.45+i*(W.L-.9)/7;W.B(S.trim,u,2.75,.5,.52,5.9,.52,WHITE);W.B(S.trim,u,5.55,.5,.66,.42,.66,[.16,.1,.06])}W.B(S.trim,W.L/2,6.15,.45,W.L+.5,.8,1.1,WHITE)}}
  for(const n of['blank','blank2']){const W=wall(n);if(W)W.B(S.trim,W.L/2,3.2,.06,W.L,6.6,.1,SKY)}
  // the foot of the tower: sand-coloured stone with pillars and a cornice
  for(const n of['tower','towerW']){const W=wall(n);if(!W)continue;const k=Math.round(W.L/3.2);for(let i=0;i<=k;i++)W.B(S.trim,.3+i*(W.L-.6)/k,1.9,.14,.6,4.4,.28,SAND);W.B(S.trim,W.L/2,4.3,.2,W.L+.3,.7,.45,SAND);W.B(S.trim,W.L/2,.35,.12,W.L,1.5,.2,SAND.map(v=>v*.85))}
+ for(const[a,b]of[[[-43.6,857.4],[-39.1,903.6]],[[-37.3,903.4],[-36.8,908.7]]])tone(kit,a,b,[.8,.52,.13]);
  {const W=wall('school');if(W)W.B(S.trim,W.L/2,.1,.07,W.L,1.6,.14,[.2,.075,.05])}
  {const W=wall('chemist');if(W)for(let i=0;i<4;i++)W.B(S.gl,1.6+i*2.9,1.75,.1,2.5,1.7,.12,[.04,.1,.28])}
  for(const[a,b]of WARN){if(!here(a,b))continue;const x=a-X,z=b-Z,Y=y(a,b);for(const g of[-.45,.45])rod(S.met,[x+.092*g,Y-.2,z+g],[x+.092*g,Y+1.9,z+g],.04,STEEL);box(S.met,x,Y+3.3,z,.092,.996,1.3,2.8,.08,YELLOW,true);box(S.met,x-.06,Y+2.6,z,.092,.996,.7,.7,.06,PALE,true);box(S.met,x-.06,Y+3.75,z,.092,.996,.8,.7,.06,PALE,true)}
