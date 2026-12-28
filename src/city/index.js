@@ -9,9 +9,10 @@ export {cropCentre,cropHouses,mergeBlocks} from './centre.js';export {seat} from
 /** how far each kind of work reaches from the player, metres to the nearest edge of a tile: [load, drop] */
 export const REACH={detail:[360,540],base:[1250,1560]};
 const get=async(u,o)=>{const r=await fetch(u+V,o);if(!r.ok)throw new Error(u+' '+r.status);return r};
-export async function loadCity(base='./city/',{synth=false,onprogress=()=>{}}={}){
+/** file(url, name) → Promise of a Blob: so the page counts what has come */
+export async function loadCity(base='./city/',{synth=false,onprogress=()=>{},file=null}={}){
  if(synth){const index=synthIndex(12);return{base,index,synth:true,hg:createHeights(planeGrid([.0036,.032])),far:[],streets:['']}}
- const bin=async n=>{const b=await gunzip(await(await get(base+n)).arrayBuffer());onprogress(n);return b};
+ const bin=async n=>{const b=await gunzip(await(await(file?file(base+n+V,n):get(base+n))).arrayBuffer());onprogress(n);return b};
  const[index,h,f,streets]=await Promise.all([get(base+'index.json').then(r=>r.json()),bin('height.bin'),bin('far.bin'),get(base+'streets.json').then(r=>r.json())]);if(index.version!==1)console.warn('city data version',index.version);
  const g=decodeHeight(h);return{base,index,hg:createHeights({W:g.W,H:g.H,x0:g.x0,z0:g.z0,cell:g.cell,h:g.h}),far:decodeFar(f),streets}}
 export async function createCity({renderer,cull=true,W=null,centreAt=null,ground,houses,mountains=null,props=null,data,workers=2,budget=1.5,reach=REACH}){
@@ -53,7 +54,7 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
  function run(ms,all=false){const t0=performance.now();let n=0;while(steps.length&&(all||performance.now()-t0<ms)){const s=steps.shift();if(s.t[s.what+'V']!==s.v||!tiles.has(s.t.k))continue;s.f();n++}stat.steps=n;return performance.now()-t0}
  // ---------------------------------------------------------------- lamps, traffic lights and shelters: a fixed number of instances, handed to the loaded tiles
  const F=[];if(props){const mk=(parts,n,o,list)=>{const l=new Lod(parts,n,{slope:[0,0],...o});l.n=0;group.add(l.group);F.push({l,cap:n,list})};
-  mk(props.lamp.tall||props.lamp,1600,{near:45,far:420,ratio:.4,radius:8},t=>t.lamps.filter(p=>p[3]).map(p=>[p[0],p[1],Math.PI-p[2]]));mk([...props.lamp],900,{near:22,far:230,ratio:.12,radius:3},t=>t.lamps.filter(p=>!p[3]).map(p=>[p[0],p[1],Math.PI-p[2]]));
+  mk(props.lamp.tall||props.lamp,1600,{near:45,far:420,ratio:.4,radius:8},t=>t.lamps.filter(p=>p[3]).map(p=>[p[0],p[1],-p[2]/* the angle points to the road (FORMAT.md), z to the south */]));mk([...props.lamp],900,{near:22,far:230,ratio:.12,radius:3},t=>t.lamps.filter(p=>!p[3]).map(p=>[p[0],p[1],-p[2]]));
   mk(props.busStop,120,{near:22,far:260,ratio:.12,radius:3},t=>t.stops.map(p=>[p[0],p[1],-p[2]]));
   for(const k of[0,1])mk(props.trafficLight.signal?.[k]||props.trafficLight,260,{near:40,far:300,ratio:.3,radius:3},t=>posts(t).filter(p=>(Math.abs(Math.sin(p[2]))>.7)===(k===1)))}
  /** posts of the traffic lights of a tile, tile coordinates: at the four corners, turned to the streets that meet there */

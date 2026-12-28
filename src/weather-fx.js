@@ -57,7 +57,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  // the lamps near him, taken over when the map is made
  const lp=new Float32Array(LAMPS*4),lb=new Float32Array(LAMPS*4),raw=new Float32Array(LAMPS*6);let ln=0,lm=0;
  function lights(){nf=nd=0;const on=lampsOn,car=Math.max(S.night,.45*S.rain,.8*S.fog,.5*S.haze*(S.haze>.5?1:0),.6*S.snowfall),wet=S.wet*(1-.75*S.snow)*(S.night*.85+.15);
-  if(on>.02)for(let i=0;i<ln;i++){const o=i*4,x=lp[o],y=lp[o+1],z=lp[o+2],k=on*(lp[o+3]?1:.6);flare(x,y,z,lp[o+3]?1.25:.8,1.5*k,1.02*k,.52*k);if(wet>.05)streak(x,y,z,y-(lp[o+3]?9.2:3.4),wet*k*.55,1.5,.98,.48)}
+  if(on>.02)for(let i=0;i<ln;i++){const o=i*4,x=lp[o],y=lp[o+1],z=lp[o+2],k=on*(lp[o+3]?1:.6);flare(x,y,z,lp[o+3]?1.6:.8,(lp[o+3]?2.9:1.5)*k,(lp[o+3]?2.05:1.02)*k,(lp[o+3]?1.12:.52)*k);if(wet>.05)streak(x,y,z,y-(lp[o+3]?9.2:3.4),wet*k*.36,1.5,.98,.48)}
   const L=ctx.tr?.sim?.cars;if(car>.05&&L)for(let i=0;i<L.length;i++){const c=L[i];if(!c.live||c.fade<.4)continue;const dx=cam.position.x-c.x,dz=cam.position.z-c.z,d=dx*dx+dz*dz;if(d>26000)continue;
    const f=dx*c.ux+dz*c.uz>0?1:-1,K=f>0?c.kind?.lamp:c.kind?.tail,l=K?Math.abs(K[2])+.02:LEN[c.ty]/2+.05,w=K?K[0]:HW[c.ty]-.24,g=ctx.gy(c.x,c.z),y=g+(K?K[1]:c.ty===3?.85:.7),k=car*c.fade,face=.25+.75*Math.abs(dx*c.ux+dz*c.uz)/Math.sqrt(d+.01);
    for(let s=-1;s<2;s+=2){const x=c.x+c.ux*l*f-c.uz*w*s,z=c.z+c.uz*l*f+c.ux*w*s;if(f>0){flare(x,y,z,.95,1.7*k*face,1.5*k*face,1.15*k*face);if(wet>.05)streak(x,y,z,g,wet*k*.7,1.3,1.12,.85)}else{const b=c.brake?2.3:1;flare(x,K?y:y+.12,z,.5,.95*k*b*face,.05*k*b,.03*k*b);if(wet>.05)streak(x,y,z,g,wet*k*.6*b,1.1,.05,.03)}}
@@ -90,8 +90,8 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  let back=new Uint8Array(MAP*MAP*4);const code=new Uint8Array(MAP*MAP),CELL=SIZE/MAP,job={on:false,row:0,x0:0,z0:0,ph:0};let mx=1e9,mz=1e9;
  const lowAt=(x,z)=>{const i=Math.floor((x-wx[12])/CELL),j=Math.floor((z-wx[13])/CELL);return i<0||j<0||i>=MAP||j>=MAP||!wx[15]?0:wxMap.image.data[(j*MAP+i)*4]/255};
  function take(x,z,a,tall){if(lm>=LAMPS*2)return;const o=lm++*3;raw[o]=tall?x+2.04*Math.cos(a):x;raw[o+1]=tall?z-2.04*Math.sin(a):z;raw[o+2]=tall?1:0}
- function glowOf(n){const lx=raw[n*3],lz=raw[n*3+1],tall=raw[n*3+2]>0,r=(tall?21:13)/CELL,cx=(lx-job.x0)/CELL,cz=(lz-job.z0)/CELL,k=tall?205:165;
-  for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(MAP-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(MAP-1,cx+r);i++){const d=((i+.5-cx)**2+(j+.5-cz)**2)/(r*r);if(d<1){const o=(j*MAP+i)*4+1;back[o]=Math.min(255,back[o]+k*(1-d)*(1-d))}}
+ function glowOf(n){const lx=raw[n*3],lz=raw[n*3+1],tall=raw[n*3+2]>0,r=(tall?21:13)/CELL,cx=(lx-job.x0)/CELL,cz=(lz-job.z0)/CELL,k=tall?225:175,r2=tall?7:9;/* (reach / height of the head)²: bright under it, a quarter of that between two of them */
+  for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(MAP-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(MAP-1,cx+r);i++){const d=((i+.5-cx)**2+(j+.5-cz)**2)/(r*r);if(d<1){const o=(j*MAP+i)*4+1;back[o]=Math.min(255,back[o]+k*(1-d)*(1+d*r2)**-1.5)}}
   if(n<LAMPS){const o=n*4;lb[o]=lx;lb[o+1]=ctx.gy(lx,lz)+.13+(tall?9.12:3.4);lb[o+2]=lz;lb[o+3]=tall?1:0}}
  function mapWork(rows){
   if(job.ph===0){const e=Math.min(MAP,job.row+rows);for(let j=job.row;j<e;j++){const z=job.z0+(j+.5)*CELL;for(let i=0,o=j*MAP;i<MAP;i++,o++)code[o]=ctx.at(job.x0+(i+.5)*CELL,z)}job.row=e;if(e===MAP){job.ph=1;job.row=0}}
