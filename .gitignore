@@ -6,3 +6,4 @@ shots
 *.log
 .cache-cars
 .impeccable
+.cache-props
