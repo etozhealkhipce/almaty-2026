@@ -1,6 +1,6 @@
 // Where people walk in a tile: paths trodden over the lawns, slabs and steel gratings over the ditches (aryks), ramps of asphalt up the kerb at crossings, paved platforms at the bus stops. No three, runs in the worker and in node.
 //   dry(T)          trees and lamps that the map puts into a ditch stand beside it
-//   foot(T, a)      a = raster of the tile (sim.js). → T.foot = {covers:[{ring,y,pad,grate,from}], wear: Uint8Array 512 x 512}; the covers are written into the raster as pavement
+//   foot(T, a)      a = raster of the tile (sim.js). → T.foot = {covers:[{ring,y,pad,grate,from}], holes, wear: Uint8Array 512 x 512}; the covers are written into the raster as pavement
 // The paths are not drawn by hand: every entrance of a block of flats walks to the nearest stop or crossing and to the nearest shop, pavement costs 1 a metre, lawn 1.3,
 // a big street 5. So corners are cut exactly where the way round is a third longer, and the lines run together before the stops.
 import {fill,stroke,N,RES,TILE} from './sim.js';import {hash} from './series.js';import {boxAt} from './soup.js';
@@ -12,7 +12,7 @@ const within=(D,x,z)=>D.find(d=>x>d.b[0]&&z>d.b[1]&&x<d.b[2]&&z<d.b[3]&&pip(x,z,
 const edge=(d,x,z)=>{let b=[1e9];for(const r of d.p)for(let i=0;i<r.length;i+=2){const ax=r[i],az=r[i+1],dx=r[(i+2)%r.length]-ax,dz=r[(i+3)%r.length]-az,l=Math.hypot(dx,dz);if(l<.8)continue;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l/l)),px=ax+dx*t,pz=az+dz*t,q=Math.hypot(px-x,pz-z);if(q<b[0])b=[q,px,pz,dx/l,dz/l]}return b};
 export function dry(T){const D=ditches(T);if(!D.length)return;const out=(L,m)=>L.map(t=>{const d=within(D,t[0],t[1]);if(!d)return t;const e=edge(d,t[0],t[1]);if(e[0]>3)return t;const k=(e[0]+m)/(e[0]||1e-3),q=t.slice();q[0]=t[0]+(e[1]-t[0])*k;q[1]=t[1]+(e[2]-t[1])*k;if(e[0]<1e-3){q[0]-=e[4]*m;q[1]+=e[3]*m}return within(D,q[0],q[1])||q[0]<0||q[1]<0||q[0]>=S||q[1]>=S?t:q});T.trees=out(T.trees,.75);T.lamps=out(T.lamps,.45)}
 
-export function foot(T,a,X=0,Z=0){if(T.foot)return T.foot;const D=ditches(T),covers=[],F=T.foot={covers,wear:null},code=(x,z)=>x<0||z<0||x>=S||z>=S?9:a[(z/RES|0)*N+(x/RES|0)];
+export function foot(T,a,X=0,Z=0){if(T.foot)return T.foot;const D=ditches(T),covers=[],holes=[],F=T.foot={covers,holes,wear:null},code=(x,z)=>x<0||z<0||x>=S||z>=S?9:a[(z/RES|0)*N+(x/RES|0)];
  const flats=T.doors.filter(d=>{const h=T.houses[d.house];return h&&!h.gone&&h.lv>2&&(h.kind===2||h.kind===3||h.look)});
  // ---- slabs
  const slab=(x,z,W)=>{const d=within(D,x,z);if(!d)return;const e=edge(d,x,z);if(e[0]>3)return;const ux=e[3],uz=e[4];
@@ -30,6 +30,10 @@ export function foot(T,a,X=0,Z=0){if(T.foot)return T.foot;const D=ditches(T),cov
   const x=v[0]+ux*o,z=v[1]+uz*o;if(x<2||z<2||x>S-2||z>S-2)return;cover(x,z,-uz,ux,1.15,0,.62,.17,false);const c=covers.at(-1);/* v of a cover runs along (-uz,ux) of its own direction: here back to the road */c.from=0};
  // ---- crossings: the pavement goes on over the ditch
  for(const v of T.zebras){const ux=-Math.sin(v[2]),uz=Math.cos(v[2]);for(const g of[-1,1])ramp(v,ux*g,uz*g);for(const g of[-1,1])for(let o=v[3]/2;o<v[3]/2+7;o+=.3){const x=v[0]+ux*o*g,z=v[1]+uz*o*g,k=code(x,z);if(k===DITCH){slab(x,z,3);break}if(k===4)break}}
+ // ---- potholes: in lanes and yards every hundred metres or so, on the big streets hardly any; [x, z, radius along, radius across, angle, depth]
+ for(const s of T.lines){if(s.cls>6||s.flags&(4|64)||s.w<3)continue;const P=s.P,odds=s.cls<3?.0014:s.cls===3?.004:.011;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],L=Math.hypot(dx,dz);if(L<1)continue;const ux=dx/L,uz=dz/L;
+  for(let d=.5;d<L;d++){const cx=P[i]+ux*d,cz=P[i+1]+uz*d,wx=Math.round(cx+X),wz=Math.round(cz+Z);if(hash(wx,wz,81)>odds)continue;const o=(hash(wx,wz,82)-.5)*(s.w-1.6),x=cx-uz*o,z=cz+ux*o,ra=.28+.42*hash(wx,wz,83),rb=ra*(.55+.35*hash(wx,wz,84));
+   let ok=x>1&&z>1&&x<S-1&&z<S-1&&!T.zebras.some(v=>Math.hypot(v[0]-x,v[1]-z)<v[3]/2+3);for(let k=0;ok&&k<8;k++)ok=code(x+Math.cos(k*.785)*(ra+.5),z+Math.sin(k*.785)*(ra+.5))===1;if(ok)holes.push([x,z,ra,rb,Math.atan2(uz,ux)+(hash(wx,wz,85)-.5),.03+.045*hash(wx,wz,86)])}}}
  // ---- doors: straight out to the street
  for(const d of[...T.doors,...T.fronts]){if(!(d.addr>=0||d.front>=0||d.deco))continue;const nx=Math.cos(d.a),nz=Math.sin(d.a);for(let o=1;o<24;o+=.3){const x=d.x+nx*o,z=d.z+nz*o,k=code(x,z);if(k===DITCH){slab(x,z,d.kind===undefined?1.8:2.4);break}if(k===4||k===1||k===9)break}}
  // ---- the trodden paths
