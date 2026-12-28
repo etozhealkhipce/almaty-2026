@@ -44,7 +44,7 @@ function edits(T,X,Z,all){const cut=all('clear').map(r=>r.flatMap(p=>[p[0]-X,p[1
  for(const l of all('lamps'))if(l[0]>=X&&l[1]>=Z&&l[0]<X+TILE&&l[1]<Z+TILE)T.lamps.push([l[0]-X,l[1]-Z,l[2]||0,l[3]??1])}
 /** what stands on the pavements: railings before the crossings with lights, kiosks beside the bus stops. Decided here, so that the solids of every job know them; draw() shows them */
 function furniture(T,X,Z,big,at,soft,dist,trees){const F=T.furniture={rails:[],kiosks:[],bridges:[]};T.boxes=(T.boxes||[]).slice();
- for(const r of trees)if(r[0]>=X&&r[1]>=Z&&r[0]<X+TILE&&r[1]<Z+TILE)T.trees.push(typeof r[3]==='string'?[r[0]-X,r[1]-Z,r[2],0,undefined,FORM[r[3]]]:[r[0]-X,r[1]-Z,r[2],r[3]]);
+ for(const r of trees)if(r[0]>=X&&r[1]>=Z&&r[0]<X+TILE&&r[1]<Z+TILE)T.trees.push(typeof r[3]==='string'?[r[0]-X,r[1]-Z,r[2],0,undefined,FORM[r[3]]]:r[4]?[r[0]-X,r[1]-Z,r[2],r[3],undefined,undefined,r[4]]:[r[0]-X,r[1]-Z,r[2],r[3]]);
  const free=(x,z,r)=>x>3&&z>3&&x<TILE-3&&z<TILE-3&&!T.doors.some(o=>Math.hypot(o.x-x,o.z-z)<r+2.5)&&!T.lamps.some(o=>Math.hypot(o[0]-x,o[1]-z)<r)&&!T.trees.some(o=>Math.hypot(o[0]-x,o[1]-z)<r)&&!T.gates?.some(o=>Math.hypot(o.x-x,o.z-z)<r+3);
  const walk=c=>c===2||soft(c);
  // the map knows only some of the lamps: the big streets are lit on both sides, a mast every 30 m or so
