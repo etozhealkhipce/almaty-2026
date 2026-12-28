@@ -11,7 +11,7 @@ const C = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const own = [0, 0, 0, 0], dye = (h, k = .92) => [...C(h), k];
 const MEN = [own, own, dye('#cfccc4'), dye('#2c3d5c'), dye('#55603f'), dye('#8b9299'), dye('#8fb0cf'), dye('#6b2a2c'), dye('#26282c'), dye('#b9a27c'), dye('#3f7069')], WOMEN = [own, own, dye('#d3cfc6'), dye('#c96f5e'), dye('#84a596'), dye('#c99a3c'), dye('#93a9cf'), dye('#9a84a6'), dye('#2d3040'), dye('#b7455a'), dye('#cdb89a')],
   COATS = [own, own, dye('#2a3550'), dye('#4d5548'), dye('#6d6048'), dye('#33373c'), dye('#5c3338'), dye('#8a8d90')], LOW = [own, own, dye('#34496b'), dye('#5c7591'), dye('#24262b'), dye('#8f8062'), dye('#4b4a45')], SUITS = [own, dye('#23262e'), dye('#3b3c40'), dye('#4a443c'), dye('#5b6470')];
-export const LOOKS = NAMES.map(n => { const k = CAST[n], tops = k.suit ? SUITS : k.warm === 2 ? COATS : k.sex === 'f' ? WOMEN : MEN; return { ...k, name: n, tops, lows: k.suit ? null : LOW, flat: { top: C(k.top), low: C(k.low), skin: C(k.skin), hair: C(k.hair) } }; });
+export const LOOKS = NAMES.map(n => { const k = CAST[n], tops = k.suit ? SUITS : k.warm === 2 ? COATS : k.sex === 'f' ? WOMEN : MEN; return { ...k, name: n, tops, lows: k.suit ? null : LOW, flat: { top: C(k.top), low: C(k.low), skin: C(k.skin), hair: C(k.old && k.sex === 'm' ? '#5d4a3c' : k.hair) } }; });
 
 const BEND = `
 uniform highp sampler2D tB;attribute vec4 aJ,aW;attribute vec4 aI,aT,aU;
@@ -23,7 +23,8 @@ const GONE = `if(vI.y<.99){vec2 g=mod(floor(gl_FragCoord.xy),4.);if(fract(dot(g,
 
 export function createCrowd(group, base = './people/') {
   const bones = new Float32Array(SEATS * NB * 8), tex = new THREE.DataTexture(bones, NB * 2, SEATS, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
-  const G = new THREE.Group(), models = LOOKS.map(() => null); group.add(G); let walker = null, begun = false, seat = 0, time = 0, last = 0, warm = null, gl = null, target = null;
+  const G = new THREE.Group(), models = LOOKS.map(() => null); group.add(G); let walker = null, begun = false, seat = 0, time = 0, last = 0, proved = false, dead = false, gl = null, target = null;
+  const pause = ms => new Promise(f => setTimeout(f, ms));
   const shader = (m, k, shadow) => { m.onBeforeCompile = s => { s.uniforms.tB = { value: tex }; s.uniforms.uL = { value: new THREE.Vector2(Math.max(.02, k.l[0]), Math.max(.02, k.l[1])) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + BEND);
       if (shadow) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position,n0=vec3(0.,1.,0.);bend(transformed,n0);');
       else { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vI,vT,vU;').replace('#include <beginnormal_vertex>', 'vec3 p0=position,objectNormal=normal;bend(p0,objectNormal);vI=aI;vT=aT;vU=aU;').replace('#include <begin_vertex>', 'vec3 transformed=p0;');
@@ -45,22 +46,32 @@ export function createCrowd(group, base = './people/') {
       const I = nm => { const a = new THREE.InstancedBufferAttribute(new Float32Array(SEATS * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nm, a); return a; }, m = new THREE.InstancedMesh(g, mat, SEATS); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.name = 'crowd ' + k.name + ' ' + q; return { m, I: I('aI'), T: I('aT'), U: I('aU'), n: 0 }; });
     return { lods };
   }
-  /** the files come one after the other, the most frequent people first; a new one is shown when its shader is ready */
+  /** makes the shaders before the first figure is shown, without a halt in the picture. False: this machine cannot draw them */
+  async function prove(m) {
+    for (let k = 0; !gl && k < 600; k++) await pause(100); if (!gl) return false; const { r, scene, cam } = gl, l = m.lods[2].m, tmp = new THREE.Group(), shade = new THREE.InstancedMesh(l.geometry, l.customDepthMaterial, 1), old = r.getRenderTarget(); tmp.add(new THREE.InstancedMesh(l.geometry, l.material, 1), shade);
+    let done; try { r.setRenderTarget(target); done = r.compileAsync(tmp, cam, scene); } finally { r.setRenderTarget(old); } await Promise.race([done, pause(15000)]);
+    const x = r.getContext(), mine = r.info.programs.filter(p => String(p.cacheKey).includes('crowd')); return mine.length > 0 && mine.every(p => x.getProgramParameter(p.program, x.LINK_STATUS));
+  }
+  /** the files come one after the other, the most frequent people first. Whatever fails, the plain figures stay */
   async function start() {
     if (begun) return; begun = true;
     try { await MeshoptDecoder.ready; const r = await fetch(base + 'clips.bin'); if (!r.ok) throw new Error('clips ' + r.status); walker = createWalker(readClips(await r.arrayBuffer())); } catch (e) { console.warn('people', e.message); return; }
-    for (const i of LOOKS.map((_, i) => i).sort((a, b) => (LOOKS[a].warm === 2) - (LOOKS[b].warm === 2) || LOOKS[b].share - LOOKS[a].share)) { try { const m = await load(i); for (const l of m.lods) G.add(l.m); if (gl && !warm) { const old = gl.r.getRenderTarget(), dep = new THREE.Mesh(m.lods[2].m.geometry, m.lods[2].m.customDepthMaterial), tmp = new THREE.Group(); tmp.add(m.lods[2].m); warm = 1; try { gl.r.setRenderTarget(target); await Promise.race([(() => { const p = gl.r.compileAsync(tmp, gl.cam, gl.scene); gl.r.setRenderTarget(old); return p; })(), new Promise(f => setTimeout(f, 8000))]); } finally { gl.r.setRenderTarget(old); G.add(m.lods[2].m); } } models[i] = m; } catch (e) { console.warn('people', e.message); } await new Promise(f => setTimeout(f, 60)); }
+    for (const i of LOOKS.map((_, i) => i).sort((a, b) => (LOOKS[a].warm === 2) - (LOOKS[b].warm === 2) || LOOKS[b].share - LOOKS[a].share)) {
+      let m; try { m = await load(i); } catch (e) { console.warn('people', e.message); continue; }
+      if (!proved) { try { proved = await prove(m); } catch (e) { console.warn('people', e.message); } if (!proved) { console.warn('people: the plain figures stay'); return; } }
+      for (const l of m.lods) G.add(l.m); models[i] = m; await pause(60); }
   }
   const M = new THREE.Matrix4();
+  function seat_(p, near, x, y, z, d, grip, gy) {
+      const i = p.look_, m = models[i]; if (!m || seat >= SEATS) return false; const k = LOOKS[i], c = walker.pose(p, k, last, time, bones, seat * NB * 8, grip, d < 24 ? gy : null), l = m.lods[d < STEPS[0] ? 0 : d < STEPS[1] ? 1 : 2], n = l.n++, s = k.scale;
+      M.makeRotationY(p.a); const e = M.elements; for (let q = 0; q < 11; q++) e[q] *= s; M.setPosition(x, y, z); l.m.setMatrixAt(n, M); l.I.setXYZW(n, seat++, near, c.phone, .93 + (p.sk || 0) * .12); l.T.setXYZW(n, ...p.dyeT); l.U.setXYZW(n, ...p.dyeL); return true; }
   return {
-    group: G, start, has: i => !!walker && !!models[i], get ready() { return models.filter(Boolean).length; }, get walker() { return walker; },
+    group: G, start, has: i => !dead && !!walker && !!models[i], get ready() { return models.filter(Boolean).length; }, get walker() { return walker; },
     /** remembers with what the picture is drawn, so that the shaders can be made beforehand */
     note(r, scene, cam) { gl = { r, scene, cam }; target = r.getRenderTarget(); },
     begin(t) { last = Math.max(0, Math.min(.1, t - time)); time = t; seat = 0; for (const m of models) if (m) for (const l of m.lods) l.n = 0; },
     /** draws p; near = 0 … 1 how much of him is there, y = the ground under him, d = metres to the lens. False: no seat left */
-    put(p, near, x, y, z, d, grip, gy) {
-      const i = p.look_, m = models[i]; if (!m || seat >= SEATS) return false; const k = LOOKS[i], c = walker.pose(p, k, last, time, bones, seat * NB * 8, grip, d < 24 ? gy : null), l = m.lods[d < STEPS[0] ? 0 : d < STEPS[1] ? 1 : 2], n = l.n++, s = k.scale;
-      M.makeRotationY(p.a); const e = M.elements; for (let q = 0; q < 11; q++) e[q] *= s; M.setPosition(x, y, z); l.m.setMatrixAt(n, M); l.I.setXYZW(n, seat++, near, c.phone, .93 + (p.sk || 0) * .12); l.T.setXYZW(n, ...p.dyeT); l.U.setXYZW(n, ...p.dyeL); return true; },
+    put(p, near, x, y, z, d, grip, gy) { if (dead) return false; try { return seat_(p, near, x, y, z, d, grip, gy); } catch (e) { dead = true; for (const m of models) if (m) for (const l of m.lods) l.n = 0; console.warn('people', e.message); return false; } },
     end() { if (seat) tex.needsUpdate = true; for (const m of models) if (m) for (const l of m.lods) { l.m.count = l.n; l.m.visible = l.n > 0; if (l.n) { l.m.instanceMatrix.needsUpdate = l.I.needsUpdate = l.T.needsUpdate = l.U.needsUpdate = true; } } } };
 }
 /** picks a figure and its colours for somebody who has just come: nobody close to him looks the same. rnd = dice, list = everybody */
