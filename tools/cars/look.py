@@ -43,7 +43,8 @@ for K in J['cars']:
     for y, z, w2, h2, back in K.get('boards', []): e = -1 if back else 1; objs.append(mesh('board', np.array([[w2 * e, y - h2, z], [-w2 * e, y - h2, z], [-w2 * e, y + h2, z], [w2 * e, y + h2, z]]), np.array([[0, 0, -e]] * 4, float), np.array([0, 1, 2, 0, 2, 3]), np.array([order.index('board')] * 2)))
     row = []
     for v in J['views']:
-        if v in ('nose', 'tail'): sg = -1 if v == 'nose' else 1; cam.data.angle = math.radians(40); c = Vector((0, sg * K['L'] / 2, max(.75, K['H'] * .38))); cam.location = c + Vector((-.9, sg * max(2.6, K['H'] * 1.35), .45)) # for badges and plates
+        if v == 'grille': cam.data.angle = math.radians(24); c = Vector((0, -K['L'] / 2, max(.72, K['H'] * .34))); cam.location = c + Vector((-.35, -2.6, .3)) # for emblems
+        elif v in ('nose', 'tail'): sg = -1 if v == 'nose' else 1; cam.data.angle = math.radians(40); c = Vector((0, sg * K['L'] / 2, max(.75, K['H'] * .38))); cam.location = c + Vector((-.9, sg * max(2.6, K['H'] * 1.35), .45)) # for badges and plates
         else: a, e = V[v]; d = K['L'] * 2.15 if v != 'eye' else 5.5; cam.data.angle = math.radians(27 if v != 'eye' else 50); c = Vector((0, 0, K['H'] * .46)); cam.location = c + Vector((math.sin(a) * math.cos(e) * d, -math.cos(a) * math.cos(e) * d, math.sin(e) * d))
         cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
         S.render.filepath = J['out'] + '.tmp.png'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(S.render.filepath); px = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(px); row.append(px.reshape(H, W, 4)); bpy.data.images.remove(im)

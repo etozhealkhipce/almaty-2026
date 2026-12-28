@@ -120,6 +120,17 @@ def glaze(P, G, sides):
                         for t in ((a, c, d), (a, d, b)): T.append(t if s > 0 else t[::-1]); L.append(ID[lab])
     T = np.array(T, float); F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); F /= np.linalg.norm(F, axis=1, keepdims=True); return T, np.repeat(F[:, None], 3, 1), np.array(L)
 
+def bridge(P, x0, x1, y0, y1):
+    """a slat of the grille that stopped at an emblem goes on across the gap: its outline as seen from the front at x0 and at x1, swept from one to the other with the bend it has beside the gap"""
+    bvh = tree(P); ys = np.linspace(y0, y1, max(5, round((y1 - y0) / .005) + 1)); look = lambda x: np.array([(lambda h: h.z if h else np.nan)(bvh.ray_cast(Vector((x, y, -9)), Vector((0, 0, 1)), 20)[0]) for y in ys]); a, b = look(x0), look(x1)
+    if np.isnan(a).any() or np.isnan(b).any(): raise ValueError(f'no slat at {x0} or {x1}, y {y0}..{y1}')
+    slope = np.nanmedian(np.concatenate([a - look(x0 - .04), b - look(x1 + .04)])) / .04; half = (x1 - x0) / 2; ts = np.linspace(-1, 1, 9); Z = np.array([a + (b - a) * (t + 1) / 2 + slope * half / 2 * (1 - t * t) for t in ts]); ys = np.concatenate([[y0], ys, [y1]]); Z = np.concatenate([Z[:, :1] + .03, Z, Z[:, -1:] + .03], 1)
+    Q = np.stack([np.repeat((x0 + (ts + 1) * half)[:, None], len(ys), 1), np.repeat(ys[None], len(ts), 0), Z], -1); V = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); V /= np.maximum(np.linalg.norm(V, axis=2, keepdims=True), 1e-12); T, N = [], []
+    for i in range(len(ts) - 1):
+        for j in range(len(ys) - 1):
+            for A, B in ((Q, T), (V, N)): p, q, r, s = A[i, j], A[i, j + 1], A[i + 1, j + 1], A[i + 1, j]; B += [(p, q, r), (p, r, s)]
+    return np.array(T), np.array(N)
+
 def run(kind):
     K = MODELS[kind]; P, N, U, M, names = load(K); keep = np.ones(len(P), bool); G = np.full(len(P), -1, np.int32); cabinHint = np.zeros(len(P), bool); rules = MODELS['_sets'][K['materials']] if isinstance(K['materials'], str) else K['materials']; boards, gone = [], []; todo = []; plates = np.zeros(len(P), bool)
     for i, nm in enumerate(names):
@@ -168,6 +179,11 @@ def run(kind):
             if new == 'drop': on[t] = False
             else: G[t] = ID[new]
     places(K.get('panes', []), keep)
+    for x0_, x1_, y0_, y1_, z0_, z1_ in K.get('emblems', []): # every loose piece that lies wholly in the box goes, before it can hide what is behind it
+        a, b = np.array([x0_, y0_, z0_]), np.array([x1_, y1_, z1_]); n = 0
+        for ls, p0, p1 in pieces(P, np.nonzero(keep & (C > a - .1).all(1) & (C < b + .1).all(1))[0]):
+            if (p0 >= a).all() and (p1 <= b).all(): keep[ls] = False; n += len(ls)
+        print('   emblem', n, 'triangles')
     # what can be seen; lamps and panes do not hide anything
     def resolve(sel, cabin):
         for i in np.nonzero(sel & (G == -2))[0]:
@@ -208,6 +224,7 @@ def run(kind):
     DW = dirs(60, -1); DW = DW[DW[:, 0] > -.15]; ws = seen(wp, tree(wp), DW); wf = ws[:, 1] > ws[:, 0]; wp[wf] = wp[wf][:, ::-1]; wn[wf] = wn[wf][:, ::-1]; F = np.cross(wp[:, 1] - wp[:, 0], wp[:, 2] - wp[:, 0]); bad = (np.einsum('nj,nkj->nk', F, wn) < 0); wn[bad] *= -1; wk = ws.sum(1) > 0
     seenBy = np.minimum(vis.max(1), 255); parts = {n: (P[t], N[t], G[t], seenBy[t]) for n, t in (('ext', use & ~cab), ('cabin', use & cab))}; 
     if K.get('glaze'): e = parts['ext']; g = glaze(e[0], e[2], K['glaze']); parts['ext'] = tuple(np.concatenate([a, b.astype(a.dtype)]) for a, b in zip(e, (*g, np.full(len(g[2]), 40))))
+    for x0_, x1_, y0_, y1_, l in K.get('bridge', []): e = parts['ext']; g = bridge(e[0][~np.isin(e[2], GLASS)], x0_, x1_, y0_, y1_); k = len(g[0]); parts['ext'] = (np.concatenate([e[0], g[0]]), np.concatenate([e[1], g[1]]), np.append(e[2], [ID[l]] * k), np.append(e[3], [40] * k))
     for x, y, z, w, h, l in K.get('fill', []): # a flat board where a badge has left a hole
         q = np.array([[x + w, y - h, z], [x - w, y - h, z], [x - w, y + h, z], [x + w, y + h, z]]); e = parts['ext']; parts['ext'] = (np.concatenate([e[0], q[[[0, 1, 2], [0, 2, 3]]]]), np.concatenate([e[1], np.tile([0., 0., -1.], (2, 3, 1))]), np.append(e[2], [ID[l]] * 2), np.append(e[3], [40] * 2))
     parts['wheel'] = (wp[wk], wn[wk], wg[wk], np.minimum(ws.max(1), 255)[wk])
