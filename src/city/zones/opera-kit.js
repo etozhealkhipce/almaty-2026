@@ -1,10 +1,16 @@
 // What the streets of the zone opera draw in the same way: things on the walls of a house, signs and covers of shops, the wires of the trolley buses. Not data; used by the opera-*.js files.
 export const PALE=[.62,.62,.59],WHITE=[.72,.71,.67],STEEL=[.3,.31,.32],DARK=[.05,.052,.056],CREAM=[.6,.52,.38];
+/** uv from the middle of a pane. The material of S.gl (src/buildings.js, 'panes') draws a white plastic frame along 0 and 1 and takes everything over 1 for frame: a box, whose uv are metres, or a quad without uv comes out white */
+export const PANE=[.3,.25,.7,.25,.7,.75,.3,.75];
 /** wall(name) → the wall of WALL in the frame of its house: a point in the house, then the wall from left to right as seen from the street. null when the house belongs to another tile */
-export const walls=(kit,WALL)=>{const{S,X,Z,box}=kit;
+export const walls=(kit,WALL)=>{const{S,X,Z,box,hash}=kit;
  // what hangs on a house follows its floor, not the ground: the floor is level, the streets climb
  const floor=(x,z)=>{for(const b of S.bs||[]){if(b.gone||b.part)continue;const P=b.P;let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>z)!==(P[j+1]>z)&&x<(P[j]-P[i])*(z-P[i+1])/(P[j+1]-P[i+1])+P[i])c=!c;if(c)return S.planes[b.ix]}return null};
- const wall=n=>{const[hx,hz,ax,az,bx,bz]=WALL[n],e=floor(hx-X,hz-Z);if(!e)return null;const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,at=(u,h,o)=>{const x=ax-X+tx*u+nx*o,z=az-Z+tz*u+nz*o;return[x,e.a+e.gx*x+e.gz*z+h,z]};return{L,nx,nz,at,B:(m,u,h,o,l,hh,d,c)=>box(m,...at(u,h,o),tx,tz,l,hh,d,c,true)}};return{floor,wall}};
+ const wall=n=>{const[hx,hz,ax,az,bx,bz]=WALL[n],e=floor(hx-X,hz-Z);if(!e)return null;const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,at=(u,h,o)=>{const x=ax-X+tx*u+nx*o,z=az-Z+tz*u+nz*o;return[x,e.a+e.gx*x+e.gz*z+h,z]};
+  // glass in panes of 2.6 by 3.2 m at most, each a little darker or lighter: the dim room behind it; the sides only where it stands out from the wall
+  const glass=(u,h,o,l,hh,d,c)=>{const n=Math.max(1,Math.round(l/2.6)),m=Math.max(1,Math.round(hh/3.2)),f=o+d/2,x=i=>u-l/2+l*i/n,v=j=>h-hh/2+hh*j/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){const k=.7+.6*hash(ax+tx*x(i),az+tz*x(i),90+j);S.gl.quad(at(x(i),v(j),f),at(x(i+1),v(j),f),at(x(i+1),v(j+1),f),at(x(i),v(j+1),f),[nx,0,nz],PANE,c.map(q=>q*k))}
+   if(d>.25)for(const g of[-1,1]){const e=u+g*l/2,p=g>0?f:o-d/2,q=g>0?o-d/2:f;S.gl.quad(at(e,h-hh/2,p),at(e,h-hh/2,q),at(e,h+hh/2,q),at(e,h+hh/2,p),[tx*g,0,tz*g],PANE,c)}};
+  return{L,nx,nz,at,B:(m,u,h,o,l,hh,d,c)=>m===S.gl?glass(u,h,o,l,hh,d,c):box(m,...at(u,h,o),tx,tz,l,hh,d,c,true)}};return{floor,wall}};
 /** dressed ground floors, left open where the windows and arches are: wall, colour, colour of the plinth */
 export const dressed=({S},wall,stone)=>{for(const[n,c,p=c.map(v=>v*.85)]of stone){const W=wall(n);if(!W)continue;const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;for(let i=0;i<=k;i++){const e=i===0||i===k,l=e?bw/2-.42:bw-1.62;W.B(S.trim,i===0?l/2:i===k?W.L-l/2:.45+i*bw,2.05,.05,l,4.1,.1,c)}W.B(S.trim,W.L/2,4.2,.06,W.L,.34,.14,c.map(v=>v*1.15));/* and the plinth down to the ground, high on the lower end */W.B(S.trim,W.L/2,-1.7,.06,W.L,3.9,.13,p)}};
 /** shops: wall, from, to in metres along it, height, depth of the awning (0 = boards with signs, below 0 = a flat cover on posts), colours */
