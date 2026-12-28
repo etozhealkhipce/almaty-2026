@@ -99,19 +99,28 @@ def run(kind):
         W3 = np.array([[1 / 3] * 3, [.6, .2, .2], [.2, .6, .2], [.2, .2, .6]]); q = np.einsum('kc,ncd->nkd', W3, U[ix]); smp = lambda a: a[np.floor(q[..., 1] * a.shape[0]).astype(int) % a.shape[0], np.floor(q[..., 0] * a.shape[1]).astype(int) % a.shape[1], :3].mean(1); cd = smp(d); me = smp(o)[:, 2] if o is not None else np.zeros(len(ix))
         for a, i in enumerate(ix): G[i] = -2; todo_col[(kind, int(i))] = (cd[a], me[a], hit[1])
     # wheels
-    C = P.mean(1); V = P[keep].reshape(-1, 3); axles = []
+    C = P.mean(1); V = P[keep].reshape(-1, 3); axles = []; oval = S[2] / S[1] # a stretched model has oval wheels: they are made round again
     low = V[(V[:, 1] < .05) & (V[:, 0] > .3)]; zs = np.sort(low[:, 2]); cuts = np.nonzero(np.diff(zs) > .35)[0]; groups = np.split(zs, cuts + 1)
     for g in groups:
         zc = (g[0] + g[-1]) / 2; w = V[(np.abs(V[:, 2] - zc) < .7) & (V[:, 1] < .09) & (V[:, 1] > .025) & (V[:, 0] > .3)]; R = np.median([((w[:, 2][(np.abs(w[:, 1] - h) < .006)] - zc) ** 2).max() / (2 * h) + h / 2 for h in np.arange(.03, .085, .004) if (np.abs(w[:, 1] - h) < .006).any()] or [0]); ty = P[keep & (G == ID['tyre']) & (np.abs(C[:, 2] - zc) < .55)]
         if len(ty): R = ty[..., 1].max() / 2; zc = (ty[..., 2].min() + ty[..., 2].max()) / 2
+        else: # no tyre material: the tyre is the loose piece that stands on the ground and is as long as it is high
+            for ls, p0, p1 in sorted(pieces(P, np.nonzero(keep & (np.abs(C[:, 2] - zc) < .6) & (C[:, 0] > .3) & (C[:, 1] < 1))[0]), key=lambda t: -len(t[0])):
+                if p0[1] < .03 and p1[1] > .5 and abs((p1[2] - p0[2]) / oval / p1[1] - 1) < .06: R = p1[1] / 2; zc = (p0[2] + p1[2]) / 2; break
         axles.append((float(zc), float(R)))
     print('   axles found', [(round(a, 3), round(b, 3)) for a, b in axles])
     if K.get('R'): axles = [(z, K['R']) for z, _ in axles]
     if K.get('axles'): axles = [(z, K['R']) for z in K['axles']]
     R = K.get('R') or float(np.mean([a[1] for a in axles])); wh = np.zeros(len(P), bool); xin = K.get('wheelIn', .56)
+    one_side = np.abs(np.sign(P[..., 0]).sum(1)) == 3 # an axle from side to side is not a wheel
     for zc, _ in axles:
-        r = np.hypot(P[..., 1] - R, P[..., 2] - zc).max(1); wh |= (r < R + .015) & (np.abs(P[..., 0]).min(1) > xin) & keep & (G != ID['paint'])
-    zc = axles[K.get('wheelFrom', 0)][0]; side = K.get('wheelSide', 1); one = wh & (np.hypot(P[..., 1] - R, P[..., 2] - zc).max(1) < R + .015) & (C[:, 0] * side > 0); X = np.abs(P[one][..., 0]); wide = np.hypot(P[one][..., 1] - R, P[one][..., 2] - zc) > R * .95; x0, x1 = X[wide].min(), X[wide].max(); wx = float((x0 + x1) / 2)
+        r = np.hypot(P[..., 1] - R, (P[..., 2] - zc) / oval).max(1); wh |= (r < R + .015) & (np.abs(P[..., 0]).min(1) > xin) & one_side & keep & (G != ID['paint'])
+    zc = axles[K.get('wheelFrom', 0)][0]; side = K.get('wheelSide', 1); one = wh & (np.hypot(P[..., 1] - R, (P[..., 2] - zc) / oval).max(1) < R + .015) & (C[:, 0] * side > 0); X = np.abs(P[one][..., 0]); wide = np.hypot(P[one][..., 1] - R, (P[one][..., 2] - zc) / oval) > R * .95; x0, x1 = X[wide].min(), X[wide].max(); wx = float((x0 + x1) / 2)
+    if os.environ.get('PIECES'): # PIECES=1: only list the loose pieces round every wheel on the +x side, nothing is written
+        for z, _ in axles:
+            for ls, p0, p1 in sorted(pieces(P, np.nonzero(keep & (np.abs(C[:, 2] - z) < .5) & (C[:, 0] > .3) & (C[:, 1] < R * 2.6))[0]), key=lambda t: -len(t[0])):
+                if len(ls) > 3: print('   piece at', round(z, 3), 'triangles', len(ls), names[M[ls[0]]].split('/')[1], 'taken', int(wh[ls].sum()), 'x', p0[0].round(3), p1[0].round(3), 'y', p0[1].round(3), p1[1].round(3), 'z', (p0[2] - z).round(3), (p1[2] - z).round(3))
+        return
     # panes that belong to a lamp, by place: [label it has, label it gets, x0,x1, y0,y1, z0,z1] (x without its sign), before the light is let in
     def places(rules, on):
         for old, new, xa, xb, ya, yb, za, zb in rules:
@@ -151,7 +160,8 @@ def run(kind):
         if small and nb is not None and not any(a <= mid[1] <= b for a, b in nb.get('keep', [])): use[ls] = False; gone.append((len(ls), [round(float(v), 2) for v in (*mid, *sz[:2])]))
     if gone: print('   badges', len(gone), gone[:8])
     places(K.get('places', []), use)
-    wp, wn, wg = P[one].copy(), N[one].copy(), G[one].copy(); wp -= [wx * side, R, zc]
+    wp, wn, wg = P[one].copy(), N[one].copy(), G[one].copy(); wp -= [wx * side, R, zc]; wp[..., 2] /= oval
+    far_out = np.hypot(wp[..., 1], wp[..., 2]).mean(1) / R; wg[(wg == ID['rimk']) & (far_out > .77) | np.isin(wg, [ID['rim'], ID['rimd']]) & (far_out > .8)] = ID['tyre'] # this far out it is rubber, whatever the texture looks like
     if side < 0: wp[..., 0] *= -1; wn[..., 0] *= -1; wp = wp[:, ::-1]; wn = wn[:, ::-1]
     for i, g in enumerate(wg):
         if LABELS[NAMES[g]][0] != 'wheel': wg[i] = ID['tyre' if np.hypot(*wp[i].mean(0)[1:]) > R * .72 else {'chrome': 'rim', 'satin': 'rim', 'white': 'rim', 'light': 'rim', 'steel': 'rimd', 'grey': 'rimd', 'dsteel': 'rimk', 'clad2': 'rimk'}.get(NAMES[g], 'hole')]
