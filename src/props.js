@@ -10,7 +10,7 @@ const hash = (a, b, k) => { let h = Math.imul(a, 374761393) + Math.imul(b, 66826
 /** the same bench all along an alley, another one in the next park */
 const CHOICE = { bench: [70, ['bench_iron', 'bench_cast', 'bench_iron']], bin: [70, ['bin_stone', 'bin']], stop: [420, ['stop', 'stop', 'stop_blue']], lamp: [1e6, ['lamp']], things: [1e6, []] };
 // metres: from here the middle level, from here the far one, from here nothing
-const FAR = { bench: [15, 38, 130], bin: [13, 32, 100], stop: [24, 60, 260], lamp: [18, 45, 230], things: [16, 42, 150] }, CAP = 1400;
+const FAR = { bench: [15, 38, 130], bin: [13, 32, 100], stop: [24, 60, 260], lamp: [18, 45, 230], things: [12, 30, 130] }, CAP = 1400;
 export const models = { on: false, ver: 0, load, draw, mesh: null };
 let asked = false, seen = null, solid = null, glass = null, ids = null;
 
