@@ -10,7 +10,7 @@ import {mosque} from './mosque.js';
 import {baiken} from './baiken.js';
 import {univermag} from './univermag.js';
 import {academy} from './academy.js';
-import {glory,sobor} from './park.js';
+import {glory} from './park.js';const sobor=(K,s)=>import('../../square/build.js').then(m=>m.square(K,s));/* a file of its own, fetched near the place */
 import {bazar} from './bazar.js';
 import {rink,dam} from './medeu.js';
 import {elif} from './elif.js';
