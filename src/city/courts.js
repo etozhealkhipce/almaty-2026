@@ -10,9 +10,9 @@ import { RES, N, TILE, fill } from './sim.js'; import { rng } from '../util.js';
 const OVER = .16, soft = c => c === 0 || c === 10 || c === 11 || c === 12;
 export const AGE = lv => lv < 6 ? 0 : lv < 13 ? 1 : 2;
 const LOOK = [
-  { w: 3.4, off: [5.4, 6.4, 7.6, 9], paved: false, bay: 0, full: .55, row: 7.5, tall: [10, 17], form: ['street', 'elm', 'oak', 'elm'], groups: 6, bench: ['bench', 'bench_cast'] },
-  { w: 3.6, off: [6.2, 7.4, 8.8, 10.4], paved: false, bay: 5, full: .7, row: 8, tall: [7, 13], form: ['elm', 'birch', 'oak', 'birch'], groups: 5, bench: ['bench', 'bench_cast'] },
-  { w: 4.2, off: [6.4, 7.8, 9.4, 11], paved: true, bay: 5, full: .6, row: 8.5, tall: [4, 6.5], form: ['birch', 'oak'], groups: 3, bench: ['bench_iron'] }];
+  { w: 3.4, off: [5.4, 6.4, 7.6, 9], paved: false, bay: 0, full: .55, row: 7.5, tall: [10, 17], form: ['street', 'elm', 'oak', 'elm'], groups: 4, bench: ['bench', 'bench_cast'] },
+  { w: 3.6, off: [6.2, 7.4, 8.8, 10.4], paved: false, bay: 5, full: .7, row: 8, tall: [7, 13], form: ['elm', 'birch', 'oak', 'birch'], groups: 3, bench: ['bench', 'bench_cast'] },
+  { w: 4.2, off: [6.4, 7.8, 9.4, 11], paved: true, bay: 5, full: .6, row: 8.5, tall: [4, 6.5], form: ['birch', 'oak'], groups: 2, bench: ['bench_iron'] }];
 
 const SCRATCH = new Uint8Array(N * N);
 const ours = (T, d) => { const h = T.houses[d.house]; return h && !h.gone && !h.look && (h.kind === 3 || h.kind === 2) && h.lv > 2 && !(h.flags & 3); };
@@ -52,7 +52,7 @@ export function court(T, X, Z, a, hg) {
     const at = (u, v) => [d0.x + tx * u + nx * v, d0.z + tz * u + nz * v], U = p => (p.x - d0.x) * tx + (p.z - d0.z) * tz, V = p => (p.x - d0.x) * nx + (p.z - d0.z) * nz, us = D.map(U).sort((p, q) => p - q), v0 = Math.max(...D.map(V)); if (v0 - Math.min(...D.map(V)) > 4) continue;
     let h0 = 1e9, h1 = -1e9, back = 0; { const r = h.rings[0]; for (let i = 0; i < r.length; i += 2) { const u = (r[i] - d0.x) * tx + (r[i + 1] - d0.z) * tz; h0 = Math.min(h0, u); h1 = Math.max(h1, u); back = Math.min(back, (r[i] - d0.x) * nx + (r[i + 1] - d0.z) * nz); } }
     /** is the strip u0…u1, v0…v1 empty; across = it may cross pavements and ways, wall = metres kept from houses */
-    const free = (u0, u1, p0, p1, across, wall = 0) => { const m = Math.max(1, Math.ceil((u1 - u0 + 2 * wall) / .5)), n = Math.max(1, Math.ceil((p1 - p0 + 2 * wall) / .5)); for (let i = 0; i <= m; i++) { const u = u0 - wall + (u1 - u0 + 2 * wall) * i / m, inn = u >= u0 && u <= u1; for (let j = 0; j <= n; j++) { const v = p0 - wall + (p1 - p0 + 2 * wall) * j / n, x = d0.x + tx * u + nx * v, z = d0.z + tz * u + nz * v; if (x < 0 || z < 0 || x >= TILE || z >= TILE) return false; const k = (z / RES | 0) * N + (x / RES | 0), c = a[k]; if (c === 4) return false; if (inn && v >= p0 && v <= p1 && (K[k] || M[k] === 1 || !soft(c) && !(across && c === 2) || !across && M[k])) return false; } } return true; };
+    const free = (u0, u1, p0, p1, across, wall = 0) => { const m = Math.max(1, Math.ceil((u1 - u0 + 2 * wall) / .5)), n = Math.max(1, Math.ceil((p1 - p0 + 2 * wall) / .5)); /* every fourth point first: most places are taken and that is soon seen */for (const g of [4, 1]) for (let i = 0; i <= m; i += g) { const u = u0 - wall + (u1 - u0 + 2 * wall) * i / m, inn = u >= u0 && u <= u1; for (let j = 0; j <= n; j += g) { const v = p0 - wall + (p1 - p0 + 2 * wall) * j / n, x = d0.x + tx * u + nx * v, z = d0.z + tz * u + nz * v; if (x < 0 || z < 0 || x >= TILE || z >= TILE) return false; const k = (z / RES | 0) * N + (x / RES | 0), c = a[k]; if (c === 4) return false; if (inn && v >= p0 && v <= p1 && (K[k] || M[k] === 1 || !soft(c) && !(across && c === 2) || !across && M[k])) return false; } } return true; };
     const mark = (u0, u1, p0, p1, v) => { const r = [at(u0, p0), at(u1, p0), at(u1, p1), at(u0, p1)].flat(); fill(K, N, RES, [r], v); return r; };
     /** a sheet of asphalt, paving or concrete over the lawn: along the house (dir 0) or away from it (dir 1). Asphalt goes in pieces, because each of them is one flat quad on a ground that bends */
     const lay = (u0, u1, p0, p1, dir, how, v) => { const l0 = dir ? p0 : u0, l1 = dir ? p1 : u1, m = dir ? (u0 + u1) / 2 : (p0 + p1) / 2, half = (dir ? u1 - u0 : p1 - p0) / 2, n = how === 'road' ? Math.max(1, Math.ceil((l1 - l0) / 3)) : 1, ax = dir ? -tx : nx, az = dir ? -tz : nz;/* a sheet runs along (-az, ax) */ if (l1 - l0 < .3) return;
@@ -91,11 +91,11 @@ export function court(T, X, Z, a, hg) {
   const tree = (x, z, h, f, gap, kind = 0, tone) => { const k = cell(x, z); if (left <= 0 || k < 0 || x < 3 || z < 3 || x > TILE - 3 || z > TILE - 3 || !soft(a[k]) || M[k] || K[k] || crowd(x, z, gap)) return false; const r = kind === 4 ? 1 : h > 7 ? 3.6 : 2.2; for (let i = 0; i < 12; i++) { const c = Math.cos(i * .5236), s = Math.sin(i * .5236); if (code(x + c * r, z + s * r) === 4 || code(x + c * r * .5, z + s * r * .5) === 4) return false; const e = cell(x + c * .8, z + s * .8); if (e < 0 || K[e] || !soft(a[e])) return false; } if (T.doors.some(d => (d.x - x) ** 2 + (d.z - z) ** 2 < 11)) return false; const t = [x, z, h, kind, tone, f]; T.trees.push(t); note(t); left--; return true; };
   for (const { L, R, at, us, u0, u1, v0, o, w, deep, h0, h1, back } of H) { const pick = () => FORM[L.form[R() * L.form.length | 0]], tall = () => L.tall[0] + (L.tall[1] - L.tall[0]) * R();
     // a row behind the cars, not planted with a ruler and with gaps where one has died
-    for (let u = u0 + 1 + R() * 4; u < u1; u += L.row * (.85 + .3 * R())) if (R() < .82) tree(...at(u, deep + 1.5 + R() * .9), tall(), pick(), 4.6);
+    for (let u = u0 + 1 + R() * 4; u < u1; u += L.row * (.85 + .3 * R())) if (R() < .75) tree(...at(u, deep + 1.5 + R() * .9), tall(), pick(), 4.6);
     // the garden under the windows: bushes and a fruit tree
     if (o - w / 2 - v0 > 3.2) for (let u = u0 + 1 + R() * 3; u < u1; u += 4.6 + R() * 4) if (us.every(e => Math.abs(e - u) > 3)) R() < .72 ? tree(...at(u, v0 + 2 + R() * .5), 1.1 + R() * .7, undefined, 2, 4, 0) : tree(...at(u, v0 + 2.5), 3.6 + R() * 1.6, FORM.birch, 3.4);
     // along the blind side of the house
-    for (let u = h0 + 2 + R() * 4; u < h1; u += L.row * (.9 + .5 * R())) if (R() < .7) tree(...at(u, back - 4.6 - R() * 1.6), tall() * .85, pick(), 4.8);
+    for (let u = h0 + 2 + R() * 4; u < h1; u += L.row * (.9 + .5 * R())) if (R() < .55) tree(...at(u, back - 4.6 - R() * 1.6), tall() * .85, pick(), 4.8);
     // old ones in groups on the lawn, before the house and behind it
     for (let g = 0; g < L.groups; g++) { const u = u0 + (u1 - u0) * R(), e = 7 + R() * 27, v = g % 2 ? back - e - 2 : deep + e, n = 2 + (R() * 3 | 0); for (let i = 0; i < n; i++) { const an = i * 2.1 + R(), d = i ? 4.6 + R() * 2.4 : 0; tree(...at(u + Math.cos(an) * d, v + Math.sin(an) * d), tall(), pick(), 4.4); } } }
   // ---- benches at the doors: two that face each other across the walk at old houses, one beside it at the others
