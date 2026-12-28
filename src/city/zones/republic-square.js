@@ -1,6 +1,6 @@
 // Zone republic: Republic Square as it is since the rebuilding of 2026 (LDA Design, High Garden Architects; opened 9 July 2026), Satpaev street from Nazarbaev (x -365) west to Zheltoksan (x -905).
 // Outlines, the cycle track, the garden at the eastern end, canopies, dome and the building site: OpenStreetMap, edited October to December 2026. Looks, only looked at: Tengrinews (July and August 2026), the city's pictures (inalmaty.kz, inbusiness.kz, 9 July 2026),
-// Kursiv (April and July 2026), a walk on YouTube (summer 2026); the two amphitheatres: a sphere on Wikimedia Commons (2 December 2022, CC BY-SA 4.0), unrolled and laid on the map.
+// Kursiv (April and July 2026), covers of a walk on YouTube (2026); the two amphitheatres: a sphere on Wikimedia Commons (2 December 2022, CC BY-SA 4.0), unrolled and laid on the map.
 // The beds and ponds north of the street are on no map: set by eye from the towers and the monument in the pictures, good to about ten metres. Monument, fountains, towers, white arcades and city hall: src/landmarks/models/square.js.
 // Written by x along the northern kerb and metres beside it, + = south. Format: README.md here, tools: republic-parts.js.
 import earcut from 'earcut';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,road,tools} from './republic-parts.js';
@@ -27,7 +27,7 @@ const TRACK=pairs('-370.5,2245.3 -400.2,2250.4 -417.2,2254.3 -493.2,2269.5 -501.
 /** sunken theatres: middle, radius, where the seats begin and end (radians, x to z); eight steps go down to a round stage */
 const PIT=[[-672.4,2242.3,9.8,1.75,6.37],[-588.4,2230.6,10.8,2.88,7.33]],STAGE=4.2,DEEP=3.05,arc=(x,z,r,a,b,n)=>Array.from({length:n+1},(_,i)=>r2([x+Math.cos(a+(b-a)*i/n)*r,z+Math.sin(a+(b-a)*i/n)*r])),pit=([x,z,r,a,b])=>[...arc(x,z,r,a,b,30),...arc(x,z,STAGE,b,a+TAU,10)];
 const RUBBER=[bed(-771,-744,-33.5,-22)];
-export const inlay=[...[...HEDGE,...WOOD,...MID,...ISLES].map(r=>[11,r]),...GRASS.map(r=>[0,r]),[8,band(TRACK,1.25)],...RUBBER.map(r=>[8,r]),...PIT.map(p=>[null,pit(p)])];
+export const inlay=[...[...HEDGE,...WOOD,...MID,...ISLES].map(r=>[11,r]),...GRASS.map(r=>[0,r]),[8,band(TRACK,1.25),[112,16,18,255]],...RUBBER.map(r=>[8,r,[96,74,58,255]]),...PIT.map(p=>[null,pit(p)])];
 
 // ---------------------------------------------------------------- water: middle, half length, half width, turn; `path`: two basins with a winding path of amber gravel between them
 const POND=[{c:[-478,2222.6],a:13,b:6.6,t:-.13,path:true},{c:at(-757,-14.6),a:8.5,b:3.5,t:0},{c:at(-549.5,-24.5),a:7.5,b:3.3,t:-.06}],turn=(p,u,v)=>[p.c[0]+Math.cos(p.t)*u-Math.sin(p.t)*v,p.c[1]+Math.sin(p.t)*u+Math.cos(p.t)*v],wind=u=>1.5*Math.sin(u*2.7);
@@ -44,8 +44,10 @@ export const houses=[],build=[],lamps=[],cars=[],ground=[],boards=[],masts=[];
 const close=r=>[...r,r[0]],edge=PIT.map(p=>close(pit(p)));
 export const fences=[...edge.map(P=>({kind:5,h:.45,P})),...WATER.map(P=>({kind:5,h:.45,P:close(P.map(r2))})),{kind:5,h:2.6,P:HOARD},{kind:5,h:1.2,P:arc(DOME[0],DOME[1],DOME[2]+.3,0,TAU,20)}];
 export const clear=[...PIT.map(([x,z,r])=>arc(x,z,r+1.5,0,TAU,16)),arc(DOME[0],DOME[1],DOME[2]+1,0,TAU,16),...FRAME.map(f=>f[0]),band(HOARD,1.5),band(TRACK,1.7)];
-/** white and yellow edges of the track, painted over it */
-export const marks=TRACK.slice(1).flatMap((b,i)=>{const a=TRACK[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=Math.max(1,Math.round(l/8)),M=[];for(let k=0;k<n;k++){const x=a[0]+u[0]*l*(k+.5)/n,z=a[1]+u[1]*l*(k+.5)/n;for(const g of[-1.12,1.12])M.push([+(x-u[1]*g).toFixed(2),+(z+u[0]*g).toFixed(2),u[0],u[1],l/n,.12,0,.135]);for(const g of[-.25,.25])M.push([+(x+u[0]*l/n*g).toFixed(2),+(z+u[1]*l/n*g).toFixed(2),u[0],u[1],2,.1,0,.135])}return M});
+/** three driveways to the city hall cross the track: x from, to */
+const DRIVE=[[-845,-836],[-811,-802],[-503.5,-498.5]];
+/** white edges of the track and its broken middle line */
+export const marks=TRACK.slice(1).flatMap((b,i)=>{const a=TRACK[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=Math.max(1,Math.round(l/4)),M=[];for(let k=0;k<n;k++){const x=a[0]+u[0]*l*(k+.5)/n,z=a[1]+u[1]*l*(k+.5)/n;if(DRIVE.some(([p,q])=>x>p-2.2&&x<q+2.2))continue;for(const g of[-1.12,1.12])M.push([+(x-u[1]*g).toFixed(2),+(z+u[0]*g).toFixed(2),u[0],u[1],l/n,.12,0,.135]);M.push([+x.toFixed(2),+z.toFixed(2),u[0],u[1],2,.1,0,.135])}return M});
 
 // ---------------------------------------------------------------- what grows: old round trees in two rows before the arcades, young ones tied to frames, pines, blue spruces behind the theatres
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c},rnd=(x,z,k)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v)};
@@ -59,7 +61,7 @@ export const trees=[...OLD.map(p=>[...p,+(8+rnd(...p,1)*2.5).toFixed(1),'oak']),
 // ---------------------------------------------------------------- the picture
 const GOLD=C('#b08a2e'),WOODC=C('#a8743c'),CONCR=[.52,.51,.48],RIM=C('#8f8d8a'),BRICK=C('#c07a4e'),AMBER=C('#a9762c'),AQUA=[.1,.2,.21],IRON=[.028,.03,.034],SLATE=[.3,.305,.3],SLATE2=[.4,.4,.39],RUST=C('#7c3b2a'),LEAF=[.06,.11,.03];
 /** lamps of black cast iron with two scrolls: along both kerbs, round the monument, in the garden */
-const LAMP=[-890,-864,-833,-801,-773,-741,-727,-516,-500,-470,-443,-417,-392].map(x=>[x,-3.4]).concat([-860,-800,-765,-690,-655,-620,-585,-548].map(x=>[x,19.2])).map(([x,o])=>[...at(x,o),...at(x,o+1)]).concat([[-650,2263.6],[-612,2260.5],[-700,2257],[-556,2242.5],[-466,2284.2],[-426,2280.6],[-386,2278.6]].map(p=>[...p,p[0],p[1]+1]));
+const LAMP=[-890,-864,-833,-801,-773,-741,-727,-516,-500,-470,-443,-417,-392].map(x=>[x,-3.4]).concat([-860,-782,-748,-690,-655,-620,-585,-548].map(x=>[x,19.2])).map(([x,o])=>[...at(x,o),...at(x,o+1)]).concat([[-650,2263.6],[-612,2260.5],[-700,2257],[-556,2242.5],[-466,2284.2],[-429,2281],[-386,2278.6]].map(p=>[...p,p[0],p[1]+1]));
 const BENCH=pairs('-447.9,2282.4 -446.4,2288.5 -467.7,2284.4 -404.2,2279.3 -403.8,2284.6 -425.4,2280.3 -468.4,2276.3 -475,2272.4 -467.5,2290.6 -381.3,2282.3 -382.2,2276.8 -489.1,2286.1 -424.8,2286 -539.3,2287.6 -564.9,2289.7').concat([[-783,-11.5],[-740,-15],[-812,-11.8],[-850,-11.8],[-497,-13],[-458,-13],[-561,-20]].map(([x,o])=>at(x,o)));
 const ARCH=[-452,-446,-440].map(x=>at(x,-11.6));
 export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,loc,quad}=tools(kit);
@@ -107,5 +109,5 @@ export function draw(kit){const{S,X,Z,here,y,box:B,rod,hash}=kit,{post,loc,quad}
   for(let f=1;f<=floors;f++){const h=Y+f*FH;for(const[e,g,c]of[[0,1,[.42,.41,.39]],[-.3,-1,[.2,.19,.18]]])for(let i=0;i<t.length;i+=3)quad(S.trim,...[0,1,2,2].map(k=>[v[t[i+k]*2],h+e,v[t[i+k]*2+1]]),[0,g,0],c)}
   P.forEach((a,i)=>{const b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,n=Math.max(1,Math.round(L/7));for(let f=1;f<=floors;f++)B(S.met,(a[0]+b[0])/2-X,Y+f*FH-.3,(a[1]+b[1])/2-Z,tx,tz,L,.55,.3,RUST,true);for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n,g=Math.min(Y,y(x,z))-.2;B(S.met,x-X,(g+Y+floors*FH+1)/2,z-Z,tx,tz,.34,Y+floors*FH+1-g,.34,RUST);post(x-X,z-Z,.35)}})});
  {const c=[-238,2259];if(here(...c)){const g=loc(c),H=34,Q=[[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]],YE=C('#d29a1e'),b=[g[0]+15,g[1]+H+22,g[2]+13];Q.forEach(([a,e],k)=>{const[a1,e1]=Q[(k+1)%4];rod(S.met,[g[0]+a,g[1],g[2]+e],[g[0]+a,g[1]+H,g[2]+e],.1,YE);for(let h=0;h<H;h+=2.4)rod(S.met,[g[0]+a,g[1]+h,g[2]+e],[g[0]+a1,g[1]+h+2.4,g[2]+e1],.05,YE)});for(const e of[-.6,.6])rod(S.met,[g[0]+e,g[1]+H,g[2]-e],[b[0],b[1],b[2]],.12,YE);rod(S.met,[g[0],g[1]+H,g[2]],[g[0]-6,g[1]+H+1,g[2]-5],.3,YE);rod(S.met,[g[0]-4,g[1]+H+7,g[2]-3.4],b,.04,DARK);rod(S.met,[g[0],g[1]+H,g[2]],[g[0]-4,g[1]+H+7,g[2]-3.4],.09,YE);B(S.met,g[0]-6,g[1]+H,g[2]-5,.77,.64,2.4,2,1.6,CONCR);rod(S.met,b,[b[0],b[1]-14,b[2]],.03,DARK);post(g[0],g[2],1.3)}}
- {let j=0;mid(HOARD,(x,z,tx,tz,l)=>{const g=loc([x,z]),k=j++;B(S.met,g[0],g[1]+1.25,g[2],tx,tz,l-.04,2.7,.1,hash(k,5,76)<.35?PALE:hash(k,6,76)<.6?[.03,.13,.27]:[.05,.25,.33],true);if(k%2)for(const s of[-1,1])B(S.met,g[0]-tz*.07*s,g[1]+1.55,g[2]+tx*.07*s,tx,tz,l*.6,.9,.03,hash(k,7,76)<.5?WHITE:[.32,.4,.45],true)},3)}
+ {let j=0;mid(HOARD,(x,z,tx,tz,l)=>{const g=loc([x-tz*.3,z+tx*.3]),k=j++;/* in front of the railing of the map */B(S.met,g[0],g[1]+1.25,g[2],tx,tz,l-.04,2.7,.1,hash(k,5,76)<.35?PALE:hash(k,6,76)<.6?[.03,.13,.27]:[.05,.25,.33],true);if(k%2)for(const s of[-1,1])B(S.met,g[0]-tz*.07*s,g[1]+1.55,g[2]+tx*.07*s,tx,tz,l*.6,.9,.03,hash(k,7,76)<.5?WHITE:[.32,.4,.45],true)},3)}
 }
