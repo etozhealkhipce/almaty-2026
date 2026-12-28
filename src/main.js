@@ -29,7 +29,7 @@ const P=createProps(),city=await createCity({renderer:r,cull:q.get('cull')!=='0'
 // the known places of the town: own models instead of baked houses (src/landmarks), built in a worker when he comes near
 let land=null;const landReady=part_(import('./landmarks/index.js'),'landmarks').then(m=>{if(!m)return;land=m.createLandmarks({gy:city.gy,renderer:r,scene,cam,level:lite?.6:1});scene.add(land.group);city.landmarks=land;const tv=M.children.find(o=>o.geometry?.type==='LatheGeometry');if(tv)tv.visible=false;/* the real one is a landmark */});
 // what moves stands in `flat`, a group without a matrix, and gets the height of its own place; the fixed things of the centre stay in the sheared `world`
-const flat=new THREE.Group();scene.add(flat);const at=city.at,gy=city.gy;W.gy=gy;W.seat=(a,o)=>seat(city.q,a,1,o);
+const flat=new THREE.Group();scene.add(flat);const at=city.at,gy=city.gy;W.gy=gy;W.bumps=city.bumps;W.seat=(a,o)=>seat(city.q,a,1,o);
 // where he begins: the address line, the saved place, or a new street of the city
 const atlas=createAtlas({city,still:(x,z)=>still(x,z)}),DEF={x:-100,z:.5,a:-Math.PI/2};
 const from=(()=>{if(q.has('x'))return{x:+q.get('x'),z:+q.get('z'),a:-(+q.get('h')||0)*Math.PI/180};if(q.has('shot'))return DEF;try{const a=JSON.parse(localStorage.getItem('almaty2026')||'null')?.at;if(a&&Number.isFinite(a.x+a.z))return a}catch{}return DEF})();
@@ -62,12 +62,12 @@ let stuffV=-1,rampV=0,lfx=1e9,lfz=0;const lfm=new THREE.Object3D();function litt
 const logged=new Set(),safe=(n,f)=>{try{return f()}catch(e){if(!logged.has(n)){logged.add(n);console.error('module',n,e)}return null}};
 const lists=[tr.moving,tr.parked];
 // one physics world for everybody (src/physics.js): crashes, things that fly, cars and the bike as things that push
-await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.parked});
+await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps});
 // the joints of the rider as drawn, in the flat world: where a thrown body starts from
 let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}return flat_}
 const TUNE={boost:1.3};
-const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,tune:()=>TUNE,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose});
+const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,tune:()=>TUNE,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,relief:city.bumps});
 const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
 const camera=createCamera({cam,view:solids.view,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
@@ -178,7 +178,7 @@ function show(dt){
 
 // ---- the thrown body: the physics ragdoll's points drive the skeleton through hero.ragdoll (world space)
 const off_={x:0,y:0,z:0},sl_=[0,0];let airK=0;
-const ragFloor=(x,z)=>gy(x,z)+level(at(x,z))+solids.ramps.h(x,z);
+const ragFloor=(x,z)=>{const l=level(at(x,z));return gy(x,z)+l+(l>.1?city.bumps(x,z):0)+solids.ramps.h(x,z)};
 let ragK=0;
 function ragPose(p,dt){
  if(!hero.ragdoll)return;

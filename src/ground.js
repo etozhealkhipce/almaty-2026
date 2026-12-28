@@ -85,6 +85,9 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
   float th=fbm(vG*.13)*.85+so*.42+vn(vG*2.6)*.16+vn(vG*7.)*.1;float d=smoothstep(.57,.73,th+(.09-lum)*1.3);diffuseColor.rgb=mix(gr,dr,d*.9);
   // trodden paths: pale hard earth, the grass eats into the edges
   float wr=1.-texture2D(tDen,(vG-uDen.xy)*uDen.zw).a;if(wr>.02){float tp=smoothstep(.3,.5,wr+.3*(fbm(vG*.8+50.)-.5)+.2*(vn(vG*5.)-.5)+(.09-lum)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,mix(dr,vec3(.33,.27,.2),.55)*(1.05+.3*vn(vG*3.1)-.12*step(.8,vn(vG*23.))),tp*.96);}
+  /*BLADES*/
+  // the blades of the scan throw a short shadow away from the sun, near the eye: the brighter ones are the higher ones
+  float gp=max(length(dFdx(vG)),length(dFdy(vG)));if(gp<.02){vec2 to=uWx[9].xz/max(.25,uWx[9].y);to*=min(1.,2.2/max(length(to),.01));float hi=dot(texture2D(map,vMapUv+vec2(to.x,-to.y)*.0028).rgb,vec3(.3,.6,.1));diffuseColor.rgb*=1.-clamp((hi-lum)*2.6,-.18,.42)*(1.-smoothstep(.006,.02,gp));}
   diffuseColor.rgb=litter(diffuseColor.rgb,vG,1.45);}`})));
  G.add(looseLeaves(den));
  const conc=new THREE.MeshStandardMaterial({map:tex('Concrete034_Color',true,.5),normalMap:tex('Concrete034_NormalGL',false,.5),color:0xc4c0b8,roughness:.95,side:2});

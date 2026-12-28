@@ -52,9 +52,9 @@ export function tuning(kind,t){
  *  weather(surface) → what rain or ice leaves of the grip, 0..1.
  *  gy(x,z) → height of the terrain (slope is the old plane); ramps: solids.ramps.
  *  people() → live sim objects {x,z,a,v,live,fade}; cars() → [moving, parked] with {x,z,ux,uz,ty,v,live}; bins: [[x,z,ry]]. */
-export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,bounds=null,bus,tune=()=>null,people=()=>[],cars=()=>[],bins=[],leaves=()=>false,rails=null,hold=null,weather=()=>1,rnd=Math.random,physics=null,pose=null}){
- const emit=(n,p)=>bus?.emit(n,p),land=gy||((x,z)=>slope[0]*x+slope[1]*z),rampH=ramps?ramps.h:()=>0,ground=(x,z)=>level(at(x,z))+rampH(x,z);
- let kerb=(x,z)=>level(at(x,z)),rig=null,wheels=null,rode=false,drop=0,cold=true,wallT=0;const sup=[{},{}],ask={acc:0,steer:0,hand:false,mu:1,lat:10,wmax:1,lift:1.5,side:0,bend:.7},from={a:0,v:0,vl:0,lean:0,yr:0};
+export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,bounds=null,bus,tune=()=>null,people=()=>[],cars=()=>[],bins=[],leaves=()=>false,rails=null,hold=null,weather=()=>1,rnd=Math.random,physics=null,pose=null,relief=()=>0/* bumps of the lawns, src/relief.js */}){
+ const emit=(n,p)=>bus?.emit(n,p),land=gy||((x,z)=>slope[0]*x+slope[1]*z),rampH=ramps?ramps.h:()=>0,tread=(x,z)=>{const s=level(at(x,z));return s>.1?s+relief(x,z):s},ground=(x,z)=>tread(x,z)+rampH(x,z);
+ let kerb=tread,rig=null,wheels=null,rode=false,drop=0,cold=true,wallT=0;const sup=[{},{}],ask={acc:0,steer:0,hand:false,mu:1,lat:10,wmax:1,lift:1.5,side:0,bend:.7},from={a:0,v:0,vl:0,lean:0,yr:0};
  const locks=new Set();let base='ride',T=0,mounting=0,stuck=0,overlapT=0,back=0,crashCool=0,edgeT=-9,scrapeT=0,grace=0;
  // what the vertical model remembers: height and speed upwards in the real (sloping) world, the floor of the last step under each wheel; f, r: springs
  let alt=0,kR=0,rR=0,kF=0,rF=0,yr=0,pr=0;const sus={f:0,r:0,vf:0,vr:0};
@@ -516,7 +516,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** the same for a bike that stands somewhere: b {x,z,a} */
  const Q={x:0,y:0,z:0,pitch:0,ground:0};me.poseOf=b=>rig?wheels.pose(Q,me.kind,!!me.upgrades.tyres,WB,b.x,b.z,b.a,0):null;
  /** rig: src/jolt/rig.js, lay(x,z): what is drawn there over the terrain (src/jolt/layers.js); null: back to the old model */
- me.setRig=(r,lay=null)=>{rig=r;rode=false;kerb=r&&lay?lay:(x,z)=>level(at(x,z));wheels=r?createWheels({lay:kerb,gy:land,ramp:rampH}):null;r?.kind(me.kind,WB);if(r)r.on=false;me.pose=r?P:null;rel.set=false;if(base==='ride')settle();if(r)seatPose(0)};
+ me.setRig=(r,lay=null)=>{rig=r;rode=false;kerb=r&&lay?lay:tread;wheels=r?createWheels({lay:kerb,gy:land,ramp:rampH}):null;r?.kind(me.kind,WB);if(r)r.on=false;me.pose=r?P:null;rel.set=false;if(base==='ride')settle();if(r)seatPose(0)};
  Object.defineProperty(me,'rig',{get:()=>rig});
 
  const none={},leap={t:0,T:0,x0:0,z0:0,x1:0,z1:0,h:0,v:0};let spaceWas=false;
