@@ -496,6 +496,17 @@ function depthMaterial(map, uniforms) {
   return m;
 }
 
+/** the same leaves in a BatchedMesh (src/plants.js): place and random number come from its matrix, the distances of a level from the corner (aBand), aStone = 1 is a boulder: no light comes through it */
+function batched(m) {
+  const on = m.onBeforeCompile; m.onBeforeCompile = s => {
+    on(s); s.vertexShader = s.vertexShader.replace('attribute vec4 iTint;', 'vec4 iTint; attribute vec4 aBand; attribute float aStone; flat varying vec4 vBand; flat varying float vStone;').replace('vec3 transformed = treeWind(', 'iTint = vec4(1.0, 1.0, 1.0, fract(dot(batchingMatrix[3].xz, vec2(0.37, 0.73)))); vBand = aBand; vStone = aStone;\nvec3 transformed = treeWind(')
+      .replace('wxSeason(iTint.rgb, fract(iTint.w * 3.7))', 'iTint.rgb').replaceAll('instanceMatrix', 'batchingMatrix');
+    s.fragmentShader = s.fragmentShader.replace('uniform vec4 uBand;', 'flat varying vec4 vBand; flat varying float vStone;\n#define uBand vBand\n').replace('uniform float uThin;', 'uniform float uLeaf;\n#define uThin (uLeaf * (1.0 - vStone))\n').replace('if (uThin < 0.3)', 'if (false)').replace('max(wrap, 0.0) * 0.55', 'max(wrap, 0.0) * 0.55 * (1.0 - vStone)');
+    s.uniforms.uLeaf = s.uniforms.uThin;
+  };
+  m.customProgramCacheKey = () => 'tree-leaf-batch'; return m;
+}
+
 /* ---------- colour of one tree (linear albedo over a ~0.55 neutral leaf) ---------- */
 function tint(kind, r, out, tone) {
   const mix = (a, b, t) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
@@ -643,5 +654,7 @@ export async function createTrees(list, opts = {}) {
       }
     });
   }
-  return { group, update, stats, atlas };
+  /** leaves out of another picture in the light and the wind of these trees: a material for each level, one for the shadow, one for a BatchedMesh */
+  const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => leafMaterial(map, u, v)), depth: depthMaterial(map, { uTime }), batch: batched(leafMaterial(map, u, null)) }; };
+  return { group, update, stats, atlas, leaves };
 }

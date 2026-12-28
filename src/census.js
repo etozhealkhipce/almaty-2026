@@ -1,6 +1,6 @@
 // What a frame costs, split by pass and by kind of thing: `__g.info(true)` in the console. Nothing is wrapped until it is asked for: it draws two
 // frames of its own with the counters hung in, and takes them out again. Calls and triangles are the same on every machine; milliseconds are not.
-const KIND={road:'ground',pave:'ground',soft:'ground',paint:'ground',aryk:'ground',conc:'ground',water:'ground',far:'ground',roadFar:'ground',concFar:'ground',facade:'facades',roof:'roofs',sheet:'roofs',trim:'bits',trimFar:'bits',met:'bits',glass:'bits',bits:'bits',sign:'bits',pane:'bits',bars:'bits',crowns:'crowns'};
+const KIND={road:'ground',pave:'ground',soft:'ground',paint:'ground',aryk:'ground',conc:'ground',water:'ground',slab:'ground',spray:'bits',far:'ground',roadFar:'ground',concFar:'ground',facade:'facades',roof:'roofs',sheet:'roofs',trim:'bits',trimFar:'bits',met:'bits',glass:'bits',bits:'bits',sign:'bits',pane:'bits',bars:'bits',crowns:'crowns'};
 /** roots: [[object, group]] everything below the object belongs to the group; mats: Map material -> group, for the meshes of the hand-made centre; shadow() = the shadow of the sun; draw() = one frame; busy(on) = both cascades are due */
 export function createCensus({r,scene,cam,roots,mats,shadow,draw}){const at=new Map(roots);
  const kind=o=>{if(KIND[o.name])return KIND[o.name];for(let p=o;p;p=p.parent){const g=at.get(p);if(g)return g;const m=mats.get(p.material);if(m)return m}return'other'};
