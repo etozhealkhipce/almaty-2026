@@ -11,7 +11,19 @@ def mat(name, col=None, rough=.4, metal=0, alpha=1, coat=0, attr=False, emit=0):
     else: b.inputs['Base Color'].default_value = (*col, 1)
     geo = t.nodes.new('ShaderNodeNewGeometry'); mix = t.nodes.new('ShaderNodeMixShader'); tr = t.nodes.new('ShaderNodeBsdfTransparent'); t.links.new(geo.outputs['Backfacing'], mix.inputs[0]); t.links.new(b.outputs[0], mix.inputs[1]); t.links.new(tr.outputs[0], mix.inputs[2]); t.links.new(mix.outputs[0], t.nodes['Material Output'].inputs[0]) # the game does not draw backs either: a hole here is a hole there
     return m
-M = {'paint': mat('paint', lin(J['colour']), .35, .3, 1, 1), 'plain': mat('plain', rough=.5, attr=True), 'metal': mat('metal', rough=.2, metal=.9, attr=True), 'lampm': mat('lampm', rough=.1, attr=True), 'glass': mat('glass', [.004, .006, .006], .04, 0, .55), 'dark': mat('dark', [.002, .002, .002], .04, 0, .85), 'lens': mat('lens', [.03, .03, .03], .03, 0, .16), 'plate': mat('plate', [.8, .8, .78], .5), 'ground': mat('ground', [.11, .108, .1], .9)}
+M = {'paint': mat('paint', lin(J['colour']), .35, .3, 1, 1), 'plain': mat('plain', rough=.5, attr=True), 'metal': mat('metal', rough=.2, metal=.9, attr=True), 'lampm': mat('lampm', rough=.1, attr=True), 'glass': mat('glass', [.004, .006, .006], .04, 0, .55), 'dark': mat('dark', [.002, .002, .002], .04, 0, .85), 'lens': mat('lens', [.03, .03, .03], .03, 0, .16), 'plate': mat('plate', [.8, .8, .78], .5), 'city': mat('city', [1, 1, 1], .4, .32, 1, 1), 'board': mat('board', [.9, .3, .02], .5), 'ground': mat('ground', [.11, .108, .1], .9)}
+def city():
+    """the livery of the city bus, the same drawing as lv=3 in the paint shader of src/cars.js: green below a wave, a white line, yellow above"""
+    t = M['city'].node_tree; g = t.nodes.new('ShaderNodeNewGeometry'); x = t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(g.outputs['Position'], x.inputs[0])
+    def m(op, a, b):
+        n = t.nodes.new('ShaderNodeMath'); n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: t.links.new(v, n.inputs[i])
+        return n.outputs[0]
+    z, y = x.outputs['Y'], x.outputs['Z']; w = m('SUBTRACT', y, m('ADD', m('ADD', m('MULTIPLY', m('SINE', m('ADD', m('MULTIPLY', z, .62), .4), 0), .2), 1.02), m('MULTIPLY', z, -.045)))
+    r = t.nodes.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; e = r.color_ramp.elements; e[0].color = (.055, .36, .075, 1); e[1].position = .5; e[1].color = (.93, .93, .93, 1); q = e.new(.63); q.color = (.86, .62, .03, 1); t.links.new(m('ADD', w, .5), r.inputs[0]); t.links.new(r.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color'])
+city()
 order = list(M); G = lambda p: (-p[..., [0]], p[..., [2]], p[..., [1]])
 def mesh(name, P, N, I, mi, C=None):
     P, N = (np.concatenate([-a[:, [0]], a[:, [2]], a[:, [1]]], 1) for a in (P, N)); me = bpy.data.meshes.new(name); me.from_pydata(P.tolist(), [], I.reshape(-1, 3).tolist()); [me.materials.append(M[k]) for k in order]; me.polygons.foreach_set('material_index', mi)
@@ -23,11 +35,12 @@ for K in J['cars']:
     objs = []
     for part, q in K['parts'].items():
         P, N, I = np.array(q['P'], float).reshape(-1, 3), np.array(q['N'], float).reshape(-1, 3), np.array(q['I'], int); f = I.reshape(-1, 3)[:, 0]
-        if part == 'paint': mi = np.zeros(len(f), int); C = None
+        if part == 'paint': mi = np.full(len(f), order.index('city' if K.get('livery') == 3 else 'paint')); C = None
         elif part == 'glass': r = np.array(q['C']).reshape(-1, 3)[f, 0]; mi = np.where(r > .9, order.index('glass'), np.where(r > .4, order.index('lens'), order.index('dark'))); C = None
         else: C = np.array(q['C']).reshape(-1, 3); w = np.array(q['W'])[f]; mi = np.where((w == -7) | (w > 5), order.index('metal'), np.where(np.isin(w, [-2, -3, -5, -8, -9, -6]), order.index('lampm'), order.index('plain')))
         objs.append(mesh(K['name'] + part, P, N, I, mi, C))
     for fr, y, z, tilt in [p[:4] for p in K['plate']]: e = 1 if fr else -1; c, d = .056 * math.cos(tilt), .056 * math.sin(tilt); objs.append(mesh('plate', np.array([[.26 * e, y - c, z - d * e], [-.26 * e, y - c, z - d * e], [-.26 * e, y + c, z + d * e], [.26 * e, y + c, z + d * e]]), np.array([[0, 0, -e]] * 4, float), np.array([0, 1, 2, 0, 2, 3]), np.array([order.index('plate')] * 2)))
+    for y, z, w2, h2, back in K.get('boards', []): e = -1 if back else 1; objs.append(mesh('board', np.array([[w2 * e, y - h2, z], [-w2 * e, y - h2, z], [-w2 * e, y + h2, z], [w2 * e, y + h2, z]]), np.array([[0, 0, -e]] * 4, float), np.array([0, 1, 2, 0, 2, 3]), np.array([order.index('board')] * 2)))
     row = []
     for v in J['views']:
         a, e = V[v]; d = K['L'] * 2.15 if v != 'eye' else 5.5; cam.data.angle = math.radians(27 if v != 'eye' else 50); c = Vector((0, 0, K['H'] * .46)); cam.location = c + Vector((math.sin(a) * math.cos(e) * d, -math.cos(a) * math.cos(e) * d, math.sin(e) * d)); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()

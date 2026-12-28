@@ -9,9 +9,9 @@ import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; 
 await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
 export const LOOKS = [
-  [['sedan', 12], ['prius', 9], ['tesla', 6]],
-  [['tucson', 15], ['duster', 9], ['q7', 8], ['patrol', 8]],
-  [['vaz', 8], ['duster', 6]],
+  [['sedan', 62], ['tucson', 14], ['duster', 7], ['prius', 12], ['tesla', 5]],
+  [['tucson', 46], ['duster', 18], ['patrol', 20], ['q7', 16]],
+  [['vaz', 54], ['duster', 46]],
   [['rosa', 1]],
   [['ducato', 1]] ];
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; };
