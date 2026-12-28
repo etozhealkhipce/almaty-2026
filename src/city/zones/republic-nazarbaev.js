@@ -1,4 +1,4 @@
-// Zone republic: Nazarbaev avenue between Abai (z 1815) and Satpaev (z 2190), only what a usable picture proves: six houses and the green beside the pavements.
+// Zone republic: Nazarbaev avenue between Abai (z 1815) and Satpaev (z 2190), only what a usable picture proves: six houses and the young trees before the hotel.
 // Outlines and storeys: OpenStreetMap, edited December 2025 to August 2026. Looks, only looked at: the hotel's own site (view from the avenue, file of February 2026; view from the air, file of August 2026), KartaView 6315993 (7 November 2022, the university),
 // cremap.kz (file of February 2024, the business centre 187b).
 // Left as they are: 174a, 176, 193 and 220 are on the renewal list of 2026 and no dated picture of the finished walls was found; 174b, 189/1, 189/2 and Satpaev 13 have no usable picture or are on the list. The metal tower before 187a is an artwork and is not shown.
@@ -12,18 +12,18 @@ export const houses=[
 /** the grey block between the hotel and 187a, new since 2025 */
 export const build=[{ring:[-459.7,1892.4,-461.4,1870.4,-431.2,1867.6,-429.9,1890.3,-445.5,1891.4],...BLIND(2,10,'#8f9396')}];
 
-// ---------------------------------------------------------------- young trees in wooden frames before the hotel, the clipped hedge along the eastern kerb
-const YOUNG=[[-407.7,1872.6],[-407.3,1876.4],[-406.9,1880.2],[-406.5,1883.8]],hedge=z=>-365.2+(z-2002.1)*.0843+(z<2037?.2:-1.1);/* on the lawn between the ditch and the pavement */
-export const trees=[...YOUNG.map((p,i)=>[...p,+(5+.6*Math.sin(i*2.3)).toFixed(1),'birch']),...Array.from({length:44},(_,i)=>2004+i*1.25).filter(z=>(z<2034.5||z>2041.5)&&![2004,2029,2044].includes(z)).map((z,i)=>{return[...r2([hedge(z),z]),+(.95+.15*Math.sin(i*1.9)).toFixed(2),4]})];
-export const clear=[[[-410.5,1870],[-404.5,1870],[-404.5,1886],[-410.5,1886]]],ground=[],fences=[],lamps=[],cars=[],boards=[],masts=[];
+// ---------------------------------------------------------------- young trees in wooden frames before the hotel
+const YOUNG=[[-407.7,1872.6],[-407.3,1876.4],[-406.9,1880.2],[-406.5,1883.8]];
+export const trees=[...YOUNG.map((p,i)=>[...p,+(5+.6*Math.sin(i*2.3)).toFixed(1),'birch'])];
+export const inlay=[],clear=[[[-410.5,1870],[-404.5,1870],[-404.5,1886],[-410.5,1886]]],ground=[],fences=[],lamps=[],cars=[],boards=[],masts=[];
 
 // ---------------------------------------------------------------- the picture
 const BLUE=[.035,.085,.2],SKY=[.09,.15,.19],PIER=C('#d3d6d6'),TILE=C('#aeb4b8'),SLOT=[.05,.055,.06],TURQ=C('#6fb7ab'),CREAM=C('#d8d2c2'),GOLD=C('#a8873a'),WOOD=C('#b98a52'),BAND=C('#b9b1a4'),BROWN=C('#857a6b'),ROOF=C('#3f4246');
 export function draw(kit){const{S,here,rod}=kit,{post,loc,quad,wall,arch}=tools(kit);
- // ---- the hotel: ten strips of blue glass between pale piers on both long sides, grey tiles and one narrow slit on the gables, a plain dark board over the glass
- for(const[a,b]of[[[-419.9,1848.4],[-458.1,1852]],[[-456.4,1869.3],[-418.3,1865.8]]]){const w=wall(-428,1858,...a,...b);if(!w)continue;const n=10,d=(w.L-2.4)/n;
-  for(let i=0;i<n;i++){const u=1.2+d*(i+.5);w.G(u-d*.3,u+d*.3,4,34.2,BLUE,.1);for(let k=0;k<12;k++)w.B(S.met,u,4+k*2.72,.13,d*.6,.12,.06,STEEL);w.B(S.met,u,19.1,.14,.08,30.2,.06,STEEL)}
-  for(let i=0;i<=n;i++)w.B(S.trim,1.2+d*i,19,.22,d*.36,31.4,.44,PIER);w.B(S.met,w.L*.55,36.6,.2,w.L*.42,1.4,.2,DARK);w.G(1.2,w.L-1.2,.3,3.6,NIGHT,.1)}
+ // ---- the hotel: ten strips of blue glass between pale piers to the south, nearly all glass towards Abai, grey tiles and one narrow slit on the gables, a plain dark board over the glass
+ for(const[a,b,g]of[[[-419.9,1848.4],[-458.1,1852],.45],[[-456.4,1869.3],[-418.3,1865.8],.3]]){const w=wall(-428,1858,...a,...b);if(!w)continue;const n=10,d=(w.L-2.4)/n;
+  for(let i=0;i<n;i++){const u=1.2+d*(i+.5);w.G(u-d*g,u+d*g,4,34.2,BLUE,.1);for(let k=0;k<12;k++)w.B(S.met,u,4+k*2.72,.13,d*g*2,.12,.06,STEEL);w.B(S.met,u,19.1,.14,.08,30.2,.06,STEEL)}
+  for(let i=0;i<=n;i++)w.B(S.trim,1.2+d*i,19,.22,d*(.96-2*g),31.4,.44,PIER);w.B(S.met,w.L*.55,36.6,.2,w.L*.42,1.4,.2,DARK);w.G(1.2,w.L-1.2,.3,3.6,NIGHT,.1)}
  for(const[a,b,u]of[[[-418.3,1865.8],[-419.9,1848.4],.42],[[-458.1,1852],[-456.4,1869.3],.5]]){const w=wall(-428,1858,...a,...b);if(!w)continue;for(let h=3;h<38;h+=2.9)w.B(S.trim,w.L/2,h,.02,w.L,.07,.06,TILE);w.G(w.L*u-.45,w.L*u+.45,4,33,SLOT,.1,S.met)}
 
  // ---- the university: a grey ground floor, white strips of windows on the side of the avenue, a pale cornice and white dormers on the dark roof
