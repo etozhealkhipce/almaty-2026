@@ -11,6 +11,8 @@ function wbox(G,e,x,y,z,w,h,d,col,uv,bot=y>1.6){const P=(i,j,k)=>[e.A[0]+e.t[0]*
 // the same box where only two sides are ever seen: the front, and the top or (above the eyes) the bottom. For the 157 000 private houses
 function wtwo(G,e,x,y,z,w,h,d,col){const P=(i,j,k)=>[e.A[0]+e.t[0]*(x+i*w/2)+e.N[0]*(z+k*d/2),y+j*h/2,e.A[1]+e.t[1]*(x+i*w/2)+e.N[1]*(z+k*d/2)],q=[0,0,w,0,w,h,0,h];G.quad(P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1),[e.N[0],0,e.N[1]],q,col);if(d<.14)return;if(y>1.6)G.quad(P(-1,-1,-1),P(1,-1,-1),P(1,-1,1),P(-1,-1,1),[0,-1,0],q,col);else G.quad(P(-1,1,1),P(1,1,1),P(1,1,-1),P(-1,1,-1),[0,1,0],q,col)}
 const WOOD=['#5f7d8c','#7a5a3a','#6d7f5e','#a98a52','#8a6a4c','#4f6f7a'].map(C),WHITE=[.72,.71,.67],DARK=[.06,.065,.07],CONC=[.42,.41,.385];
+/** the colour of the walls of a house b of the series S, linear: also for the boxes on the horizon (tools/city/farlook.mjs) */
+export const wallTone=(b,S)=>{const own=!GUESS.has(b.c)&&!S.known,c=new THREE.Color(own||!S.wall||b.st==='m'||b.st==='l'?calm(b.c,false):S.wall),col=[c.r,c.g,c.b],l=col[0]*.3+col[1]*.6+col[2]*.1,q=l<.24?.24-l:0;return col.map(v=>(l+(v-l)*.92)*.86+q)};
 export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(5),SH=[];
  // houses beyond the rideable bounds are only seen from afar: big chunks, less relief
  const chunk=(x,z,far)=>{const k=far?'far'+(x>65)+(z>-15):Math.floor(x/220)+','+Math.floor(z/220);if(!CH.has(k))CH.set(k,{f:{p:[],n:[],u:[],c:[],F:[],K:[],D:[],i:[]},roof:new Geo(),trim:new Geo(),met:new Geo(),gl:new Geo(),bit:new Geo()});return CH.get(k)};
@@ -37,7 +39,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
   sd=S.sd;
   if(k===9||b.st==='l'){lv=1;fh=b.h-b.m-1.3}
   const y0=b.m,y1=b.h,pitched=kb===6||(b.s!=='flat'&&b.s!=='dome'&&b.s!=='skillion'&&kb!==5&&kb!==7&&kb!==9)||b.st==='l';
-  const own=!GUESS.has(b.c)&&!S.known;let col=C(own||!S.wall||b.st==='m'||b.st==='l'?calm(b.c,false):S.wall);{const l=col[0]*.3+col[1]*.6+col[2]*.1,q=l<.24?.24-l:0;col=col.map(v=>(l+(v-l)*.92)*.86+q)}if(k===6&&!(b.st==='h'&&s2>.7))col=WOOD[sd*WOOD.length|0];if(k===5)col=[.2,.24,.27];
+  let col=wallTone(b,S);if(k===6&&!(b.st==='h'&&s2>.7))col=WOOD[sd*WOOD.length|0];if(k===5)col=[.2,.24,.27];
   const g0=C(calm(b.r,true)),gm=(g0[0]+g0[1]+g0[2])/3;let rc=g0.map((v,i)=>Math.min(.42,(gm+(v-gm)*.4)*.8+[.012,.01,.008][i]));if(S.roof&&k!==6&&k!==9&&b.st!=='l'&&(pitched||GUESS.has(b.r))&&b.s!=='dome'){const q=C(S.roof),g=Math.max(...q)-Math.min(...q)<.01;rc=g?[q[0]*.62,q[0]*.62,q[0]*.62]:q.map(v=>Math.min(.42,v*.85))}if(k===6)rc=[[.05,.17,.11],[.17,.055,.04],[.13,.14,.14]][s2*7%3|0];
   const tr=col.map(v=>Math.min(.74,v*1.18+.06)),PC=[tr,tr,[.36,.41,.43],[.45,.37,.26],[.55,.55,.52],[.13,.27,.2],[.17,.28,.42],[.5,.41,.24],[.3,.17,.1]];
   const small=!!b.sr&&b.kind===5,E=[];const walls=(Q,flip)=>{for(let i=0;i<Q.length;i++){const a=Q[i],c=Q[(i+1)%Q.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;const N=[dz/L,-dx/L];if(covered(bi,c,dx,dz,N))continue

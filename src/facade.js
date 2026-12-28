@@ -1,6 +1,6 @@
 // The walls of the ordinary houses: one quad a wall, everything on it (windows, joints, bricks, slabs, ornaments, bars) is drawn by this shader. Styles: src/city/series.js.
 // aF = metres along the wall, metres up, length, height · aK = style (+ 32 x style whose window bays are used, when it is another one), storeys (negative = no windows), seed, storey height · aD = bays with an entrance
-import * as THREE from 'three';import {tex,NOISE} from './util.js';import {BAY} from './city/series.js';
+import * as THREE from 'three';import {tex,NOISE,ROWS} from './util.js';import {BAY} from './city/series.js';
 const FACADE=`
  int kk=int(vK.x+.5),k=kk%32,bk=kk/32-1;if(bk<0)bk=k;float sd=floor(vK.z*4096.+.5)/4096.,fh=vK.w,H=vF.w,L=floor(vF.z*1024.+.5)/1024.,st0=abs(vK.y)+.001;bool blind=vK.y<0.;
  float nb=max(1.,floor((L-.9)/BT[bk])),bw=(L-.9)/nb;
@@ -114,14 +114,14 @@ const FACADE=`
  /* bars on the ground floor: a fan from the corner, or a plain grid */if((k<3||k==8||k==10||k==13)&&id.y<.5&&!stair&&rw>.3&&rw<.95){vec2 u=c+hs;float b;if(rs<.55){float an=atan(u.y,u.x)*8./1.5708,ra=length(u);b=min(abs(fract(an+.5)-.5)*ra*.196,min(abs(ra-ww*.33),abs(ra-ww*.72)))-.012;}else{b=min(abs(fract(u.x/.14)-.5)*.14,abs(fract(u.y/.5)-.5)*.5)-.01;}
   float bb=win*LN(b);bb=mix(.22*win,bb,fade);frame=mix(frame,rs<.3?vec3(.55):vec3(.05),bb);fr=max(fr,bb);inner=max(inner,bb);}
  vec3 wcol=mix(wall*.5,mix(room,frame,fr),inner);wcol*=1.-.45*smoothstep(.35,0.,hs.y-ci.y)*inner*(k==5?0.:1.);
- vec3 avg=mix(wall,vec3(.085,.095,.105),clamp(ok*ww*wh/(bw*fh),0.,1.));diffuseColor.rgb=mix(avg,mix(wall,wcol,win),fade);
- vGlass=win*inner*(1.-fr)*fade;vLit=step(1.-max(.018,uWx[2].w),fract(rs*23.))*vGlass;float far1=(1.-fade)*ok*uWx[2].w;vLit=max(vLit,far1*.16);if(k>13){vGlass=gx*fade;vLit=gx*uWx[2].w*(k==14?.8:.12)*step(.25,h21(floor(vF.xy/vec2(2.1,3.3))));}
+ vec3 avg=mix(wall,vec3(.085,.095,.105),clamp(ok*rowOf(g.x,min(1.,(k==0?1.55:k==2?1.7:k==10?1.85:k==11?1.8:ww)/bw),px.x/bw)*rowOf(g.y+.5-(sill+wh*.5)/fh,wh/fh,px.y/fh),0.,1.));diffuseColor.rgb=mix(avg,mix(wall,wcol,win),fade);
+ vGlass=win*inner*(1.-fr)*fade;vLit=step(1.-max(.018,uWx[2].w),fract(rs*23.))*vGlass;float far1=(1.-fade)*ok*uWx[2].w;if(far1>.002)vLit=max(vLit,far1*farLit(g,px/vec2(bw,fh),sd,uWx[2].w)/max(uWx[2].w,.05)*min(1.,uWx[2].w*2.));if(k>13){vGlass=gx*fade;vLit=gx*uWx[2].w*(k==14?.8:.12)*step(.25,h21(floor(vF.xy/vec2(2.1,3.3))));}
 `;
 export function facadeMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,normalMap:tex('Plaster001_NormalGL',false,.4)});m.normalScale.set(.35,.35);m.customProgramCacheKey=()=>'facade2';
  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
  attribute vec4 aF;attribute vec4 aK;attribute vec4 aD;varying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT;`).replace('#include <project_vertex>',`#include <project_vertex>
  vF=aF;vK=aK;vD=aD;{vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;vec3 V=cameraPosition-wp;vec3 N=normal;vec3 TT=vec3(N.z,0.,-N.x);vVT=vec3(-dot(V,TT),-V.y,dot(V,N));}`);
- s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT;float vGlass=0.,vLit=0.,gx=0.;const float BT[${BAY.length}]=float[${BAY.length}](${BAY.map(v=>v.toFixed(3)).join()});`+NOISE).replace('#include <color_fragment>','#include <color_fragment>\n{'+FACADE+'}')
+ s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT;float vGlass=0.,vLit=0.,gx=0.;const float BT[${BAY.length}]=float[${BAY.length}](${BAY.map(v=>v.toFixed(3)).join()});`+NOISE+ROWS).replace('#include <color_fragment>','#include <color_fragment>\n{'+FACADE+'}')
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.06,vGlass);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,vGlass));')
  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mix(vec3(1.,.62,.28),vec3(.95,.86,.7),step(.7,fract(vK.z*41.+floor(vF.y/3.)*.37)))*vLit*mix(.3,.34,uWx[2].w);')
