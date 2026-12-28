@@ -1,5 +1,5 @@
 // What the simulation needs of one tile: the surface raster and the things one can run into. No three: worker, page and node.
-import {TILE} from '../../tools/city/decode.mjs';
+import {TILE} from '../../tools/city/decode.mjs';import {feet,FEET} from './furniture.js';
 export {TILE};
 export const RES=.5,N=TILE/RES,CELL=4,NC=TILE/CELL;
 export const KINDS=['tree','lamp','fence','post','stop','place','bin','bench','rail','gate'];
@@ -29,6 +29,7 @@ export function solidsOf(T,extra=[]){const L=[];
  for(const g of T.gates||[])if(!g.open)box(g.x,g.z,Math.cos(g.a),Math.sin(g.a),g.w/2,.12,'gate');
  for(const p of T.posts||[])circ(p.x,p.z,p.r,p.k);/* columns and pedestals of the landmarks */
  for(const b of T.boxes||[]){const m=Math.ceil(b.hl/3);for(let k=0;k<m;k++){const q=(k+.5)/m*2-1;box(b.x+b.ux*b.hl*q,b.z+b.uz*b.hl*q,b.ux,b.uz,b.hl/m+.05,b.hw,'fence')}}
+ for(const t of T.things||[]){if(t[3]==='kiosk')continue;/* a box of the zone */const F=FEET[t[3]],k=t[3].startsWith('bench')?'bench':t[3].startsWith('bin')?'bin':F.h>1.4?'post':'gate';for(const b of feet(t[0],t[1],t[2],t[3]))box(...b,k)}
  for(const e of extra)e.r?circ(e.x,e.z,e.r,e.k):box(e.x,e.z,e.ux,e.uz,e.hl,e.hw,e.k);
  return index(L)}
 export function index(L){const n=L.length,D=new Float32Array(n*8),cnt=new Uint32Array(NC*NC+1),each=(o,f)=>{const r=o[6]||Math.abs(o[2])*o[4]+Math.abs(o[3])*o[5],q=o[6]||Math.abs(o[3])*o[4]+Math.abs(o[2])*o[5],i0=Math.max(0,Math.floor((o[0]-r)/CELL)),i1=Math.min(NC-1,Math.floor((o[0]+r)/CELL)),j0=Math.max(0,Math.floor((o[1]-q)/CELL)),j1=Math.min(NC-1,Math.floor((o[1]+q)/CELL));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)f(j*NC+i)};
