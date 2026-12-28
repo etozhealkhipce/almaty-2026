@@ -9,14 +9,19 @@ conf, src, out = sys.argv[sys.argv.index('--') + 1:][:3]; ask = sys.argv[sys.arg
 def read(name):
     """the plant without its patch of ground, one mesh; the colours become light, times the shade in the corners"""
     s = J['sources'][name]; C.scene.name = 'S'
-    old = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=os.path.join(src, s['id'] + '.usda')); new = [o for o in bpy.data.objects if o not in old]; C.view_layer.update(); keep = []
+    old = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=os.path.join(src, s['id'] + '.usda')); new = [o for o in bpy.data.objects if o not in old]; C.view_layer.update(); keep = []; of = {}
     for o in new:
         if o.type != 'MESH' or s.get('keep') and not re.search(s['keep'], o.name) or s.get('drop') and re.search(s['drop'], o.name): continue
         me = o.data.copy(); me.transform(o.matrix_world); keep.append(bpy.data.objects.new(name, me))
+        for m in me.materials: of.setdefault(m, o.name)
     bpy.data.batch_remove(new)
     for m in {m for o in keep for m in o.data.materials if m}:
         t = m.node_tree; n = next(q for q in t.nodes if q.type == 'BSDF_PRINCIPLED'); e = t.nodes.new('ShaderNodeEmission'); a = t.nodes.new('ShaderNodeAmbientOcclusion'); a.samples = 4; a.inputs['Distance'].default_value = s.get('shade', .12); c = n.inputs['Base Color']
-        if c.links: t.links.new(c.links[0].from_socket, a.inputs['Color'])
+        # petals: a colour of our own (paint), and hardly any shade between them (soft), or a full head turns into stripes from the side
+        soft = s.get('soft') and re.search(s['soft'], of.get(m, '')); own = next((p[1:] for p in s.get('paint', []) if re.search(p[0], of.get(m, ''))), None)
+        if soft: a.inputs['Distance'].default_value = .012
+        if own: a.inputs['Color'].default_value = (*own, 1)
+        elif c.links: t.links.new(c.links[0].from_socket, a.inputs['Color'])
         else: a.inputs['Color'].default_value = c.default_value
         t.links.new(a.outputs['Color'], e.inputs[0]); o = next(q for q in t.nodes if q.type == 'OUTPUT_MATERIAL'); [t.links.remove(l) for l in list(o.inputs[0].links)]; t.links.new(e.outputs[0], o.inputs[0])
     for o in keep: C.scene.collection.objects.link(o)
