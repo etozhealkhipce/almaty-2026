@@ -86,7 +86,8 @@ z = −(широта − 43.2588) × 110574
 | тропинки, мостики и решётки через арык, съезды с бордюра, площадки остановок | `src/city/paths.js` |
 | дом на склоне: пол, цоколь, крыльцо, ступени, уличные лестницы | `src/city/slopes.js` |
 | известные места | `src/landmarks/sites.js` и `src/landmarks/models/` |
-| земля центра, деревья, горы | `src/ground.js`, `src/trees.js`, `src/mountains.js` |
+| земля центра, деревья | `src/ground.js`, `src/trees.js` |
+| горы на горизонте | `src/mountains.js`, высоты `tools/mountains.py` → `public/mountains.bin`: скрипт сам сверяет контур хребта с рельефом |
 | свет, небо, воздух, тени, погода | `src/light.js` (час и погода одним правилом на весь город, `look` для камеры), `src/weather.js`, `src/weather-fx.js` |
 | выдержка, кривая, цвет, тень в углах; пятна под машинами и людьми | `src/grade.js`, `src/contact.js` |
 | машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](docs/CARS.md) |
