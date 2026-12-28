@@ -12,7 +12,9 @@ export const houses=[
  // the roof of the gallery round the gastronom
  [-960,1053.5,{lv:1,kind:4,k:4,sd:.5,wall:'#b3a384',h:5.1,shape:0,pass:true}]];
 /** the verges are planted anew below, by the pictures */
-export const clear=[[[-1570.7,1094.1],[-1532.7,1090.2],[-1494.7,1086.3],[-1456.7,1082.4],[-1457.1,1078.1],[-1495.1,1082.1],[-1533.1,1085.9],[-1571.1,1089.8]],
+export const clear=[// under the canopy of the gastronom along Abylai Khan
+ [[-925.5,1048],[-912.6,1057.6],[-909,1099.8],[-919.8,1100.4],[-923,1065],[-926,1053]],
+ [[-1570.7,1094.1],[-1532.7,1090.2],[-1494.7,1086.3],[-1456.7,1082.4],[-1457.1,1078.1],[-1495.1,1082.1],[-1533.1,1085.9],[-1571.1,1089.8]],
  [[-1569.3,1107.4],[-1531.3,1103.6],[-1493.3,1099.7],[-1455.3,1095.7],[-1454.3,1105],[-1492.4,1108.9],[-1530.4,1112.8],[-1568.4,1116.7]],
  [[-1431.7,1079.8],[-1384.7,1074.9],[-1337.7,1070.1],[-1339.8,1048.9],[-1386.9,1053.7],[-1433.9,1058.6]],
  [[-1430.3,1093.1],[-1383.3,1088.2],[-1336.3,1083.4],[-1335.4,1093.2],[-1382.3,1098],[-1429.3,1102.9]],
@@ -59,7 +61,8 @@ const FRAME=[[-1103.7,1046.9],[-1102.1,1063.1]],SIGNS=[[-1443.5,1102,1],[-1436.3
 /** walls that carry something: a point in the house, then the wall from left to right as seen from outside */
 const WALL={long:[-1515,1132,-1486.3,1123.5,-1549.3,1129.4],hotel:[-1501,1031,-1539,1064.1,-1486.3,1056.6],hotelE:[-1501,1031,-1486.3,1056.6,-1463.4,1053.8],musW:[-1388,1112,-1396,1108.5,-1411.7,1109.5],musW2:[-1388,1112,-1411.7,1108.3,-1419.2,1108.8],musC:[-1388,1112,-1380.2,1100.8,-1396.4,1101.9],musE:[-1388,1112,-1354.8,1104,-1379.8,1105.6],
  songE:[-1340,1120,-1331.4,1139.1,-1334.7,1101.8],songN:[-1340,1120,-1334.7,1101.8,-1344,1102.3],colW:[-1250,1042,-1276.3,1055.9,-1243.4,1053.1],colE:[-1250,1042,-1241.1,1052.9,-1217.2,1050.8],porch:[-1292,1017,-1296.9,1047.4,-1282.8,1046.3],police:[-1155,1033,-1168.3,1042.7,-1133.5,1039.4],policeW:[-1178,1038,-1185.3,1044.2,-1173,1043],
- school:[-1282,1150,-1228.8,1100.2,-1290.8,1105.4],schoolW:[-1282,1150,-1290.8,1105.4,-1283,1199.5],bays:[-1131,1094,-1107.5,1083.2,-1155.8,1087.4],baysW:[-1131,1094,-1155.8,1087.4,-1154.3,1105.5],cream:[-1075,1082,-1052.7,1072.6,-1099.7,1076.9],beige:[-1099,1025,-1109.6,1033.5,-1068.8,1029],yellow:[-983,1015,-995.7,1022.4,-928.9,1015.7],yellowW:[-983,1015,-1013.5,1011.2,-1012.2,1024],bakery:[-1016,1018,-1020.4,1011.8,-1019.3,1024.8],hall:[-960,1060,-925.3,1048.2,-1014.7,1056]};
+ school:[-1282,1150,-1228.8,1100.2,-1290.8,1105.4],schoolW:[-1282,1150,-1290.8,1105.4,-1283,1199.5],bays:[-1131,1094,-1107.5,1083.2,-1155.8,1087.4],baysW:[-1131,1094,-1155.8,1087.4,-1154.3,1105.5],cream:[-1075,1082,-1052.7,1072.6,-1099.7,1076.9],beige:[-1099,1025,-1109.6,1033.5,-1068.8,1029],yellow:[-983,1015,-995.7,1022.4,-928.9,1015.7],yellowW:[-983,1015,-1013.5,1011.2,-1012.2,1024],bakery:[-1016,1018,-1020.4,1011.8,-1019.3,1024.8],hall:[-960,1060,-925.3,1048.2,-1014.7,1056],
+ hallNW:[-960,1060,-1014.7,1056,-1018.8,1058.8],hallW:[-960,1060,-1018.8,1058.8,-1017.7,1070.5],hallSW:[-960,1060,-1017.7,1070.5,-1011.8,1072.9],hallNE:[-960,1060,-913.1,1057.8,-925.3,1048.2],hallE:[-960,1060,-909.5,1099.3,-913.1,1057.8],hallSE:[-960,1060,-919.8,1100.2,-909.5,1099.3],shopN:[-960,1060,-926,1052.8,-1012.9,1060.3],shopW:[-960,1060,-1012.9,1060.3,-1011.8,1072.9]};
 const MUSTARD=[.47,.27,.045],WOOD=[.29,.085,.022],ROOF=[.24,.075,.085],OCHRE=[.72,.45,.14],BASE=[.06,.027,.022],YELLOW=[.72,.5,.09],SLAB=[.52,.51,.47],SAND=[.5,.42,.29],TAN=[.42,.29,.15],RED=[.4,.03,.025],BLACK=[.02,.022,.026],GLASS=[.05,.055,.062],CREAM=[.66,.6,.47],SIGN=[.72,.4,.02],BLUE=[.02,.14,.4];
 /** shops, see opera-kit.js. No names on the signs */
 const strips=[['long',2,61,3.7,0,SIGN,SIGN,RED,SIGN,SIGN,BLACK,SIGN],['cream',.4,6,3.75,0,BLACK],['cream',6.4,16.6,3.75,0,[.09,.04,.025],[.09,.04,.025]],['cream',17,20.6,3.9,0,RED],['cream',21,26,3.75,0,BLACK],['cream',26.5,32,3.75,0,[.3,.48,.5]],['cream',32.4,37.4,3.75,0,[.13,.38,.05]],['cream',37.8,42,3.75,0,[.02,.05,.12]],['cream',42.4,46.8,3.9,0,BLACK],
@@ -101,8 +104,24 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WAL
  each(['cream'],W=>{for(let i=0;i<9;i++){const l=W.L/9,u=(i+.5)*l;W.B(S.gl,u,1.7,.08,l-.9,2.7,.1,[.045,.05,.055])}for(let i=0;i<=9;i++)W.B(S.trim,Math.min(W.L-.4,Math.max(.4,i*W.L/9)),1.5,.12,.75,3.6,.22,CREAM);W.B(S.trim,W.L/2,-.55,.14,W.L,1.5,.26,BLACK);W.B(S.trim,W.L/2,4.5,.22,W.L+.2,.3,.44,CREAM)});
  // number 89: white pilasters over a ground floor of pale stone
  each(['yellow','yellowW'],(W,n)=>{const[k,b]=bay(W,3);for(let i=0;i<=k;i+=n==='yellow'?2:1)W.B(S.trim,.45+i*b,7.4,.14,.75,6.2,.28,WHITE);W.B(S.trim,W.L/2,4.15,.12,W.L+.1,.36,.24,WHITE);cornice(W,11.4,WHITE,.8)});
- // ---- the gastronom: the band of its gallery, round columns, a balustrade, an arch and the red sign at the corner of Zheltoksan
- each(['hall'],W=>{const m=12,l=W.L/m;W.B(S.trim,W.L/2,4.55,-.1,W.L+.4,1.1,.5,SAND);W.B(S.trim,W.L/2,5.2,.1,W.L+.8,.24,.9,SAND);for(let i=0;i<=m;i++){const u=Math.min(W.L-.5,Math.max(.5,i*l)),p=W.at(u,0,-.7);W.B(S.trim,u,1.7,-.7,.62,4.6,.62,TAN);W.B(S.trim,u,3.75,-.7,.86,.4,.86,SAND);post(p[0],p[2],.36);if(i<m-1){W.B(S.trim,u+l/2,1.02,-.5,l-.7,.16,.3,SAND);W.B(S.trim,u+l/2,.12,-.5,l-.7,.3,.34,SAND);for(let j=1;j<9;j++)W.B(S.trim,u+j*l/9,.58,-.5,.17,.75,.17,TAN)}}W.B(S.met,W.L-5,5.95,.1,7.2,1,.3,[.55,.025,.02])});
+ // ---- the gastronom: its canopy goes round three sides of the house and is carried everywhere. The floor is level, the street climbs: a terrace with a balustrade on Kabanbai Batyr, a porch with a stair at Zheltoksan, a glazed front along Abylai Khan
+ {const stop=(W,a,b,o)=>{const n=Math.ceil((b-a)/1.2);for(let i=0;i<=n;i++){const p=W.at(a+(b-a)*i/n,0,o);post(p[0],p[2],.3)}},col=(W,u,o=-.7)=>{const p=W.at(u,0,o);W.B(S.trim,u,.9,o,.62,6.2,.62,TAN);W.B(S.trim,u,3.75,o,.86,.4,.86,SAND);post(p[0],p[2],.36)},
+  rail=(W,a,b)=>{const l=b-a,u=(a+b)/2,n=Math.max(2,Math.round(l/.75));W.B(S.trim,u,1.02,-.5,l,.16,.3,SAND);W.B(S.trim,u,.12,-.5,l,.3,.34,SAND);for(let k=1;k<n;k++)W.B(S.trim,a+k*l/n,.58,-.5,.17,.75,.17,TAN)},
+  glaze=(W,a,b,o,h0,h1)=>{const l=b-a,n=Math.max(1,Math.round(l/2.6));W.B(S.gl,(a+b)/2,(h0+h1)/2,o,l,h1-h0,.1,[.04,.045,.052]);for(let k=0;k<=n;k++)W.B(S.met,a+k*l/n,(h0+h1)/2,o+.06,.12,h1-h0,.1,BLACK);W.B(S.met,(a+b)/2,h1-.85,o+.06,l,.1,.1,BLACK);W.B(S.trim,(a+b)/2,h0-1.1,o,l+.1,2.3,.22,SAND.map(v=>v*.7))};
+  // the band of the canopy, the same on every side
+  each(['hall','hallNW','hallW','hallSW','hallNE','hallE','hallSE'],W=>{W.B(S.trim,W.L/2,4.6,-.08,W.L+.3,1.1,.5,SAND);W.B(S.trim,W.L/2,5.2,.1,W.L+.6,.24,.9,SAND)});
+  // the terrace: foot, columns, balustrade, and in the last bay the wide pier with the arch
+  each(['hall'],W=>{const m=12,l=W.L/m,z=W.L-.15,a=z-7.4,u0=a+1.3,r=2.25,h0=1.6,o=-.35;W.B(S.trim,W.L/2,-1.05,-.5,W.L-.2,2.3,.4,SAND.map(v=>v*.8));W.B(S.trim,W.L/2,-.02,-2.5,W.L-.4,.12,4.2,SLAB);stop(W,.4,W.L-.4,-.5);for(let i=0;i<m;i++)col(W,Math.max(.5,i*l));for(let i=0;i<m-1;i++)rail(W,Math.max(.5,i*l)+.35,(i+1)*l-.35);
+   W.B(S.trim,a+.65,2.05,-.6,1.3,4.1,.5,SAND);W.B(S.trim,(u0+2*r+z)/2,2.05,-.6,z-u0-2*r,4.1,.5,SAND);const y0=u=>h0+Math.sqrt(Math.max(0,r*r-(u-u0-r)**2)),n=14;for(let k=0;k<n;k++){const p=u0+r-r*Math.cos(k*Math.PI/n),q=u0+r-r*Math.cos((k+1)*Math.PI/n);S.trim.quad(W.at(p,y0(p),o),W.at(q,y0(q),o),W.at(q,4.15,o),W.at(p,4.15,o),[W.nx,0,W.nz],null,SAND);S.trim.quad(W.at(q,y0(q),o),W.at(p,y0(p),o),W.at(p,y0(p),o-.5),W.at(q,y0(q),o-.5),[0,-1,0],null,SAND.map(v=>v*.6))}rail(W,u0,u0+2*r)});
+  each(['shopN'],W=>glaze(W,.6,W.L-.6,.06,.35,3.95));
+  // the corner of Zheltoksan: columns, seven steps between low walls, the glazed entrance, the red board (no lettering)
+  each(['hallNW'],W=>{col(W,W.L-.3);W.B(S.trim,W.L/2,-.55,-.6,W.L-.6,3.2,.4,SAND.map(v=>v*.8));stop(W,.6,W.L-.6,-.6);W.B(S.met,W.L/2,5.95,.12,W.L-.3,1,.3,[.55,.025,.02])});
+  each(['hallW'],W=>{for(const u of[4.1,7.8])col(W,u);for(let i=0;i<7;i++)W.B(S.trim,W.L/2,-1.42+i*.23-1,-.75-i*.34,W.L-1,2,.36,[.16,.1,.08]);W.B(S.trim,W.L/2,-1,-4.2,W.L-.4,2.05,2.6,SLAB);for(const u of[.35,W.L-.35])W.B(S.trim,u,-.75,-1.9,.35,2.6,2.6,SAND);stop(W,.4,W.L-.4,-.5)});
+  each(['hallSW'],W=>{col(W,.35);W.B(S.trim,W.L/2+.4,1,-.5,W.L-1.2,6.2,.4,SAND);stop(W,.6,W.L-.3,-.5)});
+  each(['shopW'],W=>{glaze(W,1,W.L-1,.3,.1,3.95);for(const u of[1,4.6,8,W.L-1])W.B(S.trim,u,2,.4,.7,4.2,.4,TAN);W.B(S.met,6.3,1.3,.42,2.2,2.5,.1,[.1,.05,.03])});
+  // along Abylai Khan and round its corner: a row of columns, the shop glass two metres behind it, a plain end
+  each(['hallNE','hallE'],W=>{const n=Math.round(W.L/5.2);for(let i=0;i<=n;i++)col(W,Math.min(W.L-.5,Math.max(.5,i*W.L/n)));glaze(W,W.L<20?.4:1.6,W.L-.9,-2.4,.45,4.05);stop(W,.6,W.L-.6,-2.4)});
+  each(['hallSE'],W=>{W.B(S.trim,W.L/2-1,1.6,-.5,W.L-2.2,5,.4,SAND);stop(W,.3,W.L-2.2,-.5)})}
  // ---- the lattice over the road, plain grey steel
  {const[a,b]=FRAME;for(const p of[a,b])if(here(...p)){rod(S.met,[p[0]-X,y(...p)-.2,p[1]-Z],[p[0]-X,y(...p)+7.4,p[1]-Z],.16,STEEL);post(p[0]-X,p[1]-Z,.22)}
   if(here(...a)){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,Y=Math.max(y(...a),y((a[0]+b[0])/2,(a[1]+b[1])/2))+6.4,at=(u,h,q)=>[a[0]-X+tx*u-tz*q,Y+h,a[1]-Z+tz*u+tx*q],n=Math.round(L/1.3);for(const h of[0,.75])for(const q of[-.3,.3])rod(S.met,at(0,h,q),at(L,h,q),.05,PALE);for(let i=0;i<n;i++)for(const q of[-.3,.3])rod(S.met,at(i*L/n,i%2?.75:0,q),at((i+1)*L/n,i%2?0:.75,q),.03,PALE)}}
