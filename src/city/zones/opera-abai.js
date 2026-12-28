@@ -28,18 +28,22 @@ const POSTS=[
  [-940.8,1839.3,-1,8.8],[-913.6,1838.7,-1,6.9],[-882.8,1834.2,-1,8.6],[-851.8,1831.6,-1,8.3],[-789.6,1827.2,-1,6.9],[-758.7,1824.3,-1,6.9],[-727.8,1819.7,-1,8.6],[-696.8,1816.7,-1,8.6],[-665.7,1815.2,-1,7.2],[-634.7,1812.3,-1,7.2],[-603.6,1809.7,-1,6.9],[-572.7,1805.5,-1,8.3],[-541.6,1804.2,-1,6.9],
  [-510.7,1800.7,-1,7.2],[-479.7,1797.8,-1,6.9],[-448.7,1794.5,-1,6.9]];
 export const lamps=POSTS.map(([x,z])=>[x,z,Math.PI/2-.095,1]);
+/** paving from the alley to the doors of the theatre, as wide as the portal: hard ground without steps on the picture of 2009, the kind of slab is a guess */
+export const inlay=[[2,[[-739.65,1757.7],[-732.38,1757.03],[-731.92,1762.05],[-739.19,1762.72]]]];
 export const boards=[
  [-476.9,1795.8,265,1,2],[-599.8,1807.6,265,4,2],[-662.8,1813.5,265,7,1],[-755.8,1822.3,265,2,2]];
 export const masts=[
  [-898.8,1835.5,265,7],[-791.6,1822,265,7]];
 /** walls that carry something: a point in the house, then the wall from left to right as seen from outside */
 const WALL={front:[-739,1727,-766.6,1760.3,-706,1754.7],east:[-739,1727,-706,1754.7,-711.6,1694.1],west:[-739,1727,-772.2,1699.6,-766.6,1760.3],arch:[-611,1772,-645.5,1782.3,-573.5,1775.3],archE:[-611,1772,-573.1,1779,-554.6,1777.3],archW:[-611,1772,-663.4,1788.7,-645,1786.9],zhS:[-943,1791,-948.8,1801.3,-935.5,1799.9],zhW:[-943,1791,-950.7,1782.5,-948.8,1801.3]};
-const WHITE=[.655,.645,.61],SHADE=[.43,.42,.395],BROWN=[.07,.04,.022],BRONZE=[.034,.025,.018],DIRT=[.52,.505,.465],GRANITE=[.22,.13,.105],PILLAR=[.36,.26,.21],PLINTH=[.2,.07,.055],CREAM=[.66,.64,.57];
+const WHITE=[.655,.645,.61],SHADE=[.43,.42,.395],BROWN=[.07,.04,.022],BRONZE=[.034,.025,.018],GRANITE=[.22,.13,.105],PILLAR=[.36,.26,.21],PLINTH=[.2,.07,.055],CREAM=[.66,.64,.57];
 export function draw(kit){const{S}=kit,{wall}=walls(kit,WALL),each=(n,f)=>{for(const k of n){const W=wall(k);if(W)f(W,k)}};
  /* on the picture of November 2022 the arms are 6 m long and the wires hang 3 to 4.5 m from the posts */trolley(kit,POSTS,.095,.9955,{arm:1,pair:[2.5,3.1],band:.2});
+ // the face of a panel in the layer of the granite, away from its joints (uv stays at one point): the dirt of its corners fades downwards without an edge and breaks up along the wall
+ const soiled=(W,i,u,h,l,t)=>{const n=5,D=[[0,10],[.45,26],[.78,62],[1,125]],q=(k,j)=>[...WHITE.map(v=>v*255),D[j][1]*(j?.45+1.1*kit.hash(i*n+k,h*3+j,73):1)],p=(k,j)=>W.at(u-l/2+l*k/n,h-t/2+t*D[j][0],.604);for(let k=0;k<n;k++)for(let j=0;j<3;j++)S.slab.face([p(k,j),p(k+1,j),p(k+1,j+1),p(k,j+1)],[W.nx,0,W.nz],[q(k,j),q(k+1,j),q(k+1,j+1),q(k,j+1)],Array(4).fill([.6,.3]))};
  // ---- the theatre: pillars of pinkish stone with brown glass between them, over it two rows of white panels, every panel with a slanting lip that throws a shadow; the portal of dark granite in the middle
  each(['front','east','west'],(W,k)=>{const n=Math.round(W.L/5.6),l=W.L/n,mid=k==='front'?n>>1:-1;for(let i=0;i<n;i++){const u=(i+.5)*l;if(i!==mid){W.B(S.gl,u,2.1,.1,l-.7,3.7,.1,BRONZE);for(let j=0;j<=4;j++)W.B(S.met,u-l/2+.35+j*(l-.7)/4,2.1,.2,.09,3.7,.08,BROWN);W.B(S.met,u,2.9,.2,l-.7,.09,.08,BROWN)}
-   for(const[h,t]of[[5.75,2.9],[9.2,3.5]]){W.B(S.trim,u,h,.3,l-.5,t,.6,WHITE);W.B(S.trim,u,h-t/2+.12,.66,l-1.3,.2,.3,WHITE);W.B(S.trim,u,h-t/2-.06,.45,l-1.3,.14,.5,SHADE);W.B(S.trim,u,h+t/2-.16,.603,l-.6,.2,.01,DIRT);for(let j=0;j<3;j++){const q=kit.hash(i*9+j,h*7,71),r=t*(.18+.4*kit.hash(i*5+j,h*3,72));if(q>.25)W.B(S.trim,u+(j-1+(q-.6)*.6)*l*.28,h+t/2-.2-r/2,.602,.1+.16*q,r,.008,DIRT)}}W.B(S.trim,u-l/2+.02,7.4,.42,.22,7,.84,WHITE)}
+   for(const[h,t]of[[5.75,2.9],[9.2,3.5]]){W.B(S.trim,u,h,.3,l-.5,t,.6,WHITE);W.B(S.trim,u,h-t/2+.12,.66,l-1.3,.2,.3,WHITE);W.B(S.trim,u,h-t/2-.06,.45,l-1.3,.14,.5,SHADE);soiled(W,i,u,h,l-.5,t)}W.B(S.trim,u-l/2+.02,7.4,.42,.22,7,.84,WHITE)}
   for(let i=0;i<=n;i++)W.B(S.trim,Math.min(W.L-.35,Math.max(.35,i*l)),1.9,.22,.62,4.6,.44,PILLAR);W.B(S.trim,W.L/2,11.15,.5,W.L+.4,.5,1,WHITE);W.B(S.trim,W.L/2,4.2,.24,W.L,.3,.48,SHADE)});
  each(['front'],W=>{const n=Math.round(W.L/5.6),u=((n>>1)+.5)*W.L/n;for(const g of[-1,1])W.B(S.trim,u+g*3.1,1.6,1.5,1.1,4.4,3,GRANITE);W.B(S.trim,u,3.55,1.5,7.3,.95,3,GRANITE);W.B(S.gl,u,1.58,1.9,5.1,3.05,.1,[.03,.026,.023]);W.B(S.met,u,2.35,2,5.1,.1,.1,BROWN);for(const g of[-2.5,-1.25,0,1.25,2.5])W.B(S.met,u+g,1.58,2,.1,3.05,.1,BROWN);for(const g of[-1.4,-1.1,1.1,1.4])W.B(S.met,u+g,1.2,2.1,.05,.8,.05,[.4,.33,.2]);W.B(S.trim,u,-.55,2.6,8.4,1.2,5.2,[.3,.24,.21])});
  // ---- the archive: a dark red plinth under a white band, a plain cornice, flat piers between the windows
