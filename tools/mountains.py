@@ -2,7 +2,7 @@
 
     python tools/mountains.py          # numpy and Pillow; about 400 tiles go to $CITY_CACHE/ridge, a minute
 
-A fan of heights round the cathedral: columns by the angle (an eighth of a degree towards the mountains, two degrees over the steppe), rings by the
+A fan of heights round the cathedral: columns by the angle (STEP degrees towards the mountains, two degrees over the steppe), rings by the
 distance out to 52 km, so that Talgar (35 km) and what stands behind it is there. Prints how far the outline of the ridge is from the full elevation
 data as seen from Republic Square, Al-Farabi and Dostyk. Elevation: Terrain Tiles, AWS open data, see tools/city/README.md."""
 import gzip, math, os, sys, urllib.request
@@ -13,6 +13,7 @@ from PIL import Image
 LA, LO = 43.2588, 76.9532; KX = 111320 * math.cos(math.radians(LA)); KZ = 110574; BASE = 804.0751569407972; EARTH = 2 * 6371000 * 1.15
 CACHE = os.path.join(os.environ.get('CITY_CACHE', 'data'), 'ridge')
 Z12 = (12, 2914, 2931, 1499, 1511); Z11 = (11, 1455, 1467, 745, 757)
+STEP = .15625  # 16 pieces of 80 columns, see src/mountains.js
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'mountains.bin')
 
 def mosaic(z, x0, x1, y0, y1):
@@ -35,9 +36,9 @@ def sample(m, lat, lon):
     i, j = u.astype(int), v.astype(int); f, g = u - i, v - j
     return np.where(ok, (a[j, i] * (1 - f) + a[j, i + 1] * f) * (1 - g) + (a[j + 1, i] * (1 - f) + a[j + 1, i + 1] * f) * g, np.nan)
 
-def outline(h, lat, lon, eye, az):
-    """elevation angle of the skyline; h(x,z) = metres above the city, the bend of the earth round the cathedral taken off"""
-    X, Zs = (lon - LO) * KX, (LA - lat) * KZ; r = np.arange(2000, 60000, 30.); e = float(h(np.array([X]), np.array([Zs]))[0]) + eye; o = []
+def outline(h, lat, lon, eye, az, ground):
+    """elevation angle of the skyline; h(x,z) = metres above the city, the bend of the earth round the cathedral taken off; ground: the same for the place itself"""
+    X, Zs = (lon - LO) * KX, (LA - lat) * KZ; r = np.arange(2000, 60000, 30.); e = float(ground(np.array([X]), np.array([Zs]))[0]) + eye; o = []
     for a in np.radians(az):
         q = np.degrees(np.arctan2(h(X + np.sin(a) * r, Zs - np.cos(a) * r) - e, r)); o.append(np.nanmax(q))
     return np.array(o)
@@ -47,10 +48,10 @@ def main():
     def real(x, z):
         lat, lon = LA - z / KZ, LO + x / KX; a = sample(M[0], lat, lon); return np.where(np.isnan(a), sample(M[1], lat, lon), a) - BASE - (x * x + z * z) / EARTH
     # angle 0 = south, positive = east, as x = sin, z = cos
-    south = np.arange(-800, 801) * .125; north = np.arange(1, 80) * 2. + 100; ang = np.radians(np.concatenate([south, north])); NA = len(ang)
-    ring = np.concatenate([np.geomspace(900, 6000, 25)[:-1], np.arange(6000, 26000, 100.), np.arange(26000, 52001, 260.)]); NR = len(ring)
+    south = np.arange(-640, 641) * STEP; north = np.arange(1, 80) * 2. + 100; ang = np.radians(np.concatenate([south, north])); NA = len(ang)
+    ring = np.concatenate([np.geomspace(900, 6000, 25)[:-1], np.arange(6000, 26000, 125.), np.arange(26000, 52001, 260.)]); NR = len(ring)
     if NR % 2 == 0: ring = ring[:-1]; NR -= 1
-    dr = np.gradient(ring); da = np.where(np.arange(NA) < len(south), math.radians(.125), math.radians(2)); s = []
+    dr = np.gradient(ring); da = np.where(np.arange(NA) < len(south), math.radians(STEP), math.radians(2)); s = []
     for u in (-1 / 3, 0, 1 / 3):
         for v in (-1 / 3, 0, 1 / 3):
             R, A = np.meshgrid(ring + dr * u, ang + da * v, indexing='ij'); s.append(real(np.sin(A) * R, np.cos(A) * R))
@@ -64,11 +65,11 @@ def main():
     # the outline of what the game draws: every second ring, crests moved to it (the same rule as in src/mountains.js)
     h = q * 2.; m = h[::2].copy(); up = h[1::2]; crest = (up > h[:-1:2]) & (up > h[2::2]); m[:-1] = np.where(crest & (up > m[:-1]), up, m[:-1]); rr = ring[::2]
     def game(x, z):
-        r = np.hypot(x, z); t = np.degrees(np.arctan2(x, z)); i = np.clip((t + 100) / .125, 0, len(south) - 1.01); j = np.clip(np.interp(r, rr, np.arange(len(rr))), 0, len(rr) - 1.01)
+        r = np.hypot(x, z); t = np.degrees(np.arctan2(x, z)); i = np.clip((t + 100) / STEP, 0, len(south) - 1.01); j = np.clip(np.interp(r, rr, np.arange(len(rr))), 0, len(rr) - 1.01)
         i0, j0 = i.astype(int), j.astype(int); f, g = i - i0, j - j0; y = (m[j0, i0] * (1 - f) + m[j0, i0 + 1] * f) * (1 - g) + (m[j0 + 1, i0] * (1 - f) + m[j0 + 1, i0 + 1] * f) * g
         return np.where((np.abs(t) < 100) & (r < rr[-1]), y, np.nan)
     az = np.arange(120, 235, .1); worst = 0
     for n, la, lo in (('Republic Square', 43.23856, 76.94510), ('Al-Farabi', 43.2199, 76.9296), ('Dostyk', 43.2250, 76.9620), ('north of the city', 43.32018, 76.92180)):
-        e = outline(game, la, lo, 5, az) - outline(real, la, lo, 5, az); worst = max(worst, float((e ** 2).mean() ** .5)); print(f'{n}: outline off by {(e ** 2).mean() ** .5:.3f} degrees rms, {e.min():.2f} .. {e.max():.2f}')
+        e = outline(game, la, lo, 5, az, real) - outline(real, la, lo, 5, az, real); worst = max(worst, float((e ** 2).mean() ** .5)); print(f'{n}: outline off by {(e ** 2).mean() ** .5:.3f} degrees rms, {e.min():.2f} .. {e.max():.2f}')
     sys.exit(0 if worst < .12 else 1)
 main()
