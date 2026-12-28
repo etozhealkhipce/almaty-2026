@@ -120,15 +120,25 @@ def glaze(P, G, sides):
                         for t in ((a, c, d), (a, d, b)): T.append(t if s > 0 else t[::-1]); L.append(ID[lab])
     T = np.array(T, float); F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); F /= np.linalg.norm(F, axis=1, keepdims=True); return T, np.repeat(F[:, None], 3, 1), np.array(L)
 
+def cap(P, r):
+    """a plain, slightly domed hub cap of radius r over whatever is in the middle of the wheel (x points outwards)"""
+    q = P.reshape(-1, 3); x = q[np.hypot(q[:, 1], q[:, 2]) < r * 1.15][:, 0].max() + .001; a = np.arange(17) * math.tau / 16; T, N = [], []; ring = lambda f, h: (np.stack([np.full(17, x + h), np.cos(a) * r * f, np.sin(a) * r * f], 1)); nor = lambda t: (lambda v: v / np.linalg.norm(v, axis=1, keepdims=True))(np.stack([np.ones(17), np.cos(a) * t, np.sin(a) * t], 1))
+    L = [(ring(1, -.025), nor(9)), (ring(1, 0), nor(1)), (ring(.8, .004), nor(.25)), (ring(.02, .006), nor(0))]
+    for (p, m), (q, n) in zip(L, L[1:]):
+        for i in range(16): T += [(p[i], p[i + 1], q[i + 1]), (p[i], q[i + 1], q[i])]; N += [(m[i], m[i + 1], n[i + 1]), (m[i], n[i + 1], n[i])]
+    T, N = np.array(T), np.array(N); F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); f = np.einsum('nj,nj->n', F, N[:, 0]) < 0; T[f] = T[f][:, ::-1]; N[f] = N[f][:, ::-1]; return T, N, x
+
 def bridge(P, x0, x1, y0, y1):
     """a slat of the grille that stopped at an emblem goes on across the gap: its outline as seen from the front at x0 and at x1, swept from one to the other with the bend it has beside the gap"""
     bvh = tree(P); ys = np.linspace(y0, y1, max(5, round((y1 - y0) / .005) + 1)); look = lambda x: np.array([(lambda h: h.z if h else np.nan)(bvh.ray_cast(Vector((x, y, -9)), Vector((0, 0, 1)), 20)[0]) for y in ys]); a, b = look(x0), look(x1)
     if np.isnan(a).any() or np.isnan(b).any(): raise ValueError(f'no slat at {x0} or {x1}, y {y0}..{y1}')
     slope = np.nanmedian(np.concatenate([a - look(x0 - .04), b - look(x1 + .04)])) / .04; half = (x1 - x0) / 2; ts = np.linspace(-1, 1, 9); Z = np.array([a + (b - a) * (t + 1) / 2 + slope * half / 2 * (1 - t * t) for t in ts]); ys = np.concatenate([[y0], ys, [y1]]); Z = np.concatenate([Z[:, :1] + .03, Z, Z[:, -1:] + .03], 1)
-    Q = np.stack([np.repeat((x0 + (ts + 1) * half)[:, None], len(ys), 1), np.repeat(ys[None], len(ts), 0), Z], -1); V = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); V /= np.maximum(np.linalg.norm(V, axis=2, keepdims=True), 1e-12); T, N = [], []
+    Q = np.stack([np.repeat((x0 + (ts + 1) * half)[:, None], len(ys), 1), np.repeat(ys[None], len(ts), 0), Z], -1); V = np.cross(Q[:, 1:] - Q[:, :-1], np.gradient(Q, axis=0)[:, 1:]); V /= np.maximum(np.linalg.norm(V, axis=2, keepdims=True), 1e-12); T, N = [], []
+    def soft(i, j, o): # the normal of strip j, shared with its neighbour o only where the two bend less than 60 degrees
+        n = V[i, j] + (V[i, o] if 0 <= o < V.shape[1] and V[i, j] @ V[i, o] > .5 else 0); return n / np.linalg.norm(n)
     for i in range(len(ts) - 1):
         for j in range(len(ys) - 1):
-            for A, B in ((Q, T), (V, N)): p, q, r, s = A[i, j], A[i, j + 1], A[i + 1, j + 1], A[i + 1, j]; B += [(p, q, r), (p, r, s)]
+            for (p, q, r, s), B in (((Q[i, j], Q[i, j + 1], Q[i + 1, j + 1], Q[i + 1, j]), T), ((soft(i, j, j - 1), soft(i, j, j + 1), soft(i + 1, j, j + 1), soft(i + 1, j, j - 1)), N)): B += [(p, q, r), (p, r, s)]
     return np.array(T), np.array(N)
 
 def run(kind):
@@ -221,6 +231,13 @@ def run(kind):
     if side < 0: wp[..., 0] *= -1; wn[..., 0] *= -1; wp = wp[:, ::-1]; wn = wn[:, ::-1]
     for i, g in enumerate(wg):
         if LABELS[NAMES[g]][0] != 'wheel': wg[i] = ID['tyre' if np.hypot(*wp[i].mean(0)[1:]) > R * .72 else {'chrome': 'rim', 'satin': 'rim', 'white': 'rim', 'light': 'rim', 'steel': 'rimd', 'grey': 'rimd', 'dsteel': 'rimk', 'clad2': 'rimk'}.get(NAMES[g], 'hole')]
+    if K.get('rubber'): wg[(far_out > K['rubber']) & np.isin(wg, [ID['rimk'], ID['rimd']]) | (far_out > K['rubber'] + .03) & (wg == ID['rim'])] = ID['tyre'] # the wall of the tyre begins here; the texture alone gives ragged patches of rim colour
+    if K.get('hubSign'): # the sign on the hub: every loose piece that lies wholly inside this part of the radius
+        stay = np.ones(len(wp), bool)
+        for ls, p0, p1 in pieces(wp, np.nonzero(far_out < K['hubSign'] * 1.5)[0]):
+            if np.hypot(wp[ls][..., 1], wp[ls][..., 2]).max() < K['hubSign'] * R: stay[ls] = False
+        print('   hub sign', int((~stay).sum()), 'triangles'); wp, wn, wg = wp[stay], wn[stay], wg[stay]
+    if K.get('cap'): a, b, c = cap(wp, K['cap'][0] * R); wp, wn, wg = np.concatenate([wp, a]), np.concatenate([wn, b]), np.append(wg, [ID[K['cap'][1]]] * len(a))
     DW = dirs(60, -1); DW = DW[DW[:, 0] > -.15]; ws = seen(wp, tree(wp), DW); wf = ws[:, 1] > ws[:, 0]; wp[wf] = wp[wf][:, ::-1]; wn[wf] = wn[wf][:, ::-1]; F = np.cross(wp[:, 1] - wp[:, 0], wp[:, 2] - wp[:, 0]); bad = (np.einsum('nj,nkj->nk', F, wn) < 0); wn[bad] *= -1; wk = ws.sum(1) > 0
     seenBy = np.minimum(vis.max(1), 255); parts = {n: (P[t], N[t], G[t], seenBy[t]) for n, t in (('ext', use & ~cab), ('cabin', use & cab))}; 
     if K.get('glaze'): e = parts['ext']; g = glaze(e[0], e[2], K['glaze']); parts['ext'] = tuple(np.concatenate([a, b.astype(a.dtype)]) for a, b in zip(e, (*g, np.full(len(g[2]), 40))))
