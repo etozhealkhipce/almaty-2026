@@ -30,8 +30,8 @@ const BITS=`
   if(open){float pole=LB(se-.03);up=mix(up,vec3(.2),pole);/* a grille */if(k==6&&r3<.4){vec2 u=vec2(sx+y,sx-y)/.22;up=mix(up,vec3(.5),LB(min(abs(fract(u.x)-.5),abs(fract(u.y)-.5))*.16-.008)*.9);}}
   /* parapet */
   vec3 pc=col*(.82+.3*st);float t=floor(r*37.-floor(r*37./5.)*5.);
-  if(k==6){/* row of rounded ribs of concrete */float u=fract(x/.27)-.5;float rib=sqrt(max(0.,1.-4.*u*u));pc=vec3(.5,.49,.46)*(.62+.42*rib)*(.8+.3*st);pc*=1.-.5*step(.44,abs(u))*fade;pc=mix(pc,conc*1.25,LB(abs(abs(y-.62)-.46)-.05));}
-  else if(k==5){/* earthquake country: white screens with triangles on mosaic */vec2 u=vec2(abs(x-w*.5)/(w*.5),(y-.1)/1.3);bool grn=col.g>col.r;vec3 mos=(grn?col:vec3(.5,.48,.43))*(.7+.6*h21(floor(vec2(x,y)*26.)));float tri=u.x-u.y*1.02;pc=mix(mos,vec3(.66,.65,.6)*(.85+.2*st),LB(tri*w*.45));float t2=abs(u.x-(u.y-.3)*1.05)*w*.45-.03;pc=mix(pc,vec3(.33,.32,.3),LB(t2)*step(.32,u.y)*fade*.8);
+  if(k==6){/* row of rounded ribs of concrete */float u=fract(x/.27)-.5;float rib=sqrt(max(0.,1.-4.*u*u));pc=vec3(.5,.49,.46)*(.62+.42*mix(.785,rib,fade))*(.8+.3*st);pc*=1.-.5*step(.44,abs(u))*fade;pc=mix(pc,conc*1.25,LB(abs(abs(y-.62)-.46)-.05));}
+  else if(k==5){/* earthquake country: white screens with triangles on mosaic */vec2 u=vec2(abs(x-w*.5)/(w*.5),(y-.1)/1.3);bool grn=col.g>col.r;vec3 mos=(grn?col:vec3(.5,.48,.43))*mix(1.,.7+.6*h21(floor(vec2(x,y)*26.)),smoothstep(.04,.012,aa))/* tesserae smaller than a pixel only sparkle */;float tri=u.x-u.y*1.02;pc=mix(mos,vec3(.58,.57,.525)*(.85+.2*st),LB(tri*w*.45));float t2=abs(u.x-(u.y-.3)*1.05)*w*.45-.03;pc=mix(pc,vec3(.33,.32,.3),LB(t2)*step(.32,u.y)*fade*.8);
    pc=mix(pc,vec3(.33,.32,.3),LB(max(u.x-.45,abs(u.y-.9)-.04))*fade);ph=1.4;}
   else if(k==7){pc=vec3(.1,.1,.105);}
   else if(t<1.5){/* profiled sheet */float u=fract(x/.13);pc*=.72+.45*smoothstep(.1,.3,u)*smoothstep(.95,.7,u)*fade+.2*(1.-fade);}
