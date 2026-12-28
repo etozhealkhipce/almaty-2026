@@ -59,7 +59,7 @@ export function createHorizon({reach=700}={}){
   for(let o=BINS;o<RINGS*BINS;o++){const v=H[o-BINS];if(v>H[o])H[o]=v}
   ver++;dirty=false;ms+=(performance.now()-t0-ms)*.1}
  const scan=(o,u,v,t)=>{const a=u|0;let n=(v|0)-a;if(n<0)n+=BINS;for(let k=0;k<=n;k++)if(H[o+(a+k&BINS-1)]<t)return false;return true};
- return{get ver(){return ver},get ms(){return ms},get houses(){return used},eye:E,
+ const api={get ver(){return ver},get ms(){return ms},get houses(){return used},eye:E,
   /** A = blocks() of a tile that starts at X,Z */
   add(key,A,X,Z){const I=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let o=0;o<A.length;o+=2+A[o]*2){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=o+2;i<o+2+A[o]*2;i+=2){a=Math.min(a,A[i]);b=Math.max(b,A[i]);c=Math.min(c,A[i+1]);d=Math.max(d,A[i+1])}I.push(o,(a+b)/2,(c+d)/2,Math.hypot(b-a,d-c)/2,0);x0=Math.min(x0,a);x1=Math.max(x1,b);z0=Math.min(z0,c);z1=Math.max(z1,d)}sets.set(key,{A,I:Float64Array.from(I),X,Z,x0,x1,z0,z1});dirty=true},
   remove(key){if(sets.delete(key))dirty=true},
@@ -68,7 +68,9 @@ export function createHorizon({reach=700}={}){
   /** true: nothing of the box can be seen */
   hidden(x0,y0,z0,x1,y1,z1){const ax=x0-E.x,bx=x1-E.x,az=z0-E.z,bz=z1-E.z,nx=ax>0?ax:bx<0?bx:0,nz=az>0?az:bz<0?bz:0,d2=nx*nx+nz*nz;if(d2<R0*R0)return false;const d=Math.sqrt(d2),o=ring(d)*BINS;if(o<0)return false;const h=y1-E.y,mx=-ax>bx?-ax:bx,mz=-az>bz?-az:bz,t=h>0?h/d:h/Math.sqrt(mx*mx+mz*mz);
    // from the one to the other of the two corners that stand out to the sides
-   return nx>0?nz>0?scan(o,turn(ax,bz),turn(bx,az),t):nz<0?scan(o,turn(bx,bz),turn(ax,az),t):scan(o,turn(ax,bz),turn(ax,az),t):nx<0?nz>0?scan(o,turn(ax,az),turn(bx,bz),t):nz<0?scan(o,turn(bx,az),turn(ax,bz),t):scan(o,turn(bx,az),turn(bx,bz),t):nz>0?scan(o,turn(ax,az),turn(bx,az),t):scan(o,turn(bx,bz),turn(ax,bz),t)},H,RAD,BINS}}
+   return nx>0?nz>0?scan(o,turn(ax,bz),turn(bx,az),t):nz<0?scan(o,turn(bx,bz),turn(ax,az),t):scan(o,turn(ax,bz),turn(ax,az),t):nx<0?nz>0?scan(o,turn(ax,az),turn(bx,bz),t):nz<0?scan(o,turn(bx,az),turn(ax,bz),t):scan(o,turn(bx,az),turn(bx,bz),t):nz>0?scan(o,turn(ax,az),turn(bx,az),t):scan(o,turn(bx,bz),turn(ax,bz),t)},
+  /** the same for something that stands at x,z: half its width, its top */
+  behind:(x,z,w,top)=>api.hidden(x-w,0,z-w,x+w,top,z+w),H,RAD,BINS};return api}
 
 /** six planes (24 numbers, inside is positive): 0 the box is outside, 1 cut, 2 inside. m = metres of slack */
 const side=(F,n,m,x0,y0,z0,x1,y1,z1)=>{let r=2;for(let i=0;i<n;i+=4){const a=F[i],b=F[i+1],c=F[i+2],w=F[i+3]+m;if((a>0?a*x1:a*x0)+(b>0?b*y1:b*y0)+(c>0?c*z1:c*z0)+w<0)return 0;if((a>0?a*x0:a*x1)+(b>0?b*y0:b*y1)+(c>0?c*z0:c*z1)+w<0)r=1}return r};
