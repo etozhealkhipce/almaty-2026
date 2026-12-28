@@ -8,8 +8,8 @@ const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.
 // how worn the asphalt is, from the floor under the oil in G of the ground picture (city/ground.js): yard 1, small street .65, avenue .3
 float wornBy(float g){return mix(mix(1.,.65,smoothstep(.02,.07,g)),.3,smoothstep(.29,.38,g));}
 float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}${CRACK}${LAWN}`;
-function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new Float32Array(n*3),nn=new Float32Array(n*3),u=new Float32Array(n*2);for(let i=0;i<n;i++){p[3*i]=m.v[2*i];p[3*i+1]=y;p[3*i+2]=m.v[2*i+1];nn[3*i+1]=1;u[2*i]=m.v[2*i];u[2*i+1]=-m.v[2*i+1]}
- const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
+function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new Float32Array(n*3),nn=new Float32Array(n*3),u=new Float32Array(n*2);for(let i=0;i<n;i++){p[3*i]=m.v[2*i];p[3*i+1]=m.y?m.y[i]:y;p[3*i+2]=m.v[2*i+1];nn[3*i+1]=1;u[2*i]=m.v[2*i];u[2*i+1]=-m.v[2*i+1]}
+ if(m.n)nn.set(m.n);/* the square of the cathedral has relief: src/square */const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));const o=new THREE.Mesh(g,mat);o.receiveShadow=true;return o}
 // litter tile, 2 x 2 m: single leaves, each with its own threshold, so a density decides which whole leaves lie there
 async function bakeLitter(tc,tm){const load=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const[c,o]=await Promise.all([load('./tex/LeafSet004_Color.avif'),load('./tex/LeafSet004_Opacity.avif')]);

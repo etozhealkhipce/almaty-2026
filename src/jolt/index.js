@@ -13,7 +13,7 @@ export function startRiding({ player, W, city }) {
   const ask = m => new Promise((yes, no) => { const id = ++n; wait.set(id, [yes, no]); w.postMessage({ id, ...m }); });
   // the same address as the city's own worker, so the tile comes out of the browser's cache; where the index has no tile the whole square is lawn
   const have = new Set(city.index.tiles.map(t => t[0] + '_' + t[1])), base = new URL(city.base, document.baseURI).href;
-  const layers = state.layers = createLayers({ W, at: city.at, q: city.q, ground: city.hg.y, relief: city.bumps, load: (i, j) => have.has(i + '_' + j) ? ask({ url: `${base}t/${i}_${j}.bin${V}`, i, j }) : Promise.resolve(null) });
+  const layers = state.layers = createLayers({ W, own: W.square?.h, at: city.at, q: city.q, ground: city.hg.y, relief: city.bumps, load: (i, j) => have.has(i + '_' + j) ? ask({ url: `${base}t/${i}_${j}.bin${V}`, i, j }) : Promise.resolve(null) });
   const pick = o => o && { v: o.v, i: o.i }, centre = ask({ W: { road: pick(W.road), pave: pick(W.pave), grass: pick(W.grass), aryk: pick(W.aryk), roadEdge: W.roadEdge, arykEdge: W.arykEdge, centre: W.centre, bounds: W.bounds } }).then(p => { layers.centre = p; });
   const near = Promise.resolve(layers.focus(player.x, player.z));
   Promise.all([import('./rig.js').then(m => m.createRig()), centre, near]).then(([r]) => { rig = r; }).catch(e => { state.failed = e; console.error('riding: the old model rides on', e); });

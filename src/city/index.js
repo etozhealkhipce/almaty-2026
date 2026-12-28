@@ -73,7 +73,7 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
  if(W&&C){for(const g of[ground,houses]){const L=[];g.traverse(o=>{if(o.isMesh)L.push(o)});for(const o of L)view.split(o,index.slope[0],index.slope[1])}view.horizon.add('centre',centreBlocks(W,C,index.slope),0,0)}
  const api={group,view,trees,far,q,hg,index,data,base,tiles,stat,C,W,
   /** metres of the lawn at x,z over (or under) its level: add it to what stands or rolls there. 0 on everything else */
-  bumps:relief.at,relief,near_:near,
+  bumps:W?.square?(x,z)=>{const h=q.inCentre(x,z)?W.square.h(x,z):NaN;return h===h?h-.14:relief.at(x,z)}/* the square of the cathedral: src/square/relief.js */:relief.at,relief,near_:near,
   contact:put=>plants?.contact?.(put),at:q.old,code:q.at,gy:q.gy,slope:q.slope,still:q.still,seeView:q.view,canopy:q.canopy,solidsIn:q.solidsIn,hold:q.hold,info:q.info,onsim,
   /** one tile's simulation data only (a far end of a route); done(sim or null) */
   fetchSim:(i,j,done)=>ask('sim',i,j,done),posts,loaded:()=>[...tiles.values()].filter(t=>t.sim).map(t=>t.sim),version:()=>simV,near(x,z,r){const o=[];for(const t of tiles.values())if(t.sim&&dist(t.i,t.j,x,z)<r)o.push(t.sim);return o},
