@@ -9,9 +9,9 @@ import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; 
 await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
 export const LOOKS = [
-  [['sedan', 12], ['prius', 9], ['tesla', 6]],
-  [['tucson', 15], ['duster', 9], ['q7', 8], ['patrol', 8]],
-  [['vaz', 8], ['duster', 6]],
+  [['sedan', 62], ['tucson', 14], ['duster', 7], ['prius', 12], ['tesla', 5]],
+  [['tucson', 46], ['duster', 18], ['patrol', 20], ['q7', 16]],
+  [['vaz', 54], ['duster', 46]],
   [['rosa', 1]],
   [['ducato', 1]] ];
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -47,7 +47,7 @@ const NOISE = 'float cH(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)
 const DIRT = 'float dn=.55*cN(vOb.zy*vec2(2.2,4.))+.45*cN(vOb.zx*9.+vOb.y*7.),dust=vSt.w*clamp((.95*smoothstep(.85,.2,vOb.y)+.16+.22*smoothstep(.6,1.,vNo.y))*(.35+1.1*dn),0.,.85);';
 
 function materials(shared) {
-  const paint = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: .32, roughness: .4, clearcoat: 1, clearcoatRoughness: .045 }), glass = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#070b0c', roughness: .04, metalness: 0, envMapIntensity: 1.25, transparent: true, opacity: .5, depthWrite: false, premultipliedAlpha: true }), detail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .05 }), plate = new THREE.MeshStandardMaterial({ map: plates(), roughness: .5 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: '#d9d6d0', metalness: .32, roughness: .4, clearcoat: 1, clearcoatRoughness: .045 }), glass = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#070b0c', roughness: .04, metalness: 0, envMapIntensity: 1.25, transparent: true, opacity: .5, depthWrite: false, premultipliedAlpha: true }), detail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .05 }), plate = new THREE.MeshStandardMaterial({ map: plates(), roughness: .5 });
   paint.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + 'float cDust=0.;')
     // liveries: the side of the body as a drawing in metres
     .replace('#include <color_fragment>', `#include <color_fragment>

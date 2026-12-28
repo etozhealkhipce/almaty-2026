@@ -59,7 +59,7 @@ const BODY=`
    float film=wet*up*por;material.roughness=mix(material.roughness,mix(.42+.16*n2,.24,film),film);material.roughness=mix(material.roughness,.05,pud);
    vec3 f0=mix(material.specularColorBlended,vec3(.028),film*.8);material.specularColorBlended=f0;material.specularColor=mix(material.specularColor,vec3(.028),film*.8);material.specularF90=mix(material.specularF90,1.,max(pud,film*.8));
    vec3 q=(vec4(normal,0.)*viewMatrix).xyz;q=mix(q,vec3(0.,1.,0.),pud*.96);
-   if(uWx[0].w>.03&&onG>.5&&dc<26.)q.xz+=wxRip(wP.xz,uWx[1].x)*uWx[0].w*(.05+.3*pud)*smoothstep(26.,9.,dc);
+   if(uWx[0].w>.03&&onG>.5&&dc<26.)q.xz+=wxRip(wP.xz,uWx[1].x)*uWx[0].w*(.05+.12*pud)*smoothstep(22.,6.,dc);
    normal=normalize((viewMatrix*vec4(q,0.)).xyz);}
   if(uWx[1].w>.002){ic=uWx[1].w*up*step(.2,mp.b)*onG*smoothstep(.34,.56,n1*.7+n2*.3+mp.r*.2);material.roughness=mix(material.roughness,.09,ic*.92);vec3 c=mix(material.diffuseContribution*.8,vec3(.2,.23,.26),.32);material.diffuseContribution=mix(material.diffuseContribution,c,ic);material.diffuseColor=mix(material.diffuseColor,c,ic);material.specularF90=mix(material.specularF90,1.,ic);normal=normalize(mix(normal,nonPerturbedNormal,ic*.9));}
   if(uWx[0].y>.002){

@@ -8,7 +8,7 @@ export function createMountains(W,buf,sunDir){const G=new THREE.Group(),{NA,NR,R
  fragmentShader:`uniform vec3 sun,warm;uniform sampler2D tH;uniform vec2 uH;uniform vec4 uW[2];uniform vec3 fogColor;varying vec3 P,N;${NOISE}
  void main(){vec3 n=normalize(N);float e=P.y,d=length(P.xz);float a=fbm(P.xz*.0011),b=fbm(P.xz*.006),c=fbm(P.xz*.021);
  n=normalize(n+vec3(fbm(P.xz*.004+9.)-.5,0.,fbm(P.xz*.004+31.)-.5)*.75*smoothstep(300.,1200.,e)+vec3(b-.5,0.,c-.5)*.5);
- vec3 city=mix(vec3(.20,.19,.13),vec3(.33,.29,.2),b)*mix(1.,.7,c);vec3 grass=mix(vec3(.30,.26,.13),vec3(.19,.22,.09),a+.3*b-.1);vec3 forest=vec3(.035,.062,.042)*(.7+c);vec3 rock=mix(vec3(.20,.18,.165),vec3(.31,.285,.26),c);
+ vec3 city=mix(vec3(.20,.19,.13),vec3(.33,.29,.2),b)*mix(1.,.7,c);vec3 grass=mix(vec3(.255,.235,.165),vec3(.155,.172,.105),a+.3*b-.1);vec3 forest=vec3(.035,.062,.042)*(.7+c);vec3 rock=mix(vec3(.20,.18,.165),vec3(.31,.285,.26),c);
  float north=smoothstep(-.1,.35,-N.z);vec3 col=mix(city,grass,smoothstep(60.,240.,e+b*80.));
  float fo=smoothstep(420.,800.,e+a*260.)*smoothstep(2150.,1850.,e+b*300.)*smoothstep(.36,.62,b*.6+c*.25+north*.32);col=mix(col,forest,fo);
  col=mix(col,rock,smoothstep(1750.,2300.,e+b*400.));float slope=1.-n.y;float sn=/* August: snow only on the highest tops */smoothstep(3200.,3800.,e+a*500.+north*330.-slope*760.+(c-.5)*420.);col=mix(col,vec3(.86,.9,.97),sn);
