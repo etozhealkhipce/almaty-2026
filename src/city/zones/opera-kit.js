@@ -1,0 +1,14 @@
+// What the streets of the zone opera draw in the same way: things on the walls of a house, signs and covers of shops, the wires of the trolley buses. Not data; used by opera-abylai.js and opera-kabanbai.js.
+export const PALE=[.62,.62,.59],WHITE=[.72,.71,.67],STEEL=[.3,.31,.32],DARK=[.05,.052,.056],CREAM=[.6,.52,.38];
+/** wall(name) → the wall of WALL in the frame of its house: a point in the house, then the wall from left to right as seen from the street. null when the house belongs to another tile */
+export const walls=(kit,WALL)=>{const{S,X,Z,box}=kit;
+ // what hangs on a house follows its floor, not the ground: the floor is level, the streets climb
+ const floor=(x,z)=>{for(const b of S.bs||[]){if(b.gone||b.part)continue;const P=b.P;let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>z)!==(P[j+1]>z)&&x<(P[j]-P[i])*(z-P[i+1])/(P[j+1]-P[i+1])+P[i])c=!c;if(c)return S.planes[b.ix]}return null};
+ const wall=n=>{const[hx,hz,ax,az,bx,bz]=WALL[n],e=floor(hx-X,hz-Z);if(!e)return null;const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,at=(u,h,o)=>{const x=ax-X+tx*u+nx*o,z=az-Z+tz*u+nz*o;return[x,e.a+e.gx*x+e.gz*z+h,z]};return{L,nx,nz,at,B:(m,u,h,o,l,hh,d,c)=>box(m,...at(u,h,o),tx,tz,l,hh,d,c,true)}};return{floor,wall}};
+/** shops: wall, from, to in metres along it, height, depth of the awning (0 = boards with signs, below 0 = a flat cover on posts), colours */
+export const shops=(kit,wall,strips)=>{const{S,X,Z,T,y,rod}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});
+ for(const[n,a,b,h,k,...C]of strips){const W=wall(n);if(!W)continue;const m=C.length,l=(b-a)/m;C.forEach((c,i)=>{const u=a+(i+.5)*l;if(!k)W.B(S.met,u,h,.16,l-.14,.9,.24,c);else if(k<0){W.B(S.met,u,h,-k/2,l,.24,-k,c);for(const e of[-l/2+.2,l/2-.2]){const p=W.at(u+e,0,-k-.12);rod(S.met,[p[0],y(p[0]+X,p[2]+Z)-.2,p[2]],W.at(u+e,h,-k-.12),.05,STEEL);post(p[0],p[2],.14)}}
+   else{const q=(e,o,v)=>W.at(u+e*(l/2-.05),h+v,o),d=Math.hypot(k,1),v0=q(-1,.1,.85),v1=q(1,.1,.85),f0=q(-1,k,-.15),f1=q(1,k,-.15);S.trim.quad(f0,f1,v1,v0,[W.nx/d,k/d,W.nz/d],null,c);S.trim.quad(f1,f0,v0,v1,[0,-1,0],null,c.map(v=>v*.5));S.trim.quad(q(-1,k,-.6),q(1,k,-.6),f1,f0,[W.nx,0,W.nz],null,c)}})}};
+/** a bracket on every lamp post of one side and the two wires of the trolley buses under it; no wires across. L: [x, z, side, metres from the axis] along the street, dx,dz: from the post to the axis */
+export const trolley=(kit,L,dx,dz)=>{const{S,X,Z,here,y,rod,wire}=kit,at=(p,o,h)=>[p[0]+dx*(Math.abs(p[3])-o)-X,y(p[0],p[1])+h,p[1]+dz*(Math.abs(p[3])-o)-Z];
+ L.forEach((p,i)=>{if(!here(p[0],p[1]))return;const q=[p[0]-X,p[1]-Z],Y=y(p[0],p[1]);rod(S.met,[q[0],Y-.2,q[1]],[q[0],Y+7.7,q[1]],.12,STEEL);rod(S.met,[q[0],Y+6.35,q[1]],at(p,2.8,6.5),.04,STEEL);rod(S.met,[q[0],Y+7.5,q[1]],at(p,4.6,6.45),.02,DARK);const n=L[i+1];if(n)for(const o of[3.2,3.8])wire(at(p,o,6.1),at(n,o,6.1),.15,.1,.13,3)})};
