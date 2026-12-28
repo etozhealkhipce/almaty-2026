@@ -21,6 +21,7 @@ node tools/props/places.mjs                             # места скаме�
 | `add.mjs` | три уровня детализации, общая картинка 2048 × 2048, `public/props/props.bin`, `LICENSES.md`, `src/props-feet.json` |
 | `src/props-read.js`, `src/props.js` | чтение файла и рисование: все предметы одной пачкой `BatchedMesh`, стёкла второй |
 | `src/city/furniture.js`, `src/city/yards.js` | где что стоит |
+| `src/city/courts.js` | дворы многоэтажных домов: проезды, дорожки от дверей, машины, деревья, место площадки, скамейки у подъездов. Возраст двора считается по этажам |
 
 ## Добавить предмет
 
