@@ -1,10 +1,12 @@
-// The rider. One skinned mesh (sculpted as signed distance fields, surfaced, folded and weighted here), a skeleton of
-// 36 bones, poses written as numbers and solved with IK, so hands really hold the bars.
+// The rider: a skeleton of 36 bones, poses written as numbers and solved with IK, so hands really hold the bars. His body is a ready-made one
+// (hero-body.js, baked on to these bones by tools/people/hero.mjs); when its files do not come, the old one is sculpted here instead
+// (signed distance fields, surfaced, folded and weighted), so that there is always a rider.
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { leg as gaitLeg, cadence, strideAt } from './gait.js';
+import { leg as gaitLeg, cadence, strideAt, ankleAt } from './gait.js';
 import { CLIPS, loadClips, sample } from './clips.js';
 import { createMotion, createInertia, PACE } from './motion.js';
+import { fetchBody, bodyWithin } from './hero-body.js';
 await MeshoptSimplifier.ready;
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -21,9 +23,9 @@ const col = h => new THREE.Color(h);
 /* ================= skeleton ================= */
 // bind pose: standing, facing -z, arms held 30 degrees out; his right is +x
 const AD = .5, AY = -Math.sqrt(1 - AD * AD);                     // bind direction of the arms
-const HD = .03;                                                      // the head is sculpted HD higher and then set down: a shorter neck
+const HD = .012;                                                     // the head is sculpted HD higher and then set down: a shorter neck
 const PCY = 1.175, PCZ = .247, PSX = .415, PSY = .43, PSZ = .255;
-const SHX = .166, SH = s => V(s * SHX, 1.425, .012), UA = .29, FA = .262;
+const SHX = .185, SH = s => V(s * SHX, 1.425, .012), UA = .29, FA = .262;
 const EL = s => SH(s).add(V(s * AD, AY, 0).multiplyScalar(UA)), WR = s => EL(s).add(V(s * AD, AY, 0).multiplyScalar(FA));
 const HIP = .95, THIGH = .432, SHIN = .43, ANKLE = .09;
 const HANDF = s => V(s * AD, AY, 0), HANDP = s => V(s * AY, -AD, 0); // fingers, palm (faces the body)
@@ -790,9 +792,10 @@ function shell(R, C, low, paint, kind = 15, squash = null) {
   const rim = []; for (let i = 0; i < NA; i++) rim.push(V(p[i * 3], p[i * 3 + 1], p[i * 3 + 2])); push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 110, .0055, 6, true), { kind: 6, skin: B.head, color: '#17171a' });
 }
 function chinStrap(x, y, z, color = '#1a1a1c') { push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-x, y - HD, z), V(-.074, 1.60 - HD, -.012), V(-.04, 1.558 - HD, -.052), V(0, 1.548 - HD, -.062), V(.04, 1.558 - HD, -.052), V(.074, 1.60 - HD, -.012), V(x, y - HD, z)]), 40, .0048, 5), { kind: 2, skin: B.head, color }); }
+let LENS = [1, 0, 1, 0];                                           // glasses on the ready-made head: how much wider, further ahead, how tall; the last: how much bigger the helmet
 function helmetBike() {
   const tmp = new THREE.Color();
-  shell([.1, .098, .134], [0, 1.695, .02], a => 1.71 - .018 * Math.abs(Math.sin(a)) - .012 * ss(2, 3.1, Math.abs(a)), (x, y, z) => {
+  shell([.1 + .004 * LENS[3], .098 + .013 * LENS[3], .134 + .004 * LENS[3]], [0, 1.695, .02 - .002 * LENS[3]], a => 1.71 - .018 * Math.abs(Math.sin(a)) - .012 * ss(2, 3.1, Math.abs(a)), (x, y, z) => {
     const lane = Math.abs(((x / .038 + 10.5) % 1) - .5), hole = lane < .24 && y > 1.71 - HD && Math.abs(z - .015) < .088 && Math.sin(z * 62 + Math.round(x / .038) * 1.4) > -.35; return tmp.set(hole ? '#0c0c0e' : Math.abs(x) < .058 ? '#23272b' : '#f0ece2');
   });
   for (const s of [-1, 1]) for (const z of [-.055, .06]) push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .09, 1.70 - HD, z), V(s * .084, 1.65 - HD, z * .45), V(s * .076, 1.602 - HD, -.01)]), 12, .003, 4), { kind: 2, skin: B.head, color: '#1a1a1c' });
@@ -800,13 +803,13 @@ function helmetBike() {
   // wrap-around sports glasses: with the helmet they leave the face without any particular origin
   const N = 26, M = 6, p = [], ix = [];
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
-    const a = lerp(-1.24, 1.24, i / N), v = j / M * 2 - 1, h = .0215 - .008 * (a / 1.24) ** 2 - (v < 0 ? .009 * Math.exp(-((a / .16) ** 2)) : 0), r = 1 - .035 * v * v;
-    p.push(Math.sin(a) * .0835 * r, 1.664 - HD + v * h, -.004 - Math.cos(a) * .1035 * r);
+    const a = lerp(-1.24, 1.24, i / N), v = j / M * 2 - 1, h = .0215 - .008 * (a / 1.24) ** 2 - (v < 0 ? (.009 + .004 * LENS[3]) * Math.exp(-((a / .16) ** 2)) : 0), r = 1 - .035 * v * v;
+    p.push(Math.sin(a) * .0835 * r * LENS[0], 1.664 - HD + v * h * LENS[2], -.004 - Math.cos(a) * .1035 * r + LENS[1] * Math.cos(a));
   }
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; ix.push(a, a + 1, b, a + 1, b + 1, b, a, b, a + 1, a + 1, b, b + 1); }
   const lens = new THREE.BufferGeometry(); lens.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); lens.setIndex(ix);
   const nr = p.map((v, i) => i % 3 === 1 ? 0 : i % 3 === 0 ? v / .0835 : (v + .004) / .1035); lens.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); push(lens, { kind: 6, skin: B.head, color: '#12171a' });
-  for (const s of [-1, 1]) push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .078, 1.668 - HD, -.036), V(s * .0815, 1.668 - HD, -.008), V(s * .081, 1.660 - HD, .02)]), 10, .0028, 6), { kind: 6, skin: B.head, color: '#c8553d' });
+  for (const s of [-1, 1]) push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .078 * LENS[0], 1.668 - HD, -.036 + LENS[1] * .3), V(s * .0815 * LENS[0], 1.668 - HD, -.008), V(s * .081 * LENS[0], 1.660 - HD, .02)]), 10, .0028, 6), { kind: 6, skin: B.head, color: '#c8553d' });
 }
 
 /* ================= poses ================= */
@@ -850,7 +853,8 @@ function ik(rootP, target, la, lb, pole, min = Math.abs(la - lb) + .02) {
 }
 const restArm = [-1, 1].map(s => { const q = basisQ(HANDF(s), V(0, 0, 1), new THREE.Quaternion()); return q.invert(); });
 const restHand = [-1, 1].map(s => basisQ(HANDF(s), HANDP(s), new THREE.Quaternion()).invert());
-const restLeg = basisQ(V(0, -1, 0), V(0, 0, -1), new THREE.Quaternion()).invert();
+// the bones of a leg are not quite plumb at rest: each turn starts from its own direction, or the foot lands 3 cm beside its place
+const [restThigh, restShin] = ['shin', 'foot'].map(b => ['L', 'R'].map(n => basisQ(OFF[B[b + n]], V(0, 0, -1), new THREE.Quaternion()).invert()));
 const hQ = new THREE.Quaternion(), tg = V(), elb = V(), pole = V(), hf = V(), hp = V();
 const curlAxis = [-1, 1].map(s => HANDF(s).cross(HANDP(s)).normalize());        // turning about it moves the fingers towards the palm
 const thumbAxis = [-1, 1].map(s => handPt(s, .093, .022, .06).sub(handPt(s, .022, .006, .018)).normalize().cross(HANDP(s).multiplyScalar(.6).addScaledVector(HANDW(s), -.8)).normalize());
@@ -906,8 +910,8 @@ function legIK(p, n, s) {
   const th = B['thigh' + n], sn = B['shin' + n], ft = B['foot' + n]; child(th, B.hips);
   get(p, 'foot' + n, tg); get(p, 'knee' + n, pole);
   elb.copy(ik(WP[th], tg, THIGH, SHIN, pole));
-  _b.copy(elb).sub(WP[th]).normalize(); basisQ(_b, _pole, WQ[th]).multiply(restLeg); WP[sn].copy(elb);
-  _b.copy(tg).sub(elb).normalize(); basisQ(_b, _pole, WQ[sn]).multiply(restLeg);
+  _b.copy(elb).sub(WP[th]).normalize(); basisQ(_b, _pole, WQ[th]).multiply(restThigh[s < 0 ? 0 : 1]); WP[sn].copy(elb);
+  _b.copy(tg).sub(elb).normalize(); basisQ(_b, _pole, WQ[sn]).multiply(restShin[s < 0 ? 0 : 1]);
   WP[ft].copy(tg); euler(-p[F['footR' + n]], p[F['footR' + n] + 1], 0, WQ[ft]);   // footR: pitch (+ toes up), yaw
 }
 function solve(p, bones) {
@@ -1027,12 +1031,11 @@ function prone(p, push) {
 
 /* ================= the hero ================= */
 /** for tools/bake-clips.mjs: the pose layout and the trunk solver, so that motion capture is baked into the same numbers */
-export const RIG = { F, SIZE: () => SIZE, B, WP, WQ, trunk, neutral, BONES, UA, FA, THIGH, SHIN, HIP, ANKLE, GRIP };
-export function createHero() { loadClips(F); const g = build(); let s; do s = g.next(); while (!s.done); return s.value; }
+export const RIG = { F, SIZE: () => SIZE, B, WP, WQ, trunk, neutral, BONES, UA, FA, THIGH, SHIN, HIP, ANKLE, GRIP, HAND: { F: HANDF, P: HANDP, W: HANDW, at: handPt } };
+export function createHero(own = null) { loadClips(F); const g = build(own); let s; do s = g.next(); while (!s.done); return s.value; }
 /** the same hero, built one part per task so that the page can paint in between; onStep(0…1) */
 export async function createHeroAsync(onStep) {
-  const clips = loadClips(F);
-  const g = build(); let s, t = performance.now();
+  const clips = loadClips(F), g = build(await bodyWithin(BONES.length, 10000)); let s, t = performance.now();
   while (!(s = g.next()).done) {
     if (performance.now() - t < 30) continue;               // hand the page back about every 30 ms
     onStep?.(done / 8); await new Promise(r => setTimeout(r, 0)); t = performance.now();
@@ -1041,13 +1044,14 @@ export async function createHeroAsync(onStep) {
   onStep?.(1);
   return s.value;
 }
+if (typeof createImageBitmap === 'function') fetchBody(BONES.length);      // on its way while the rest of the game is built
 let done = 0;                                                    // parts finished, for the progress callback
-function* build() {
+function* build(own) {
   for (const k in OUT) OUT[k].length = 0;
-  const t0 = performance.now();
+  const t0 = performance.now(); LENS = own ? [1.09, -.015, .8, 1] : [1, 0, 1, 0];
   const times = {}; let jacketAt = null;
   done = 0;
-  for (const part of [jacket, trousers, hemAndCollar, shoes, hands, head, hairAndCap, hood]) {
+  if (!own) for (const part of [jacket, trousers, hemAndCollar, shoes, hands, head, hairAndCap, hood]) {
     const a = performance.now(), n = OUT.i.length, at = OUT.p.length;
     const steps = part(); if (steps) yield* steps;
     if (part === head || part === hairAndCap) for (let i = at + 1; i < OUT.p.length; i += 3) OUT.p[i] -= HD;
@@ -1055,11 +1059,12 @@ function* build() {
     times[part.name] = [Math.round(performance.now() - a), (OUT.i.length - n) / 3];
     done++; yield;
   }
-  const geo = toGeometry();
+  const geo = own ? own.geo : toGeometry();
   for (const k in OUT) OUT[k].length = 0;
 
   const uFace = { value: new THREE.Vector4() }, uBrow = { value: new THREE.Vector4() }, uFit = { value: new THREE.Vector4(0, 0, 0, 0) }, uCol = { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) }, uDecal = { value: brandAtlas() }, uFem = { value: 0 }, uHair = { value: new THREE.Vector3(1, 1, 1) }, material = makeMaterial(uDecal, detailMap(), uFace, uBrow, uFit, uCol, uFem, uHair);
-  const mesh = new THREE.SkinnedMesh(geo, material); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
+  const skin = own ? new THREE.MeshStandardMaterial({ map: own.map, normalMap: own.bump, roughness: .82 }) : material;
+  const mesh = new THREE.SkinnedMesh(geo, skin); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
   const bones = BONES.map(d => { const b = new THREE.Bone(); b.name = d.name; return b; });
   BONES.forEach((d, i) => { if (d.parent) { bones[B[d.parent]].add(bones[i]); bones[i].position.copy(OFF[i]); } });
   mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
@@ -1074,16 +1079,17 @@ function* build() {
   }
   /** set({outfit, helmet, body, hair}): ids from OUTFITS and HELMETS, body 'm' | 'f', hair = [r,g,b] on top of the dark brown; what is left out or unknown stays as it is */
   function setLook({ outfit, helmet, body: who, hair } = {}) {
+    const h = HELMETS.find(x => x.id === helmet), wearHat = () => { if (h && h.id !== dress.helmet) { dress.helmet = h.id; uFit.value.w = h.make ? 1 : 0; put('hat', 'hat-' + h.id, h.make); } };
+    if (own) { wearHat(); return dress; }                                  // the ready-made body has its clothes on
     if (hair) uHair.value.set(...hair);
     if (who && who !== dress.body) { dress.body = who; const f = who === 'f'; uFem.value = f ? 1 : 0; body(geo, f); for (const k of ['wear', 'hat']) if (extra[k]) body(extra[k].geometry, f); put('hair', 'hair-long', f ? hairLong : null); }
-    const o = OUTFITS.find(x => x.id === outfit), h = HELMETS.find(x => x.id === helmet);
+    const o = OUTFITS.find(x => x.id === outfit);
     if (o && o.id !== dress.outfit) {
       dress.outfit = o.id; if (o.flat) flatten(geo, jacketAt);
       uFit.value.set(o.fit, o.flat || 0, o.puff || 0, uFit.value.w); if (o.col) for (let i = 0; i < 5; i++) uCol.value[i].set(o.col[i] || '#000000');
       put('wear', o.id, o.wear);
     }
-    if (h && h.id !== dress.helmet) { dress.helmet = h.id; uFit.value.w = h.make ? 1 : 0; put('hat', 'hat-' + h.id, h.make); }
-    return dress;
+    wearHat(); return dress;
   }
 
   /* ---------- state ---------- */
@@ -1153,7 +1159,8 @@ function* build() {
   /* What the ride is doing, smoothed. All fields of the state are optional:
      drift 0..1, slip (rad, only its sign when the bike does not lean), wheelie and stoppie (rad), airT (s in the air), bump 0..1 (rough ground;
      felt from the group's shaking when left out), back (looking back: 1 or true over the left shoulder, -1 over the right one) */
-  const R = { drift: 0, side: 0, wheelie: 0, stoppie: 0, air: 0, stand: 0, tuck: 0, back: 0, rough: 0, show: 0, legs: 0, wheelT: 0 };
+  const R = { drift: 0, side: 0, wheelie: 0, stoppie: 0, air: 0, stand: 0, tuck: 0, back: 0, rough: 0, show: 0, legs: 0, wheelT: 0,
+    climb: 0, climbT: 0, spin: 0, a: 0, push: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals
   const toward = (n, to, rate, dt) => { R[n] += (to - R[n]) * (1 - Math.exp(-rate * dt)); };
   const num = v => (v === true ? 1 : +v || 0);
   function feel(dt, state, riding) {
@@ -1165,20 +1172,28 @@ function* build() {
     R.wheelT = wheelie > .15 ? R.wheelT + dt : 0; toward('show', R.wheelT > .9 ? 1 : 0, 6, dt); toward('legs', airT > .55 ? 1 : 0, airT > .55 ? 8 : 16, dt);
     toward('rough', on * Math.max(sat(num(state.bump)), sat(Math.abs(groupAY) / 34 - .1)), 3.2, dt);
     toward('stand', Math.max(R.air, on * ss(.3, .7, R.rough) * ss(3, 5, v), R.stoppie > .1 ? .55 : 0) * (1 - .7 * R.drift), 9, dt);
-    toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - R.stand) * (1 - R.drift), 5, dt);
+    // the cranks tell whether he pedals: the pedals of the ride go round their middle
+    const gr = state.ride?.pedals && state.ride.grips, a0 = R.a; if (gr) R.a = Math.atan2(gr.pegR[2] - gr.pegL[2], gr.pegL[1] - gr.pegR[1]);
+    R.spin += ((gr && dt ? clamp(wrapA(R.a - a0) / dt / 6.2832, -3, 3) : 0) - R.spin) * (1 - Math.exp(-10 * dt)); toward('push', on * sat(R.spin * 4 - .5), 6, dt);
+    // up a hill he sits first, then stands on the pedals, now and then he sits down again
+    const hill = clamp((state.pitch || 0) - wheelie + stoppie, -1, 1), hard = on * (airT > .05 ? 0 : 1) * R.push > .4 && v > .7 && hill > (R.climbT > 0 ? .038 : .055); R.climbT = hard ? R.climbT + dt : 0;
+    const round = R.climbT % 17; toward('climb', hard && (hill > .1 ? R.climbT > .5 : round > 1.2 && round < 11) ? 1 : 0, 3.2, dt);
+    toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
   }
   function ridingPose(p, state) {
     neutral(p); grips(state.ride);
     const { speed = 0, steer = 0, lean = 0, brake = 0 } = state, v = Math.abs(speed), step = state.ride?.deck ?? false;
     const jit = Math.min(1, v / 8), seat = G.seat, pegY = (G.pegL.y + G.pegR.y) / 2, pegZ = (G.pegL.z + G.pegR.z) / 2;
-    const up = R.stand, wh = sat(R.wheelie / .35), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
+    const up = Math.max(R.stand, R.climb), ped = state.ride?.pedals ? 1 : 0, wh = sat(R.wheelie / .35), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
     // on the saddle, or up on the pegs with the bike moving under him
-    const sitY = seat.y + .088, sitZ = seat.z + .03, upY = Math.max(sitY + .05, pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : .06) + .1 * R.air;
+    const long = ped ? Math.hypot(G.pegL.y - pegY, G.pegL.z - pegZ) : 0, sitY = seat.y + (own ? .112 : .088), sitZ = seat.z + .03, upY = Math.max(sitY + .03, ped ? pegY - long + .945 - .1 * R.air : pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : .06) + .1 * R.air;
     const hipY = lerp(sitY, upY, up) + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck;
     set(p, 'hips', seat.x + jit * .0015 * wave(T, 7.3) - steer * .02 * sat(v / 5) + sd * d * .06, hipY, hipZ);
+    // which foot pushes: 1 the right one, -1 the left one. Seated the hips stay quiet, out of the saddle the weight goes over that foot
+    const foot = -Math.sin(R.a) * R.push * ped, sway = foot * up; p[F.hips] += sway * .032 + foot * (1 - up) * .004; p[F.hips + 1] += up * R.push * ped * .012 * Math.cos(2 * R.a);
     const pitch = .12 + .3 * up + .12 * tuck - .1 * wh;
-    set(p, 'hipsR', pitch, -steer * .05 + R.back * .12, lean * .06 - lean * .42 * d);
+    set(p, 'hipsR', pitch, -steer * .05 + R.back * .12, lean * .06 - lean * .42 * d - sway * .07 - foot * (1 - up) * .018);
     const barY = (G.barL.y + G.barR.y) / 2, barZ = (G.barL.z + G.barR.z) / 2;
     for (const [n, s, bar] of SIDES) {
       const b = G[bar], outer = d * sat(sd * s);                          // in a slide the outer elbow goes up
@@ -1187,7 +1202,7 @@ function* build() {
     }
     // bend just enough for the arms to reach the bars with soft elbows (straight in a wheelie, folded in a tuck)
     let lo = -.25, hi = 1.05;
-    const want = .525 + .02 * wh - .12 * tuck;
+    const want = .525 + .02 * wh - .12 * tuck - .085 * R.climb;
     for (let i = 0; i < 9; i++) {
       const m = (lo + hi) / 2; p[F.spine] = m; trunk(p);
       v0.addVectors(WP[B.armL], WP[B.armR]).multiplyScalar(.5); v1.set(0, v0.y - barY, v0.z - barZ);
@@ -1195,8 +1210,8 @@ function* build() {
       if (Math.sqrt(v1.lengthSq() + dx * dx) > want + .06) lo = m; else hi = m;
     }
     const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + sat(v / 12) * .07 * (1 - wh);
-    set(p, 'spine', bend, -steer * .14 + R.back * .5, lean * .12 - lean * .4 * d);
-    set(p, 'head', -(bend + pitch) * .82 + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, steer * (.35 + .55 * d) + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
+    set(p, 'spine', bend, -steer * .14 + R.back * .5, lean * .12 - lean * .4 * d + sway * .05 + foot * (1 - up) * .012);
+    set(p, 'head', -(bend + pitch) * .82 + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, steer * (.35 + .55 * d) + clamp(lean * .85, -.4, .4) * (1 - d) * sat(v / 3) + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
     // turned or leaning over, one arm may fall short of its grip: more bend, less twist
     if (d > .02 || Math.abs(R.back) > .02 ) for (let i = 0; i < 9; i++) {
       trunk(p); const a = WP[B.armL].distanceTo(v0.copy(G.barL).add(wristL)), b = WP[B.armR].distanceTo(v0.copy(G.barR).add(wristR)), over = Math.max(a, b) - .546;
@@ -1205,7 +1220,10 @@ function* build() {
     }
     for (const [n, s, , peg] of SIDES) {
       const g = G[peg];
-      set(p, 'foot' + n, g.x, g.y + ANKLE - .005, g.z + .06); set(p, 'footR' + n, (step ? .12 : .02) - .12 * up, -s * .09); set(p, 'knee' + n, s * lerp(step ? .16 : .24, .3, up) * (1 - .5 * tuck), .35, -1);
+      set(p, 'foot' + n, g.x, g.y + ANKLE - .005, g.z + .06); set(p, 'footR' + n, (step ? .12 : .02) - .12 * up, -s * .09); set(p, 'knee' + n, s * (ped ? .1 : lerp(step ? .16 : .24, .3, up) * (1 - .5 * tuck)), .35, -1);
+      if (ped) { // the ball of the foot stays on the axle of the pedal, the heel goes up and down behind it
+        const t = lerp(-.04, ankleAt(R.a + (s < 0 ? 0 : Math.PI)), R.push) - .1 * up * R.push, y = SOLE + .002; set(p, 'foot' + n, g.x, g.y + y * Math.cos(t) - .105 * Math.sin(t), g.z + .105 * Math.cos(t) + y * Math.sin(t)); set(p, 'footR' + n, t, -s * .05);
+      }
       const o = F['foot' + n], c = F['footR' + n], q = F['knee' + n];
       // the inner foot out, skimming the asphalt: the ground is level, the bike is not
       const out_ = d * sat(-sd * s);
@@ -1224,6 +1242,7 @@ function* build() {
       const tall = ss(.8, .85, seat.y), fx = lerp(p[F.footL], -.31, k), fy = lerp(p[F.footL + 1], ANKLE + .035 * tall, k) + Math.sin(k * Math.PI) * .07, fz = lerp(p[F.footL + 2], seat.z - .2 + .1 * tall, k);
       set(p, 'footL', fx, fy, fz); set(p, 'footRL', -.28 * tall * k, .2 * k); set(p, 'kneeL', lerp(-.2, -.45, k), .2, -1);
       const off = ss(.86, .91, seat.y) * k; p[F.hips] -= (.045 + .03 * tall) * k; p[F.hips + 1] -= .012 * k + .1 * off; p[F.hips + 2] -= .2 * off; p[F.hipsR + 2] += (.06 + .05 * tall) * k; p[F.spine + 2] -= (.045 + .04 * tall) * k; p[F.head + 2] += .02 * k;
+      p[F.spine] = lerp(p[F.spine], .1, off); p[F.head] = lerp(p[F.head], -.12, off);          // astride the frame he stands upright
     }
   }
   /** getting on from the left side: t 0 → 1 */
@@ -1564,6 +1583,8 @@ function* build() {
     out.set(cur);
     if (base === 'fall' || base === 'getup') { trunk(out); packOn(out); out[F.hips + 1] += Math.max(0, packDepth(() => 0)); }
     if (loco || clip || base === 'walk' || base === 'run' || base === 'vault' || (base === 'getup' && !(front && clipT < .9))) onFloor(out);
+    if (own && (loco || base === 'walk' || base === 'run')) for (const [n, s] of SIDES) { // a hand that swings past the hip passes beside it
+      const o = F['hand' + n], x = s * (out[o] - out[F.hips]), least = .262 * ss(1.08, .98, out[o + 1]) * ss(.26, .1, Math.abs(out[o + 2] - out[F.hips + 2])); if (x < least) out[o] += s * (least - x); }
     if (upperClip) {                                            // a captured move above the hips only, the legs go on
       const u = upperClip; u.t += dt; if (!u.loop && u.t > u.dur - .12) u.out = true; u.k = clamp(u.k + (u.out ? -dt / .16 : dt / .09), 0, 1);
       if (u.out && u.k <= 0) { upperClip = null; u.onDone?.(); } else if (base !== 'fall' && base !== 'getup') { neutral(q2); clipAt(u, u.t, q2); overUpper(out, q2, ss(0, 1, u.k)); }
@@ -1663,8 +1684,8 @@ function* build() {
       if (has['knee' + s]) mC.addVectors(WP[th], mA).multiplyScalar(-.5).add(L['knee' + s]).addScaledVector(mB.set(0, 0, -1).applyQuaternion(hipQ), .07); else mC.set(0, 0, -1).applyQuaternion(hipQ);
       clipPole(th, sn, ft, mC, k);
       const kn = ik(WP[th], mA, THIGH, SHIN, mC); WP[sn].copy(kn);
-      _b.copy(kn).sub(WP[th]).normalize(); basisQ(_b, _pole, t0q).multiply(restLeg); WQ[th].copy(gQ[th]).slerp(t0q, k2);
-      _b.copy(mA).sub(kn).normalize(); basisQ(_b, _pole, t0q).multiply(restLeg); WQ[sn].copy(gQ[sn]).slerp(t0q, k2); WQ[ft].copy(gQ[ft]).slerp(t0q, k2); WP[ft].copy(mA);
+      _b.copy(kn).sub(WP[th]).normalize(); basisQ(_b, _pole, t0q).multiply(restThigh[n]); WQ[th].copy(gQ[th]).slerp(t0q, k2);
+      _b.copy(mA).sub(kn).normalize(); basisQ(_b, _pole, t0q).multiply(restShin[n]); WQ[sn].copy(gQ[sn]).slerp(t0q, k2); WQ[ft].copy(gQ[ft]).slerp(t0q, k2); WP[ft].copy(mA);
       // a long shoe would stab the ground: then the ankle stretches and the toe lies along the floor, on past the shin
       mB.set(0, 0, -1).applyQuaternion(WQ[ft]);
       if (mB.y < -.2) { mC.copy(mA).sub(kn); mC.y = 0; if (mC.lengthSq() < 1e-4) mC.set(mB.x, 0, mB.z); mC.normalize().setY(-.12).normalize(); WQ[ft].premultiply(t0q.identity().slerp(rq.setFromUnitVectors(mB, mC), k2)); }

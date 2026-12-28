@@ -10,11 +10,12 @@ const FACADE=`
  vec2 id=floor(g),f=vec2(fract(g.x)*bw,fract(g.y)*fh);
  float ok=step(0.,g.x)*step(g.x,nb)*step(0.,g.y)*step(id.y,st0-(stair?2.:1.))*step(1.8,L)*((blind||k==4||k>13)?0.:1.);
  if(!stair&&id.y<.5&&(abs(id.x-vD.x)<.5||abs(id.x-vD.y)<.5||abs(id.x-vD.z)<.5||abs(id.x-vD.w)<.5))ok=0.;
+ /* a seed that is no round hundredth was drawn by the rules: only such houses get the habits counted in docs/HOUSES-COLOURS.md, those described in the zones keep what was seen there */bool rule=abs(fract(sd*100.+.5)-.5)>.06;float h1s=fract(sd*37.+.13),h2s=fract(sd*61.+.37);
  float alt=mod(id.x+floor(sd*7.),3.),rs=h21(id+sd*31.7),rw=h21(id.yx*1.7+sd*11.3);
  float ww=1.5,wh=1.5,sill=.85;
  if(k==0){ww=alt<.5?1.95:1.35;}else if(k==1){ww=1.3;wh=min(1.95,fh-1.15);sill=.62;}else if(k==2){ww=alt<1.5?1.9:1.3;}else if(k==3){ww=bw-.7;wh=fh-1.;sill=.35;}
  else if(k==5){ww=bw-.02;wh=fh-.85;sill=.55;}else if(k==6){ww=.95;wh=1.55;sill=.45;}else if(k==7){ww=bw-.42;wh=1.7;sill=.8;}else if(k==8){ww=1.35;}else if(k==9){ww=bw-1.1;wh=fh-1.3;sill=.3;}
- else if(k==10){ww=alt<1.5?2.05:1.45;wh=1.55;}else if(k==11){ww=alt<.5?2.2:1.7;wh=min(1.95,fh-1.);sill=.5;}else if(k==12){ww=bw+.02;wh=min(1.75,fh-1.3);sill=.9;}else if(k==13){ww=1.2;wh=min(1.45,fh-1.1);sill=.62;}
+ else if(k==10){ww=alt<1.5?2.05:1.45;wh=1.55;}else if(k==11){ww=alt<.5?2.2:1.7;wh=min(1.95,fh-1.);sill=.5;if(rule&&h1s<.65){ww-=.25;wh=1.5;sill=.85;}}else if(k==12){ww=bw+.02;wh=min(1.75,fh-1.3);sill=.9;}else if(k==13){ww=1.2;wh=min(1.45,fh-1.1);sill=.62;}
  if(stair){ww=1.25;wh=1.15;sill=.95;}
  ww=min(ww,k==12?bw+.02:bw-.3);
  bool arch=(k==1&&id.y<.5&&sd>.62)||k==9;
@@ -26,7 +27,7 @@ const FACADE=`
  if(arch){float r=length(vec2(c.x,max(0.,c.y-hs.y+hs.x)))-hs.x;opn=max(abs(c.x)-hs.x,max(-c.y-hs.y,c.y>hs.y-hs.x?r:-1.));}
  float win=ok*(1.-smoothstep(-aa,aa,opn));
  vec2 ci=c+par;if(k==12)ci.x=c.x;float inner=1.-smoothstep(-aa,aa,BX(ci,hs));
- bool oldw=(k==0||k==2||k==10||k==1||k==8||k==13)&&rw>.7;/* the old wooden window is still in, the rest are white plastic */
+ bool oldw=(k==0||k==2||k==10||k==1||k==8||k==13)&&rw>(k==2?.95:k==0||k==10?.86:k==1||k==8?.55:.7);/* the old wooden window is still in, the rest are white plastic: counted by series */
  float fw=k==5?.03:k==9?.05:oldw?.075:.06,fr=1.-smoothstep(-aa,aa,-(BX(ci,hs-fw))),m1,m2;
  if(k==3||k==7||k==9){float p=k==9?.72:ww/floor(ww/1.05+.5);m1=abs(fract(ci.x/p+.5)-.5)*p-.028;m2=k==9?abs(fract(ci.y/.9+.5)-.5)*.9-.028:abs(ci.y-hs.y*.45)-.028;}
  else if(k==5){m1=1.;m2=1.;}
@@ -44,18 +45,20 @@ const FACADE=`
  if(k==0||k==2){
   int sub=k==2?3:sd<.34?0:sd<.67?1:2;/* brick, plaster, panel, big panel with gravel */
   if(sub==0){vec2 q=vF.xy/vec2(.26,.077);q.x+=.5*mod(floor(q.y),2.);vec2 w2=fract(q);float mo=max(step(w2.x,.05),step(w2.y,.15)),b2=smoothstep(.06,.012,aa);wall*=1.-.2*h21(floor(q))*b2;wall=mix(wall,wall*.78+.04,mo*.5*b2);
-   /* rows of bricks laid the other way at the floors */float bd=LN(abs(vF.y-.7-fh*floor((vF.y-.7)/fh+.5))-.12);wall*=1.-.14*bd*step(1.,g.y);}
+   /* rows of bricks laid the other way at the floors */float bd=LN(abs(vF.y-.7-fh*floor((vF.y-.7)/fh+.5))-.12);wall*=1.-.14*bd*step(1.,g.y);if(rule&&k==0)wall*=.76;/* bare brick is darker than asphalt in the sun is light */}
   else if(sub==1){float grain=vn(vF.xy*23.);wall*=.95+.1*grain*fade;/* a flat insulated or painted by its owner */float own=step(.94,h21(id*3.1+sd))*step(1.,id.y)*ok;wall=mix(wall,wall*mix(vec3(1.18,1.1,.95),vec3(.84,.9,.93),step(.5,rs)),own);}
   else{float jx=abs(f.x-.02),jy=abs(f.y-.02);if(k==2)wall*=.8+.4*h21(floor(vF.xy*34.))*smoothstep(.05,.012,aa)+.2*(1.-smoothstep(.05,.012,aa));else wall*=.93+.14*vn(vF.xy*31.)*fade;
-   float smear=max(LN(jy-.075),LN(jx-.075))*step(.35,h21(id*1.3+sd*5.)),j=max(LN(jy-.018),LN(jx-.018));/* joints smeared again with mastic */
+   float smear=max(LN(jy-.075),LN(jx-.075))*step(rule&&blind&&k==2?0.:.35,h21(id*1.3+sd*5.)),j=max(LN(jy-.018),LN(jx-.018));/* joints smeared again with mastic */
    if(k==2)wall=mix(wall,wall*.6+.22,smear*.55*fade);else wall=mix(wall,wall*.72,smear*.6*fade);wall*=1.-.5*j*fade;wall*=1.+.12*(h21(id+sd)-.5);}
-  if(k==2&&blind&&L>8.){vec3 ac=sd<.45?vec3(.13,.22,.07):sd<.7?vec3(.1,.22,.3):sd<.85?vec3(.4,.12,.06):vec3(.62,.6,.54);float on=step(3.6,vF.y)*step(vF.y,H-1.);
+  if(k==0&&rule&&h2s<.3){/* the ground floor has a coat of its own */float gf=.7+fh;vec3 gc=h1s<.4?vec3(.075,.08,.095):h1s<.75?vec3(.15,.135,.12):vec3(.2,.2,.19);wall=mix(wall,gc*(.8+.35*st),step(vF.y,gf)*.92);wall*=1.-.3*LN(abs(vF.y-gf)-.03);}
+  if(k==2&&blind&&rule&&h1s>.1){/* most end walls are bare gravel; some have a strip of light relief with rhombs */if(h1s<.3&&L>8.){vec2 q=vec2(vF.x-L*.5,vF.y-.7);float sw=L*.19,on=LN(abs(q.x)-sw)*step(0.,q.y)*step(vF.y,H-.3);float d=abs(abs(fract(q.x/sw)-.5)*sw+abs(fract(q.y/fh)-.5)*fh*.5-sw*.5);vec3 rl=vec3(.36,.355,.35)*(.85+.3*st);rl*=1.-.42*LN(d-.07)*fade;wall=mix(wall,rl,on);}}
+  else if(k==2&&blind&&L>8.){vec3 ac=sd<.45?vec3(.13,.22,.07):sd<.7?vec3(.1,.22,.3):sd<.85?vec3(.4,.12,.06):vec3(.62,.6,.54);float on=step(3.6,vF.y)*step(vF.y,H-1.);
    if(sd<.55){/* mosaic zigzags over the whole end wall */vec2 q=vF.xy-vec2(L*.5,0.);float s=q.x/L,z1=abs(fract(q.x/2.4)-.5)*2.4,b1=step(.05,s)*step(s,.42),lo=q.y+z1*1.15;float o=b1*step(.52,fract(lo/2.6));
     float d2=q.y*.75-q.x,b2=step(-.44,s)*step(s,-.02);o=max(o,b2*step(.5,fract(d2/3.4))*step(.25,fract((q.y+q.x*.2)/7.)));float w1=LN(abs(fract(lo/2.6)-.52)*2.6-.1)*b1;wall=mix(wall,ac*(.75+.5*h21(floor(vF.xy*30.))),o*on*.92);wall=mix(wall,vec3(.62,.6,.53),w1*on*.8*fade);}
    else{vec2 q=vec2(vF.x-L*.5,mod(vF.y-3.,4.4)-2.2);float d=abs(q.x)+abs(q.y);float o=max(LN(abs(d-1.7)-.13),max(LN(d-.55),LN(abs(d-1.05)-.07)));vec2 h=vec2(abs(q.x)-1.75,abs(q.y));o=max(o,LN(abs(length(h-vec2(.3,.52))-.36)-.075)*step(abs(q.x),2.7));o=max(o,LN(abs(abs(q.x)-2.95)-.09));wall=mix(wall,ac*(.8+.3*st),o*on*.85);}}
  }else if(k==1){
   float gr=step(vF.y,.7+fh);float cy=vF.y/.46,row=floor(cy),jx=abs(fract(vF.x/.95+.5*mod(row,2.))-.02)*.95-.018,jy=abs(fract(cy)-.04)*.46-.02;float j=max(LN(jy),LN(jx))*step(2.5,st0);
-  wall*=1.-gr*.34*j*fade;wall*=1.-gr*.05;
+  wall*=1.-gr*.34*j*fade;wall*=1.-gr*.05;if(rule&&h2s<.5&&st0>2.5)wall=mix(wall,vec3(.45,.27,.165)*(.85+.3*st)*(1.-.3*j*fade),gr*.85);/* terracotta under the belt */
   float up=step(.5,id.y);float su=ok*LN(BX(c-vec2(0.,.02),hs+vec2(.16,.18)));wall=mix(wall,pale*(.86+.2*st),su*.85*max(up,step(st0,2.5)));
   float ty=c.y-hs.y-.24;float ped=mod(id.x+id.y,2.)<.5?(.36*(1.-abs(c.x)/(hs.x+.32))):.13;float sa=ok*up*step(1.5,st0-id.y)*LN(max(max(-ty,ty-ped),abs(c.x)-hs.x-.3))*step(sd,.7);wall=mix(wall,pale,sa);wall*=1.-.35*ok*up*step(sd,.7)*LN(max(abs(ty+.035)-.04,abs(c.x)-hs.x-.28));
   float ks=ok*(1.-up)*LN(max(abs(c.x)-.13-.05*(c.y-hs.y),abs(c.y-hs.y-.14)-.2));wall=mix(wall,pale,ks);
@@ -74,8 +77,8 @@ const FACADE=`
   wall*=.88+.2*t;wall=mix(wall,wall*vec3(1.05,.95,.9),step(.6,fract(t*7.)));float po=vn(vF.xy*vec2(38.,60.))*vn(vF.xy*vec2(9.,21.)+3.);wall*=1.-.3*smoothstep(.46,.68,po)*fade;
   wall*=1.-.42*max(LN(abs(w2.x-.5)*-1.+.488),LN(abs(w2.y-.5)*-1.+.482))*fade;float su=ok*LN(BX(c,hs+vec2(.1)));wall=mix(wall,pale*.95,su*.5);
   if(vF.y<fh+.6)wall=mix(wall,wall*.8,.7);}
- else if(k==11){/* fibre cement and clinker panels in runs of colour */float run=floor(id.x/2.+floor(sd*3.)*.5),h1=h21(vec2(run,floor(id.y/3.)+floor(sd*90.)));vec3 ac=sd<.25?vec3(.66,.42,.05):sd<.5?vec3(.2,.12,.09):sd<.75?vec3(.68,.66,.61):vec3(.1,.105,.115);
-  wall=mix(wall,ac*(.9+.2*st),step(.68,h1)*step(.5,id.y)*step(0.,g.x)*step(g.x,nb)*.92);vec2 q=vec2(vF.x/1.2,(vF.y-.7)/(fh*.25));bool clk=sd>.6;if(clk)q=vec2(vF.x/.29+.5*mod(floor(vF.y/.075),2.),vF.y/.075);vec2 w2=fract(q);
+ else if(k==11){/* fibre cement and clinker panels in runs of colour */float run=floor(id.x/2.+floor(sd*3.)*.5),h1=h21(vec2(run,floor(id.y/3.)+floor(sd*90.)));vec3 ac=sd<.25?vec3(.66,.42,.05):sd<.5?vec3(.2,.12,.09):sd<.75?vec3(.68,.66,.61):vec3(.1,.105,.115);if(rule)ac=h1s<.2?vec3(.62,.22,.035):h1s<.4?vec3(.17,.075,.055):h1s<.6?vec3(.17,.165,.155):h1s<.75?vec3(.19,.03,.045):vec3(.62,.6,.56);
+  wall=mix(wall,ac*(.9+.2*st),(rule&&h2s>.5?0.:step(.68,h1))*step(.5,id.y)*step(0.,g.x)*step(g.x,nb)*.92);vec2 q=vec2(vF.x/1.2,(vF.y-.7)/(fh*.25));bool clk=sd>.6;if(clk)q=vec2(vF.x/.29+.5*mod(floor(vF.y/.075),2.),vF.y/.075);vec2 w2=fract(q);
   float b2=clk?smoothstep(.06,.012,aa):fade;wall*=1.-(clk?.2:.06)*h21(floor(q))*b2;wall*=1.-.34*b2*(clk?max(step(w2.x,.05),step(w2.y,.16)):max(LN((.5-abs(w2.x-.5))*1.2-.008),LN((.5-abs(w2.y-.5))*.7-.008)));
   if(vF.y<fh+.7)wall=mix(wall,vec3(.11,.105,.1)*(.8+.5*h21(floor(vF.xy/vec2(.9,.45)))),.88);
   /* baskets for the air conditioners under the windows */float bk1=ok*step(.5,id.y)*step(.42,rw)*LN(BX(vec2(c.x-hs.x*.3,c.y+hs.y+.3),vec2(.45,.24)));wall=mix(wall,vec3(.3,.3,.29)*(.55+.6*step(.4,fract(vF.y/.075))),bk1);sl*=1.-bk1;}
