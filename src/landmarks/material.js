@@ -9,7 +9,7 @@ function arrays(base){const mk=(fill,srgb)=>{const d=new Uint8Array(4*4*N*4);for
 // metres covered by one picture of each layer
 const SIZE=[3.2,3,2.05,3,3.2,2.2,1.4,2.4,3,1.1,3,1.9,1.9,2.6,2,2.6];
 export function materials(base){const T=arrays(base),uT={value:0};
- const m=new THREE.MeshStandardMaterial({roughness:.9});m.customProgramCacheKey=()=>'landmark6';
+ const m=new THREE.MeshStandardMaterial({roughness:.9});m.customProgramCacheKey=()=>'landmark-n2';
  m.onBeforeCompile=s=>{s.uniforms.tC={value:T.c};s.uniforms.tN={value:T.n};s.uniforms.uSz={value:SIZE};s.uniforms.uT=uT;
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 aCol,aX;attribute vec2 aUv;varying vec3 lC;varying float lD;varying vec2 lU;varying vec3 lW,lV;flat varying vec4 lX;`).replace('#include <project_vertex>',`#include <project_vertex>
@@ -22,14 +22,14 @@ precision highp sampler2DArray;uniform sampler2DArray tC,tN;uniform float uSz[16
   room=mix(room,vec3(.2,.19,.165)*(.7+.35*sin(u.x*38.)),cur*.5);/* coloured glass of curtain walls: its tint shows in the body and in the reflection */float tg=smoothstep(.012,.09,dot(lC,vec3(.21,.72,.07)));lTint=mix(vec3(.16),lC*1.5+.05,tg);q=mix(mix(room,q*.5,.4),mix(room,lC,.72)*(.9+.2*r2),tg);float w=uWx[2].w;lLit=step(1.-w*.8,r3)*(.45+.55*vn(u*1.1));lGl=1.;lRough=.05;
   /* panes of flats (gloss > 0): coated glass that gives back a good part of the sky, no two hang quite the same way */if(lX.w>.02){vec2 c=lU-par*.07;float fold=.72+.28*sin(c.x*44.+3.*sin(c.x*5.3+sd*9.)),cv=0.;vec3 cloth=mix(vec3(.6,.57,.51),r1<.5?vec3(.42,.31,.2):vec3(.3,.34,.38),step(.55,r1)*.8);
    /* what hangs in the window: tulle, curtains at the sides, blinds, nothing */
-   if(l<2){if(r2<.36)cv=.8;else if(r2<.66)cv=smoothstep(.34,.3,fract(c.x*.52+r3*.9));else if(r2<.78){cv=step(r1*1.3+.4,c.y);fold=.7+.3*step(.4,fract(c.y*22.));}room=mix(room*1.3,cloth*fold*.42,cv);lLit=step(1.-w*.44,r3)*mix(.75,1.25,cv)*(.7+.5*vn(u*1.4));lEm=mix(vec3(1.),cloth*1.7,cv);}
+   /* l 4: glazing tinted dark, by day a black band in the wall: few curtains and dim, little of the sky in it */bool dk=l==4;if(l<2||dk){if(r2<.36)cv=.8;else if(r2<.66)cv=smoothstep(.34,.3,fract(c.x*.52+r3*.9));else if(r2<.78){cv=step(r1*1.3+.4,c.y);fold=.7+.3*step(.4,fract(c.y*22.));}if(dk)cv*=.42*step(.8,h21(vec2(sd,.93)));room=mix(room*1.3,cloth*fold*.42,cv);lLit=step(1.-w*.44,r3)*mix(.75,1.25,cv)*(.7+.5*vn(u*1.4));lEm=mix(vec3(1.),cloth*1.7,cv);}
    /* loggias: boxes, a cupboard, plants on the floor, washing on a line */
    if(l==1){vec2 g=lU-par*.16;float i=floor(g.x/.46),h=h21(vec2(i+sd*31.,sd*7.)),t=h21(vec2(i*1.7,sd*13.)),y=g.y-.5;vec3 o=h<.12?vec3(.17,.13,.09):h<.22?vec3(.09,.11,.14):h<.3?vec3(.06,.1,.055):h<.38?vec3(.27,.265,.25):vec3(.14,.075,.06);float on=step(h,.45)*step(y,.25+t*(h<.12?1.7:.8))*step(.05,fract(g.x/.46))*step(0.,y);room=mix(room,o*(.6+.4*vn(g*9.)),on);lLit*=1.-.75*on;
     float j=floor(g.x/.34),d=h21(vec2(j*3.1,sd*19.));if(r3>.55){float s=step(d,.55)*step(y,1.78)*step(1.78-.35-d*.8,y)*step(.1,fract(g.x/.34));room=mix(room,mix(vec3(.5,.5,.48),vec3(.12+.2*t,.14,.16+.12*d),step(.3,d)),s);lLit*=1.-.5*s;}}
    /* shops: shelves with goods, a counter, a row of lights */
    if(l==2){vec2 g=lU-par*.5;float y=g.y,f=fract(y/.42),i=floor(y/.42),k=floor(g.x/(.13+.12*h21(vec2(i,sd)))),h=h21(vec2(k+i*17.,sd*5.+i)),lamp=smoothstep(.05,.02,abs(y-2.55-par.y*.2))*step(.25,fract(g.x*.6));vec3 goods=mix(mix(vec3(.4,.2,.13),vec3(.5,.46,.36),step(.22,h)),mix(vec3(.3,.33,.24),vec3(.24,.28,.36),step(.8,h)),step(.62,h))*step(f,.45+.4*h21(vec2(k,i+sd*3.)));float sh=step(y,2.1)*step(.74,h21(vec2(floor(g.x/1.4),sd*3.)));room=mix(vec3(.1,.095,.085),mix(vec3(.13,.1,.075),goods*.36,step(.06,f)),sh);room=mix(room,vec3(.05,.049,.046),smoothstep(18.,60.,length(vViewPosition))*.85);room+=lamp*vec3(.9,.8,.62)*.5;lLit=step(.16,r3)*w*(1.4+lamp*6.);lEm=room*3.2+.12;}
    if(l==3){room=vec3(.018,.022,.028);lLit=0.;}
-   lTint=mix(vec3(.10,.115,.13),vec3(.46,.52,.57),lX.w*(.7+.3*r1));q=mix(room,lC*.6,l==2?.08:.3);q*=1.-.72*lD;lSh=(1.-.8*lD)*(l==2?.55:1.)*(r1>.9?1.9:.8+.75*r2);lNm=normalize(vec3((r2-.5)*.09+(vn(lU*1.3+sd*41.)-.5)*.05,(r3-.5)*.08+(vn(lU*1.1+sd*73.)-.5)*.05,1.));}}
+   lTint=mix(vec3(.10,.115,.13),vec3(.46,.52,.57),lX.w*(.7+.3*r1));q=mix(room,lC*.6,l==2?.08:.3);q*=1.-.72*lD;lSh=(1.-.8*lD)*(l==2?.55:1.)*(r1>.9?1.9:.8+.75*r2);if(dk){q*=.7;lTint=vec3(.062,.068,.076);lSh*=.5;}lNm=normalize(vec3((r2-.5)*.09+(vn(lU*1.3+sd*41.)-.5)*.05,(r3-.5)*.08+(vn(lU*1.1+sd*73.)-.5)*.05,1.));}}
  else if(k==3){q=lC*.35;vec2 g=lW.xz*2.2;float t=uT*.9,a=vn(g+t)+.5*vn(g*2.3-t*1.3),e=.12;lNm=normalize(vec3((vn(g+vec2(e,0.)+t)+.5*vn((g+vec2(e,0.))*2.3-t*1.3)-a),(vn(g+vec2(0.,e)+t)+.5*vn((g+vec2(0.,e))*2.3-t*1.3)-a),.55));lGl=1.;lRough=.07;}
  else{int mk=int(lX.z+.5);bool sl=l==13;if(sl){l=4;p=lU/uSz[4];}vec3 c=texture(tC,vec3(p,float(l))).rgb*2.;vec3 n=texture(tN,vec3(p,float(l))).rgb;float dist=length(vViewPosition);
   /* the same picture turned and larger breaks the repetition */vec3 c2=texture(tC,vec3(p.yx*.27+.31,float(l))).rgb*2.;c*=mix(vec3(1.),c2,l==2||l==9||l==11||l==12||l==13?.18:.45);

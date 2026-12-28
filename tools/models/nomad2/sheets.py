@@ -135,8 +135,8 @@ def rough_plane(S, mat, amp=.0016, n=300, joints=()):
     for p in o.data.polygons: p.use_smooth = True
 
 
-def cream(S): rough_plane(S, material('cream', '#c6c6c1', 'Plaster002', 1.5, .8, 1.15, .86, noise=.045))
-def brown(S): rough_plane(S, material('brown', '#7a7060', 'Plaster002', 1.0, 1.0, 1.5, .88, noise=.1), joints=(0.02, 1.02, 2.02))
+def cream(S): rough_plane(S, material('cream', '#cbc8be', 'Plaster002', 1.5, .8, 1.15, .86, noise=.045))
+def brown(S): rough_plane(S, material('brown', '#88775b', 'Plaster002', 1.0, 1.0, 1.5, .88, noise=.1), joints=(0.02, 1.02, 2.02))
 
 
 def stone(S):
@@ -156,7 +156,7 @@ def stone(S):
 
 def trim(S):
     an = material('anth', '#34383d', 'beige_wall_002', .5, .3, .12, .42, noise=.03); an2 = material('anth2', '#2f3338', None, rough=.36); rub = material('rubber', '#121314', None, rough=.75)
-    wh = material('moulding', '#cbcac4', 'Plaster002', 1.0, .5, .5, .84, noise=.04); zinc = material('cope', '#b9b7ae', None, rough=.45, noise=.05); sp = material('span', '#3a4048', None, rough=.2, noise=.03)
+    wh = material('moulding', '#cfccc3', 'Plaster002', 1.0, .5, .5, .84, noise=.04); zinc = material('cope', '#b9b7ae', None, rough=.45, noise=.05); sp = material('span', '#2b2f36', None, rough=.2, noise=.03)
     a, b = -.2, S + .2
     y0, y1 = TRIM['frame']; w = y1 - y0
     profile([(y0 - .004, -.03), (y0 + .001, -.03), (y0 + .001, 0), (y0 + .009, .004), (y1 - .009, .004), (y1 - .001, 0), (y1 - .001, -.03), (y1 + .004, -.03)], a, b, an)
