@@ -101,6 +101,7 @@ const FACADE=`
  if(k<14&&k!=11&&k!=12)wall=mix(wall,pale*.9,sl);wall*=1.-.35*ok*LN(BX(c+vec2(0.,hs.y+.125),vec2(hs.x+.07,.03)))*step(.5,sl+float(k!=5&&k!=12));
  float hp=k==9?.35:.62;vec3 pc=k==6?vec3(.2,.17,.15):k==13?mix(vec3(.2,.2,.2),vec3(.12,.2,.26),step(.6,sd)):k==1?mix(vec3(.23,.22,.21),base*.5,.4):vec3(.23,.22,.21);
  if(k<14)wall=mix(wall,pc*(.72+.5*fbm(vF.xy*vec2(1.3,2.)+sd*20.)),LN(vF.y-hp));wall*=1.+.25*LN(abs(vF.y-hp+.03)-.03)*fade;wall*=1.-.32*smoothstep(.22,0.,abs(vF.y-hp-.02))*step(hp,vF.y)*.6;
+ /* runs of dirt from the roof, dust of the yard on the foot of the wall */wall*=1.-.17*smoothstep(.5,.78,vn(vec2(vF.x*1.7+sd*70.,vF.y*.06)))*smoothstep(0.,H,vF.y+H*.25);if(vF.y<1.7)wall=mix(wall,vec3(.33,.285,.225)*(.8+.4*st),.45*smoothstep(1.7,0.,vF.y)*(.3+.7*vn(vec2(vF.x*.8+sd*31.,vF.y*.9))));
  wall*=1.-.3*smoothstep(.5,0.,vF.y);
  /* the small openings of the cellar */if(k<3||k==10){float vt=LN(BX(vec2(f.x-bw*.5,vF.y-.36),vec2(.28,.12)))*step(.35,h21(vec2(id.x,sd*77.)))*step(0.,g.x)*step(g.x,nb)*(blind?0.:1.);wall=mix(wall,vec3(.02),vt*fade);}
  bool cu=k!=3&&k!=5&&k!=9&&k<14;

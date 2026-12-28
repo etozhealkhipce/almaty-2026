@@ -1,6 +1,6 @@
 // Zone opera: Abylai Khan avenue from Bogenbai Batyr south to Abai. Outlines and addresses come from OpenStreetMap, storeys too unless the photographs show another number; looks come from street photographs
 // (KartaView drives 6019513 of September, 6211417 of October, 6315625, 6312889 and 6312985 of November 2022, 7741001 of September 2023, and Wikimedia Commons) that were only looked at. Houses the trees hide on every picture are not listed and keep the general look. Format: README.md here.
-import {P,SHOP} from './kit.js';
+import {P,SHOP} from './kit.js';import {PALE,WHITE,STEEL,DARK,CREAM,walls,dressed,shops,trolley} from './opera-kit.js';
 /** a house of the fifties with pilasters, a cornice and a ground floor of dressed stone; sd over .7 = arches below, plain windows above */
 const ST=(lv,h,wall,roof,o)=>({lv,kind:3,k:1,sd:.8,wall,h,shape:1,roof,...o}),APRICOT='#deb183';
 export const houses=[
@@ -102,7 +102,7 @@ export const boards=[
 export const masts=[
  [-941.3,636.7,175,6],[-923.5,831.1,175,6],[-909.5,1011.6,175,6],[-887.5,1206.6,175,6],[-876.4,1389.2,175,6],[-857.5,1581.2,175,6],[-828.6,1812.7,175,6],[-886.4,1049.4,355,6],
  [-869.4,1237.2,355,6],[-853.1,1426.8,355,6],[-834.3,1617.3,355,6],[-901.5,859.5,355,6],[-918.3,677.3,355,6]];
-const PALE=[.62,.62,.59],WHITE=[.72,.71,.67],STEEL=[.3,.31,.32],DARK=[.05,.052,.056],BRICK=[.27,.1,.065],GRANITE=[.19,.115,.085],CREAM=[.6,.52,.38],SHEET=[.03,.13,.075];
+const BRICK=[.27,.1,.065],GRANITE=[.19,.115,.085],SHEET=[.03,.13,.075];
 /** short posts with a white cylinder of light along both pavements */
 const tubes=[
  [-934.1,679.8],[-932.7,694.8],[-931.3,709.8],[-929.9,724.8],[-928.4,739.8],[-926.7,758.8],[-925.7,769.8],[-924.2,785.9],[-922.7,799.9],[-921.4,812.9],[-919.8,829.8],[-920.9,859.9],[-916.3,874.6],[-915.2,890.6],[-914.2,905.6],[-913.2,919.6],
@@ -127,16 +127,13 @@ const RED=[.2,.022,.022],strips=[['wing',26,48,3.5,1.9,CREAM,CREAM,CREAM,CREAM],
  ['shopsE',.5,7,3.4,0,[.36,.03,.035]],['shopsE',9,17,3.4,0,DARK,[.3,.3,.29]],['shopsE',19,31,3.5,1.4,CREAM,CREAM],['shopsE',33,44,3.9,0,[.62,.56,.45]],['shopsE',46,60,3.5,0,[.3,.29,.27],DARK,[.32,.24,.14]],['shopsE',62,84,3.5,0,CREAM,[.09,.05,.12],CREAM,DARK],['nine',.5,14.5,3.6,2,CREAM,[.3,.2,.14],CREAM,[.3,.2,.14],CREAM,[.3,.2,.14],CREAM],['yellowE',2,12,3.8,0,RED,DARK],['yellowE',18,24,3.7,-1.8,DARK],['yellowE',34,46,3.8,0,DARK,[.5,.5,.48],DARK],['corner',4,36,3.5,0,DARK,[.3,.03,.03],DARK,[.12,.08,.05]],['straw',45,70,3.5,0,[.05,.2,.16],PALE,DARK,[.04,.1,.3]]];
 /** stairs of the underpass: middle, direction of the open high end, length, width */
 const stairs=[[-911.7,1001.2,-.092,-.996,12.4,6.2],[-907.4,1048,.092,.996,12,6],[-879.3,1046.2,.092,.996,11.4,5.6],[-870.8,1014.4,.996,-.092,9.8,4.4]];
-export function draw(kit){const{S,X,Z,T,here,y,box,rod,wire}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});
- // what hangs on a house follows its floor, not the ground: the floor is level, the avenue climbs three metres in a hundred
- const floor=(x,z)=>{for(const b of S.bs||[]){if(b.gone||b.part)continue;const P=b.P;let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>z)!==(P[j+1]>z)&&x<(P[j]-P[i])*(z-P[i+1])/(P[j+1]-P[i+1])+P[i])c=!c;if(c)return S.planes[b.ix]}return null};
- const wall=n=>{const[hx,hz,ax,az,bx,bz]=WALL[n],e=floor(hx-X,hz-Z);if(!e)return null;const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,at=(u,h,o)=>{const x=ax-X+tx*u+nx*o,z=az-Z+tz*u+nz*o;return[x,e.a+e.gx*x+e.gz*z+h,z]};return{L,nx,nz,at,B:(m,u,h,o,l,hh,d,c)=>box(m,...at(u,h,o),tx,tz,l,hh,d,c,true)}};
+export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});
+ const{floor,wall}=walls(kit,WALL);
  for(const[n,bay,h0,h1,w,d]of pilasters){const W=wall(n);if(!W)continue;const k=Math.max(1,Math.floor((W.L-.9)/bay)),bw=(W.L-.9)/k;for(let i=0;i<=k;i++){const u=.45+i*bw;W.B(S.trim,u,(h0+h1)/2,d/2,w,h1-h0,d,WHITE);W.B(S.trim,u,h1-.35,d/2+.05,w+.24,.7,d+.12,PALE);W.B(S.trim,u,h0+.2,d/2+.04,w+.14,.4,d+.1,PALE)}W.B(S.trim,W.L/2,h1+.3,.2,W.L+.3,.6,.44,WHITE)}
  // the porch of the conservatory: four white columns under the cornice of its second floor, a brown door between them
  {const W=wall('consS');if(W){for(let i=0;i<4;i++){const u=1.6+i*(W.L-3.2)/3;W.B(S.trim,u,4.2,.75,.72,8,.72,WHITE);W.B(S.trim,u,7.95,.75,1.05,.6,1.05,PALE);W.B(S.trim,u,.35,.75,1,.5,1,PALE);const p=W.at(u,0,.75);post(p[0],p[2],.42)}W.B(S.trim,W.L/2,8.65,.55,W.L+.4,.75,1.4,WHITE);W.B(S.trim,W.L/2,1.7,.1,2.4,3.3,.14,[.24,.1,.03])}}
- for(const[n,c]of stone){const W=wall(n);if(!W)continue;const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;for(let i=0;i<=k;i++){const e=i===0||i===k,l=e?bw/2-.42:bw-1.62;W.B(S.trim,i===0?l/2:i===k?W.L-l/2:.45+i*bw,2.05,.05,l,4.1,.1,c)}W.B(S.trim,W.L/2,4.2,.06,W.L,.34,.14,c.map(v=>v*1.15));/* and the plinth down to the ground, high on the lower end */W.B(S.trim,W.L/2,-1.7,.06,W.L,3.9,.13,c.map(v=>v*.85))}
- for(const[n,a,b,h,k,...C]of strips){const W=wall(n);if(!W)continue;const m=C.length,l=(b-a)/m;C.forEach((c,i)=>{const u=a+(i+.5)*l;if(!k)W.B(S.met,u,h,.16,l-.14,.9,.24,c);else if(k<0){W.B(S.met,u,h,-k/2,l,.24,-k,c);for(const e of[-l/2+.2,l/2-.2]){const p=W.at(u+e,0,-k-.12);rod(S.met,[p[0],y(p[0]+X,p[2]+Z)-.2,p[2]],W.at(u+e,h,-k-.12),.05,STEEL);post(p[0],p[2],.14)}}
-   else{const q=(e,o,v)=>W.at(u+e*(l/2-.05),h+v,o),d=Math.hypot(k,1),v0=q(-1,.1,.85),v1=q(1,.1,.85),f0=q(-1,k,-.15),f1=q(1,k,-.15);S.trim.quad(f0,f1,v1,v0,[W.nx/d,k/d,W.nz/d],null,c);S.trim.quad(f1,f0,v0,v1,[0,-1,0],null,c.map(v=>v*.5));S.trim.quad(q(-1,k,-.6),q(1,k,-.6),f1,f0,[W.nx,0,W.nz],null,c)}})}
+ dressed(kit,wall,stone);
+ shops(kit,wall,strips);
  // white arches round the windows of the ochre house
  {const W=wall('ochre');if(W){const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;for(let i=0;i<k;i++){const u=.45+(i+.5)*bw,p=(a,r)=>W.at(u+Math.cos(a)*r,2.62+Math.sin(a)*r,.13);for(const g of[-1,1])W.B(S.trim,u+g*.8,1.35,.07,.24,2.55,.14,WHITE);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,.68),p(a,.92),p(b,.92),p(b,.68),[W.nx,0,W.nz],null,WHITE)}}}}
  // ---- the white and glass corner at Kurmangazy: a drum of blue glass with dark rings, a disc on its head, dark glass and a cover below
@@ -147,8 +144,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,wire}=kit,post=(x,z,r)=>(
   S.gl.quad(Q[3],Q[2],Q[1],Q[0],N,null,g);S.trim.quad(...Q,N.map(v=>-v),null,g.map(v=>v*.7));for(let i=0;i<=6;i++){const u=-a+2*a*i/6;rod(S.met,at(u,top(u)+.04,-b),at(u,top(u)+.04,b),.05,PALE)}
   for(const v of[-b,0,b])rod(S.met,at(-a,top(-a)+.04,v),at(a,top(a)+.04,v),.06,PALE);for(const v of[-w/2,w/2]){for(let i=0;i<3;i++){const u=(i-1)*l*.33;for(const e of[-1,1])rod(S.met,at(u,.9,v),at(u+e*l*.16,top(u+e*l*.16),v*1.08),.055,WHITE)}box(S.trim,...at(0,.42,v),ux,uz,l,1.1,.38,[.38,.26,.2],true)}box(S.trim,...at(-l/2,.42,0),-uz,ux,w+.38,1.1,.38,[.38,.26,.2],true)}
  // ---- a bracket on every lamp post and the two wires of the trolley buses on each side of the street, as on the pictures: no wires across
- for(const g of[-1,1]){const L=POSTS.filter(p=>p[2]===g),dx=-g*.9957,dz=g*.0922,at=(p,o,h)=>[p[0]+dx*(Math.abs(p[3])-o)-X,y(p[0],p[1])+h,p[1]+dz*(Math.abs(p[3])-o)-Z];
-  L.forEach((p,i)=>{if(!here(p[0],p[1]))return;const q=[p[0]-X,p[1]-Z],Y=y(p[0],p[1]);rod(S.met,[q[0],Y-.2,q[1]],[q[0],Y+7.7,q[1]],.12,STEEL);rod(S.met,[q[0],Y+6.35,q[1]],at(p,2.8,6.5),.04,STEEL);rod(S.met,[q[0],Y+7.5,q[1]],at(p,4.6,6.45),.02,DARK);const n=L[i+1];if(n)for(const o of[3.2,3.8])wire(at(p,o,6.1),at(n,o,6.1),.15,.1,.13,3)})}
+ for(const g of[-1,1])trolley(kit,POSTS.filter(p=>p[2]===g),-g*.9957,g*.0922);
  for(const[a,b]of tubes){if(!here(a,b))continue;const Y=y(a,b),x=a-X,z=b-Z;rod(S.met,[x,Y-.1,z],[x,Y+2.35,z],.085,DARK);rod(S.trim,[x,Y+2.35,z],[x,Y+3.35,z],.13,[.8,.8,.77]);post(x,z,.12)}
  // ---- colours of the fences, brick posts before the school
  const along=(P,step,f)=>{for(let k=0;k+1<P.length;k++){const[a,b]=[P[k],P[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step));for(let i=0;i<n;i++){const t=(i+.5)/n,u=a[0]+(b[0]-a[0])*t,v=a[1]+(b[1]-a[1])*t;if(here(u,v))f(u,v,(b[0]-a[0])/L,(b[1]-a[1])/L,L/n)}}};
