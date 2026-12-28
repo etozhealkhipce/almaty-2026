@@ -35,3 +35,4 @@ kbd{display:inline-block;padding:1px 8px;border-radius:5px;background:var(--pape
 .sum{margin:0}details{color:var(--dim);font-size:15px}summary{cursor:pointer;color:var(--ink)}.cred{max-height:150px;overflow:auto}.cred p{margin:8px 0}.cred a{color:inherit}
 @media(max-width:860px){.panel{grid-template-columns:1fr}.sheet{grid-template-columns:240px 1fr}}
 @media(max-height:720px){.panel{gap:28px;padding:20px 26px}.col{gap:11px}.keys{gap:4px 16px}}
+@media(max-width:1400px){.hint{right:auto;left:30px;bottom:226px}}/* a long street name needs the whole line beside the map */
