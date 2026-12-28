@@ -27,7 +27,7 @@ const TRACK=pairs('-370.5,2245.3 -400.2,2250.4 -417.2,2254.3 -493.2,2269.5 -501.
 /** sunken theatres: middle, radius, where the seats begin and end (radians, x to z); eight steps go down to a round stage */
 const PIT=[[-672.4,2242.3,9.8,1.75,6.37],[-588.4,2230.6,10.8,2.88,7.33]],STAGE=4.2,DEEP=3.05,arc=(x,z,r,a,b,n)=>Array.from({length:n+1},(_,i)=>r2([x+Math.cos(a+(b-a)*i/n)*r,z+Math.sin(a+(b-a)*i/n)*r])),pit=([x,z,r,a,b])=>[...arc(x,z,r,a,b,30),...arc(x,z,STAGE,b,a+TAU,10)];
 const RUBBER=[bed(-771,-744,-33.5,-22)];
-export const inlay=[...[...HEDGE,...WOOD,...MID,...ISLES].map(r=>[11,r]),...GRASS.map(r=>[0,r]),[8,band(TRACK,1.25),[112,16,18,255]],...RUBBER.map(r=>[8,r,[96,74,58,255]]),...PIT.map(p=>[null,pit(p)])];
+export const inlay=[...[...HEDGE,...WOOD,...MID,...ISLES].map(r=>[11,r]),...GRASS.map(r=>[0,r]),[8,band(TRACK,1.25),[78,34,25,255]],...RUBBER.map(r=>[8,r,[96,74,58,255]]),...PIT.map(p=>[null,pit(p)])];
 
 // ---------------------------------------------------------------- water: middle, half length, half width, turn; `path`: two basins with a winding path of amber gravel between them
 const POND=[{c:[-478,2222.6],a:13,b:6.6,t:-.13,path:true},{c:at(-757,-14.6),a:8.5,b:3.5,t:0},{c:at(-549.5,-24.5),a:7.5,b:3.3,t:-.06}],turn=(p,u,v)=>[p.c[0]+Math.cos(p.t)*u-Math.sin(p.t)*v,p.c[1]+Math.sin(p.t)*u+Math.cos(p.t)*v],wind=u=>1.5*Math.sin(u*2.7);
@@ -43,6 +43,8 @@ const HOARD=[[-219,2223.3],[-288.8,2230],[-309.8,2246.1],[-319.2,2270.3],[-325.4
 export const houses=[],build=[],lamps=[],cars=[],ground=[],boards=[],masts=[];
 const close=r=>[...r,r[0]],edge=PIT.map(p=>close(pit(p)));
 export const fences=[...edge.map(P=>({kind:5,h:.45,P})),...WATER.map(P=>({kind:5,h:.45,P:close(P.map(r2))})),{kind:5,h:2.6,P:HOARD},{kind:5,h:1.2,P:arc(DOME[0],DOME[1],DOME[2]+.3,0,TAU,20)}];
+/** nobody gets into the water or over the rim of the theatres */
+export const shut=[...PIT.map(pit),...WATER.map(P=>P.map(r2))];
 export const clear=[...PIT.map(([x,z,r])=>arc(x,z,r+1.5,0,TAU,16)),arc(DOME[0],DOME[1],DOME[2]+1,0,TAU,16),...FRAME.map(f=>f[0]),band(HOARD,1.5),band(TRACK,1.7)];
 /** three driveways to the city hall cross the track: x from, to */
 const DRIVE=[[-845,-836],[-811,-802],[-503.5,-498.5]];
@@ -51,7 +53,7 @@ export const marks=TRACK.slice(1).flatMap((b,i)=>{const a=TRACK[i],l=Math.hypot(
 
 // ---------------------------------------------------------------- what grows: old round trees in two rows before the arcades, young ones tied to frames, pines, blue spruces behind the theatres
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c},rnd=(x,z,k)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v)};
-const inside=(r,step,k,pad=.55)=>{const xs=r.map(p=>p[0]),zs=r.map(p=>p[1]),o=[];for(let x=Math.min(...xs);x<Math.max(...xs);x+=step)for(let z=Math.min(...zs);z<Math.max(...zs);z+=step){const p=r2([x+(rnd(x,z,k)-.5)*step*.8,z+(rnd(z,x,k)-.5)*step*.8]);if([[pad,0],[-pad,0],[0,pad],[0,-pad]].every(d=>pip(p[0]+d[0],p[1]+d[1],r)))o.push(p)}return o};
+export const inside=(r,step,k,pad=.55)=>{const xs=r.map(p=>p[0]),zs=r.map(p=>p[1]),o=[];for(let x=Math.min(...xs);x<Math.max(...xs);x+=step)for(let z=Math.min(...zs);z<Math.max(...zs);z+=step){const p=r2([x+(rnd(x,z,k)-.5)*step*.8,z+(rnd(z,x,k)-.5)*step*.8]);if([[pad,0],[-pad,0],[0,pad],[0,-pad]].every(d=>pip(p[0]+d[0],p[1]+d[1],r)))o.push(p)}return o};
 const OLD=[...WOODW.flatMap(([a,b])=>[a+5,(a+b)/2,b-5].flatMap(x=>[.3,.74].map(t=>[x+t*3,W0(x)+(W1(x)-W0(x))*t]))),...WOODE.flatMap(([a,b])=>(b-a<14?[(a+b)/2]:[a+4.5,(a+b)/2,b-4.5]).map((x,i)=>[x,E0(x)+(E1(x)-E0(x))*(i%2?.36:.66)]))].map(r2);
 const YOUNG=[...HEDGE.flatMap(r=>{const x=r.map(p=>p[0]),a=Math.min(...x),b=Math.max(...x);return b-a<16?[at((a+b)/2,-7.2)]:[at(a+5,-7.2),at((a+b)/2,-7.2),at(b-5,-7.2)]}),...ISLES.filter((_,i)=>[0,5,6,7,9,10].includes(i)).map(r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]),[-440,2276],[-398,2255],[-425,2259.4],[-450,2264.3],...[-489,-470,-448,-426,-404,-380].map(x=>[x,2288.6+(x+489)*-.074])].map(r2).filter((p,i,L)=>!L.slice(0,i).some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<4));
 const PINE=[at(-571,-14.5),at(-564,-14),at(-572,-28),at(-709,-24.5),at(-697,-24.5)].map(r2),SPRUCE=[-615,-606,-597,-588,-579,-570,-562].map(x=>[x,2213.4-(x+622.5)*.093]).concat([-703,-694,-685,-676,-667,-658].map(x=>[x,2221.2-(x+707.7)*.093])).map(r2);
@@ -59,7 +61,7 @@ export const trees=[...OLD.map(p=>[...p,+(8+rnd(...p,1)*2.5).toFixed(1),'oak']),
  ...[...HEDGE.map(r=>[r,1.75,.9]),...WOOD.map(r=>[r,2.7,.8]),...MID.map(r=>[r,1.9,.8]),...ISLES.map(r=>[r,2,.8])].flatMap(([r,step,h],k)=>inside(r,step,k).map(p=>[...p,+(h+rnd(...p,5)*.5).toFixed(2),4]))];
 
 // ---------------------------------------------------------------- the picture
-const GOLD=C('#b08a2e'),WOODC=C('#a8743c'),CONCR=[.52,.51,.48],RIM=C('#8f8d8a'),BRICK=C('#c07a4e'),AMBER=C('#a9762c'),AQUA=[.1,.2,.21],IRON=[.028,.03,.034],SLATE=[.3,.305,.3],SLATE2=[.4,.4,.39],RUST=C('#7c3b2a'),LEAF=[.06,.11,.03];
+const GOLD=C('#b08a2e'),WOODC=C('#a8743c'),CONCR=[.52,.51,.48],RIM=C('#8f8d8a'),BRICK=C('#a5785f'),AMBER=C('#a9762c'),AQUA=[.1,.2,.21],IRON=[.028,.03,.034],SLATE=[.3,.305,.3],SLATE2=[.4,.4,.39],RUST=C('#7c3b2a'),LEAF=[.06,.11,.03];
 /** lamps of black cast iron with two scrolls: along both kerbs, round the monument, in the garden */
 const LAMP=[-890,-864,-833,-801,-773,-741,-727,-516,-500,-470,-443,-417,-392].map(x=>[x,-3.4]).concat([-860,-782,-748,-690,-655,-620,-585,-548].map(x=>[x,19.2])).map(([x,o])=>[...at(x,o),...at(x,o+1)]).concat([[-650,2263.6],[-612,2260.5],[-700,2257],[-556,2242.5],[-466,2284.2],[-429,2281],[-386,2278.6]].map(p=>[...p,p[0],p[1]+1]));
 const BENCH=pairs('-447.9,2282.4 -446.4,2288.5 -467.7,2284.4 -404.2,2279.3 -403.8,2284.6 -425.4,2280.3 -468.4,2276.3 -475,2272.4 -467.5,2290.6 -381.3,2282.3 -382.2,2276.8 -489.1,2286.1 -424.8,2286 -539.3,2287.6 -564.9,2289.7').concat([[-783,-11.5],[-740,-15],[-812,-11.8],[-850,-11.8],[-497,-13],[-458,-13],[-561,-20]].map(([x,o])=>at(x,o)));
