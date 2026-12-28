@@ -13,9 +13,11 @@ export const STANDS = { f: [['f_idle_neutral_01', 0, 99, 'idle'], ['f_idle_look_
   m: [['m_idle_neutral_01', 0, 99, 'idle'], ['m_idle_look_around_01', 0, 99, 'look'], ['m_gestic_talk_neutral_01', 2, 15, 'talk'], ['m_gestic_listen_neutral_01', 1, 13, 'listen'], ['m_cell_phone_textmessage', 6.5, 14, 'text'], ['m_cell_phone_talk_01', 3.5, 15.5, 'call']] };
 /** who walks here: the file of the set, sex, bare skin in the body picture, share, warm = 0 summer clothes, 1 any weather, 2 only when it is cool; hair for the plain figure, tunic = the upper cloth hangs over the thighs */
 export const CAST = {
-  aigul: { of: 'female-adult-03', sex: 'f', bare: 'arms chest', tunic: 1, share: 4, warm: 0, hair: 'long' }, dana: { of: 'sports-female-02', sex: 'f', bare: 'arms chest', share: 3, warm: 0, hair: 'bun' },
-  asel: { of: 'female-adult-08', sex: 'f', bare: 'arms chest', share: 4, warm: 0, hair: 'long' }, olga: { of: 'female-adult-17', sex: 'f', bare: 'arms chest', share: 2, warm: 0, hair: 'bun' },
+  aigul: { of: 'female-adult-03', sex: 'f', bare: 'arms chest', tunic: 1, share: 5, warm: 0, hair: 'long' }, dana: { of: 'sports-female-02', sex: 'f', bare: 'arms chest', share: 5, warm: 0, hair: 'bun' },
+  asel: { of: 'female-adult-08', sex: 'f', bare: 'arms chest', share: 5, warm: 0, hair: 'long' }, olga: { of: 'female-adult-17', sex: 'f', bare: 'arms chest', share: 4, warm: 0, hair: 'bun' },
   nina: { of: 'female-adult-02', sex: 'f', bare: 'legs', share: 3, warm: 1, hair: 'bun', skirt: 1, old: 1 }, saule: { of: 'female-adult-05', sex: 'f', bare: '', share: 3, warm: 2, hair: 'long' },
   timur: { of: 'male-adult-09', sex: 'm', bare: 'arms', share: 4, warm: 0, hair: 'short' }, ivan: { of: 'male-adult-01', sex: 'm', bare: 'arms legs', share: 3, warm: 0, hair: 'short', shorts: 1 },
-  boris: { of: 'male-adult-14', sex: 'm', bare: '', share: 3, warm: 1, hair: 'short', old: 1 }, viktor: { of: 'business-male-07', sex: 'm', bare: '', share: 2, warm: 1, hair: 'short', old: 1 },
-  arman: { of: 'male-adult-10', sex: 'm', bare: '', share: 4, warm: 2, hair: 'short' }, daniyar: { of: 'business-male-02', sex: 'm', bare: '', share: 2, warm: 1, hair: 'short', suit: 1 } };
+  boris: { of: 'male-adult-14', sex: 'm', bare: '', share: 3, warm: 1, hair: 'short', old: 1 }, viktor: { of: 'business-male-07', sex: 'm', bare: '', share: 1.5, warm: 1, hair: 'short', old: 1 },
+  arman: { of: 'male-adult-10', sex: 'm', bare: '', share: 4, warm: 2, hair: 'short' }, denis: { of: 'male-adult-16', sex: 'm', bare: 'arms', sewn: 1, share: 4, warm: 0, hair: 'short' }, sergey: { of: 'male-adult-11', sex: 'm', bare: 'arms', share: 4, warm: 0, hair: 'short' },
+  alikhan: { of: 'male-adult-08', sex: 'm', bare: '', share: 3, warm: 1, hair: 'short' }, madina: { of: 'female-party-02', sex: 'f', bare: 'arms legs chest', tunic: 1, share: 5, warm: 0, hair: 'long', skirt: 1 },
+  daniyar: { of: 'business-male-02', sex: 'm', bare: '', share: 1, warm: 1, hair: 'short', suit: 1 } };
