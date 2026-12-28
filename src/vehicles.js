@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'; import { wants } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -315,5 +315,7 @@ export function createProps() {
   const busStop = [{ geometry: M(S), material: matte }, { geometry: M(G), material: new THREE.MeshStandardMaterial({ color: '#9fb6ba', transparent: true, opacity: .22, roughness: .05, depthWrite: false }) },
     { geometry: new THREE.PlaneGeometry(1.5, .15).rotateY(Math.PI).translate(0, 2.43, -.828), material: new THREE.MeshStandardMaterial({ map: sign, roughness: .5 }) },
     { geometry: M([new THREE.PlaneGeometry(1.0, 1.8).rotateY(-Math.PI / 2).translate(1.70, 1.25, .085), new THREE.PlaneGeometry(1.0, 1.8).rotateY(Math.PI / 2).translate(1.80, 1.25, .085)]), material: new THREE.MeshStandardMaterial({ map: poster, roughness: .4 }) }];
-  return { lamp, bench, bin, trafficLight, busStop };
+  // ready-made models (props.js) take the places of these when they have come; `thing` is the plain stand-in of all that was never built in code
+  const thing = [{ geometry: paintGeo(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), '#5d6660'), material: matte }]; wants(lamp, 'lamp'); wants(bench, 'bench'); wants(bin, 'bin'); wants(busStop, 'stop'); wants(thing, 'things');
+  return { lamp, bench, bin, trafficLight, busStop, thing };
 }

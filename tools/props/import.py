@@ -36,7 +36,7 @@ for m in me.materials:
     if hit(J.get('poster', []), m.name):
         W, H = 256, 512; y, x = np.mgrid[0:H, 0:W] / np.array([H, W]).reshape(2, 1, 1); g = np.stack([.75 - .45 * y, .22 + .2 * y, .1 + .45 * y], -1); r = lambda f, s: .5 * np.sin(x * f + s) + .3 * np.sin(x * f * 2.3 + s * 2) + .2 * np.abs(np.sin(x * f * 4.1 + s))
         for base, amp, col in ((.55, .12, (.75, .78, .85)), (.42, .1, (.16, .24, .36)), (.25, .07, (.05, .14, .09))): g = np.where((y < base + amp * r(7, base * 9))[..., None], np.array(col), g)
-        im = bpy.data.images.new('poster', W, H); im.pixels.foreach_set(np.concatenate([np.clip(g, 0, 1) ** (1 / 2.2), np.ones((H, W, 1))], -1).astype(np.float32).ravel()); t = next(q for q in m.node_tree.nodes if q.type == 'TEX_IMAGE' and any(l.to_socket.name in ('Base Color', 'Emission Color', 'Color') for s in q.outputs for l in s.links)); t.image = im
+        im = bpy.data.images.new('poster', W, H); im.pixels.foreach_set(np.concatenate([np.clip(g[::-1], 0, 1) ** (1 / 2.2), np.ones((H, W, 1))], -1).astype(np.float32).ravel()); t = next(q for q in m.node_tree.nodes if q.type == 'TEX_IMAGE' and any(l.to_socket.name in ('Base Color', 'Emission Color', 'Color') for s in q.outputs for l in s.links)); t.image = im
 mats = [m.name if m else '' for m in me.materials]; cls = np.array([1 if hit(J.get('glass', []), mats[p.material_index]) else 2 if hit(J.get('glow', []), mats[p.material_index]) else 0 for p in me.polygons], np.uint8)
 # ---- new flat map of the whole thing, every face with its own place
 old = me.uv_layers.active; uv = me.uv_layers.new(name='atlas', do_init=False)
