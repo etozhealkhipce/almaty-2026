@@ -1,14 +1,13 @@
-import * as THREE from 'three';import {tex,Geo,NOISE,rng} from './util.js';import {shrubs} from './trees.js';
+import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK} from './util.js';import {shrubs} from './trees.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
 function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
  for(let y=0,o=0;y<S;y++)for(let x=0;x<S;x++){let s=0,g=0;for(let k=0;k<4;k++){const l=L[k],v=smp(l,x/S*l.n,y/S*l.n);if(!k)g=v;s+=v*W[k]}d[o++]=h(s);d[o++]=h(g)}
  const t=new THREE.DataTexture(d,S,S,THREE.RGFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-// metres to the nearest crack: straight pieces from one random point to the next along p.y, one row of them every s.x metres, some pieces missing, some with a branch. Two hashes, no picture
-float crack(vec2 p,vec2 s,float amp,float sd){vec2 c=p/s,k=floor(c);float a=h21(mod(k,289.)+sd),b=h21(mod(k+vec2(0.,1.),289.)+sd),x=(c.x-k.x-.5-(a-.5)*amp)*s.x,y=(c.y-k.y)*s.y,l=(b-a)*amp*s.x/s.y,d=fract(a*31.7+b*17.3)>.36?abs(x-l*y)/sqrt(1.+l*l):9.;
- if(fract(a*29.3)>.55){vec2 g=vec2(fract(a*13.1)>.5?.62:-.62,.785),q=vec2(x,y);d=min(d,length(q-g*clamp(dot(q,g),0.,s.y*.6)));}return d;}
-float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}`;
+// how worn the asphalt is, from the floor under the oil in G of the ground picture (city/ground.js): yard 1, small street .65, avenue .3
+float wornBy(float g){return mix(mix(1.,.65,smoothstep(.02,.07,g)),.3,smoothstep(.29,.38,g));}
+float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}${CRACK}`;
 function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new Float32Array(n*3),nn=new Float32Array(n*3),u=new Float32Array(n*2);for(let i=0;i<n;i++){p[3*i]=m.v[2*i];p[3*i+1]=y;p[3*i+2]=m.v[2*i+1];nn[3*i+1]=1;u[2*i]=m.v[2*i];u[2*i+1]=-m.v[2*i+1]}
  const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));const o=new THREE.Mesh(g,mat);o.receiveShadow=true;return o}
@@ -29,8 +28,10 @@ function densityMap(W){const{x0,x1,z0,z1}=W.bounds,m=W.margin||60,k=1.5,w=(x1-x0
  const path=rs=>{g.beginPath();for(const r of rs){for(let i=0;i<r.length;i+=2)g[i?'lineTo':'moveTo'](X(r[i]),Z(r[i+1]));g.closePath()}};
  // carriageway: wheels keep it clean, leaves gather at the kerb
  g.globalCompositeOperation='multiply';g.fillStyle='rgb(60,0,0)';path(W.roadEdge);g.fill('evenodd');g.globalCompositeOperation='lighter';g.lineJoin='round';for(const[lw,v]of[[5,14],[3,26],[1.6,46]]){g.lineWidth=lw*k/2;g.strokeStyle=`rgb(${v},0,0)`;path(W.roadEdge);g.stroke()}
- // oil in the middle of the lanes (G) and dust at the kerb (255 less A), on the asphalt only, as on the tiles (city/ground.js)
- g.save();path(W.roadEdge);g.clip('evenodd');for(const s of W.streets||[]){const n=Math.max(1,Math.round(s.w/3.35)),P=s.P;g.beginPath();for(let l=0;l<n;l++){const o=((l+.5)/n-.5)*s.w;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],L=Math.hypot(dx,dz)||1,a=-dz/L*o,b=dx/L*o;g.moveTo(X(P[i]+a),Z(P[i+1]+b));g.lineTo(X(P[i+2]+a),Z(P[i+3]+b))}}for(const[w,v]of[[1.5,70],[.8,110]]){g.lineWidth=w*k;g.strokeStyle=`rgb(0,${v},0)`;g.stroke()}}
+ // what kind of street it is, on it the oil in the middle of its lanes (both G), and dust at the kerb (255 less A): on the asphalt only, the same numbers as on the tiles (city/ground.js)
+ g.save();path(W.roadEdge);g.clip('evenodd');g.globalCompositeOperation='lighten';for(const s of W.streets||[]){g.beginPath();for(let i=0;i<s.P.length;i+=2)g[i?'lineTo':'moveTo'](X(s.P[i]),Z(s.P[i+1]));g.lineWidth=s.w*k;g.strokeStyle=`rgb(0,${s.w>11?100:20},0)`;g.stroke()}
+ // still the maximum, never a sum: where two small streets cross, a sum would read as an avenue
+ for(const s of W.streets||[]){const n=Math.max(1,Math.round(s.w/3.35)),P=s.P,[f,u]=s.w>11?[100,155]:[20,50];g.beginPath();for(let l=0;l<n;l++){const o=((l+.5)/n-.5)*s.w;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],L=Math.hypot(dx,dz)||1,a=-dz/L*o,b=dx/L*o;g.moveTo(X(P[i]+a),Z(P[i+1]+b));g.lineTo(X(P[i+2]+a),Z(P[i+3]+b))}}for(const[w,v]of[[1.5,.4],[.8,1]]){g.lineWidth=w*k;g.strokeStyle=`rgb(0,${f+u*v|0},0)`;g.stroke()}}
  g.globalCompositeOperation='destination-out';for(const[w,v]of[[4,.17],[2,.25]]){g.lineWidth=w*k;g.strokeStyle=`rgba(0,0,0,${v})`;path(W.roadEdge);g.stroke()}g.restore();
  g.globalCompositeOperation='source-over';
  const t=new THREE.CanvasTexture(cv);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.anisotropy=2;return{tex:t,box:new THREE.Vector4(x0-m,z0-m,1/(x1-x0+2*m),1/(z1-z0+2*m))}}
@@ -54,20 +55,22 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
  const G=new THREE.Group(),den=densityMap(W);
  const tc=new THREE.Texture(),tm=new THREE.Texture();for(const t of[tc,tm]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8}tc.colorSpace=THREE.SRGBColorSpace;bakeLitter(tc,tm);
  den.noise={value:noiseTile()};const leaf={tNo:den.noise,tDirt:{value:tex('Ground037_Color')},tLit:{value:tc},tLitM:{value:tm},tDen:{value:den.tex},uDen:{value:den.box}};
- G.add(flat(W.road,0,surf('Asphalt031',3.1,{tint:0xb9b7b4,rough:.95,dull:.62,/* the picture is half glossy: towards the sun the road went white */extra:leaf,frag:`{float a=fbm(vG*.08),b=fbm(vG*.9),px=max(length(dFdx(vG)),length(dFdy(vG))),fi=1.-smoothstep(.012,.08,px);float lu=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.05,1.02,.90),.88)*1.2;/* old asphalt bleached by the sun: grey, a little warm */diffuseColor.rgb*=.74+.4*a+.12*b;vec4 lane=texture2D(tDen,(vG-uDen.xy)*uDen.zw);float dust=1.-lane.a;
+ G.add(flat(W.road,0,surf('Asphalt031',3.1,{tint:0xb9b7b4,rough:.95,dull:.62,/* the picture is half glossy: towards the sun the road went white */extra:leaf,frag:`{float a=fbm(vG*.08),b=fbm(vG*.9),px=max(length(dFdx(vG)),length(dFdy(vG))),fi=1.-smoothstep(.012,.08,px);float lu=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.05,1.02,.90),.88)*1.2;/* old asphalt bleached by the sun: grey, a little warm */diffuseColor.rgb*=.74+.4*a+.12*b;vec4 lane=texture2D(tDen,(vG-uDen.xy)*uDen.zw);float dust=1.-lane.a,worn=wornBy(lane.g),oil=max(0.,mix((lane.g-.078)*3.,(lane.g-.392)*1.64,smoothstep(.29,.38,lane.g)));
   // light grit in dark tar, dusty where nobody drives
   float g1=vn(vG*83.),g2=vn(vG*37.+9.);diffuseColor.rgb*=1.+fi*(.5*step(.74,g1)-.16*step(g2,.3));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.2,.16),.3*smoothstep(.5,.8,fbm(vG*.31+20.)));
   // cuttings filled again: rectangles of younger asphalt with a seam of tar round them
-  vec2 pc=vG/vec2(11.3,7.7),pi=floor(pc);float ph=h21(pi);if(ph>.78){vec2 q=(fract(pc)-.5)*vec2(11.3,7.7),hs=vec2(1.1+3.4*fract(ph*37.),.5+1.9*fract(ph*91.));float an=-.0958+(fract(ph*13.)-.5)*.07;/* along the streets */q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float d=/* sawn, so the edge is straight */max(abs(q.x)-hs.x,abs(q.y)-hs.y);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(.66,1.22,step(.55,fract(ph*7.))),1.-smoothstep(-.02,.03+px,d));diffuseColor.rgb*=1.-.45*(1.-smoothstep(.006,.02+px*.7,abs(d)))*(1.-smoothstep(.1,.5,px));}
+  vec2 pc=vG/vec2(11.3,7.7),pi=floor(pc);float ph=h21(pi);if(ph>.58&&ph>.96-.38*wornBy(textureLod(tDen,((pi+.5)*vec2(11.3,7.7)-uDen.xy)*uDen.zw,0.).g)){vec2 q=(fract(pc)-.5)*vec2(11.3,7.7),hs=vec2(1.1+3.4*fract(ph*37.),.5+1.9*fract(ph*91.));float an=-.0958+(fract(ph*13.)-.5)*.07;/* along the streets */q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float d=/* sawn, so the edge is straight */max(abs(q.x)-hs.x,abs(q.y)-hs.y);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(.66,1.22,step(.55,fract(ph*7.))),1.-smoothstep(-.02,.03+px,d));diffuseColor.rgb*=1.-.45*(1.-smoothstep(.006,.02+px*.7,abs(d)))*(1.-smoothstep(.1,.5,px));}
   // trenches of pipes and cables, filled again: long strips along the street and right across it
   {vec2 g=mat2(.9954,.0958,-.0958,.9954)*vG,s=vec2(17.,53.),pj=g/s,pk=floor(pj);float r=h21(pk+5.3);if(r>.45){vec2 q=(fract(pj)-.5-(vec2(fract(r*51.),fract(r*77.))-.5)*.4)*s,hs=r>.8?vec2(6.2,.5):vec2(.45,8.+9.*fract(r*23.));float d=max(abs(q.x)-hs.x,abs(q.y)-hs.y);
    diffuseColor.rgb*=mix(1.,mix(.72,1.13,step(.5,fract(r*9.))),1.-smoothstep(-.02,.03+px,d));diffuseColor.rgb*=1.-.4*(1.-smoothstep(.005,.018+px*.7,abs(d)))*(1.-smoothstep(.1,.5,px));}}
   // what drips between the wheels, darkest where cars stand; dust that nobody drives away from the kerb (both from the picture of the ground, city/ground.js)
-  diffuseColor.rgb*=1.-.36*lane.g*(.35+.9*fbm(vG*.45+33.))-.2*lane.g*smoothstep(.66,.74,vn(vG*2.9))*fi;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.26,.205),clamp(1.5*dust*(.35+.9*fbm(vG*.7+11.)),0.,.7));
-  // cracks: only here and there, thin and angular, along the street and across it (crack above); where the ground gave way a net of small blocks
-  float zone=smoothstep(.50,.64,fbm(vG*.06+40.));vec2 cg=mat2(.9954,.0958,-.0958,.9954)*vG,cz=mod(floor(cg.yx/vec2(.34,2.9)),289.);cg.x+=.1*(mix(h21(cz),h21(cz+vec2(1.,0.)),fract(cg.y/.34))-.5);
-  float cr=min(crack(cg,vec2(2.9,1.3),.38,3.),crack(cg.yx,vec2(8.3,1.1),.1,17.));diffuseColor.rgb*=1.-.5*zone*(1.-smoothstep(.003,.007+px*.7,cr))*min(1.,.2+.012/max(px,.001))*(1.-smoothstep(.06,.3,px));
-  float net=min(crack(cg,vec2(.31,.24),.55,5.),crack(cg.yx,vec2(.27,.3),.55,9.));diffuseColor.rgb*=1.-.45*smoothstep(.62,.7,fbm(vG*.11+70.))*(1.-smoothstep(.002,.006+px*.6,net))*fi;
+  diffuseColor.rgb*=1.-.36*oil*(.35+.9*fbm(vG*.45+33.))-.2*oil*smoothstep(.66,.74,vn(vG*2.9))*fi;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.26,.205),clamp(1.5*dust*(.35+.9*fbm(vG*.7+11.)),0.,.7));
+  // cracks: thin and angular, along the street and across it; where the ground gave way a net of small blocks. Yards have the most, avenues little
+  float zone=smoothstep(.50,.62,fbm(vG*.06+40.)+(worn-.55)*.24);vec2 cg=mat2(.9954,.0958,-.0958,.9954)*vG;float tar=tarLine(cg,worn*.8);cg=kink(cg);
+  float cr=min(crack(cg,vec2(2.9,1.3),.38,3.,.16),crack(cg.yx,vec2(8.3,1.1),.1,17.,.2));diffuseColor.rgb*=1.-.5*zone*(1.-smoothstep(.003,.007+px*.7,cr))*min(1.,.2+.012/max(px,.001))*(1.-smoothstep(.06,.3,px));
+  float net=crackNet(cg);diffuseColor.rgb*=1.-.42*smoothstep(.62,.68,fbm(vG*.11+70.)+(worn-.65)*.3)*(1.-smoothstep(.002,.006+px*.6,net))*fi;
+  // cracks closed with hot tar: straight lines, along or across
+  diffuseColor.rgb*=1.-.5*(1.-smoothstep(.018,.03+px*.7,tar))*min(1.,.25+.04/max(px,.001))*(1.-smoothstep(.08,.4,px));
   // a manhole now and then
   vec2 mc=vG/29.,mi=floor(mc);if(h21(mi+3.7)>.55){vec2 q=(fract(mc)-.5-(vec2(h21(mi),h21(mi+9.))-.5)*.7)*29.;float r=length(q);float in0=1.-smoothstep(.31,.32+px,r);vec2 w=abs(fract(q/.07)-.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.1,.085,.075)*(.75+.5*step(.28,max(w.x,w.y))*fi),in0);diffuseColor.rgb*=1.-.5*(1.-smoothstep(.0,.03+px,abs(r-.34)));diffuseColor.rgb*=1.-.22*(1.-smoothstep(.36,.62,r))*step(.35,r);}
   diffuseColor.rgb=litter(diffuseColor.rgb,vG,1.25);}`})));
