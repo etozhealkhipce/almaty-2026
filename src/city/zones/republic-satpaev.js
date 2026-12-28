@@ -28,6 +28,10 @@ const HEDGE=[[-52,-88],[-96,-150]];
 export const fences=[...WALLS.map(([a,b,h])=>({kind:5,h,P:[r2(front(a,5)),r2(front(b,5))]})),{kind:5,h:1.2,P:Array.from({length:8},(_,i)=>r2(CURVE(K0+(K1-K0)*i/7)))},...HEDGE.map(([a,b])=>({kind:2,h:.95,P:[r2(at(a,-20.2)),r2(at((a+b)/2,-20.2)),r2(at(b,-20.2))]}))];
 /** the middle is painted asphalt in life, nothing grows there */
 export const clear=[Array.from({length:25},(_,i)=>316-i*23).flatMap(x=>[r2(at(x,-4.4))]).concat(Array.from({length:25},(_,i)=>-236+i*23).map(x=>r2(at(x,4.4))))],ground=[],cars=[],lamps=[];
+export const asphalt=clear;
+/** the hatching between the carriageways, by the drive and the satellite picture: a stripe every 2.2 m leaning back to the south, a solid line on both sides; it stops at the two crossings */
+export const marks=[[-198,51],[84,306]].flatMap(([x0,x1])=>{const M=[],c=x=>x>240?(240-x)*.026:0,line=(a,b,w)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);M.push([+((a[0]+b[0])/2).toFixed(2),+((a[1]+b[1])/2).toFixed(2),(b[0]-a[0])/l,(b[1]-a[1])/l,l,w])};
+ for(let x=x0+1;x<x1-1;x+=2.2)line(at(x-.8,c(x)-1.5),at(x+.8,c(x)+1.5),.4);const n=Math.round((x1-x0)/6),q=(x1-x0)/n;for(let i=0;i<n;i++)for(const o of[-1.6,1.6]){const x=x0+i*q;line(at(x,c(x)+o),at(x+q,c(x+q)+o),.14)}return M});
 /** planted by the pictures and tried on the ground of the tiles: x, z, height, kind */
 const e='elm',o='oak',s='street',w='birch';
 export const trees=[

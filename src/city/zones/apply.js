@@ -1,7 +1,7 @@
 // Puts the data of the zones (T.zones, see index.js and README.md here) on a tile. The rules are the same for every zone, no place of the city is named in this file.
 // apply(T,X,Z) changes the decoded tile before anything is built from it, the same way in every job of the worker, so the picture, the solids and the physics agree; draw(...) adds what only the picture has:
 // wires, masts, hoardings, awnings, kiosks. Inside the `areas` of a zone the streets are also finished by rule: old elms, lamps on both sides, railings before crossings, kiosks at the stops, paved forecourts.
-import {TILE,RES,N,raster} from '../sim.js';import {boxAt} from '../soup.js';import {hash} from '../series.js';import {rod,wires} from '../plots-draw.js';import {FORM} from '../treelist.js';import {inQuarter,nearArea} from './index.js';import {dry} from '../paths.js';
+import {TILE,RES,N,raster} from '../sim.js';import {boxAt} from '../soup.js';import {hash} from '../series.js';import {rod,wires} from '../plots-draw.js';import {FORM} from '../treelist.js';import {inQuarter,nearArea} from './index.js';import {dry} from '../paths.js';import {level} from './level.js';
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const SHOPS=[0,1,4,31,11,2,0,17,39,20,3,13];// a little of everything: food, coffee, chemist, haircuts
 /** painted walls bleach and gather dust: a quarter of the way to grey */
@@ -33,6 +33,8 @@ export function apply(T,X,Z){if(T.quarter!==undefined)return T;T.quarter=false;d
 /** the plain corrections of a zone: rings that are cleared, painted ground, fences. Everything is cut at the border of the tile, the neighbour does its own part */
 function edits(T,X,Z,all){const cut=all('clear').map(r=>r.flatMap(p=>[p[0]-X,p[1]-Z])),free=(x,z)=>!cut.some(r=>pip(x,z,r));
  if(cut.length){T.trees=T.trees.filter(t=>free(t[0],t[1]));T.lamps=T.lamps.filter(t=>free(t[0],t[1]));T.gates=T.gates.filter(g=>free(g.x,g.z));T.fences=T.fences.filter(f=>{const m=f.P.length>>2;return free(f.P[m*2],f.P[m*2+1])})}
+ level(T,X,Z,all('asphalt'));
+ T.marks=all('marks').filter(m=>m[0]>=X&&m[1]>=Z&&m[0]<X+TILE&&m[1]<Z+TILE).map(m=>[m[0]-X,m[1]-Z,m[2],m[3],m[4],m[5]]);
  const G=[];for(const[code,ring]of all('ground')){const r=clip(ring.map(p=>[p[0]-X,p[1]-Z]));if(r.length>2)G.push({code,polys:[[r.flat()]]})}if(G.length)T.surfaces=[...T.surfaces,...G];
  const F=[];for(const{kind=0,h=1.2,P}of all('fences'))for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1];let t0=0,t1=1;for(const[p,q]of[[-dx,a[0]-X],[dx,X+TILE-a[0]],[-dz,a[1]-Z],[dz,Z+TILE-a[1]]]){if(p===0){if(q<0)t1=-1}else if(p<0)t0=Math.max(t0,q/p);else t1=Math.min(t1,q/p)}if(t1-t0>1e-6)F.push({kind,h,P:[a[0]+dx*t0-X,a[1]+dz*t0-Z,a[0]+dx*t1-X,a[1]+dz*t1-Z]})}if(F.length)T.fences=[...T.fences,...F];
  for(const l of all('lamps'))if(l[0]>=X&&l[1]>=Z&&l[0]<X+TILE&&l[1]<Z+TILE)T.lamps.push([l[0]-X,l[1]-Z,l[2]||0,l[3]??1])}
