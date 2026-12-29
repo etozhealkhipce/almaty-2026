@@ -1,6 +1,7 @@
 // Puts the square of plan.js into the data of the hand-made centre (src/city/centre.js), before anything is built from them: lawns with relief instead of the flat ones of the map,
 // trees, bushes and things to run into at their measured places, the raster behind at(x, z). The paving itself is drawn by build.js when somebody comes near; until then, or if its
 // file does not come, the plain paving of the map lies there, five centimetres lower.
+import { streetGround, streetRaster } from './streets.js';
 import { AREA, BOX, LAWNS, TREES, BUSHES, BEDS, LAMPS, POLES, EYES, BENCHES, PLANKS, BINS, HEDGES, FLOWERS, STANDS, BOOTHS, SHOP, WORN, inArea, inside } from './plan.js';
 import { CHURCH } from './church.js'; import { FORE, POSTS, WALLS } from './gate-plan.js'; import { createRelief, lawnAt, edge, hash, fade, PAVE, KERB, STONE } from './relief.js'; import { cells, normals } from './mesh.js';
 export { AREA };
@@ -45,12 +46,13 @@ function solid() {
   return { walls: walls.concat(WALLS), posts: posts.concat(POSTS) };
 }
 export function squareGround(W) {
-  if (W.square) return W; const t0 = W.trees.filter(t => { if (!inArea(t[0], t[1])) return !inside(t[0], t[1], FORE) && !POSTS.some(p => hypot(p[0] - t[0], p[1] - t[1]) < 1) && !WALLS.some(w => hypot(w.x - t[0], w.z - t[1]) < 3.4 || w.hl > 5 && w.hl < 6 && hypot(w.x - t[0], w.z - t[1]) < 7); const l = lawnAt(t[0], t[1]); return l?.wood && edge(l.P, t[0], t[1]).d > .9 && !TREES.some(q => hypot(q[0] - t[0], q[1] - t[1]) < 2.4); }), trees = t0.concat(TREES), R = createRelief(trees), { walls, posts } = solid();
+  if (W.square) return W; W = streetGround(W);
+  const t0 = W.trees.filter(t => { if (!inArea(t[0], t[1])) return !inside(t[0], t[1], FORE) && !POSTS.some(p => hypot(p[0] - t[0], p[1] - t[1]) < 1) && !WALLS.some(w => hypot(w.x - t[0], w.z - t[1]) < 3.4 || w.hl > 5 && w.hl < 6 && hypot(w.x - t[0], w.z - t[1]) < 7); const l = lawnAt(t[0], t[1]); return l?.wood && edge(l.P, t[0], t[1]).d > .9 && !TREES.some(q => hypot(q[0] - t[0], q[1] - t[1]) < 2.4); }), trees = t0.concat(TREES), R = createRelief(trees), { walls, posts } = solid();
   const pave = without(W.pave, .13), grass = without(W.grass, .13);
   add(pave, { v: AREA.flat(), y: [.09, .09, .09, .09], i: [0, 1, 2, 0, 2, 3] });
   const seen = drawn(), h = (x, z) => { const l = lawnAt(x, z); if (l && inArea(x, z) && !inside(x, z, CHURCH) && edge(l.P, x, z).d >= STONE) { const y = seen.at(x, z); if (y === y) return y; } return R.h(x, z); };
   for (const l of LAWNS) { const g = cells(l.P, l.fine ? .55 : 1.6, (x, z) => R.soil(l, x, z), { box: BOX }); add(grass, g); seen.add(g); }
-  const out = { ...W, square: { ...R, h, lawn: lawnOf(trees), kerbs: kerbLines(), up: (x, z) => KERB * fade(x, z) + PAVE - .165, green: green(h, W), benches: BENCHES, bins: BINS.map(b => [b[0], b[1], hash(b[0] * 9, b[1] * 9, 7) * 6.28]) }, pave, grass: { ...grass, n: normals(grass) }, aryk: W.aryk, trees, shrubs: (W.shrubs || []).filter(b => !inArea(b[0], b[1]) || lawnAt(b[0], b[1])?.wood).concat(bushes().map(b => b.slice(0, 4))), lamps: W.lamps.filter(l => !inside(l[0], l[1], FORE) && !inArea(l[0], l[1]) || lawnAt(l[0], l[1])?.wood && !POLES.some(p => hypot(p[0] - l[0], p[1] - l[1]) < 12)), walls: (W.walls || []).concat(walls), posts,
+  const out = { ...W, square: { ...R, h, lawn: lawnOf(trees), kerbs: kerbLines(), up: (x, z) => KERB * fade(x, z) + PAVE - .165, green: green(h, W), benches: BENCHES, bins: BINS.map(b => [b[0], b[1], hash(b[0] * 9, b[1] * 9, 7) * 6.28]) }, pave, grass: { ...grass, n: normals(grass) }, aryk: W.aryk, trees, shrubs: (W.shrubs || []).filter(b => !inArea(b[0], b[1]) || lawnAt(b[0], b[1])?.wood).concat(bushes().map(b => b.slice(0, 4))), lamps: W.lamps.filter(l => !inside(l[0], l[1], FORE) && !inArea(l[0], l[1]) || lawnAt(l[0], l[1])?.wood && !POLES.some(p => hypot(p[0] - l[0], p[1] - l[1]) < 12)), walls: (W.walls || []).concat(walls), posts: posts.concat(W.streetPosts || []),
   };
   return out;
 }
@@ -58,5 +60,5 @@ export function squareGround(W) {
 export function squareRaster(K, a) {
   for (let j = floor((-181 - K.z) / K.R); j < (-161 - K.z) / K.R; j++) for (let i = floor((-26 - K.x) / K.R); i < (1 - K.x) / K.R; i++) if (a[j * K.w + i] !== 4 && inside(K.x + (i + .5) * K.R, K.z + (j + .5) * K.R, FORE)) a[j * K.w + i] = 2;
   for (let j = 0; j < K.h; j++) { const z = K.z + (j + .5) * K.R; if (z < AREA.reduce((m, p) => min(m, p[1]), 1e9) || z > AREA.reduce((m, p) => max(m, p[1]), -1e9)) continue; for (let i = floor((-100 - K.x) / K.R); i < (100 - K.x) / K.R; i++) { const x = K.x + (i + .5) * K.R; if (!inArea(x, z)) continue; const k = j * K.w + i; if (a[k] === 4) continue; a[k] = inside(x, z, SHOP.P) ? 4 : lawnAt(x, z) && !inside(x, z, CHURCH) ? 0 : 2; } }
-  return a;
+  return streetRaster(K, a);
 }
