@@ -7,7 +7,7 @@ export const BODY = { ready: false, by: { __proto__: null }, names: [], W: 0, da
 let asked = null;
 export const loadBody = (url = './anim/body.bin') => asked ??= (async () => { try {
   const r = await fetch(print(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let at = 0; BODY.W = 4 + h.bones.length * 4;
-  for (const c of h.clips) { BODY.by[c.name] = { ...c, at }; at += c.n * BODY.W; } BODY.data = new Int16Array(b, 4 + n); if (BODY.data.length < at) throw new Error(url + ' is cut short'); BODY.names = h.bones; BODY.ready = true;
+  for (const c of h.clips) { BODY.by[c.name] = { ...c, at }; at += c.n * BODY.W; } BODY.data = new Int16Array(b, 4 + n); BODY.hands = at; if (BODY.data.length < at + 120) throw new Error(url + ' is cut short'); BODY.names = h.bones; BODY.ready = true;
 } catch (e) { console.warn('body', e.message); } })();                                 // the older motion stays in use
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
@@ -21,13 +21,30 @@ export function createBody(rest) {
   const M = NB * 4, L = new Float64Array(M), H = new Float64Array(3), P = new Float64Array(NB * 3), Q = new Float64Array(M), L1 = new Float64Array(M), H1 = new Float64Array(3), D = new Float64Array(4), V = new Float64Array(3), K = new Float64Array(3), G = { i: 0, u: 0, T: 1, k: 1 }, { by, data, W } = BODY;
   const LEG = ['L', 'R'].map(s => ['thigh', 'shin', 'foot', 'toe'].map(n => id[n + s])), len = i => Math.hypot(O[i * 3], O[i * 3 + 1], O[i * 3 + 2]), THIGH = len(LEG[0][1]), SHIN = len(LEG[0][2]);
   const tip = rest('toeL').z - rest('footL').z - .085, sole = rest('footL').y - .012;                  // the front end of a shoe that does not bend, from the ankle
+  let hot = false;
   /** adds frame f of a recording with weight w; m = -1: seen in a mirror */
   function add(c, f, w, m = 1) {
+    if (hot) addHands(c, f, w, m);
     if (c.loop) f = (f % c.n + c.n) % c.n; else f = clamp(f, 0, c.n - 1); const i = f | 0, u = f - i, a = c.at + i * W, b = c.at + (c.loop ? (i + 1) % c.n : Math.min(c.n - 1, i + 1)) * W;
     H[0] += (data[a] * (1 - u) + data[b] * u) / 8000 * w * m; H[1] += (data[a + 1] * (1 - u) + data[b + 1] * u) / 8000 * w; H[2] += (data[a + 2] * (1 - u) + data[b + 2] * u) / 8000 * w;
     for (let j = 0; j < NB; j++) { const q = (m < 0 ? swap[j] : j) * 4, p = a + 3 + q, r = b + 3 + q, s = (data[p] * data[r] + data[p + 1] * data[r + 1] + data[p + 2] * data[r + 2] + data[p + 3] * data[r + 3] < 0 ? -u : u) / 32767, t = (1 - u) / 32767, k = j * 4;
       const x = data[p] * t + data[r] * s, y = (data[p + 1] * t + data[r + 1] * s) * m, z = (data[p + 2] * t + data[r + 2] * s) * m, v = data[p + 3] * t + data[r + 3] * s, g = L[k] * x + L[k + 1] * y + L[k + 2] * z + L[k + 3] * v < 0 ? -w : w; L[k] += x * g; L[k + 1] += y * g; L[k + 2] += z * g; L[k + 3] += v * g; }
     const bits = data[(u < .5 ? a : b) + W - 1]; return m < 0 ? (bits >> 1 & 1) | (bits & 1) << 1 : bits;
+  }
+  /* ---------- the hands: 30 joints, recorded like the rest; and because they hang loose, they lag behind the arm that swings them */
+  const hq = new Float64Array(120), fingers = new Float64Array(120), LOOSE = [0, 1].map(() => ({ p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0], w: [0, 0, 0], n: 0 }));
+  function addHands(c, f, w, m) {
+    if (c.loop) f = (f % c.n + c.n) % c.n; else f = clamp(f, 0, c.n - 1); const n = Math.ceil(c.n / 4), x = f / 4, i = Math.min(n - 1, x | 0), a = BODY.hands + (c.hand + i) * 120, b = BODY.hands + (c.hand + (c.loop ? (i + 1) % n : Math.min(((c.n - 1) / 4 | 0) + ((c.n - 1) % 4 ? 1 : 0), i + 1))) * 120, u = clamp(x - i, 0, 1);
+    for (let j = 0; j < 30; j++) { const s = (m < 0 ? (j + 15) % 30 : j) * 4, k = j * 4, g = (1 - u) * w / 32767, h = (data[a + s] * data[b + s] + data[a + s + 1] * data[b + s + 1] + data[a + s + 2] * data[b + s + 2] + data[a + s + 3] * data[b + s + 3] < 0 ? -u : u) * w / 32767; hq[k] += data[a + s] * g + data[b + s] * h; hq[k + 1] += (data[a + s + 1] * g + data[b + s + 1] * h) * m; hq[k + 2] += (data[a + s + 2] * g + data[b + s + 2] * h) * m; hq[k + 3] += data[a + s + 3] * g + data[b + s + 3] * h; }
+  }
+  /** once a frame, after the arms: x, z, a = where he is. fresh: nothing was shown before */
+  function dangle(dt, x, z, a, fresh) {
+    const e = fresh ? 1 : 1 - Math.exp(-14 * dt), ca = Math.cos(a), sa = Math.sin(a); for (let k = 0; k < 120; k += 4) { const s = fingers[k] * hq[k] + fingers[k + 1] * hq[k + 1] + fingers[k + 2] * hq[k + 2] + fingers[k + 3] * hq[k + 3] < 0 ? -1 : 1; let l = 0; for (let i = 0; i < 4; i++) { fingers[k + i] += (hq[k + i] * s - fingers[k + i]) * e; l += fingers[k + i] ** 2; } l = 1 / Math.sqrt(l || 1); for (let i = 0; i < 4; i++) fingers[k + i] *= l; }
+    for (let f = 0; f < 2; f++) { const o = LOOSE[f], h = id[f ? 'handR' : 'handL'], q = h * 4, s = f ? 1 : -1, wx = x + P[h * 3] * ca + P[h * 3 + 2] * sa, wy = P[h * 3 + 1], wz = z - P[h * 3] * sa + P[h * 3 + 2] * ca; if (fresh) o.n = 0;
+      if (dt > .001) { const vx = (wx - o.p[0]) / dt, vy = (wy - o.p[1]) / dt, vz = (wz - o.p[2]) / dt, ax = o.n > 1 ? clamp((vx - o.v[0]) / dt, -40, 40) : 0, ay = o.n > 1 ? clamp((vy - o.v[1]) / dt, -40, 40) : 0, az = o.n > 1 ? clamp((vz - o.v[2]) / dt, -40, 40) : 0; o.v[0] = vx; o.v[1] = vy; o.v[2] = vz; o.p[0] = wx; o.p[1] = wy; o.p[2] = wz; if (o.n < 2) { o.n++; o.q.fill(0); o.w.fill(0); }
+        turn(V, 0, Q[q], Q[q + 1], Q[q + 2], Q[q + 3], s * .5, -.866, 0); const bx = -(ax * ca - az * sa) * 7, by_ = -ay * 7, bz = -(ax * sa + az * ca) * 7, t = [V[1] * bz - V[2] * by_, V[2] * bx - V[0] * bz, V[0] * by_ - V[1] * bx], n = Math.max(1, Math.ceil(dt / .009)), d = dt / n; for (let r = 0; r < n; r++) for (let i = 0; i < 3; i++) { o.w[i] += (t[i] - 420 * o.q[i] - 19 * o.w[i]) * d; o.q[i] = clamp(o.q[i] + o.w[i] * d, -.3, .3); } }
+      const [i, j, k] = o.q, l = 1 / Math.sqrt(1 + (i * i + j * j + k * k) / 4); turn(V, 0, -Q[q], -Q[q + 1], -Q[q + 2], Q[q + 3], i, j, k); const g = clamp(-V[2] * s, -.25, .25) * .55; pre(h, i / 2 * l, j / 2 * l, k / 2 * l, l);
+      for (let r = f * 15 + 3; r < f * 15 + 15; r++) { const c = r * 4; mul(fingers, c, 0, 0, -s * g / 2, 1, fingers[c], fingers[c + 1], fingers[c + 2], fingers[c + 3]); } }
   }
   const norm = () => { for (let q = 0; q < M; q += 4) { const l = 1 / (Math.sqrt(L[q] * L[q] + L[q + 1] * L[q + 1] + L[q + 2] * L[q + 2] + L[q + 3] * L[q + 3]) || 1); L[q] *= l; L[q + 1] *= l; L[q + 2] *= l; L[q + 3] *= l; } };
   const chain = i => { const u = up[i], q = i * 4, p = i * 3; if (u < 0) { for (let k = 0; k < 4; k++) Q[k] = L[k]; P[0] = H[0]; P[1] = H[1]; P[2] = H[2]; return; } const r = u * 4; mul(Q, q, Q[r], Q[r + 1], Q[r + 2], Q[r + 3], L[q], L[q + 1], L[q + 2], L[q + 3]); turn(P, p, Q[r], Q[r + 1], Q[r + 2], Q[r + 3], O[p], O[p + 1], O[p + 2]); P[p] += P[u * 3]; P[p + 1] += P[u * 3 + 1]; P[p + 2] += P[u * 3 + 2]; };
@@ -74,7 +91,7 @@ export function createBody(rest) {
   function step(dt, s, v, x, y, z, a, move, ground, o) {
     const go = s.mv ? 0 : s.go ? ss(.1, .75, v) : 0; walk += clamp((s.mv ? (s.mv.c.out !== undefined ? 1 : 0) : go) - walk, -dt * 5, dt * 5); if (s.mv) walk = s.mv.c.out !== undefined ? 1 : 0;
     const kind = s.mv ? s.mv.n : 'go', was = src.now, fresh = !seen; if (s.mv || walk > .5) { if (src.now !== 'idle' || src.t) { src.now = 'idle'; src.t = 0; } } else wait(dt);
-    const news = !fresh && (s.id !== src.id || kind !== src.kind); if (news) { show(s, v, dt); L1.set(L); H1.set(H); } show(s, v, 0); if (news) part(dt, src.kind === 'go' && s.mv && s.mv.c.out === undefined ? .13 : .1); else if (was !== src.now && src.last !== src.now && false) part(dt, .15); src.id = s.id; src.kind = kind; if (left > 0) fade(dt);
+    const news = !fresh && (s.id !== src.id || kind !== src.kind); if (news) { show(s, v, dt); L1.set(L); H1.set(H); } hq.fill(0); hot = true; show(s, v, 0); hot = false; if (news) part(dt, src.kind === 'go' && s.mv && s.mv.c.out === undefined ? .13 : .1); else if (was !== src.now && src.last !== src.now && false) part(dt, .15); src.id = s.id; src.kind = kind; if (left > 0) fade(dt);
     if (fresh) { lp.set(L); lp.set(H, M); lq.set(lp); left = 0; } else { lq.set(lp); lp.set(L); lp.set(H, M); }
     // ---- what the recording cannot know: the bend he runs, the wall he looks round, somebody who calls
     const e = extra, sp = ss(.5, 1.5, v), ca = Math.cos(a), sa = Math.sin(a), side = s.ax * ca - s.az * sa, fore = -(s.ax * sa + s.az * ca), soft = (k, to, r) => { e[k] += (to - e[k]) * (1 - Math.exp(-r * dt)); };
@@ -114,9 +131,9 @@ export function createBody(rest) {
     }
     need = Math.min(need, .3); drop += (need - drop) * (1 - Math.exp(-(need > drop ? 38 : 13) * dt)); if (fresh) drop = need; if (Math.abs(drop) > 1e-4) for (let i = 1; i < NB * 3; i += 3) P[i] -= drop;
     for (let f = 0; f < 2; f++) { const [th, sh, fo, to_] = LEG[f]; reach(th, sh, fo, A[f * 4], A[f * 4 + 1], A[f * 4 + 2]); chain(to_); }
-    seen = true; shown++;
+    dangle(dt, x, z, a, fresh); seen = true; shown++;
   }
   /** a recording from its own start to its own end (getting up): f in frames, m = mirror. Nothing else has a say */
-  function play(name, f, m, dt) { L.fill(0); H.fill(0); bits = add(by[name], f, 1, m); norm(); for (let i = 0; i < NB; i++) chain(i); lq.set(lp); lp.set(L); lp.set(H, M); seen = false; left = 0; }
-  return { step, play, get seen() { return seen; }, id, names, up, L, H, P, Q, feet, get bits() { return bits; }, get walk() { return walk; }, get drop() { return drop; }, now: src, /** somebody else has moved him since: what was shown no longer counts */ forget() { seen = false; }, add, norm, chain, clear() { L.fill(0); H.fill(0); } };
+  function play(name, f, m, dt) { L.fill(0); H.fill(0); hq.fill(0); hot = true; bits = add(by[name], f, 1, m); hot = false; norm(); for (let i = 0; i < NB; i++) chain(i); fingers.set(hq); lq.set(lp); lp.set(L); lp.set(H, M); seen = false; left = 0; }
+  return { step, play, /** 30 joints of the fingers against their parents */ fingers, get seen() { return seen; }, id, names, up, L, H, P, Q, feet, get bits() { return bits; }, get walk() { return walk; }, get drop() { return drop; }, now: src, /** somebody else has moved him since: what was shown no longer counts */ forget() { seen = false; }, add, norm, chain, clear() { L.fill(0); H.fill(0); } };
 }
