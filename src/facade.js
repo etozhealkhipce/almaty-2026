@@ -48,7 +48,10 @@ const FACADE=`
   if(sub==0){vec2 q=vF.xy/vec2(.26,.077);q.x+=.5*mod(floor(q.y),2.);vec2 w2=fract(q);float mo=max(step(w2.x,.05),step(w2.y,.15)),b2=smoothstep(.06,.012,aa);wall*=1.-.2*h21(floor(q))*b2;wall=mix(wall,wall*.78+.04,mo*.5*b2);
    /* rows of bricks laid the other way at the floors */float bd=LN(abs(vF.y-.7-fh*floor((vF.y-.7)/fh+.5))-.12);wall*=1.-.14*bd*step(1.,g.y);if(rule&&k==0)wall*=.76;/* bare brick is darker than asphalt in the sun is light */}
   else if(sub==1){float grain=vn(vF.xy*23.);wall*=.95+.1*grain*fade;/* a flat insulated or painted by its owner */float own=step(.94,h21(id*3.1+sd))*step(1.,id.y)*ok;wall=mix(wall,wall*mix(vec3(1.18,1.1,.95),vec3(.84,.9,.93),step(.5,rs)),own);}
-  else{float jx=abs(f.x-.02),jy=abs(f.y-.02);if(k==2)wall*=.8+.4*h21(floor(vF.xy*34.))*smoothstep(.05,.012,aa)+.2*(1.-smoothstep(.05,.012,aa));else wall*=.93+.14*vn(vF.xy*31.)*fade;
+  else{float jx=abs(f.x-.02),jy=abs(f.y-.02);if(k==2&&blind&&rule)wall*=1.+.34*(vn(vF.xy*41.)-.5)*smoothstep(.03,.01,aa);/* bare gravel */
+   else if(k==2){/* small tiles with joints, each fired a little differently; a joint thinner than a pixel is as much paler, and all of it runs into the even tone before a tile is two pixels wide */vec2 q=vF.xy/.052,a=.5-abs(fract(q)-.5),ap=max(px/.104,vec2(.02)),jt=clamp((.04+ap-a)/(2.*ap),0.,1.)*min(vec2(1.),.04/ap);float jo=max(jt.x,jt.y),ff=smoothstep(.022,.009,aa);tl=h21(floor(q)+sd*7.);
+    wall*=mix(1.,(.9+.3*fract(tl*57.))*(1.-.34*jo),ff);wGl=mix(.2,(.1+.3*fract(tl*23.))*(1.-jo),ff)*(1.-win)*step(.62,vF.y);}
+   else wall*=.93+.14*vn(vF.xy*31.)*fade;
    float smear=max(LN(jy-.075),LN(jx-.075))*step(rule&&blind&&k==2?0.:.35,h21(id*1.3+sd*5.)),j=max(LN(jy-.018),LN(jx-.018));/* joints smeared again with mastic */
    if(k==2)wall=mix(wall,wall*.6+.22,smear*.55*fade);else wall=mix(wall,wall*.72,smear*.6*fade);wall*=1.-.5*j*fade;wall*=1.+.12*(h21(id+sd)-.5);}
   if(k==0&&rule&&h2s<.3){/* the ground floor has a coat of its own */float gf=.7+fh;vec3 gc=h1s<.4?vec3(.075,.08,.095):h1s<.75?vec3(.15,.135,.12):vec3(.2,.2,.19);wall=mix(wall,gc*(.8+.35*st),step(vF.y,gf)*.92);wall*=1.-.3*LN(abs(vF.y-gf)-.03);}
@@ -132,7 +135,7 @@ export function facadeMat(){const m=new THREE.MeshStandardMaterial({vertexColors
  float cor(vec2 p){p=floor(p*2.+.31);return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.85);}`).replace('#include <project_vertex>',`#include <project_vertex>
  vF=aF;vK=aK;vD=aD;{vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;vec3 V=cameraPosition-wp;vec3 N=normal;vec3 TT=vec3(N.z,0.,-N.x);vVT=vec3(-dot(V,TT),-V.y,dot(V,N));vWN=N;/* the two corners of the wall, the same number on both walls that meet there */vec2 tt=normalize(vec2(N.z,-N.x)+1e-6);vC=vec3(cor(position.xz-tt*aF.x),cor(position.xz+tt*(aF.z-aF.x)),fract(sin(floor(aF.z*7.)*3.7+aK.z*91.)*437.5));}`);
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT,vWN;flat varying vec3 vC;uniform float uRel;float vGlass=0.,vLit=0.,gx=0.;const float BT[${BAY.length}]=float[${BAY.length}](${BAY.map(v=>v.toFixed(3)).join()});`+NOISE+ROWS+WEAR).replace('#include <color_fragment>','#include <color_fragment>\n{'+FACADE+'}')
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.06,vGlass);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness-wGl,.06,vGlass);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+WEAR_NORMAL)
  .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('getSunLightInfo( sunLight, directLight );','getSunLightInfo( sunLight, directLight );directLight.color*=rSun;'))
  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mix(vec3(1.,.62,.28),vec3(.95,.86,.7),step(.7,fract(vK.z*41.+floor(vF.y/3.)*.37)))*vLit*mix(.3,.34,uWx[2].w);')
