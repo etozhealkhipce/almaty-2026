@@ -1,9 +1,8 @@
 // Where the wheels stand. A wheel is a circle: its axle is as high as the highest point of the ground pushes it, a hand before the kerb stone already.
 // Everything about sinking and hanging wheels is decided here, for the physics (support) and for the picture (pose). No three, runs in node.
-/** R: radius of the drawn tyre; k: its tread stands out by this much (up: with the tyres of the shop); t: half its width; b: wheelbase, all as in src/rides.js */
-export const WHEEL = {
-  bike: { R: .34, k: .002, up: .002, t: .019 },
-};
+import { BIKES } from '../bikes.js';
+/** R: radius of the drawn tyre; k: its tread stands out by this much (up: with the tyres of the shop); t: half its width: src/bikes.js */
+export const WHEEL = Object.fromEntries(Object.entries(BIKES).map(([k, b]) => [k, b.tyre]));
 const U = [-.96, -.8, -.6, -.4, -.2, 0, .2, .4, .6, .8, .96], ROOT = U.map(u => Math.sqrt(1 - u * u)), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /** lay(x,z): what lies on the terrain (src/jolt/layers.js), gy(x,z): the terrain, ramp(x,z): height of a kicker's deck there or 0 */
