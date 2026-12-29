@@ -46,3 +46,16 @@ export function series(b,x,z,len=0){const r=hash(x,z),q=hash(x,z,1),c=hash(x,z,2
  if(lv>=7)return r<.3?S(5,'fresh'):r<.7?S(12,'band'):S(7,'band');
  if(lv>=3)return pitched?old&&r<.75?S(1,'stalin','tin'):S(0,'plaster','tin',.36+.3*d):r<.3?S(7,'band'):r<.6?S(12,'band'):r<.8?S(10,'stone'):r<.9?S(5,'fresh'):S(11,'fresh');
  return pitched||b.a<260?S(8,'low',q<.4?'slate':'tin'):r<.55?S(8,'low'):r<.8?S(12,'band'):S(7,'band')}
+// ---------------------------------------------------------------- tall new houses
+// Style 11 repeats one storey: at twelve storeys and more it read as a block of five that was pulled up. Such a house gets a foot of stone, its two highest storeys in the colour of its insets under a cornice, and a machine floor.
+// Drawn by the block of style 11 in src/facade.js, by tall.js (roof) and by far.js (horizon). Only for looks guessed by the rules: a house of a zone and a landmark keep theirs, and so do all other styles.
+/** 0 = no such house, else the variant 1…3; + 4 when the wall colour comes from the map: then the walls keep it from top to foot and only cornice and machine floor are added. b.sr = what series() gave */
+export const tall=b=>{const S=b.sr;return!S||b.look||S.known||S.k!==11||b.lv<12||b.m?0:1+(S.sd*997%1*3|0)+(GUESS.has(b.c)?0:4)};
+/** stone of the foot by variant 1…3 and the colours of the insets, linear: the same numbers as in src/facade.js */
+export const STONE=[[.13,.127,.122],[.44,.395,.32],[.21,.135,.1]],INSET=[[.62,.22,.035],[.17,.075,.055],[.17,.165,.155],[.19,.03,.045],[.62,.6,.56],[.66,.42,.05],[.2,.12,.09],[.68,.66,.61],[.1,.105,.115]];
+/** which of INSET a house with the seed sd has, as the shader finds it */
+export const inset=sd=>{const s=Math.round(sd*1024)/1024,h=(s*37+.13)%1;return Math.abs((s*100+.5)%1-.5)>.06?h<.2?0:h<.4?1:h<.6?2:h<.75?3:4:s<.25?5:s<.5?6:s<.75?7:8};
+/** the machine floor by variant: share of the length and of the width of the house, height in metres */
+export const MACHINE=[null,[.42,.42,3.6],[.62,.36,3.2],[.3,.6,4.2]];
+/** one byte for the box on the horizon (far.bin, section 3) */
+export const tallByte=b=>{const t=tall(b);return t&&t+8*inset(b.sr.sd)};

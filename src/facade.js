@@ -81,6 +81,11 @@ const FACADE=`
   wall=mix(wall,ac*(.9+.2*st),(rule&&h2s>.5?0.:step(.68,h1))*step(.5,id.y)*step(0.,g.x)*step(g.x,nb)*.92);vec2 q=vec2(vF.x/1.2,(vF.y-.7)/(fh*.25));bool clk=sd>.6;if(clk)q=vec2(vF.x/.29+.5*mod(floor(vF.y/.075),2.),vF.y/.075);vec2 w2=fract(q);
   float b2=clk?smoothstep(.06,.012,aa):fade;wall*=1.-(clk?.2:.06)*h21(floor(q))*b2;wall*=1.-.34*b2*(clk?max(step(w2.x,.05),step(w2.y,.16)):max(LN((.5-abs(w2.x-.5))*1.2-.008),LN((.5-abs(w2.y-.5))*.7-.008)));
   if(vF.y<fh+.7)wall=mix(wall,vec3(.11,.105,.1)*(.8+.5*h21(floor(vF.xy/vec2(.9,.45)))),.88);
+  /* a tall house of the rules (series.js, tall: a fraction of the storeys): foot of stone slabs under a belt, the two highest storeys in the colour of the insets, a cornice */int tv=int(fract(abs(vK.y))*8.+.5);if(tv>0){
+   if(tv<4){float ft=.7+fh*(st0>18.?3.:2.),tp=.7+fh*(floor(st0)-2.);vec2 q3=vF.xy/vec2(1.2,.6);q3.x+=.5*mod(floor(q3.y),2.);vec2 w3=abs(fract(q3)-.5);float jo=max(LN((.5-w3.x)*1.2-.007),LN((.5-w3.y)*.6-.007));vec3 so=tv==1?vec3(.13,.127,.122):tv==2?vec3(.44,.395,.32):vec3(.21,.135,.1);
+    wall=mix(wall,so*(.9+.2*mix(.5,h21(floor(q3)+3.7),fade))*(.9+.2*st)*(1.-.4*jo*fade),LN(vF.y-ft));wall=mix(wall,pale*.9,LN(abs(vF.y-ft-.13)-.13));wall*=1.-.3*smoothstep(ft-.45,ft,vF.y)*step(vF.y,ft);
+    wall=mix(wall,ac*(.9+.2*st)*(1.-(clk?.2:.06)*h21(floor(q))*b2),LN(tp-vF.y));wall*=1.-.22*LN(abs(vF.y-tp)-.05);}
+   wall=mix(wall,vec3(.42,.41,.385),LN(abs(vF.y-H+.12)-.1));wall*=1.-.38*smoothstep(H-.85,H-.22,vF.y)*step(vF.y,H-.22);}
   /* baskets for the air conditioners under the windows */float bk1=ok*step(.5,id.y)*step(.42,rw)*LN(BX(vec2(c.x-hs.x*.3,c.y+hs.y+.3),vec2(.45,.24)));wall=mix(wall,vec3(.3,.3,.29)*(.55+.6*step(.4,fract(vF.y/.075))),bk1);sl*=1.-bk1;}
  else if(k==12){/* light bands with joints between the ribbons of windows */float j=LN(abs(f.x-.01)-.014);wall*=1.-.35*j*fade;wall*=.95+.1*h21(vec2(id.x,floor(g.y+.5))+sd);float bot=smoothstep(.5,0.,f.y-sill-wh)*step(0.,f.y-sill-wh);wall*=1.-.3*bot*0.;if(sd>.5){float rb=abs(fract(vF.x/.3)-.5);wall*=.88+.2*smoothstep(.05,.3,rb)*fade+.1*(1.-fade);}}
  else if(k==13){if(sd<.3){vec2 q=vF.xy/vec2(.26,.077);q.x+=.5*mod(floor(q.y),2.);vec2 w2=fract(q);float mo=max(step(w2.x,.05),step(w2.y,.15)),b2=smoothstep(.06,.012,aa);wall*=1.-.2*h21(floor(q))*b2;wall=mix(wall,wall*.8+.04,mo*.5*b2);}else wall*=.95+.1*vn(vF.xy*19.)*fade;
