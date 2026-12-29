@@ -280,3 +280,4 @@ bus.on('ui:start',start);
 document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot'))start();
 window.__g=G_;
+import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses
