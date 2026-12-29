@@ -4,7 +4,7 @@ import {SOUNDS,render} from './ui/synth.js';
 const SR=32000,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 const CITY=/^(engine|city|birds|crowd|carhorn|glass|bin|grunt|bark)/,groupOf=n=>CITY.test(n)?'city':'ride';
 export function createAudio(ctx){
- const names=Object.keys(SOUNDS).filter(n=>n!=='squeal'&&n!=='slowin');
+ const names=Object.keys(SOUNDS);
  const data={},loops={},buffers={};let ac=null,master=null,G=null,started=false,vol=.8,paused=false,mix={ride:.9,city:.8},left=names.length;
  // Engines are started separately for nearby cars, never for the rider.
  const ambient=n=>SOUNDS[n][0]==='loop'&&n!=='engine';
