@@ -139,10 +139,13 @@ o8 = bpy.data.images.new('house', SIZE, SIZE); o8.colorspace_settings.name = 'No
 # ---- files
 near.small(); mid.small(12); print('small parts', round(time.time() - T0, 1), 's', flush=True); Q = 48.
 def write(name, m0, special):
+    if not special or m0 is not near:
+        for i in range(len(m0.P)):  # the drains lie in the slabs of src/square, 11 cm over our own ground
+            if m0.comp[i] == 'ground' and NAMES[m0.mat[i]] != 'granite': m0.P[i] = np.asarray(m0.P[i]) + (0, .112, 0)
     G = collections.defaultdict(list)
     if special: G['trim'] = [i for i in range(len(near.P)) if near.ok[i] and LAY[near.mat[i]] < 0]  # gold, panes, openwork, lamps: one mesh, always in full
     for i in range(len(m0.P)):
-        if not m0.ok[i]: continue
+        if not m0.ok[i] or m0.comp[i] == 'ground' and NAMES[m0.mat[i]] == 'granite' and len(m0.P[i]): continue  # src/square lays the slabs; ours only shade the foot of the walls
         if LAY[m0.mat[i]] >= 0:
             g = GROUP.get(m0.comp[i], 'common')
             if g != 'common' or special: G[g].append(i)
