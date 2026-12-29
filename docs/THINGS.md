@@ -7,14 +7,14 @@
 | забор частного дома, 5 м | 965 000 | 56 | 2 на сторону, рисунок в шейдере | 1: лист без толщины и крепежа | не искал |
 | дверь дома (не многоэтажного) | 190 000 | 5,2 | рисунок в шейдере | 1: плоская, без петель | не искал |
 | ограда из прутьев, 5 м | 116 000 | 4,6 | прутья в сетке плитки | 2 | не искал |
-| **уличный фонарь** | 49 800 | 5,5 | было около 100, стало до 3300 в нижних трёх метрах | было 0, стало 3 | [bes.media, 2025](https://bes.media/news/v-almati-zavershili-masshtabnoe-obnovlenie-na-ulitse-toraygirova-328902), [informburo.kz, 2026](https://informburo.kz/novosti/zacem-v-almaty-meniaiut-rabotaiushhie-fonari-otvetili-v-akimate) |
+| **уличный фонарь** | 49 800 | 5,5 | было около 100, стало до 3300 в нижних трёх метрах | было 0, стало 3 | столб издали: [bes.media, 14.11.2025](https://bes.media/news/v-almati-zavershili-masshtabnoe-obnovlenie-na-ulitse-toraygirova-328902); низ столба вблизи не нашёл, плита, болты и лючок по обычному устройству |
 | съезд с бордюра | 25 300 | 1,8 | плита | 2 | нет |
 | плита над арыком | 12 100 | 1,0 | коробка | 1: ровная, без сколов | [tengrinews.kz, 2024](https://tengrinews.kz/kazakhstan_news/chto-proishodit-s-aryikami-v-almatyi-546594/) |
 | дверь подъезда | 17 500 | 0,65 | рисунок в шейдере | 1 | не искал |
 | ворота | 7 700 | 0,85 | лист с полосами | 1: нет рамы, петель, замка | не искал |
 | **скамейка** (`bench`, `bench_cast`) | 15 400 | 0,64 | было до 2200 на картинке 512, стало до 6000 | было 1, стало 3 | [yvision.kz, 2016](https://yvision.kz/post/kak-v-almaty-menyayut-odni-skameyki-i-urny-na-drugie-714117) |
 | фонарь парка | 5 100 | 0,56 | 2400, 256 | 2 | готовая модель |
-| **решётка над арыком** | 4 000 | 0,44 | было 12 на прут, стало до 2500 | было 1, стало 3 | [tengrinews.kz, 2024](https://tengrinews.kz/kazakhstan_news/chto-proishodit-s-aryikami-v-almatyi-546594/) |
+| **решётка над арыком** | 4 000 | 0,44 | было 12 на прут, стало до 2500 | было 1, стало 3 | фото решётки не нашёл, сделана по обычному устройству: прутья, приваренные к уголку |
 | светофор | 3 700 | 0,40 | код | 1 | не искал |
 | **бак** (`container`, `container_dark`) | 3 900 | 0,38 | было до 2600 на картинке 512, стало до 7900 | было 1, не тот вид бака; стало 3 | [tengrinews.kz, 20.08.2025](https://tengrinews.kz/kazakhstan_news/von-tresh-jiteli-almatyi-rasskazali-problemah-vyivozom-578462/) |
 | **урна** (`bin`, `bin_stone`) | 4 300 | 0,30 | было 700 и 1600 на картинке 256, стало 2800…6800 | было 0, не тот вид урны; стало 3 | [bes.media, 2025](https://bes.media/news/ulichnie-urni-almati-stanut-bolshe), [orda.kz, 19.06.2025](https://orda.kz/posle-obordjurivanija-nachalos-oburnivanie-zachem-v-almaty-menjajut-normalnye-musorki-na-novye-403180), [yvision.kz, 2016](https://yvision.kz/post/kak-v-almaty-menyayut-odni-skameyki-i-urny-na-drugie-714117) |
@@ -38,10 +38,10 @@
 
 | место | координаты x, z | что в игре | что там бывает | фото |
 |---|---|---|---|---|
-| за домом | -1382, -488 | @BEHIND@ | спуск в подвал под косой крышей из листа с решёткой, продухи в цоколе, отмостка с трещиной | [Walking Almaty](https://www.walkingalmaty.com/basement-stairs), год не нашёл |
-| у подъезда, под лестницей и козырьком | -2882, 520 | @PORCH@ | решётчатая калитка под маршем, за ней вещи жильцов, бельё на перилах | [Walking Almaty](https://www.walkingalmaty.com/basement-stairs), год не нашёл; [sputnik.kz, 28.10.2018](https://ru.sputnik.kz/20181028/istoriya-almaty-starye-dvory-vethoe-zhile-foto-7756154.html) |
-| между гаражами | -4453, 2961 | @GARAGE@ | ряд побелённых кладовых с двустворчатыми дверями, шиферная крыша, старые доски, листья | [time.kz, 18.09.2026](https://time.kz/articles/nu/2026/09/18/ubiraj-svoj-saraj), [sputnik.kz, 28.10.2018](https://ru.sputnik.kz/20181028/istoriya-almaty-starye-dvory-vethoe-zhile-foto-7756154.html) |
-| контейнерная площадка | -1401, -415 | @SITE@ | поддоны и ящики у баков, матрас, клетчатые сумки, коробки; во многих дворах заглублённые круглые контейнеры с зелёной крышкой | [informburo.kz, 29.05.2026](https://informburo.kz/stati/novye-konteinery-starye-privycki-pocemu-dvory-almaty-prodolzaiut-tonut-v-musore) |
-| арка во двор | @ARCHXZ@ | @ARCH@ | свод, шлагбаум, провода вдоль стены, водосток в углу, асфальт с заплатами | [np.kz, 08.02.2026](https://np.kz/news/sreda-obitaniya/nash-kraj/romantika-i-istoriya-goroda) |
+| за домом | -1382, -488 | голая стена с окнами и витриной, у стены чистая плитка и газон | спуск в подвал под косой крышей из листа с решёткой, продухи в цоколе, отмостка с трещиной | [Walking Almaty](https://www.walkingalmaty.com/basement-stairs), год не нашёл |
+| у подъезда, под лестницей и козырьком | -2882, 520 | ступени, козырёк, урна и скамейка; под площадкой сплошной бетон | решётчатая калитка под маршем, за ней вещи жильцов, бельё на перилах | [Walking Almaty](https://www.walkingalmaty.com/basement-stairs), год не нашёл; [sputnik.kz, 28.10.2018](https://ru.sputnik.kz/20181028/istoriya-almaty-starye-dvory-vethoe-zhile-foto-7756154.html) |
+| между гаражами | -4453, 2961 | две гладкие серые стены, щель 0,7 м, трава | ряд побелённых кладовых с двустворчатыми дверями, шиферная крыша, старые доски, листья | [time.kz, 18.09.2026](https://time.kz/articles/nu/2026/09/18/ubiraj-svoj-saraj), [sputnik.kz, 28.10.2018](https://ru.sputnik.kz/20181028/istoriya-almaty-starye-dvory-vethoe-zhile-foto-7756154.html) |
+| контейнерная площадка | -1401, -415 | баки, теперь с мешками и мелочью вокруг; крупного хлама нет | поддоны и ящики у баков, матрас, клетчатые сумки, коробки; во многих дворах заглублённые круглые контейнеры с зелёной крышкой | [informburo.kz, 29.05.2026](https://informburo.kz/stati/novye-konteinery-starye-privycki-pocemu-dvory-almaty-prodolzaiut-tonut-v-musore) |
+| арка во двор | -97, 615 | проезд прорезан насквозь, потолок плоский, на стенах ничего; шлагбаума и водостока нет | свод, шлагбаум, провода вдоль стены, водосток в углу, асфальт с заплатами | [np.kz, 08.02.2026](https://np.kz/news/sreda-obitaniya/nash-kraj/romantika-i-istoriya-goroda) |
 
 Строится следующим заходом.
