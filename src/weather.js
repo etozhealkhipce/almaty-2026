@@ -21,7 +21,8 @@ export const KINDS={
  cloudy:{name:'Облачно',rain:0,snowfall:0,fog:0,smog:.05,storm:0,wind:.3,cloud:.75,ice:0,dt:-3},
  drizzle:{name:'Морось',rain:.3,snowfall:0,fog:.1,smog:0,storm:0,wind:.25,cloud:.88,ice:0,dt:-5},
  rain:{name:'Дождь',rain:.72,snowfall:0,fog:.12,smog:0,storm:0,wind:.45,cloud:.96,ice:0,dt:-7},
- after:{name:'После дождя',rain:0,snowfall:0,fog:.05,smog:0,storm:0,wind:.12,cloud:.42,ice:0,dt:-5}/* the shower has gone, everything is still wet */,
+ heavy:{name:'Тяжёлые тучи',rain:0,snowfall:0,fog:.03,smog:0,storm:0,wind:.22,cloud:.86,gap:1,ice:0,dt:-3}/* dark clouds with a clear strip under them: at sunset the sun shines in from the side */,
+ after:{name:'После дождя',rain:0,snowfall:0,fog:.05,smog:0,storm:0,wind:.12,cloud:.72,gap:.85,ice:0,dt:-5}/* the shower has gone, everything is still wet */,
  thunderstorm:{name:'Гроза',rain:1,snowfall:0,fog:.15,smog:0,storm:1,wind:.95,cloud:1,ice:0,dt:-7},
  dust:{name:'Пыльный ветер',rain:0,snowfall:0,fog:0,smog:.1,dust:1,storm:0,wind:1,cloud:.4,ice:0,dt:-1},
  fog:{name:'Туман',rain:0,snowfall:0,fog:1,smog:0,storm:0,wind:.04,cloud:.7,ice:0,dt:-3},
@@ -75,7 +76,7 @@ const D0=DEC*RAD,H0=Math.acos((Math.sin(31*RAD)-Math.sin(LAT)*Math.sin(D0))/(Mat
 
 export function createWeather(ctx={},{seed,hour=null}={}){
  const bus=ctx.bus,emit=(n,p)=>bus?.emit(n,p),G=()=>ctx.app?.state;
- const s={kind:'clear',prev:'clear',rain:0,wet:0,snow:0,fog:0,wind:.15,cloud:.05,temp:33,hour:ANCHOR,smog:0,dust:0,heat:0,storm:0,snowfall:0,ice:0,pool:0,ditch:0,night:0,power:1,flash:0,day:1,date:0};
+ const s={kind:'clear',prev:'clear',rain:0,wet:0,snow:0,fog:0,wind:.15,cloud:.05,gap:0,temp:33,hour:ANCHOR,smog:0,dust:0,heat:0,storm:0,snowfall:0,ice:0,pool:0,ditch:0,night:0,power:1,flash:0,day:1,date:0};
  /** MODS, all 1 (or 0) in fair weather. carSpeed, density: traffic · run: pace of people without an umbrella · umbrella: share of people under one */
  const mods={carSpeed:1,density:1,run:1,umbrella:0};
  let sd=seed,list=null,listSeed=null,listDay=0,force=null,vis=20000,strikeT=6,started=false,q=0;const roar=[];
@@ -90,7 +91,7 @@ export function createWeather(ctx={},{seed,hour=null}={}){
   force={kind,t:seconds,day:s.day,...o};turn(kind);if(snap)settle();return true}
  /** everything where it would be after an hour of this */
  function settle(){const K=KINDS[s.kind];for(const k of FAST)s[k]=k==='wind'?force?.wind??K.wind:K[k]||0;s.temp=force?.temp??warm(s.kind,s.hour);s.wet=wetGoal();s.pool=poolGoal();s.snow=s.snowfall>0?.85:s.kind==='ice'?.18:0;s.ditch=force?.ditch??(s.rain>.6?s.rain*.8:s.kind==='after'?.45:0);s.power=power;numbers()}
- const FAST=['rain','snowfall','fog','smog','dust','storm','wind','cloud','ice'],RATE={rain:14,snowfall:16,fog:26,smog:34,dust:9,storm:10,wind:12,cloud:18,ice:30};const power=1;
+ const FAST=['rain','snowfall','fog','smog','dust','storm','wind','cloud','ice','gap'],RATE={gap:22,rain:14,snowfall:16,fog:26,smog:34,dust:9,storm:10,wind:12,cloud:18,ice:30};const power=1;
  const wetGoal=()=>clamp(Math.max(s.rain*2.2,s.kind==='after'?.82:0,s.fog*.35,s.snow>.05&&s.temp>.5?.8:0,s.snowfall*.35));
  const poolGoal=()=>clamp(Math.max(s.rain*1.15,s.kind==='after'?.6:0));
  function lightning(dt){

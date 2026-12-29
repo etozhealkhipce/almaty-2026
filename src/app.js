@@ -3,7 +3,7 @@
 // Bus out: game:place {x,z,a} (main.js moves him there) · app:seen {place} · app:note {text}
 import {PLACES,landing} from './places-list.js';
 const KEY='almaty2026',SPEED=.6;// minutes of the day in a second
-export const SKIES=[['clear','Ясно'],['cloudy','Облачно'],['rain','Дождь'],['after','После дождя'],['fog','Туман'],['auto','Само']];
+export const SKIES=[['clear','Ясно'],['cloudy','Облачно'],['rain','Дождь'],['after','После дождя'],['heavy','Тяжёлые тучи'],['fog','Туман'],['auto','Само']];
 export function createApp(ctx){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch{}
  const num=(v,d)=>Number.isFinite(v)?v:d;
