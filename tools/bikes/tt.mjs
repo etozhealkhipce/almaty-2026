@@ -6,7 +6,7 @@ import { lerp } from './sculpt.mjs';
 export const GEO = { R, wb: 1.010, bb: [.264, -.4033], rake: 17.5 * Math.PI / 180, offset: .044, crank: .17 };
 const [by, bz] = GEO.bb, ca = Math.cos(GEO.rake), sa = Math.sin(GEO.rake), AX = [R, -GEO.wb], A0 = [AX[0] - GEO.offset * sa, AX[1] + GEO.offset * ca], S = t => [A0[0] + ca * t, A0[1] + sa * t], head = (t, x = 0) => [x, ...S(t)], SA = 78 / 57.29578, st = t => [0, by + Math.sin(SA) * t, bz + Math.cos(SA) * t], GAP = .3985;
 /** pad: where the joint of his right elbow is when the forearm lies on the pad; low: the ends of the extensions */
-export const SPEC = { R, wb: GEO.wb, rake: GEO.rake, pivot: head(.42), seat: [0, .922, -.280], bb: [0, by, bz], crank: .17, peg: [.122, by, bz], bar: [.795, -.946, .2043], low: [.961, -1.0736, .0519], pad: [.931, -.768, .098], standAt: [-.075, R, 0], lean: .07, sus: { f: [.0015, .0025], r: [.0015, .0025] } };
+export const SPEC = { R, wb: GEO.wb, rake: GEO.rake, pivot: head(.42), seat: [0, .922, -.280], bb: [0, by, bz], crank: .17, peg: [.122, by, bz], bar: [.795, -.946, .2043], low: [.961, -1.0736, .0519], pad: [.930, -.739, .099], standAt: [-.075, R, 0], lean: .07, sus: { f: [.0015, .0025], r: [.0015, .0025] } };
 
 /* ---------- what his right hand meets ---------- */
 const horn = [[.186, .796, -.868], [.1985, .7945, -.884], [.2045, .7935, -.910], [.2060, .7940, -.950], [.2065, .7965, -.992]], grip = blade(horn.map((p, i) => ({ p, w: i ? .0128 : .0118, f: .0150, b: .0150, up: [0, 1, 0] })), { n: 26 });

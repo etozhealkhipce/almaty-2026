@@ -1198,7 +1198,7 @@ function* build(own) {
     R.tired = on * num(state.tired); R.breath = num(state.breath); toward('upset', on * num(state.upset), state.upset ? 14 : 5, dt);
     toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 11, dt); toward('wish', R.wish0, 11, dt); toward('trunk', R.wish, 7, dt);
     toward('low', on * ss(3.5, 9, v), 1.5, dt); toward('ahead', on * (state.ahead ? 1 : 0), state.ahead ? 12 : 5, dt); R.trip = (R.trip + v * dt) % 1000;
-    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); toward('under', on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && R.climb < .3 && R.stand < .3 && airT <= .05 ? 1 : 0), R.brake > .05 ? 9 : l?.rate || 4.5, dt); }
+    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); const to = on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && R.climb < .3 && R.stand < .3 && airT <= .05 ? 1 : 0), step = dt * (R.brake > .05 && !to ? 2.5 : l?.rate || 2); /* an even movement, .4 s to the brakes */ R.under += clamp(to - R.under, -step, step); }
     toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
   }
@@ -1266,7 +1266,7 @@ function* build(own) {
       if (over <= .002) break;
       p[F.spine] += over * 1.1; p[F.head] -= over * .7; p[F.spine + 1] *= .88; p[F.spine + 2] *= .85; p[F.hipsR + 2] *= .9; p[F.hips + 2] -= over * .35;
     }
-    if (pads && under) { trunk(p); _q2.copy(WQ[B.chest]).invert(); for (const [n] of SIDES) { const k = under2[n], e = F['elbow' + n]; v0.copy(G['pad' + n]).sub(WP[B['arm' + n]]).normalize().applyQuaternion(_q2); v1.set(p[e], p[e + 1], p[e + 2]).normalize().lerp(v0, k); p[e] = v1.x; p[e + 1] = v1.y; p[e + 2] = v1.z; } }
+    if (pads && under) { trunk(p); _q2.copy(WQ[B.chest]).invert(); for (const [n, s] of SIDES) { const k = under2[n], e = F['elbow' + n]; v0.copy(G['pad' + n]).sub(WP[B['arm' + n]]).normalize().applyQuaternion(_q2); v1.set(p[e], p[e + 1], p[e + 2]).normalize().lerp(v0, k); v1.x += s * .5 * Math.sin(Math.PI * k); /* round the outside, not through the line of the arm */ p[e] = v1.x; p[e + 1] = v1.y; p[e + 2] = v1.z; } }
     for (const [n, s, , peg] of SIDES) {
       const g = G[peg];
       set(p, 'foot' + n, g.x, g.y + ANKLE - .005, g.z + .06); set(p, 'footR' + n, (step ? .12 : .02) - .12 * up, -s * .09); set(p, 'knee' + n, s * (ped ? .1 : lerp(step ? .16 : .24, .3, up) * (1 - .5 * tuck)), .35, -1);
@@ -1521,6 +1521,13 @@ function* build(own) {
     const l = Math.hypot(dx, dz); if (!(l > 0) || !(power > 0)) return; const c = Math.cos(lastYaw), s = Math.sin(lastYaw), k = Math.min(1.5, power) * 6.5 / l, x = (dx * c - dz * s) * k, z = (dx * s + dz * c) * k;
     hit.on = true; hit.vx = clamp(hit.vx + x, -9, 9); hit.vz = clamp(hit.vz + z, -9, 9); hit.vt = clamp(hit.vt + side * z * .8, -7, 7);
   }
+  /** the last word on the kinds with a long reach: what sways and leans him after the pose must not pull a hand off its place. The trunk gives way, the arms keep a soft elbow */
+  function reachFor(p) {
+    for (let i = 0; i < 8; i++) {
+      trunk(p); let over = 0; for (const [n, s] of SIDES) { basisQ(get(p, 'handF' + n, hf).normalize(), get(p, 'handP' + n, hp), hQ).multiply(restHand[s < 0 ? 0 : 1]); v0.copy(HANDF(s)).multiplyScalar(GRIP[0]).addScaledVector(HANDP(s), GRIP[1]).applyQuaternion(hQ); over = Math.max(over, get(p, 'hand' + n, v1).sub(v0).distanceTo(WP[B['arm' + n]]) - .543); }
+      if (over <= .001) return; p[F.spine] += over * 1.1; p[F.head] -= over * .7; p[F.hips + 2] -= over * .3;
+    }
+  }
   function react(p, dt, state, riding) {
     const speed = state.speed || 0;
     accS += (clamp((Math.abs(speed) - prevSpeed) / Math.max(dt, 1e-3), -8, 8) - accS) * (1 - Math.exp(-7 * dt)); prevSpeed = Math.abs(speed);
@@ -1724,6 +1731,7 @@ function* build(own) {
     blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5;
     if (blinkT < 0) out[F.blink] = Math.max(out[F.blink], Math.sin(Math.PI * -blinkT / .14));
     out[F.blink] = sat(out[F.blink]) + .02;
+    if (riding && fit.low) reachFor(out);
     fin1.set(fin0); fin0.set(out); solve(out, bones);
     rag.clip = false;
     if (rag.k > 0) applyRag();
