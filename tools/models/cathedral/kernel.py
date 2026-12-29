@@ -6,7 +6,7 @@ import numpy as np
 PI = math.pi
 # name: (layer of the sheets, colour sRGB). Layers: 0 painted wood, 1 painted sheet metal, 2 smooth stained wall, 3 plates and ornaments, 4 granite
 MAT = {
-    'yellow': (2, '#e8c383'), 'cream': (2, '#ecd09a'), 'white': (0, '#e9ebec'), 'shade': (0, '#b9bfc8'), 'red': (0, '#c2322f'), 'blue': (0, '#1a78b4'), 'green': (1, '#5fae97'), 'pipe': (1, '#e4e6e7'), 'teal': (1, '#58a8a6'),
+    'yellow': (2, '#e8c383'), 'cream': (2, '#ecd09a'), 'white': (0, '#e9ebec'), 'shade': (0, '#b9bfc8'), 'red': (0, '#c2322f'), 'blue': (0, '#1a78b4'), 'green': (1, '#5fae97'), 'pipe': (1, '#e4e6e7'), 'teal': (1, '#58a8a6'), 'lap': (1, '#4f9a84'),
     'lime': (1, '#86ba7c'), 'plinth': (0, '#86301f'), 'granite': (4, '#9b9a98'), 'iron': (1, '#24272b'), 'door': (1, '#27333c'), 'ochre': (0, '#c9932f'), 'darkroof': (1, '#4a7f70'), 'grey': (1, '#8f9596'), 'brass': (1, '#a97f36'),
     'ribgold': (1, '#c6a052'), 'pw': (3, '#ffffff'), 'pb': (3, '#ffffff'), 'pg': (3, '#ffffff'), 'pr': (3, '#ffffff'), 'cap': (3, '#ffffff'), 'rosette': (0, '#b3202a'), 'dark': (0, '#1a1c1e'),
     'gold': (-1, '#ffffff'), 'glass': (-2, '#ffffff'), 'stain': (-2, '#7a3038'), 'lamp': (-3, '#fff2da'), 'lacew': (-4, '#eef0f2'), 'lacei': (-4, '#2a2e33'), 'laceg': (-4, '#d9a441'),
@@ -124,8 +124,13 @@ class K:
             a, b = path[i], path[(i + 1) % n]; dx, dy = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dy); c = max(1, round(l / step))
             if l < step: continue
             d = (dx / l, dy / l); nn = (-d[1], d[0])
+            cut = [0, 0]
+            for e, (p, q) in enumerate(((path[i - 1] if i or closed else None, a), (b, path[(i + 2) % n] if i + 2 < n or closed else None))):  # inner corners: no two teeth in one place
+                if plan or p is None or q is None: continue
+                v = np.subtract(q, p); v = v / (np.linalg.norm(v) or 1); w1, w2 = (v, d) if e == 0 else (d, v); turn = math.atan2(w1[0] * w2[1] - w1[1] * w2[0], w1[0] * w2[0] + w1[1] * w2[1]); cut[e] = u1 * math.tan(turn / 2) if turn > .1 else 0
+            c = max(1, round((l - cut[0] - cut[1]) / step))
             for k in range(c):
-                t = (k + .5) * l / c
+                t = cut[0] + (k + .5) * (l - cut[0] - cut[1]) / c
                 if plan: m = s.frame((a[0] + d[0] * t, z, a[1] + d[1] * t), (d[0], 0, d[1]), (nn[0], 0, nn[1]))
                 else: m = np.eye(4); m[:3, 0] = (*d, 0); m[:3, 1] = (*nn, 0); m[:3, 3] = (a[0] + d[0] * t, a[1] + d[1] * t, z); m = _F(s, m)
                 with m: s.box(mat, -w / 2, u0, o0, w / 2, u1, o1, 'bt')
@@ -171,7 +176,17 @@ class K:
         dn = np.array([n[0], 0, n[2]]); l = np.linalg.norm(dn)
         if l < 1e-3: return
         dn /= l; h = np.cross((0, 1, 0), dn); u = P @ h; o = P[0]
-        for v in np.arange(math.ceil((u.min() + .05) / step - phase) * step + phase * step, u.max() - .05, step):
+        def line(v):
+            X = [P[i] + (P[(i + 1) % len(P)] - P[i]) * (v - u[i]) / (u[(i + 1) % len(P)] - u[i]) for i in range(len(P)) if (u[i] - v) * (u[(i + 1) % len(P)] - v) < 0]; return X if len(X) == 2 else None
+        V = np.arange(math.ceil((u.min() + .05) / step - phase) * step + phase * step, u.max() - .05, step)
+        if s.D > 1 and step < 1:  # cross laps of the sheets, every strip at its own height (47)
+            for v in V[:-1]:
+                E, Q = line(v + .02), line(v + step - .02)
+                if not E or not Q: continue
+                E, Q = [sorted(x, key=lambda p: p[1]) for x in (E, Q)]; lo, hi = max(E[0][1], Q[0][1]) + .1, min(E[1][1], Q[1][1]) - .1; sl = l; g = s.R.uniform(.3, 2.2) * sl
+                while lo + g < hi:
+                    f = lambda e: e[0] + (e[1] - e[0]) * (lo + g - e[0][1]) / (e[1][1] - e[0][1]); a, b = f(E), f(Q); d = np.cross(n, b - a); d = d / np.linalg.norm(d) * .011; t = n * .006; W = [a - d + t, b - d + t, b + d + t, a + d + t]; s.ring3('lap', W if np.dot(np.cross(W[1] - W[0], W[2] - W[0]), n) > 0 else W[::-1]); g += s.R.uniform(1.8, 2.3) * sl
+        for v in V:
             X = []
             for i in range(len(P)):
                 a, b = u[i], u[(i + 1) % len(P)]
