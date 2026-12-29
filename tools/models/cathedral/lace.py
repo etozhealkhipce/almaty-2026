@@ -32,9 +32,13 @@ def draw():
         c.line([(o + .25 + .235 * math.cos(PI * i / 24), .15 + .60 * math.sin(PI * i / 24)) for i in range(25)], 7); c.line([(o + .25, .15), (o + .25, .78)], 8)
         for q in (-1, 1): c.line([(o + .25, .15), (o + .25 + q * .10, .42)], 7); c.line([(o + .25, .15), (o + .25 + q * .20, .34)], 7); c.ring(o + .25 + q * .068, .57, 29, 19); c.ring(o + .25 + q * .165, .34, 29, 19); c.ring(o + .25 + q * .205, .67, 19, 8)
     c = cell('rail')
-    for x, sx in ((.5, -1), (.5, 1)):
-        for y, sy in ((.5, 1), (.5, -1)): c.spiral(x + sx * .24, y + sy * .24, 50, PI * (.5 if sx * sy > 0 else 1.5), sx * sy * 9, 9); c.spiral(x + sx * .13, y + sy * .10, 24, 0, sx * sy * 7, 8)
-    c.ring(.5, .5, 22, 9); c.line([(0, 0), (0, 1)], 10); c.line([(1, 0), (1, 1)], 10); c.line([(.5, 0), (.5, .4)], 8); c.line([(.5, .6), (.5, 1)], 8)
+    # lyre of curls round a rod with a ring under the hand rail (2024, from the square)
+    c.line([(.5, 0), (.5, .86)], 6); c.ring(.5, .93, 15, 5); c.line([(0, 0), (0, 1)], 6); c.line([(1, 0), (1, 1)], 6)
+    for q in (-1, 1):
+        for v in (-1, 1):
+            c.line([(.5 + q * (.02 + .30 * math.sin(PI * .62 * i / 24)), .45 + v * .34 * (1 - math.cos(PI * .62 * i / 24)) / 1.37) for i in range(25)], 5)
+            c.spiral(.5 + q * .19, .45 + v * .285, 26, 0 if q > 0 else PI, q * v * 7.5, 5, .2); c.spiral(.5 + q * .37, .45 + v * .13, 20, PI if q > 0 else 0, -q * v * 7, 4.5, .2); c.line([(.5 + q * .30, .45 + v * .22), (.5 + q * .40, .45 + v * .36)], 4)
+        c.dot(.5 + q * .05, .45, 8)
     c = cell('grille')  # sheaves of rods with curled ends (43)
     for cx in (.02, .5, .98):
         for cy, h in ((.5, .16), (.79, .10), (.21, .10)):

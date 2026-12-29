@@ -28,7 +28,7 @@ im = bpy.data.images.load(lp) if lp and os.path.exists(lp) else None; pl = bpy.d
 for nm in NAMES:
     ly, col = MAT[nm]; m = bpy.data.materials.new(nm); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = lin(col); b.inputs['Roughness'].default_value = .5 if ly == 1 else .7; q = m.node_tree
     if nm == 'gold': b.inputs['Base Color'].default_value = (.86, .56, .17, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .22
-    if ly == -2: b.inputs['Base Color'].default_value = (.02, .025, .03, 1) if nm == 'glass' else (.05, .012, .015, 1); b.inputs['Roughness'].default_value = .05
+    if ly == -2: b.inputs['Base Color'].default_value = tuple((int(MAT[nm][1][q:q + 2], 16) / 255) ** 2.2 for q in (1, 3, 5)) + (1,); b.inputs['Roughness'].default_value = .05
     if ly == -4 and im:
         t = q.nodes.new('ShaderNodeTexImage'); t.image = im; q.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
     if ly == 3 and pl:
