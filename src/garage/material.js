@@ -1,17 +1,9 @@
 // What the sporting bicycles, helmets and shoes are made of: one physical material with a table of surfaces (the numbers of tools/bikes/parts.mjs, MAT), paint under lacquer, carbon that shows its cloth.
 // Colours are uniforms, so another paint is there at once: material.userData.paint(n). Bump comes from known slopes and the derivatives of the place, never from a computed height.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { PAINTS } from './catalog.js';
 /** [colour, roughness, metal, lacquer] by number of the surface */
 const SURF = [['#808080', .42, .25, 1], ['#15161a', .36, .35, .9], ['#17181a', .52, .15, .12], ['#141517', .36, .55, .25], ['#a9adb2', .3, 1, 0], ['#8f8c86', .3, .95, 0], ['#17171a', .9, 0, 0], ['#1b1a1b', .82, 0, 0], ['#17181a', .74, 0, 0], ['#16171a', .66, 0, 0], ['#141416', .6, 0, .08],
   ['#b9bfc4', .38, 0, .25], ['#808080', .4, 0, .2], ['#ff1a0a', .2, 0, .6], ['#fff2d2', .12, 0, .8], ['#8d8a84', .28, .95, 0], ['#8fa39a', .16, 0, .9], ['#17181a', .5, 0, .1], ['#b5b6b8', .26, 1, 0], ['#808080', .4, .1, .6], ['#0f1012', .5, .3, .15], ['#131417', .4, .3, .55], ['#0b0c0e', .08, .2, 1], ['#26282c', .85, 0, 0], ['#e9e8e2', .4, 0, .5], ['#808080', .34, .05, 1], ['#1b1c1f', .95, 0, 0], ['#1c1d20', .8, 0, 0], ['#17181b', .7, 0, 0], ['#808080', .36, 0, .75], ['#12161b', .05, .55, 1]];
-/** paints: a, b, c = the three colours of the pattern, metal of a, tape, wall of the tyre, bottle; carbon where b is null */
-export const PAINTS = {
-  road: [
-    { name: 'Еловый и медь', a: '#0f4a42', metal: .55, b: null, c: '#d0713a', tape: '#16181a', wall: '#1b1a1b', bottle: '#d9dcdc' },
-    { name: 'Белый и янтарь', a: '#e8e6df', metal: .05, b: null, c: '#e79a1f', tape: '#ecebe6', wall: '#a87f55', bottle: '#cfd4d8' },
-    { name: 'Карбон и вишня', a: null, metal: .3, b: '#7c1024', c: '#e9e7e2', tape: '#16181a', wall: '#1b1a1b', bottle: '#c4c9ce' },
-  ],
-};
 let letters = null;
 /** our own word, white on nothing: read as a mask */
 function word() { if (letters) return letters; const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 italic 116px Arial Black, Arial, sans-serif'; const w = g.measureText('АЛМАТЫ').width || 600; g.save(); g.translate(512, 68); g.scale(980 / w, 1); g.fillText('АЛМАТЫ', 0, 0); g.restore(); letters = new THREE.CanvasTexture(c); letters.anisotropy = 8; return letters; }

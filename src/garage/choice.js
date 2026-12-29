@@ -1,0 +1,41 @@
+// The choice of bicycle, kit and helmet: remembers it (S.set.look), fetches what it needs, gets it ready for the graphics card and changes everything in one frame; and the camera that goes round him in the menu.
+//   const g = createGarage({ ctx, r, scene, cam, target, use, hero, bones, view, redraw })   g.look, g.pick({ bike: 'road' }) → promise, g.busy, g.eye { on, side } , g.turn(dx, dy), g.zoom(k), g.camera()
+import * as THREE from 'three'; import { BIKES, KITS, sane } from './catalog.js';
+const wait = () => new Promise(f => { let done = false; const go = () => { if (!done) { done = true; f(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); });
+/** use(kind, upgrades, pack): shows a bicycle and tells the player · target(): what the picture is drawn into, the shaders depend on it · view(x, z): something tall stands there */
+export function createGarage({ ctx, r, scene, cam, target, use, bones, view }) {
+  const set = ctx.app.state.set, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), eye = { on: false, side: 0, yaw: .9, pitch: .12, dist: 3.4, want: 3.4 }; let look = set.look = sane(set.look), shown = sane(null), n = 0, busy = 0, failed = false; const ready = new WeakSet();
+  /** shaders and pictures before the first frame that needs them */
+  async function warm(objects, materials) {
+    const g = new THREE.Group(); for (const o of objects) g.add(o); const old = r.getRenderTarget(); r.setRenderTarget(target()); let p; try { p = r.compileAsync(g, cam, scene); } finally { r.setRenderTarget(old); } await p;
+    for (const m of materials) for (const t of [m.map, m.normalMap, ...(m.userData.extra || [])]) if (t && !ready.has(t)) { ready.add(t); await wait(); r.initTexture(t); }
+  }
+  async function apply() {
+    const me = ++n, l = { ...look }; if (same(l, shown)) return true; busy++; failed = false;
+    try {
+      const plain = l.kit === 'own' && l.helmet === 'own', [pack, wear] = await Promise.all([l.bike === 'bike' ? null : import('./index.js').then(m => m.loadBike(l.bike)), plain ? null : import('./wardrobe.js').then(m => m.clothes(l, bones))]); if (me !== n) return false;
+      const fit = [], mats = []; for (const q of wear?.parts || []) if (!ready.has(q.material)) { const m = new THREE.SkinnedMesh(q.geo, q.material); m.bind(ctx.hero.mesh.skeleton, ctx.hero.mesh.bindMatrix); m.receiveShadow = true; fit.push(m); mats.push(q.material); }
+      if (pack && !ready.has(pack)) { pack.kit ??= pack.make(); pack.make = () => pack.kit; const m = new THREE.Mesh(pack.geo.frame, pack.kit.material); m.receiveShadow = true; fit.push(m); mats.push(pack.kit.material); }
+      if (fit.length) { await warm(fit, mats); for (const m of mats) ready.add(m); if (pack) ready.add(pack); } if (me !== n) return false; await wait(); if (me !== n) return false;
+      use(l.bike, l.bike === 'bike' ? {} : { paint: l.paint }, pack); if (wear) wear.on(ctx.hero); else ctx.hero.wear?.({}); shown = l; return true;
+    } catch (e) { console.error('garage', e); if (me === n) { failed = true; look = set.look = { ...shown }; ctx.bus.emit('app:note', { text: 'Не загрузилось. Повторить' }); } return false; } finally { busy--; ctx.bus.emit('garage', {}); }
+  }
+  /** change = part of a look. A bicycle proposes its kit; a paint takes the colour of the kit along while the two belong together */
+  function pick(change) {
+    const was = look; look = { ...look, ...change };
+    if (change.bike && change.bike !== was.bike) { const B = BIKES[change.bike]; Object.assign(look, { paint: 0, kit: B.kit, colour: 0, helmet: B.helmet }); }
+    else if (change.paint !== undefined && look.kit === BIKES[look.bike].kit && was.colour === was.paint) look.colour = look.paint;
+    if (change.kit && change.kit !== was.kit) look.colour = KITS[change.kit].colours && BIKES[look.bike].kit === change.kit ? look.paint : 0;
+    look = set.look = sane(look); ctx.app.save(); return apply();
+  }
+  const to = new THREE.Vector3(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  /** he stands where he stopped; the lens goes round him, nearer where a wall is in the way. eye.side: share of the picture that the panel covers on the left */
+  function camera(dt) {
+    const p = ctx.player, b = p.base === 'ride' ? p : p.base === 'foot' ? { x: p.x, z: p.z, a: p.a, y: p.y } : p.bike, a = b.a + eye.yaw, fwd = p.base === 'ride' ? .5 : 0; eye.dist += (eye.want - eye.dist) * (1 - Math.exp(-9 * dt));
+    const x = b.x - Math.sin(b.a) * fwd, z = b.z - Math.cos(b.a) * fwd, sx = Math.sin(a), sz = Math.cos(a), c = Math.cos(eye.pitch); let d = eye.dist; for (let k = .8; k <= d; k += .15) if (view(x + sx * c * k, z + sz * c * k)) { d = Math.max(.9, k - .3); break; }
+    const near = clamp((3 - d) / 2, 0, 1), y0 = ctx.gy(x, z) + (b.y || 0) + .86 + .2 * near, h = Math.tan(17 / 57.2958) * d, off = h * cam.aspect * eye.side, ox = -sz * off * -1, oz = sx * off * -1;
+    to.set(x - ox, y0, z - oz); const px = to.x + sx * c * d, pz = to.z + sz * c * d, py = Math.max(ctx.gy(px, pz) + .16, y0 + Math.sin(eye.pitch) * d);
+    cam.up.set(0, 1, 0); cam.position.set(px, py, pz); cam.lookAt(to); if (cam.fov !== 34 || cam.near !== .05) { cam.fov = 34; cam.near = .05; cam.updateProjectionMatrix(); }
+  }
+  return { eye, pick, apply, camera, get look() { return look; }, get shown() { return shown; }, get busy() { return busy > 0; }, get failed() { return failed; }, turn(dx, dy) { eye.yaw -= dx * .008; eye.pitch = clamp(eye.pitch + dy * .005, -.12, 1.1); }, zoom(k) { eye.want = clamp(eye.want * k, 1.1, 4.4); } };
+}

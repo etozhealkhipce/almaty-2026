@@ -1196,7 +1196,7 @@ function* build(own) {
     toward('effort', on * R.push * clamp(.28 + .5 * ss(.6, 4, accS) + .6 * ss(.015, .08, hill) + (sprint ? .5 : 0), 0, 1), 3, dt);
     toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 16, dt); toward('wish', R.wish0, 16, dt); toward('trunk', R.wish, 7, dt);
     toward('low', on * ss(3.5, 9, v), 1.5, dt); toward('ahead', on * (state.ahead ? 1 : 0), state.ahead ? 12 : 5, dt); R.trip = (R.trip + v * dt) % 1000;
-    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); toward('under', on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && !R.climb && R.stand < .3 && airT <= .05 ? 1 : 0), 4.5, dt); }
+    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); toward('under', on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && R.climb < .3 && R.stand < .3 && airT <= .05 ? 1 : 0), 4.5, dt); }
     toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
   }
@@ -1283,7 +1283,7 @@ function* build(own) {
     if (k > .001) {
       const tall = ss(.8, .85, seat.y); p[F.kneeL] = lerp(p[F.kneeL], -.45, k); p[F.kneeL + 1] = lerp(p[F.kneeL + 1], .2, k);
       const off = ss(.86, .91, seat.y) * k; p[F.hips] -= (.045 + .03 * tall) * k; p[F.hips + 1] -= .012 * k + .1 * off; p[F.hips + 2] -= .2 * off; p[F.hipsR + 2] += (.06 + .05 * tall) * k; p[F.spine + 2] -= (.045 + .04 * tall) * k; p[F.head + 2] += .02 * k;
-      p[F.spine] = lerp(p[F.spine], .1, off); p[F.head] = lerp(p[F.head], -.12, off);          // astride the frame he stands upright
+      p[F.spine] = lerp(p[F.spine], fit.astride ?? .1, off); p[F.head] = lerp(p[F.head], -.12, off);          // astride the frame he stands upright
     }
   }
   /* ---------- getting on and off ----------

@@ -35,7 +35,7 @@ export function createCamera({cam,view,canopy=()=>false,gy,player,bus}){
   reset(){yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=0},
   update(dt){
    seated=player.base==='foot'?0:player.base==='ride'?Math.min(1,seated+dt*(.3+seated*2.2)):1;// on the way into the saddle it turns behind him slowly
-   T+=dt;idle+=dt;const p=player,base=p.base,sp=base==='ragdoll'?0:Math.abs(p.v),folder=base==='ride'&&p.kind==='bike',rag=base==='ragdoll';
+   T+=dt;idle+=dt;const p=player,base=p.base,sp=base==='ragdoll'?0:Math.abs(p.v),folder=base==='ride',rag=base==='ragdoll';
    if(base==='ride'){
     if(idle>1.3&&Math.abs(p.v)>.6){const k=ease(3.2,dt);orbit-=orbit*k;pitch-=pitch*k}
     // follows the way he goes with a little delay: in a slide the machine turns across the picture, in the air it whirls in front of a quiet camera

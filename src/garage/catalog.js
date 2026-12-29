@@ -1,0 +1,20 @@
+// What can be chosen in the menu: small and always there; models, cloth and materials come only with a choice (index.js, wardrobe.js). Names are keys of src/i18n.js.
+/** kinds of the menu; kit, helmet: what the bicycle proposes. A kind needs a row in src/bikes.js and src/fit.js and, but for the classic one, a file made by tools/bikes */
+export const BIKES = { bike: { name: 'Классический', kit: 'own', helmet: 'own' }, road: { name: 'Шоссейный', kit: 'roadkit', helmet: 'road' } };
+/** a, b, c = the three colours of the pattern (null: bare carbon), metal of a, tape, wall of the tyre, bottle */
+export const PAINTS = {
+  road: [
+    { name: 'Еловый и медь', a: '#0f4a42', metal: .55, b: null, c: '#d0713a', tape: '#16181a', wall: '#1b1a1b', bottle: '#d9dcdc' },
+    { name: 'Белый и янтарь', a: '#e8e6df', metal: .05, b: null, c: '#e79a1f', tape: '#ecebe6', wall: '#a87f55', bottle: '#cfd4d8' },
+    { name: 'Карбон и вишня', a: null, metal: .3, b: '#7c1024', c: '#e9e7e2', tape: '#16181a', wall: '#1b1a1b', bottle: '#c4c9ce' },
+  ],
+};
+/** colours of a kit: first, second, accent; in the order of the paints of its bicycle */
+export const KITS = {
+  own: { name: 'Обычная одежда' },
+  roadkit: { name: 'Шоссейная форма', shoes: 'road', colours: [{ name: 'Еловый и медь', c: ['#12594f', '#e4dfd2', '#d0713a'] }, { name: 'Белый и янтарь', c: ['#e9e7e0', '#23262b', '#e79a1f'] }, { name: 'Карбон и вишня', c: ['#8a1329', '#1c1e23', '#e9e7e2'] }] },
+};
+export const HELMETS = { own: { name: 'Городской' }, road: { name: 'Лёгкий с очками' } };
+export const FIRST = { bike: 'bike', paint: 0, kit: 'own', colour: 0, helmet: 'own' };
+/** a saved choice, with anything unknown put right */
+export function sane(o) { const l = { ...FIRST, ...(o && typeof o === 'object' ? o : {}) }, has = (t, k) => typeof k === 'string' && Object.hasOwn(t, k), at = (a, i) => (a && Number.isInteger(i) && i >= 0 && i < a.length ? i : 0); if (!has(BIKES, l.bike)) l.bike = 'bike'; if (!has(KITS, l.kit)) l.kit = 'own'; if (!has(HELMETS, l.helmet)) l.helmet = 'own'; return { bike: l.bike, paint: at(PAINTS[l.bike], l.paint), kit: l.kit, colour: at(KITS[l.kit].colours, l.colour), helmet: l.helmet }; }
