@@ -1,0 +1,13 @@
+// How a man sits on each kind of bicycle: the ONE place where a kind says what is its own. Everything else comes from the model: ride.grips (rides.js) has the saddle, the grips and the pedals
+// where they are in this frame, so the hips, the hands, the feet and the foot on the ground follow a new frame by themselves, and the lean of the trunk is whatever brings the hands to the grips.
+// What the body does while he rides (effort, bends, kerbs, looking about, a stretch) is laid over this base as amounts and needs no numbers here.
+/** arm: from the shoulder to the wrist when he sits easy, m (.546 is a straight arm): more = more upright, less = lower with bent elbows
+ *  drop: how much less of it at speed · tuck: how much less down a long hill · hips: tilt of the pelvis in the saddle, rad, a sporting seat rolls it forward
+ *  back, over: the hips behind the middle of the saddle and over its top, m (for his own body, over = seat bones in the cushion)
+ *  stand: 0 … 1 how far he comes out of the saddle · rise: his hips over the lower pedal when he is up, m · ahead: how far behind the cranks they are then, m
+ *  fingers, palm, elbow: how the hand lies on the grip and where the elbow points, for the RIGHT side [out, up, back]; tight: the same elbow when he is low
+ *  foot: where the ball of his left foot stands beside the frame when he stops: [out, behind the cranks] · hold: where the free hand rests while he gets on: [out, over the saddle, behind it] */
+export const FIT = {
+  bike: { arm: .535, drop: .05, tuck: .115, hips: .12, back: .03, over: .112, stand: 1, rise: .945, ahead: .06, fingers: [-.18, -.42, -.9], palm: [-.1, -.92, .42], elbow: [.85, -.25, .5], tight: [.55, -.75, .5], foot: [.31, -.02], hold: [.02, .07, -.145] },
+};
+export const fitOf = kind => FIT[kind] || FIT.bike;

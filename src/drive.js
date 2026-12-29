@@ -14,7 +14,7 @@
 //
 // step(dt, inp): throttle, brake 0..1, steer -1..1 (left +), boost (out of the saddle), space held (tap = hop, hold = handbrake), wheelie held,
 // skip / hop: one-frame presses, hand: handbrake directly; on foot mx, mz, run, hop.
-import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCrank} from './gait.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
+import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCranks} from './gait.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
 export const G=9.81;
 /** Downhill he is let off the leash: pull = share of gravity (1 = real, this is an arcade), per = m/s of extra top speed per unit of grade, max = the most of it,
  *  up / bleed = how fast the extra comes and goes, m/s per second. 5% of slope: +16 km/h, 10%: +32, from 14%: +45. */
@@ -58,6 +58,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  const locks=new Set();let base='ride',T=0,mounting=0,stuck=0,overlapT=0,back=0,crashCool=0,edgeT=-9,scrapeT=0,grace=0;
  // what the vertical model remembers: height and speed upwards in the real (sloping) world, the floor of the last step under each wheel; f, r: springs
  let alt=0,kR=0,rR=0,kF=0,rF=0,yr=0,pr=0;const sus={f:0,r:0,vf:0,vr:0};
+ const cranks={a:0,w:0,still:true};let rockK=0;
  let spaceT=0,hopT=0,turbo=0,wheelUp=0,slowAir=-9,spaceOld=false,spaceSlow=false;
  /** the slide: slip b, side s, seconds, metres, sharpest angle. fly: the jump. climb: the thing he is bouncing up onto */
  const slide={on:false,b:0,s:1,t:0,d:0,max:0,spin:false},fly={t:0,x:0,z:0,y:0,top:0,over:0,what:'',b:0,b0:0,p0:0},climb={t:0,obj:null,what:''},stunt={wheel:0,stop:0,x:0,z:0};
@@ -68,6 +69,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  const bike={x:0,z:0,a:0,y:0,lean:0,down:false,c:null,quat:null};
  const me={x:0,z:0,y:0,a:0,v:0,vl:0,lean:0,leanV:0,steer:0,kind:'bike',upgrades:{},bike,air:0,vy:0,surface:'road',onPavement:false,wheelie:0,brake:0,throttle:0,boost:false,skid:0,
   grade:0,hill:0,tilt:0,dive:0,diveV:0,stoppie:0,hopPitch:0,bump:0,trauma:0,wobble:0,crank:0,edge:0,rag,
+  /** what the keys ask of the bars, -1 … 1 · the part of lean that is the bicycle rocking under a standing rider · bumps of the road, m · 1: a step of the ground is about to come under the wheel ·
+   *  seconds of quiet riding or waiting · a moving car or a walker is close */wish:0,rock:0,rough:0,ahead:0,calm:0,near:false,
   /** the whole pitch of the machine as drawn, nose up + */pitch:0,drift:0,slip:0,airT:0,combo:{score:0,mult:1,t:0,list:[]},
   /** 0..1: in the wake of a car */draft:0,/** seconds left of the push after a clean slide, or landing */turbo:0,/** 1 → 0 while he springs back onto the bike after a fall */rise:0,
   /** the trick going on now: {type,dur,score}, type '' when none */live:{type:'',dur:0,score:0},vault:0,/** false: after a fall he gets up on foot, as when somebody shoves him while walking */quick:true,
@@ -112,7 +115,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** wheels on the floor where he is now */
  function settle(){kR=kerb(me.x,me.z);rR=rampH(me.x,me.z);const fx=me.x-Math.sin(me.a)*WB,fz=me.z-Math.cos(me.a)*WB;kF=kerb(fx,fz);rF=rampH(fx,fz);me.y=kR+rR;alt=land(me.x,me.z)+me.y;me.air=me.airT=0;me.vy=0;sus.f=sus.r=sus.vf=sus.vr=0;lift=me.y}
  /** everything that belongs to motion back to rest */
- function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.turbo=me.draft=0;
+ function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.turbo=me.draft=0;me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
   leaving=false;walkTo=null;me.boost=false;yr=pr=turbo=spaceT=hopT=wheelUp=0;high=false;slide.on=false;climb.t=0;stunt.wheel=stunt.stop=0;live('',0,0)}
 
  /** sure: this one throws him, so it is told even right after a bump */
@@ -280,7 +283,11 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const px=me.x,pz=me.z,n=Math.max(1,Math.ceil(S*h/.13));
   for(let i=0;i<n&&base==='ride';i++){const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a);move(h/n,nfx*me.v+lx*me.vl,nfz*me.v+lz*me.vl,i?me.a:a0)}
   if(base!=='ride')return;
-  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);me.crank=turnCrank(me.crank,moved/h,h,thr>0&&!slide.on,me.grade);// gait.js: gears, level pedals when he coasts
+  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);me.crank=turnCranks(cranks,moved/h,h,thr>0&&!slide.on,me.grade,me.lean-me.rock);// gait.js: gears, level pedals when he coasts, the inner one up in a bend
+  // out of the saddle the bicycle goes away from the foot that pushes. Only the picture: the engine knows nothing of it
+  rockK+=((thr&&v>1&&!air&&!cranks.still?(me.boost||me.grade>.055?.05:.01):0)-rockK)*ease(4,h);me.rock=-rockK*Math.sin(me.crank);me.wish=str;me.rough=air?0:ROUGH[surf]*Math.min(1,v/5);
+  // how long nothing has asked for his hands or eyes: riding straight or standing, no brake, no car or walker close by
+  me.calm=str||brk||hand||air||locked||me.boost||me.wobble||me.near||leaving||thr&&v<.5||Math.abs(me.lean)>.12||me.grade>.04?0:me.calm+h;
   stuck=thr>.4&&!locked&&!air&&Math.abs(moved)<.3*h?stuck+h:0;
   if(stuck>.4){// walk the front wheel round; if even that fails, step the whole bike out
    const dirs=str?[Math.sign(str),-Math.sign(str)]:[1,-1];let done=false;for(const d of dirs){const na=me.a+d*2.4*h,m=WB*.5,cx=me.x-Math.sin(me.a)*m,cz=me.z-Math.cos(me.a)*m,x=cx+Math.sin(na)*m,z=cz+Math.cos(na)*m;if(!overlap(x,z,na)){me.x=x;me.z=z;me.a=na;done=true;break}if(!overlap(me.x,me.z,na)){me.a=na;done=true;break}}
@@ -380,9 +387,10 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  function picture(h,acc_,S,om,str,thr,brk,lean_,locked,sp0,tn,surf){
   const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),air=me.air>0,v=Math.abs(me.v);
   // the bars as drawn: into the turn with grip, against it in a slide
-  const bar=slide.on?-slide.b*.75:v<.5?str*.45:Math.atan(yr*WB/Math.max(S,1.2))*1.1+str*.07;me.steer+=(clamp(bar,-.6,.6)-me.steer)*ease(slide.on?9:14,h);
+  const hunt=air||slide.on?0:.075*clamp((v-.25)/.5,0,1)*clamp(1-v/2.8,0,1)*(1-.7*Math.abs(str))*(.6*Math.sin(T*2.9)+.4*Math.sin(T*4.7+1));
+  const bar=hunt+(slide.on?-slide.b*.75:v<.5?str*.45:Math.atan(yr*WB/Math.max(S,1.2))*1.1+str*.07);me.steer+=(clamp(bar,-.6,.6)-me.steer)*ease(slide.on?9:14,h);
   const L=clamp(Math.atan(S*om/G)*.95+(slide.on?slide.s*.1:0),-.95,.95)+me.wobble*.16*Math.sin(T*11+1)+(thr&&v>1?(me.boost||me.grade>.055?-.045:.012)*Math.sin(me.crank):0)/* out of the saddle the bike goes away from the foot that pushes */+(!thr&&v>.2&&v<1.6?.035*Math.sin(T*5.5)*(1.6-v):0)+(!thr&&!air&&v<.3?.07*(1-v/.3):0)/* he stands on his left foot and lets it lean there */,wl=13;
-  if(rode){const k=me.wobble*.16*Math.sin(T*11+1);me.lean=clamp(rig.lean+k,-1.1,1.1);me.leanV=rig.leanV}
+  if(rode){const k=me.wobble*.16*Math.sin(T*11+1);me.lean=clamp(rig.lean+k+me.rock,-1.1,1.1);me.leanV=rig.leanV}
   else{me.leanV+=(wl*wl*(L-me.lean)-1.75*wl*me.leanV)*h;me.lean+=me.leanV*h}
   const acc=clamp(acc_,-12,11),D=acc*(acc>0?.009:.008),wd=13;me.diveV+=(wd*wd*(D-me.dive)-1.1*wd*me.diveV)*h;me.dive+=me.diveV*h;
   // ---- the back wheel up: a little under any hard braking, a real stoppie with Ctrl held, on the nose until he is slow
@@ -467,8 +475,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const riding=base==='ride',onFoot=base==='foot';if(!riding&&!onFoot){return}
   const fx=-Math.sin(me.a),fz=-Math.cos(me.a),len=riding?WB+.3:0,back_=riding?-.2:0,sp=riding?Math.hypot(me.v,me.vl):me.v,dir=me.v<0?-1:1;
   if(cool.size>400)for(const[k,t]of cool)if(T-t>5)cool.delete(k);
-  for(const p of people()){
-   if(!p.live||p.down||p.ko||p.fade<.3)continue;const dx=p.x-me.x,dz=p.z-me.z;if(dx>4||dx<-4||dz>4||dz<-4){passed.delete(p);continue}
+  me.near=false;for(const p of people()){
+   if(!p.live||p.down||p.ko||p.fade<.3)continue;const dx=p.x-me.x,dz=p.z-me.z;if(dx>4||dx<-4||dz>4||dz<-4){passed.delete(p);continue}me.near=true;
    if(lift>1.5)continue;const s=dx*fx+dz*fz,t=clamp(s,back_,len),ex=dx-fx*t,ez=dz-fz*t,d=Math.hypot(ex,ez),R=riding?.46:.5;
    if(d<R){
     if(riding&&sp>1.2){if(cooled(p,3)){emit('hitPerson',{p,speed:sp,x:p.x,z:p.z});me.wobble=Math.max(me.wobble,clamp(sp/14,.2,.8));me.trauma=Math.min(1,me.trauma+.15+sp*.03);me.bump=Math.max(me.bump,Math.min(1,sp/8));me.leanV+=(rnd()-.5)*sp*.3;
@@ -487,7 +495,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   me.draft=Math.max(0,me.draft-1.6*.0167);if(!riding)return;
   const lists=cars();
   for(const list of lists)for(const c of list){
-   if(c.live===false)continue;const rx=c.x-me.x,rz=c.z-me.z;if(rx>15||rx<-15||rz>15||rz<-15)continue;if(c.lv!=null&&gy&&Math.abs(c.lv-gy(me.x,me.z))>2.5)continue;/* on another level */
+   if(c.live===false)continue;const rx=c.x-me.x,rz=c.z-me.z;if(rx>15||rx<-15||rz>15||rz<-15)continue;if(c.lv!=null&&gy&&Math.abs(c.lv-gy(me.x,me.z))>2.5)continue;/* on another level */if((c.v||0)>.5)me.near=true;
    // in the wake of a car: air to breathe and a tow
    if((c.v||0)>4&&me.v>5){const al=rx*c.ux+rz*c.uz,lt=Math.abs(-rx*c.uz+rz*c.ux);if(al>LEN[c.ty]/2+WB&&al<14&&lt<1.5&&fx*c.ux+fz*c.uz>.9){me.draft=Math.min(1,me.draft+.05)}}
    if(rx>9||rx<-9||rz>9||rz<-9||lift>1.25)continue;
@@ -535,6 +543,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   if(air||soft_.x*soft_.x+soft_.y*soft_.y+soft_.z*soft_.z>1e-5)P.y+=wheels.depth(P,me.kind,tyres,WB,me.a,me.lean);
   rel.x=P.x-me.x;rel.y=P.y-b0;rel.z=P.z-me.z;rel.air=air;rel.set=true;me.pitch=P.pitch}
  me.pose=null;
+ function foresee(){me.ahead=0;if(me.air>0||me.v<2.5)return;const fx=-Math.sin(me.a),fz=-Math.cos(me.a),far=me.v*.34;let y=kerb(me.x+fx*(WB+.1),me.z+fz*(WB+.1));for(let i=1;i<5;i++){const d=WB+.1+far*i/4,q=kerb(me.x+fx*d,me.z+fz*d);if(Math.abs(q-y)>.05){me.ahead=1;return}y=q}}
  /** the same for a bike that stands somewhere: b {x,z,a} */
  const Q={x:0,y:0,z:0,pitch:0,ground:0};me.poseOf=b=>rig?wheels.pose(Q,me.kind,!!me.upgrades.tyres,WB,b.x,b.z,b.a,0):null;
  /** rig: src/jolt/rig.js, lay(x,z): what is drawn there over the terrain (src/jolt/layers.js); null: back to the old model */
@@ -558,7 +567,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
      if(me.air>0&&!leap.T){me.vy-=G*h;me.air=Math.max(0,me.air+me.vy*h)}me.surface=at(me.x,me.z)===1?'road':at(me.x,me.z)===2?'paving':'grass';me.onPavement=me.surface==='paving'}}
    spaceWas=!!inp.space;me.bump*=Math.exp(-6*h);me.trauma=Math.max(0,me.trauma-1.6*h);
    if(i===n-1||i%2===1){lift=me.y+me.air;soft()}}
-  if(rig){if(base==='ride')seatPose(dt);else rel.set=false}
+  if(base==='ride')foresee();if(rig){if(base==='ride')seatPose(dt);else rel.set=false}
   return me};
  me.overlap=overlap;me.freeFoot=foot.free;
  return me}
