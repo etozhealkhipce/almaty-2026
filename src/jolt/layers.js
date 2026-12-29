@@ -58,7 +58,7 @@ function packDecks(T, size) {
   if (!T.strips?.length) return null; const P = new Pack(), v = [], stone = [];
   const tri = (a, b, c, s) => { const n = P.y.length; P.tri(a[0], a[2], b[0], b[2], c[0], c[2], n); if (P.y.length > n) { v.push(a[1], b[1], c[1]); stone.push(s); } }, quad = (a, b, c, d, s) => { tri(a, b, c, s); tri(a, c, d, s); };
   for (const s of T.strips) {
-    const p = s.P, n = p.length / 3, h = s.w / 2, A = [], B = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 1] - p[a * 3 + 1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; const x = p[i * 3], z = p[i * 3 + 1], y = p[i * 3 + 2] + STRIP; A.push([x - uz * h, y, z + ux * h]); B.push([x + uz * h, y, z - ux * h]); }
+    const p = s.P, n = p.length / 3, h = s.w / 2, A = [], B = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 1] - p[a * 3 + 1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; const x = p[i * 3], z = p[i * 3 + 1], y = p[i * 3 + 2] + STRIP, q = (s.T?.[i] || 0) * h; A.push([x - uz * h, y + q, z + ux * h]); B.push([x + uz * h, y - q, z - ux * h]); }
     for (let i = 0; i + 1 < n; i++) { const a = A[i], b = A[i + 1], c = B[i + 1], d = B[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < .02) continue; quad(a, b, c, d, 0); if (s.kind > 1) continue; const tx = (b[0] - a[0]) / L, tz = (b[2] - a[2]) / L; for (const [u, w, g] of [[a, b, .3], [d, c, -.3]]) quad(u, w, [w[0] - tz * g, w[1], w[2] + tx * g], [u[0] - tz * g, u[1], u[2] + tx * g], 1); }
   }
   return { ...P.done(0, 0, size, size), v: new Float32Array(v), stone: new Uint8Array(stone) };

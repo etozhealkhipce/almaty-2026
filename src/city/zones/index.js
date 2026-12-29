@@ -23,6 +23,9 @@ export const ZONES=[centre,opera,republic,koktobe,station,almaly,circus,timiryaz
 const AREAS=ZONES.flatMap(z=>z.areas||[]),TILE=512,EDGE=100;// data may reach so far out of the box of its zone, metres
 /** inside an area whose streets are finished in detail; m = metres round it */
 export const inQuarter=(x,z,m=0)=>AREAS.some(q=>(x-q[0])**2+(z-q[1])**2<(q[2]+m)**2);
+const BARE=ZONES.flatMap(z=>z.nopark||[]);
+/** a street that has an end of one of its pieces in such a circle has no parked cars along the kerb */
+export const noPark=(x,z)=>BARE.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
 /** does the tile with the corner X,Z touch such an area */
 export const nearArea=(X,Z)=>AREAS.some(q=>{const dx=Math.max(X-q[0],0,q[0]-X-TILE),dz=Math.max(Z-q[1],0,q[1]-Z-TILE);return dx*dx+dz*dz<q[2]*q[2]});
 /** streets whose last row on one side is a cycle lane: a straight line, the lane lies on the right of the way from its first point to its second */

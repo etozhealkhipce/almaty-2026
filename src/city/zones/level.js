@@ -4,7 +4,7 @@ const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
- turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);inlay(T,X,Z,all('inlay'))}
+ turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
 export function clip(P){for(const[k,v,s]of[[0,0,1],[0,TILE,-1],[1,0,1],[1,TILE,-1]]){const o=[],d=p=>(p[k]-v)*s;P.forEach((b,i)=>{const a=P.at(i-1),p=d(a),q=d(b);if(p*q<0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}if(q>=0)o.push(b)});P=o;if(!P.length)break}return P}
 /** convex pieces of the convex polygon P outside of the triangle t; null when they do not touch */
@@ -16,6 +16,29 @@ const keep=(p,q)=>{if(p.tint)q.tint=p.tint;return q},pairs=f=>{const o=[];for(le
 function within(r,p){if(!p.reduce((c,f)=>c!==pip(r[0][0],r[0][1],pairs(f)),false))return false;const x0=Math.min(...r.map(q=>q[0])),x1=Math.max(...r.map(q=>q[0])),z0=Math.min(...r.map(q=>q[1])),z1=Math.max(...r.map(q=>q[1])),s=(a,b,c,d,e,f)=>(c-a)*(f-b)-(d-b)*(e-a);
  for(const f of p)for(let i=0,j=f.length-2;i<f.length;j=i,i+=2){const ax=f[j],az=f[j+1],bx=f[i],bz=f[i+1];if(Math.max(ax,bx)<x0||Math.min(ax,bx)>x1||Math.max(az,bz)<z0||Math.min(az,bz)>z1)continue;if(ax>=x0&&ax<=x1&&az>=z0&&az<=z1&&pip(ax,az,r))return false;
   for(let k=0;k<r.length;k++){const[cx,cz]=r.at(k-1),[dx,dz]=r[k];if(s(ax,az,bx,bz,cx,cz)*s(ax,az,bx,bz,dx,dz)<=1e-9&&s(cx,cz,dx,dz,ax,az)*s(cx,cz,dx,dz,bx,bz)<=1e-9)return false}}return true}
+/** the outline of a street: P = [[x,z,…],…], h = half its width */
+export const outline=(P,h)=>{const L=[],M=[];P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=-(b[1]-a[1])/l*h,z=(b[0]-a[0])/l*h;L.push([p[0]+x,p[1]+z]);M.push([p[0]-x,p[1]-z])});return[...L,...M.reverse()]};
+/** a street that dips under another one (`cuts`, README.md): the ground is taken away over it, strips of the kinds 2 and 3 (src/city/FORMAT.md) lie in it, so wheels, walkers, traffic and the picture know it already.
+ *  The bridge and the ramps the map has instead (`drop`) become plain ground: asphalt, or paving under a footway */
+function cutting(T,X,Z,c){const x=c.P.map(p=>p[0]),z=c.P.map(p=>p[1]);if(Math.max(...x)+c.w<X||Math.min(...x)-c.w>X+TILE||Math.max(...z)+c.w<Z||Math.min(...z)-c.w>Z+TILE)return;
+ const foot=outline(c.P,c.w/2),B=tris([foot.map(p=>[p[0]-X,p[1]-Z]).flat()]),box=q=>{let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const[u,v]of q){a=Math.min(a,u);b=Math.max(b,u);d=Math.min(d,v);e=Math.max(e,v)}return[a,b,d,e]},F=box(B.flat()),far=(q,m)=>q[0]>=m[1]||q[1]<=m[0]||q[2]>=m[3]||q[3]<=m[2];
+ // what the edges of the asphalt had before: a kerb or none
+ const had=new Map();{let k=0;for(const l of T.surfaces)if(l.code===1)for(const p of l.polys)had.set(p,p.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push(!T.noKerb.has(k++));return o}))}
+ const fresh=new Set();T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.flatMap(p=>{if(far(box(pairs(p[0])),F))return[p];let hit=false;const out=[];for(const t of tris(p)){if(far(box(t),F)){out.push(t);continue}let G=[t];for(const q of B)G=G.flatMap(g=>{const o=outside(g,q);if(!o)return[g];hit=true;return o});out.push(...G)}return hit?out.map(g=>{const n=keep(p,[g.flat()]);if(l.code===1)fresh.add(n);return n}):[p]})}));
+ const gone=T.strips.filter(s=>c.drop.includes(s.edge)),of=s=>{const P=[];for(let i=0;i<s.P.length;i+=3)P.push([s.P[i]+X,s.P[i+1]+Z]);/* a little longer at both ends: where the way bends no wedge stays open */const go=(a,b)=>{const l=Math.hypot(a[0]-b[0],a[1]-b[1])||1;a[0]+=(a[0]-b[0])/l*.8;a[1]+=(a[1]-b[1])/l*.8};go(P[0],P[1]);go(P.at(-1),P.at(-2));return outline(P,s.w/2)};
+ // the map leads its ditches on under the ramps: there they are covered now
+ for(const s of gone){const R=tris([of(s).map(p=>[p[0]-X,p[1]-Z]).flat()]),m=box(R.flat());T.surfaces=T.surfaces.map(l=>l.code!==3?l:{...l,polys:l.polys.flatMap(p=>{if(far(box(pairs(p[0])),m))return[p];let hit=false;const out=[];for(const t of tris(p)){let G=[t];for(const q of R)G=G.flatMap(g=>{const o=outside(g,q);if(!o)return[g];hit=true;return o});out.push(...G)}return hit?out.map(g=>[g.flat()]):[p]})})}
+ T.strips=T.strips.filter(s=>!gone.includes(s));inlay(T,X,Z,[[2,c.deck],...gone.filter(s=>s.cls<6).map(s=>[1,of(s)]),...gone.filter(s=>s.cls>5).map(s=>[2,of(s)])]);
+ // what stood beside or under the ramps does not stand on the asphalt now
+ {const L=gone.filter(s=>s.cls<6).map(of),free=t=>!L.some(r=>pip(t[0]+X,t[1]+Z,r));if(T.trees)T.trees=T.trees.filter(free);if(T.lamps)T.lamps=T.lamps.filter(free)}
+ // kerbs: none between two pieces of asphalt and none along the cutting
+ const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),bb=road.map(p=>box(pairs(p[0])));for(const p of road)if(!had.has(p))fresh.add(p);
+ const on=(u,v,L)=>road.some((p,i)=>(!L||fresh.has(p))&&u>=bb[i][0]&&u<=bb[i][1]&&v>=bb[i][2]&&v<=bb[i][3]&&p.reduce((s,f)=>s!==pip(u,v,pairs(f)),false)),pit=(u,v)=>pip(u+X,v+Z,foot);
+ const K=new Set();let k=0;for(const p of road)p.forEach((r,ri)=>{const n=r.length,old=had.get(p);for(let i=0;i<n;i+=2,k++){if(old&&!old[ri][i/2]){K.add(k);continue}const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12;let open=false;
+   for(const t of[.1,.3,.5,.7,.9]){const u=ax+(bx-ax)*t,v=az+(bz-az)*t;if(old?on(u+ox,v+oz,1)||on(u-ox,v-oz,1):on(u+ox,v+oz)&&on(u-ox,v-oz)||pit(u+ox,v+oz)||pit(u-ox,v-oz))open=true}if(open)K.add(k)}});T.noKerb=K;
+ // nobody rides or walks over the edge from above: the raster has nothing there (9)
+ T.over=[...(T.over||[]),...c.pits.map(r=>({code:9,ring:r.flatMap(p=>[p[0]-X,p[1]-Z])}))];
+ const[i,j]=c.over,lay=(a,b,kind)=>({kind,cls:2,flags:33,w:c.w,lanes:6,street:c.street||0,edge:-1,off:0,open:true,P:c.P.slice(a,b+1).flatMap(p=>[p[0]-X,p[1]-Z,p[2]]),T:c.P.slice(a,b+1).map(p=>p[3]||0)});T.strips.push(lay(0,i,2),lay(i,j,3),lay(j,c.P.length-1,2))}
 /** new beds, ponds and tracks in the paving: [code, ring, colour of soft ground?]. Paving, lawns and earlier rings are cut away under the ring, roads, ditches and water cut the ring itself, so nothing lies on anything; code null leaves an open pit */
 function inlay(T,X,Z,L){if(!L.length)return;const memo=new Map(),cutup=p=>{let t=memo.get(p);if(!t)memo.set(p,t=tris(p));return t},box=new Map(),bounds=p=>{let v=box.get(p);if(!v){v=[1e9,-1e9,1e9,-1e9];const f=p[0];for(let i=0;i<f.length;i+=2){v[0]=Math.min(v[0],f[i]);v[1]=Math.max(v[1],f[i]);v[2]=Math.min(v[2],f[i+1]);v[3]=Math.max(v[3],f[i+1])}box.set(p,v)}return v};
  for(const[code,ring,tint]of L){const r=clip(ring.map(p=>[p[0]-X,p[1]-Z]));if(r.length<3||!big(r)&&r.length<4)continue;const x0=Math.min(...r.map(p=>p[0])),x1=Math.max(...r.map(p=>p[0])),z0=Math.min(...r.map(p=>p[1])),z1=Math.max(...r.map(p=>p[1])),B=tris([r.flat()]);
