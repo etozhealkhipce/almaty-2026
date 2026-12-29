@@ -51,22 +51,18 @@ const skid=sr=>{const a=add(filt(noise(sr,1.1),sr,'bp',2100,9),filt(noise(sr,1.1
 const hop=sr=>{const a=buf(sr,.3);add(a,tone(sr,.16,t=>130+520*t,dec(20)),0,.8);add(a,map(filt(noise(sr,.26),sr,'bp',t=>600+4200*t,1.5),sr,trap(.26,.08,.14)),0,.7);add(a,ring(sr,.12,[[930,.3,40],[1570,.2,55]]),0,.6,sr);return a};
 const land=sr=>{const a=buf(sr,.55);add(a,thud(sr),0,1);add(a,thud(sr),.07,.6,sr);for(let i=0;i<7;i++)add(a,filt(map(noise(sr,.025),sr,dec(160)),sr,'bp',2400+uni()*1800,3),.03+i*.028*(1+uni()*.3),.8*(1-i/9),sr);add(a,ring(sr,.25,[[610,.25,22],[1240,.18,30]]),.02,1,sr);return a};
 const body=sr=>{const a=buf(sr,.6);for(const[t,g]of[[0,1],[.13,.55]]){add(a,tone(sr,.2,x=>48+60*Math.exp(-x*30),dec(19)),t,g,sr);add(a,filt(map(noise(sr,.16),sr,dec(28,.004)),sr,'lp',700),t,g*.9,sr)}return a};
-// time slowing down: everything sags in pitch
-const slowin=sr=>{const d=1.1,f=t=>420*Math.exp(-t*2.3)+45,a=add(tone(sr,d,f,null),tone(sr,d,t=>f(t)*1.5,null),0,.35);add(a,filt(noise(sr,d),sr,'lp',t=>1800*Math.exp(-t*3)+120),0,.5);return map(a,sr,trap(d,.04,.45))};
 
 // ---- the body, the enduro, tricks, jingles
 const grind=sr=>{// a pedal along the kerb: a bright ringing noise that stutters
  const a=noise(sr,1.1),b=add(add(filt(a,sr,'bp',3100,5),filt(a,sr,'bp',4700,8),0,.7),filt(a,sr,'bp',1240,4),0,.6);let g=1;map(b,sr,(t,i)=>{if(!(i%(sr/140|0)))g=.45+.55*uni();return g});return seamless(b,sr,.1)};
-const squeal=sr=>{// rubber sideways: two close whistles that drift against each other, over a hiss
- const d=2.1,a=tone(sr,d,t=>930+26*Math.sin(TAU*t*.5)+14*rnd(),null,'saw'),b=tone(sr,d,t=>1385-34*Math.sin(TAU*t)+18*rnd(),null,'saw');add(a,b,0,.7);const o=filt(filt(a,sr,'bp',1250,1.6),sr,'lp',3600);add(o,filt(noise(sr,d),sr,'bp',2400,2.5),0,.55);return seamless(map(o,sr,t=>.75+.25*Math.sin(TAU*t*11)),sr,.1)};
 const bark=(sr,f,n)=>{const a=buf(sr,.3*n+.1);for(let i=0;i<n;i++){const s=tone(sr,.17,t=>f*(1+.5*Math.sin(Math.PI*t/.17))*(1+.06*rnd()),null,'saw');for(let j=0;j<s.length;j++)s[j]+=rnd()*.5;const o=filt(s,sr,'bp',f*2.6,1.8);add(o,filt(s,sr,'bp',f*5,3),0,.5);add(a,map(o,sr,trap(.17,.012,.09)),i*.3*(1+.1*uni()),1-.15*i,sr)}return a};
 // ---- instruments of the radio: recorded at the pitch in radio.js
 // ---- jingles, written with the same instruments
 import {WEATHER_SOUNDS} from '../weather.js';
 export const SOUNDS={
  ...WEATHER_SOUNDS,
- hop:['shot',.45,hop],land:['shot',.75,land],body:['shot',.85,body],slowin:['shot',.6,slowin],
- squeal:['loop',.6,squeal],grind:['loop',.6,grind],
+ hop:['shot',.45,hop],land:['shot',.75,land],body:['shot',.85,body],
+ grind:['loop',.6,grind],
  asphalt:['loop',.6,sr=>roll(sr,620,.5)],
  paving:['loop',.7,paving],
  grass:['loop',.6,sr=>roll(sr,1700,.6,t=>.6+.4*Math.abs(Math.sin(TAU*7*t)))],
