@@ -317,7 +317,7 @@ def head(k, y, r, h, rot=0, big=False, ch=0, cw=0, ballr=0, low=None):
         with k.move(0, f, 0, ry=PI / 2): cross(k, H, cw, 'crossA' if big else 'crossB')
         for s in (-1, 1):
             for g in (-1, 1):
-                if big: chain(k, (0, f + H * .59, s * cw * .43), (g * low[0] * .45, low[1], s * low[0] * .9), 'chainA', .36); chain(k, (0, f + H * .56, s * cw * .36), (g * .5 * r, y + .52 * h, s * .55 * r), 'chainB', .13)
+                if big: chain(k, (0, f + H * .59, s * cw * .43), (g * low[0] * .45, low[1], s * low[0] * .9), 'chainA', .24); chain(k, (0, f + H * .56, s * cw * .36), (g * .5 * r, y + .52 * h, s * .55 * r), 'chainB', .13)
                 else: chain(k, (0, f + H * .62, s * cw * .34), (g * low[0] * .55, low[1], s * low[0] * .83), 'chainB', .13); chain(k, (0, f + H * .40, s * cw * .24), (g * .45 * r, y + .62 * h, s * .40 * r), 'chainB', .11)
     return b
 
@@ -445,7 +445,7 @@ def belfry(k, D):
                 if D > 1:
                     for u in (-.6, -.2, .2, .6):
                         with k.move(u, 33.53, .24): k.disc('gold', .075, 0, 8, PI, -PI)
-        q = [(1.62 * a, 36.32 + b * 2.95) for a, b in ((.80, 0), (.90, .05), (.99, .2), (1, .34), (.95, .46), (.80, .60), (.60, .72), (.42, .82), (.33, .90), (.30, 1.0))]; gilt(k, q, 0, [0, 2, 4, 6, 9]); k.ribs('gold', q[:8], 8, .07, .02, 0, .02)
+        q = [(1.62 * a, 36.32 + b * 2.95) for a, b in ((.80, 0), (.90, .05), (.99, .2), (1, .34), (.95, .46), (.80, .60), (.60, .72), (.42, .82), (.33, .90), (.30, 1.0))]; gilt(k, q, 0, [0, 2, 4, 6, 9]); e = [(1.31 * math.cos(PI / 8 + PI / 4 * i) , 1.31 * math.sin(PI / 8 + PI / 4 * i)) for i in range(8)]; w = 1.36; o = [(max(-w, min(w, x * 9)) if abs(x) > abs(z) else x * w / abs(z), max(-w, min(w, z * 9)) if abs(z) > abs(x) else z * w / abs(x)) for x, z in e]; [k.quad('gold2', (o[i][0], 36.21, o[i][1]), (o[j][0], 36.21, o[j][1]), (e[j][0] * 1.03, 36.45, e[j][1] * 1.03), (e[i][0] * 1.03, 36.45, e[i][1] * 1.03)) for i in range(8) for j in [(i + 1) % 8]]; [k.add([(a * w, 36.21, b * w), (o[i][0], 36.21, o[i][1]), (e[i][0] * 1.03, 36.45, e[i][1] * 1.03), (e[(i + 1) % 8][0] * 1.03, 36.45, e[(i + 1) % 8][1] * 1.03), (o[(i + 1) % 8][0], 36.21, o[(i + 1) % 8][1])], [(0, 1, 2), (0, 2, 3), (0, 3, 4)], 'gold2') for i, (a, b) in zip((0, 2, 4, 6), ((1, 1), (-1, 1), (-1, -1), (1, -1)))]; k.ribs('gold', q[:8], 8, .07, .02, 0, .02)
         k.revolve('gold', [(.52, 39.2), (.55, 39.24), (.55, 39.36), (.48, 39.4), (.48, 39.62), (.53, 39.66), (.53, 39.8), (.42, 39.86)], 8, 0, False); neck(k, 39.84, 40.42, .40, .47); head(k, 40.74, .81, 2.42, big=True, ch=46.57, cw=2.22, ballr=.32, low=(1.20, 38.35))
 
 
