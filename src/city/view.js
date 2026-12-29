@@ -17,13 +17,13 @@ export function createView({renderer,ground,houses,centre=null}){
  const den=new THREE.DataTexture(new Uint8Array(TILE*DEN*TILE*DEN*4).map((v,i)=>i%4===3?255:i%4===2?255:0),TILE*DEN,TILE*DEN);den.wrapS=den.wrapT=THREE.RepeatWrapping;den.minFilter=den.magFilter=THREE.LinearFilter;den.generateMipmaps=false;den.needsUpdate=true;
  const uDen={value:new THREE.Vector4(0,0,1/(TILE*DEN),1/(TILE*DEN))},tDen={value:den};
  // the centre's ground material on a tile: noise by world position, texture by position in the tile plus where the tile starts, own density picture
- const onTile=(src,key,rep,more='')=>{const m=new THREE.MeshStandardMaterial({color:src.color,map:src.map,normalMap:src.normalMap,roughnessMap:src.roughnessMap,roughness:src.roughness,normalScale:src.normalScale,side:src.side}),old=src.onBeforeCompile;
+ const onTile=(src,key,rep,more='',[was,now]=['',''])=>{const m=new THREE.MeshStandardMaterial({color:src.color,map:src.map,normalMap:src.normalMap,roughnessMap:src.roughnessMap,roughness:src.roughness,normalScale:src.normalScale,side:src.side}),old=src.onBeforeCompile;
   m.customProgramCacheKey=()=>'city-'+key;m.onBeforeCompile=(s,r)=>{old.call(src,s,r);if(s.uniforms.tDen){s.uniforms.tDen=tDen;s.uniforms.uDen=uDen}
    const R=rep.toFixed(4),uv=v=>`${v}=fract(vec2(modelMatrix[3].x,-modelMatrix[3].z)/${R})+vec2(position.x,-position.z)/${R};`;
    s.vertexShader=s.vertexShader.replace('vG=position.xz;','vG=position.xz+modelMatrix[3].xz;'+(more?'vS=aS;':'')).replace('#include <uv_vertex>',uv('vMapUv')+(src.normalMap?uv('vNormalMapUv'):'')+(src.roughnessMap?uv('vRoughnessMapUv'):''));
-   if(more){s.vertexShader=s.vertexShader.replace('varying vec2 vG;','varying vec2 vG;attribute vec4 aS;varying vec4 vS;');s.fragmentShader=s.fragmentShader.replace('varying vec2 vG;','varying vec2 vG;varying vec4 vS;').replace('#include <color_fragment>',more+'\n#include <color_fragment>')}};return m};
+   if(more){s.vertexShader=s.vertexShader.replace('varying vec2 vG;','varying vec2 vG;attribute vec4 aS;varying vec4 vS;');s.fragmentShader=s.fragmentShader.replace('varying vec2 vG;','varying vec2 vG;varying vec4 vS;').replace('#include <color_fragment>',more+'\n#include <color_fragment>');if(was)s.fragmentShader=s.fragmentShader.replace(was,'mat2 pvr(vec4 s){float a=floor(dot(s.xy,vec2(65280.,255.))+.5)*4.79369e-5;return mat2(-sin(a),-cos(a),cos(a),-sin(a));}\n'+now)}};return m};
  const horizon=createHorizon(),cull=createCuller({gl:renderer.getContext(),info:renderer.info,horizon});
- const M={...H,road:onTile(H.road,'road',3.1),pave:onTile(H.pave,'pave',2.2),
+ const M={...H,road:onTile(H.road,'road',3.1),pave:onTile(H.pave,'pave',2.2,'/* the courses run with the pavement: src/city/seams.js */',['#define PVR mat2(.9954,.0958,-.0958,.9954)','#define PVR pvr(vS)']),
   // field, wood, scree, dirt road, ballast, sports ground: one sheet, the colour comes with the corner
   soft:onTile(H.soft,'soft',2.4,`if(vS.a>.004){vec3 q=texture2D(tDirt,vG/2.3).rgb;float l=dot(q,vec3(.33));vec3 e=vS.rgb*(.35+2.2*l)*(.7+.6*fbm(vG*.09))*(vS.a>.98?mix(.8+.4*vn(vG*34.),1.,clamp(length(fwidth(vG))*26.,0.,1.)):1.);diffuseColor.rgb=mix(diffuseColor.rgb,e,vS.a*mix(.75+.5*vn(vG*.7),1.,step(.98,vS.a)));}`)};
  const wallUV='{vec2 w=abs(normal.y)>.5?position.xz:vec2((position.z*normal.x-position.x*normal.z)/max(length(normal),.1),position.y);vMapUv=w*.5;';
