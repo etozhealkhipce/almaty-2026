@@ -617,7 +617,7 @@ void dressPants(inout vec3 c,vec3 p){ if(uFit.x>3.5&&uFit.x<5.5&&p.y>.125)c=uCol
 void dressPack(inout vec3 c){ if(uFit.x<.5||uFit.x>2.5)return; c=c.g>c.b*1.5?uCol[4]*lum(c)/${lumOf(LIME)}:uCol[3]*min(1.5,lum(c)/${lumOf(PACK)}); }
 `;
 function makeMaterial(uDecal, uDetail, uFace, uBrow, uFit, uCol, uFem, uHair) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 }); m.userData.detail = uDetail;
   m.onBeforeCompile = sh => {
     sh.uniforms.uFace = uFace; sh.uniforms.uBrow = uBrow; sh.uniforms.uDecal = uDecal; sh.uniforms.uFit = uFit; sh.uniforms.uFem = uFem; sh.uniforms.uHair = uHair; sh.uniforms.uCol = uCol; sh.uniforms.uDetail = { value: uDetail };
     sh.vertexShader = sh.vertexShader
@@ -671,6 +671,7 @@ float surfH; float surfR; float surfM; vec3 surfE;`)
  else if(K==15){ surfR=.2+.35*smoothstep(.55,.8,grime); c=mix(c,c*.55,smoothstep(.62,.7,nz(p*vec3(60.,220.,60.)))*.35); }
  else if(K==16){ surfR=.08; surfM=.3; }
  else if(K==17){ surfR=.3; surfM=.25; c=mix(c,vec3(.025),smoothstep(.72,.76,nz(p*38.))); }
+ else if(K==18){ surfR=.06; float t=smoothstep(1.638-HD,1.684-HD,p.y), f=pow(1.-abs(normalize(vNormal).z),3.); c=mix(vec3(.075,.045,.022),vec3(.012,.014,.017),t); diffuseColor.a=min(.92,mix(.44,.72,t)+.45*f); } // glasses: darker above, brown below, more mirror where one looks along them
  else { surfR=.45; }
  diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=surfR;')
@@ -806,16 +807,19 @@ function helmetBike() {
   });
   for (const s of [-1, 1]) for (const z of [-.055, .06]) push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .09, 1.70 - HD, z), V(s * .084, 1.65 - HD, z * .45), V(s * .076, 1.602 - HD, -.01)]), 12, .003, 4), { kind: 2, skin: B.head, color: '#1a1a1c' });
   chinStrap(.076, 1.605, -.01);
-  // wrap-around sports glasses: with the helmet they leave the face without any particular origin
-  const N = 26, M = 6, p = [], ix = [];
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
-    const a = lerp(-1.24, 1.24, i / N), v = j / M * 2 - 1, h = .0215 - .008 * (a / 1.24) ** 2 - (v < 0 ? (.009 + .004 * LENS[3]) * Math.exp(-((a / .16) ** 2)) : 0), r = 1 - .035 * v * v;
-    p.push(Math.sin(a) * .0835 * r * LENS[0], 1.664 - HD + v * h * LENS[2], -.004 - Math.cos(a) * .1035 * r + LENS[1] * Math.cos(a));
+  // sports glasses: two curved lenses one looks through (kind 18, drawn last of this mesh), a thin frame round each, a bridge over the nose, temples that go behind the ears
+  const X = .0835 * LENS[0], on = (a, y, o = 0) => { const r = 1 - 32 * y * y; return V(Math.sin(a) * (X * r + o), 1.665 - HD + y, -.004 - Math.cos(a) * (.1035 * r - LENS[1] + o)); }, tube = (pts, r, color, closed = false, n = 24) => push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), n, r, 6, closed), { kind: 6, skin: B.head, color });
+  const A0 = .13, A1 = 1.1, top = u => .0165 - .004 * u * u - .003 * (1 - u) ** 6, low = u => -.0245 * Math.sin(Math.PI * (.2 + .7 * u)) ** .7 + .009 * (1 - u) ** 5 + .006 * u ** 4, DARK = '#1b1e21', lenses = [];
+  for (const s of [-1, 1]) {
+    const N = 16, M = 6, p = [], nr = [], ix = [], at = (u, v) => on(s * lerp(A0, A1, u), lerp(low(u), top(u), v)), edge = [];
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const q = at(i / N, j / M); p.push(q.x, q.y, q.z); q.set(q.x / X, (q.y - 1.665 + HD) * 6, (q.z + .004) / .11).normalize(); nr.push(q.x, q.y, q.z); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; if (s > 0) ix.push(a, a + 1, b, a + 1, b + 1, b); else ix.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setIndex(ix); lenses.push(g);
+    for (let i = 0; i <= 10; i++) edge.push(at(i / 10, 1)); for (let i = 10; i >= 0; i--) edge.push(at(i / 10, 0)); tube(edge, .0013, DARK, true, 64);
+    const hinge = at(1, .82); tube([hinge, V(s * X * .985, hinge.y + .001, -.03), V(s * X * .985, hinge.y - .001, -.004), V(s * X * .975, hinge.y - .009, .022), V(s * X * .95, hinge.y - .026, .034)], .0021, DARK, false, 18); tube([V(s * X * .99, hinge.y + .001, -.034), V(s * X * .992, hinge.y, -.008)], .0026, '#c8553d', false, 4);
+    tube([at(.02, .3), at(0, .12).add(V(-s * .002, -.003, .007))], .002, DARK, false, 4);
   }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; ix.push(a, a + 1, b, a + 1, b + 1, b, a, b, a + 1, a + 1, b, b + 1); }
-  const lens = new THREE.BufferGeometry(); lens.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); lens.setIndex(ix);
-  const nr = p.map((v, i) => i % 3 === 1 ? 0 : i % 3 === 0 ? v / .0835 : (v + .004) / .1035); lens.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); push(lens, { kind: 6, skin: B.head, color: '#12171a' });
-  for (const s of [-1, 1]) push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .078 * LENS[0], 1.668 - HD, -.036 + LENS[1] * .3), V(s * .0815 * LENS[0], 1.668 - HD, -.008), V(s * .081 * LENS[0], 1.660 - HD, .02)]), 10, .0028, 6), { kind: 6, skin: B.head, color: '#c8553d' });
+  tube([on(-A0, .0115), on(0, .0145, .001), on(A0, .0115)], .0019, DARK, false, 10); for (const g of lenses) push(g, { kind: 18, skin: B.head, color: '#1d1a17' });
 }
 
 /* ================= poses ================= */
@@ -1073,6 +1077,7 @@ function* build(own) {
   for (const k in OUT) OUT[k].length = 0;
 
   const uFace = { value: new THREE.Vector4() }, uBrow = { value: new THREE.Vector4() }, uFit = { value: new THREE.Vector4(0, 0, 0, 0) }, uCol = { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) }, uDecal = { value: brandAtlas() }, uFem = { value: 0 }, uHair = { value: new THREE.Vector3(1, 1, 1) }, material = makeMaterial(uDecal, detailMap(), uFace, uBrow, uFit, uCol, uFem, uHair);
+  const clear = makeMaterial(uDecal, material.userData.detail, uFace, uBrow, uFit, uCol, uFem, uHair); clear.transparent = true;   // helmet and glasses: the same paint, but the lenses let the eyes through
   const skin = own ? new THREE.MeshStandardMaterial({ map: own.map, normalMap: own.bump, roughness: .82 }) : material; if (own) { skin.onBeforeCompile = lit; skin.customProgramCacheKey = () => 'own'; }
   const mesh = new THREE.SkinnedMesh(geo, skin); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
   const bones = BONES.map(d => { const b = new THREE.Bone(); b.name = d.name; return b; });
@@ -1084,7 +1089,7 @@ function* build(own) {
   function put(slot, key, make) {
     if (!make) { if (extra[slot]) extra[slot].visible = false; return; }
     const g = worn[key] ??= collect(make); if (slot !== 'hair') body(g, dress.body === 'f'); let m = extra[slot];
-    if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g, material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); }
+    if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g, slot === 'hat' ? clear : material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); }
     m.geometry = g; m.visible = true;
   }
   /** set({outfit, helmet, body, hair}): ids from OUTFITS and HELMETS, body 'm' | 'f', hair = [r,g,b] on top of the dark brown; what is left out or unknown stays as it is */
