@@ -486,7 +486,7 @@ function depthMaterial(map, uniforms) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + WIND + (map ? 'attribute vec3 aLeaf;' : ''))
-      .replace('#include <begin_vertex>', `vec3 transformed = treeWind(position, ${map ? 'aLeaf.z, aLeaf.y' : '0.0, 0.0'});`);
+      .replace('#include <begin_vertex>', `vec3 transformed = treeWind(position, ${map ? 'aLeaf.z * smoothstep(.009, .02, projectionMatrix[0][0]) * .6, aLeaf.y' : '0.0, 0.0'});`); // leaves tremble by less than a texel of the far cascade: there it is only noise
   };
   if (map) { const o = m.onBeforeCompile; m.onBeforeCompile = s => { o(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         vec2 px = vMapUv * vec2(textureSize(map, 0));
