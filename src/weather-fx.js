@@ -55,7 +55,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  function flare(x,y,z,s,r,g,b){if(nf>=FLARE)return;const i=nf*4,j=nf++*3,P=fP.array,C=fC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=s;C[j]=r*.55;C[j+1]=g*.55;C[j+2]=b*.55}/* the camera opens wider at night (grade.js), so the lights themselves are weaker */
  function decal(kind,x,y,z,ux,uz,len,wid,r,g,b){if(nd>=DECAL)return;const i=nd*4,j=nd++*3,P=dP.array,Q=dQ.array,C=dC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=kind;Q[i]=ux;Q[i+1]=uz;Q[i+2]=len;Q[i+3]=wid;C[j]=r*.38;C[j+1]=g*.38;C[j+2]=b*.38}
  /** the mirror image of a light on the wet road: where the eye would see it, drawn out towards the eye */
- function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7)*(wx[40]?.4:1);/* one that lies at his feet is seen from above, and water mirrors little there; most of it is a true reflection now (grade.js) */decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,1+D*f*.16+H*.12,.14+D*.005,r*i,gr*i,b*i)}
+ function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7)*(wx[40]?.4:1);/* one that lies at his feet is seen from above, and water mirrors little there; most of it is a true reflection now (grade.js) */const l=1+1.1*wx[48],o=i*(1+1.6*wx[48]);decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,(1+D*f*.16+H*.12)*l,.14+D*.005,r*o,gr*o,b*o)}
  // the lamps near him, taken over when the map is made
  const lp=new Float32Array(LAMPS*4),lb=new Float32Array(LAMPS*4),raw=new Float32Array(LAMPS*6);let ln=0,lm=0;
  function lights(){nf=nd=0;const on=lampsOn,car=Math.max(S.night,.45*S.rain,.8*S.fog,.5*S.haze*(S.haze>.5?1:0),.6*S.snowfall),wet=S.wet*(1-.75*S.snow)*(S.night*.85+.15);
@@ -106,7 +106,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   else if(job.ph===4){if(sky.work(rows>=MAP?MAP:7)){job.ph=5;job.row=0}}
   else if(job.ph===5){const e=Math.min(MAP,job.row+rows*2);for(let j=job.row;j<e;j++)sky.row(j,MAP,back,j*MAP*4+3);job.row=e;if(e===MAP)job.ph=6}
   else{const d=wxMap.image.data;wxMap.image.data=back;back=d;wxMap.needsUpdate=true;wx[12]=job.x0;wx[13]=job.z0;wx[14]=1/SIZE;wx[15]=1;lp.set(lb);ln=Math.min(lm,LAMPS);has=!!sky&&wx[40]>0;job.on=false}}
- function map(x,z,all=false){if(sky&&!job.on&&wx[47]>0&&(!has||city.version()!==seenV)&&T>again)mx=1e9;if(!job.on&&(Math.abs(x-mx)>64||Math.abs(z-mz)>64)){seenV=city?.version?.();again=T+3;mx=x;mz=z;job.on=true;job.ph=job.row=0;job.x0=Math.round(x-SIZE/2);job.z0=Math.round(z-SIZE/2);if(!wx[15]||Math.abs(x-wx[12]-SIZE/2)>200||Math.abs(z-wx[13]-SIZE/2)>200)all=true}
+ function map(x,z,all=false){if(sky&&!job.on&&wx[47]>0&&(!has||city.version()!==seenV)&&T>again)mx=1e9;if(!job.on&&(Math.abs(x-mx)>64||Math.abs(z-mz)>64)){seenV=city?.version?.();again=T+3;if(sky&&wx[47]>0&&!has)all=true;/* the first one at once */mx=x;mz=z;job.on=true;job.ph=job.row=0;job.x0=Math.round(x-SIZE/2);job.z0=Math.round(z-SIZE/2);if(!wx[15]||Math.abs(x-wx[12]-SIZE/2)>200||Math.abs(z-wx[13]-SIZE/2)>200)all=true}
   if(job.on)do mapWork(all?MAP:20);while(all&&job.on)}
  // ---------------------------------------------------------------- frame
  const old=new THREE.Vector3(1e9,0,0),dir=new THREE.Vector3();let lampsOn=0,date=-1;

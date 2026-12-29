@@ -55,7 +55,7 @@ const SEASON=`vec3 wxSeason(vec3 c,float k){float y=smoothstep(.66,.86,c.r/max(c
  vec3 s=mix(c,g*clamp(l/.2,.55,1.15),y);s=mix(s,vec3(dot(s,vec3(.3,.6,.1)))*vec3(1.04,1.,.84),.2);return mix(s,c,on);}
 `;
 export const WX_PARS=`uniform vec4 uWx[13];`+PARS();
-function PARS(){return`uniform sampler2D tWx;float wxOn=0.,wxMir=0.;
+function PARS(){return`uniform sampler2D tWx;float wxOn=0.,wxMir=0.,wxFilm=0.;
 vec2 wxH2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float wxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wxH2(i).x,wxH2(i+vec2(1,0)).x,f.x),mix(wxH2(i+vec2(0,1)).x,wxH2(i+vec2(1,1)).x,f.x),f.y);}
 /** rings of drops: slope of the water in xz */
@@ -80,7 +80,7 @@ const BODY=`
   float up=smoothstep(.3,.85,wN.y),dc=length(vViewPosition),hg=wP.y-uWx[7].z-dot(uWx[7].xy,wP.xz),onG=step(.95,wN.y)*step(abs(hg-.02),.3+.012*dc);
   float wet=uWx[0].x*mix(.4,1.,up),n1=0.,n2=0.,pud=0.,sn=0.,ic=0.;if(uWx[0].x+uWx[0].y+uWx[1].w>.002){n1=wxN(wP.xz*.33);n2=wxN(wP.xz*1.9+7.);}
   if(uWx[0].x>.002){
-   if(uWx[12].x>.01)wet*=1.-uWx[12].x*onG*wxPl.z*smoothstep(.46,.26,wxPl.w)*smoothstep(.30,.62,n1*.55+n2*.45);
+   if(uWx[12].x>.01)wet*=1.-uWx[12].x*onG*wxPl.z*smoothstep(.56,.34,wxPl.w+.22*(n2-.5)+.12*(n1-.5));
    #ifdef WX_RELIEF
     wet*=1.-uWx[12].x*.55*onG*smoothstep(.004,.022,rH);
     #define HOLLOW clamp(-rH*7.,-.22,.26)
@@ -89,7 +89,7 @@ const BODY=`
    #endif
    pud=uWx[0].z*onG*step(.2,mp.b)*smoothstep(0.,.13,(n1*.8+n2*.2)*.62+mp.r*.62+HOLLOW-mix(.95,.36,uWx[0].z))*smoothstep(.05,.35,wet);
    float por=smoothstep(.2,.7,material.roughness),dk=mix(1.,mix(.64,.5,step(.7,mp.b)*onG),wet*por)*mix(1.,.55,pud);material.diffuseColor*=dk;material.diffuseContribution*=dk;
-   float film=wet*up*por;material.roughness=mix(material.roughness,mix(.42+.16*n2,.24,film),film);material.roughness=mix(material.roughness,.05,pud);
+   float film=wet*up*por;wxFilm=onG*step(.2,mp.b)*max(film,pud);material.roughness=mix(material.roughness,mix(.42+.16*n2,.24,film),film);material.roughness=mix(material.roughness,.05,pud);
    vec3 f0=mix(material.specularColorBlended,vec3(.028),film*.8);material.specularColorBlended=f0;material.specularColor=mix(material.specularColor,vec3(.028),film*.8);material.specularF90=mix(material.specularF90,1.,max(pud,film*.8));
    // the water on road and pavement: how much of it mirrors goes to grade.js in the alpha of the picture, what it mirrors comes from there; the painted sky would lie on it as a white film
    if(uWx[10].x>.5&&onG*step(.2,mp.b)>.5){vec3 wW=(vec4(normal,0.)*viewMatrix).xyz;if(uWx[0].w>.03&&dc<26.)wW.xz+=wxRip(wP.xz,uWx[1].x)*uWx[0].w*.35*smoothstep(26.,8.,dc)*pud;wW=normalize(mix(wW,vec3(0.,1.,0.),.7));
@@ -106,7 +106,7 @@ const BODY=`
   if(uWx[5].w>.01&&onG>.5&&mp.b>.7){vec3 V=normalize(cameraPosition-wP);float mi=uWx[5].w*smoothstep(.052,.02,V.y+.012*(wxN(vec2(wP.x+wP.z,uWx[1].x*5.)*vec2(.35,1.))-.5))*smoothstep(28.,60.,dc);
    material.roughness=mix(material.roughness,.05,mi);material.specularF90=mix(material.specularF90,1.,mi);material.diffuseColor*=1.-.6*mi;material.diffuseContribution*=1.-.6*mi;float tr=(wxN(vec2(wP.x*.8-wP.z*.6,uWx[1].x*7.))-.5)*.05;normal=normalize((viewMatrix*vec4(mix((vec4(normal,0.)*viewMatrix).xyz,vec3(tr,1.,-tr),mi),0.)).xyz);}
   // lamps: a map of their light on the ground, thinner with the height; walls catch part of it
-  wxOn*=1.-sn;wxMir*=1.-sn;float la=mp.g*uWx[1].y*smoothstep(10.5,6.5,hg)*mix(.55*smoothstep(8.5,-.5,hg),1.,up);/* walls and trunks: less the higher */vec3 add=uWx[6].rgb*la;
+  wxOn*=1.-sn;wxMir*=1.-sn;float la=mp.g*uWx[1].y*smoothstep(10.5,6.5,hg)*mix(.55*smoothstep(8.5,-.5,hg),1.,up);/* walls and trunks: less the higher */vec3 add=uWx[6].rgb*la*(1.-.62*uWx[12].x*wxFilm);/* light that falls into water does not come back from the asphalt */
   if(uWx[4].w>.002){vec3 d=wP-uWx[4].xyz;float l=length(d)+.01;d/=l;add+=vec3(1.,.93,.8)*uWx[4].w*smoothstep(.8,.975,dot(d,uWx[5].xyz))*max(.4,-dot(d,wN))/(1.+l*l*.012)*smoothstep(55.,25.,l);}
   totalEmissiveRadiance+=material.diffuseContribution*add;}
 #endif
