@@ -104,8 +104,8 @@ bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall')});bus.on('dr
 bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;const c=e.car,rx=Math.cos(p.a),rz=-Math.sin(p.a),side=c?Math.sign((c.x-p.x)*rx+(c.z-p.z)*rz)||1:0,k=Math.min(1.3,(e.speed||0)/9);safe('hero.impulse',()=>e.mirror?hero.impulse(Math.sin(p.a)-rx*side*.5,Math.cos(p.a)-rz*side*.5,.35+k*.5,side):hero.impulse(-Math.sin(p.a),-Math.cos(p.a),.3+k*.7))});bus.on('up',()=>safe('hero.stop',()=>hero.stop('fall')));
 // after a fall the bike springs up under him: the picture swings over from where it lay
 const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
-bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount')});bus.on('drive:vault',()=>anim('vault'));
-bus.on('dismount',()=>anim('dismount'));
+bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount',e)});bus.on('drive:vault',()=>anim('vault'));
+bus.on('dismount',e=>anim('dismount',e));
 const gone=new THREE.Matrix4().makeTranslation(0,-1e4,0),mm=new THREE.Matrix4();
 bus.on('hitProp',e=>{if(e.type==='bin'&&binLod&&e.i!==undefined)binLod.set(e.i,gone)});
 bus.on('drive:binBack',e=>{const b=spots.bin[e.i];if(b&&binLod)binLod.set(e.i,mm.makeRotationY(b[2]||0).setPosition(b[0],.13,b[1]))});
@@ -165,7 +165,7 @@ function show(dt){
    if(hero.group.parent!==rig){rig.add(hero.group);hero.group.position.set(0,0,0);hero.group.rotation.set(0,0,0)}}
  else{if(b.c){// thrown: it lies the way the physics body lies; its origin is half a metre above the wheels' contact
     rotate(b.quat,0,-.48,SPEC[p.kind].wb/2,off_);rig.quaternion.copy(b.quat);rig.position.set(b.c.x+off_.x,b.c.y+off_.y+gy(b.c.x,b.c.z),b.c.z+off_.z)}
-   else{const s=city.slope(b.x,b.z,sl_),g=-Math.sin(b.a)*s[0]-Math.cos(b.a)*s[1];rig.position.set(b.x,gy(b.x,b.z)+b.y+(Math.abs(b.lean)>.8?.08:0),b.z);rig.rotation.set(Math.atan(g),b.a,b.down?b.lean:0);const o=b.down?null:p.poseOf?.(b);if(o){rig.position.copy(o);rig.rotation.x=o.pitch}}
+   else{const s=city.slope(b.x,b.z,sl_),g=-Math.sin(b.a)*s[0]-Math.cos(b.a)*s[1];rig.position.set(b.x,gy(b.x,b.z)+b.y+(Math.abs(b.lean)>.8?.08:0),b.z);rig.rotation.set(Math.atan(g),b.a,b.lean);const o=b.down?null:p.poseOf?.(b);if(o){rig.position.copy(o);rig.rotation.x=o.pitch}}
    if(hero.group.parent!==man){man.add(hero.group);hero.group.position.set(0,0,0);hero.group.rotation.set(0,0,0)}
    if(base==='ragdoll'){const s=p.rag;
      // flying, the bones follow the body wherever the group is; getting up, it stands where the clip expects him
@@ -173,7 +173,7 @@ function show(dt){
    else{man.position.set(p.x,gy(p.x,p.z)+p.y+p.air,p.z);man.rotation.set(0,p.a,0)}}
  rig.visible=true;man.visible=!riding;hero.group.visible=!(camera.fp&&base!=='ragdoll');
  const moving=riding?p.v:0;rideState.speed=moving;rideState.steer=p.steer;rideState.brake=p.brake;rideState.lights=!!p.upgrades.lights||ctx.weather.state.night>.4;rideState.crank=p.crank;safe('rides.update',()=>model.update(dt,rideState));
- heroState.mode=p.mode;heroState.speed=base==='ragdoll'?0:p.v;heroState.steer=p.steer;heroState.lean=p.lean;heroState.brake=p.brake;heroState.ride=model;heroState.air=p.air;heroState.airT=p.airT;heroState.vy=p.vy;heroState.wheelie=p.wheelie;heroState.stoppie=p.stoppie;heroState.drift=p.drift;heroState.slip=p.slip;heroState.bump=Math.max(p.bump,p.boost&&p.v>2.5?.62:0);/* out of the saddle */heroState.back=riding&&camera.back?1:0;heroState.vault=p.vault;heroState.rise=p.rise;heroState.pitch=p.pitch;heroState.ground=ragFloor;if(base==='foot'){move_[0]=p.wx||0;move_[1]=p.wz||0;heroState.move=move_}else heroState.move=null;heroState.pace=p.pace;heroState.view=camera.yaw;heroState.look=lookAt_();heroState.impact=impact(p);safe('hero.update',()=>hero.update(dt,heroState));p.footfall=hero.footfall;
+ heroState.mode=p.mode;heroState.speed=base==='ragdoll'?0:p.v;heroState.steer=p.steer;heroState.lean=p.lean;heroState.brake=p.brake;heroState.throttle=p.throttle;heroState.ride=model;heroState.air=p.air;heroState.airT=p.airT;heroState.vy=p.vy;heroState.wheelie=p.wheelie;heroState.stoppie=p.stoppie;heroState.drift=p.drift;heroState.slip=p.slip;heroState.bump=Math.max(p.bump,p.boost&&p.v>2.5?.62:0);/* out of the saddle */heroState.back=riding&&camera.back?1:0;heroState.vault=p.vault;heroState.rise=p.rise;heroState.pitch=p.pitch;heroState.ground=ragFloor;if(base==='foot'){move_[0]=p.wx||0;move_[1]=p.wz||0;heroState.move=move_}else heroState.move=null;heroState.pace=p.pace;heroState.view=camera.yaw;heroState.look=lookAt_();heroState.impact=impact(p);safe('hero.update',()=>hero.update(dt,heroState));p.footfall=hero.footfall;
  ragPose(p,dt)}
 
 // ---- the thrown body: the physics ragdoll's points drive the skeleton through hero.ragdoll (world space)

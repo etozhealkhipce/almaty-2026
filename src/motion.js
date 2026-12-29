@@ -162,6 +162,8 @@ export function createInertia(SIZE, Q0) {
     get active() { return on; }, last: out,
     break_(h = .1) { asked = true; half = h; },
     reset() { on = asked = has = false; },
+    /** what was on the screen in the last two frames, when more was laid over the motion than this one knows of */
+    adopt(a, b) { out.set(a); was.set(b); has = true; },
     /** cur: the new motion, changed in place */
     apply(cur, dt) {
       if (dt <= 0) return;

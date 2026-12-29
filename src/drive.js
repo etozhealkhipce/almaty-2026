@@ -14,7 +14,7 @@
 //
 // step(dt, inp): throttle, brake 0..1, steer -1..1 (left +), boost (out of the saddle), space held (tap = hop, hold = handbrake), wheelie held,
 // skip / hop: one-frame presses, hand: handbrake directly; on foot mx, mz, run, hop.
-import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {turnCrank} from './gait.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
+import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCrank} from './gait.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
 export const G=9.81;
 /** Downhill he is let off the leash: pull = share of gravity (1 = real, this is an arcade), per = m/s of extra top speed per unit of grade, max = the most of it,
  *  up / bleed = how fast the extra comes and goes, m/s per second. 5% of slope: +16 km/h, 10%: +32, from 14%: +45. */
@@ -99,11 +99,21 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  function freePose(x,z,a){const was=lift;lift=0;const p=freePose_(x,z,a);lift=was;return p}
  function freePose_(x,z,a){if(!overlap(x,z,a))return{x,z,a};for(let r=.25;r<14;r+=.25){const n=Math.max(8,Math.round(r*8));for(let i=0;i<n;i++){const t=i/n*Math.PI*2,px=x+Math.cos(t)*r,pz=z+Math.sin(t)*r;for(const d of[0,Math.PI/2,-Math.PI/2,Math.PI])if(!overlap(px,pz,a+d))return{x:px,z:pz,a:a+d}}}return{x,z,a}}
  const foot=createFoot({hit,info});
+ /** the way to the bicycle after F, null when he is not going there; leaving: he brakes to get off */
+ let walkTo=null,leaving=false,leaveT=0;
+ /** beside the bicycle, where he stands to get on and off: s = 1 on its left, -1 on its right */
+ const beside=(s,u=.2,l=.42)=>{const c=Math.cos(bike.a),n=Math.sin(bike.a);return{x:bike.x-n*u-c*l*s,z:bike.z-c*u+n*l*s,s}};
+ /** one step of the way there: what foot.js is asked for, or null when he has arrived and got on */
+ function approach(h){const w=walkTo,q=w.way[0]||w,dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz)||1e-6,last=!w.way.length;w.t+=h;w.still=me.v<.12&&d>.2?w.still+h:0;
+  if(!last&&d<.3)w.way.shift();
+  if(last&&d<.09&&me.v<.32&&Math.abs(wrap(me.a-bike.a))<.16||w.t>4.5||w.still>.9){walkTo=null;sit(d<.6?w.s:0);return null}
+  // what is left of the way when he lets go now is 2v/k (pace, motion.js): he does not walk past it and come back
+  const s=foot.state,k=last?1:0,rx=dx-k*(s.vx*2/PACE.walk+s.ax/PACE.walk**2),rz=dz-k*(s.vz*2/PACE.walk+s.az/PACE.walk**2),r=Math.hypot(rx,rz)||1e-6,m=last?Math.min(1,r*3):1;return{mx:rx/r*m,mz:rz/r*m,brisk:1+.3*clamp(d-.8,0,1),face:last&&d<.8?bike.a:null}}
  /** wheels on the floor where he is now */
  function settle(){kR=kerb(me.x,me.z);rR=rampH(me.x,me.z);const fx=me.x-Math.sin(me.a)*WB,fz=me.z-Math.cos(me.a)*WB;kF=kerb(fx,fz);rF=rampH(fx,fz);me.y=kR+rR;alt=land(me.x,me.z)+me.y;me.air=me.airT=0;me.vy=0;sus.f=sus.r=sus.vf=sus.vr=0;lift=me.y}
  /** everything that belongs to motion back to rest */
  function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.turbo=me.draft=0;
-  me.boost=false;yr=pr=turbo=spaceT=hopT=wheelUp=0;high=false;slide.on=false;climb.t=0;stunt.wheel=stunt.stop=0;live('',0,0)}
+  leaving=false;walkTo=null;me.boost=false;yr=pr=turbo=spaceT=hopT=wheelUp=0;high=false;slide.on=false;climb.t=0;stunt.wheel=stunt.stop=0;live('',0,0)}
 
  /** sure: this one throws him, so it is told even right after a bump */
  function crash(speed,what,obj,sure){
@@ -171,7 +181,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
 
  /** the riderless bike is a physics body: read where it is */
  function bikeStep(h){
-  if(!bikeBody)return;if(bikeBody.dead){bikeBody=null;bike.c=bike.quat=null;return}
+  if(!bikeBody){if(!bike.down)bike.lean*=Math.exp(-9*h);return}if(bikeBody.dead){bikeBody=null;bike.c=bike.quat=null;return}
   const q=bikeBody.quat,c=bikeBody.pos,wb=spec().wb;bikeT+=h;
   rotate(q,0,0,-1,fw_);rotate(q,0,1,0,up_);rotate(q,1,0,0,rt_);
   if(Math.hypot(fw_.x,fw_.z)>.35)bike.a=Math.atan2(-fw_.x,-fw_.z);
@@ -184,6 +194,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const locked=locks.size>0||mounting>0,tn=tuning(me.kind,tune()),sp0=spec();WB=sp0.wb;
   let thr=locked?0:clamp(inp.throttle||0,0,1),brk=locked?1:clamp(inp.brake||0,0,1),str=locked?0:clamp(inp.steer||0,-1,1);
   if(mounting>0&&!locks.size)brk=0;if(locked&&Math.abs(me.v)<.3)brk=0;
+  if(leaving){if(locks.size)leaving=false;else if(me.air<=0&&Math.hypot(me.v,me.vl)<.2&&(leaveT+=h)>.24/* the foot is on the ground */){alight();return}else{thr=0;brk=me.v>.12?1:0;str*=.5}}
   // ---- Space: a tap hops, holding it is the handbrake; in the air it is for whirling
   // (a press that began before he was in the saddle does not count)
   if(!inp.space)spaceOld=false;const space=!!inp.space&&!spaceOld;
@@ -370,7 +381,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),air=me.air>0,v=Math.abs(me.v);
   // the bars as drawn: into the turn with grip, against it in a slide
   const bar=slide.on?-slide.b*.75:v<.5?str*.45:Math.atan(yr*WB/Math.max(S,1.2))*1.1+str*.07;me.steer+=(clamp(bar,-.6,.6)-me.steer)*ease(slide.on?9:14,h);
-  const L=clamp(Math.atan(S*om/G)*.95+(slide.on?slide.s*.1:0),-.95,.95)+me.wobble*.16*Math.sin(T*11+1)+(thr&&v>1?(me.boost||me.grade>.055?-.045:.012)*Math.sin(me.crank):0)/* out of the saddle the bike goes away from the foot that pushes */+(!thr&&v>.2&&v<1.6?.035*Math.sin(T*5.5)*(1.6-v):0),wl=13;
+  const L=clamp(Math.atan(S*om/G)*.95+(slide.on?slide.s*.1:0),-.95,.95)+me.wobble*.16*Math.sin(T*11+1)+(thr&&v>1?(me.boost||me.grade>.055?-.045:.012)*Math.sin(me.crank):0)/* out of the saddle the bike goes away from the foot that pushes */+(!thr&&v>.2&&v<1.6?.035*Math.sin(T*5.5)*(1.6-v):0)+(!thr&&!air&&v<.3?.07*(1-v/.3):0)/* he stands on his left foot and lets it lean there */,wl=13;
   if(rode){const k=me.wobble*.16*Math.sin(T*11+1);me.lean=clamp(rig.lean+k,-1.1,1.1);me.leanV=rig.leanV}
   else{me.leanV+=(wl*wl*(L-me.lean)-1.75*wl*me.leanV)*h;me.lean+=me.leanV*h}
   const acc=clamp(acc_,-12,11),D=acc*(acc>0?.009:.008),wd=13;me.diveV+=(wd*wd*(D-me.dive)-1.1*wd*me.diveV)*h;me.dive+=me.diveV*h;
@@ -493,12 +504,23 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  me.lock=(r='x')=>{locks.add(r)};me.unlock=r=>{r===undefined?locks.clear():locks.delete(r)};
  me.canMount=()=>{if(base!=='foot'||locks.size)return false;const m=WB*.5,x=bike.x-Math.sin(bike.a)*m,z=bike.z-Math.cos(bike.a)*m;const d=Math.hypot(me.x-x,me.z-z);if(d<3)return true;
   if(d>26||!bike.down)return false;for(let k=.6;k<d-.6;k+=.25)if(hit(me.x+(x-me.x)*k/d,me.z+(z-me.z)*k/d))return true;return false}; // thrown over a fence: the bike behind it stays within reach
- me.mount=()=>{if(!me.canMount())return false;const p=freePose(bike.x,bike.z,bike.a);dropBike();base='ride';calm();me.vault=0;me.x=p.x;me.z=p.z;me.a=p.a;settle();cold=true;mounting=.5;spaceOld=true;Object.assign(bike,{x:p.x,z:p.z,a:p.a,lean:0,down:false});emit('mount',{x:me.x,z:me.z});return true};
- me.dismount=()=>{if(base!=='ride'||locks.size||Math.hypot(me.v,me.vl)>4||me.air>0)return false;
-  endCombo(false);dropBike();Object.assign(bike,{x:me.x,z:me.z,a:me.a,y:me.y,lean:0,down:false});
-  const fx=-Math.sin(me.a),fz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a),m=WB*.5;
-  let spot=null;for(const[al,l]of[[m,.75],[m,-.75],[-.7,0],[m,1.2],[m,-1.2],[WB+.9,0]]){const x=me.x+fx*al+lx*l,z=me.z+fz*al+lz*l;if(foot.free(x,z)){spot={x,z};break}}
-  spot??=foot.nearest(me.x,me.z);base='foot';me.air=0;me.x=spot.x;me.z=spot.z;calm();me.y=ground(me.x,me.z);mounting=.45;emit('dismount',{x:me.x,z:me.z});return true};
+ /** F on foot: he walks to the nearer side of the bicycle and gets on; F once more on the way there: he thinks better of it. A bicycle that lies there, or stands where he cannot get beside it, is under him at once */
+ me.mount=()=>{if(walkTo){walkTo=null;return false}if(!me.canMount())return false;
+  if(!bike.down){const near=(me.x-bike.x)*-Math.cos(bike.a)+(me.z-bike.z)*Math.sin(bike.a)>=0?1:-1;
+   for(const s of[near,-near]){const b=beside(s);if(!foot.free(b.x,b.z))continue;
+    const u=(me.x-bike.x)*-Math.sin(bike.a)+(me.z-bike.z)*-Math.cos(bike.a),l=Math.abs((me.x-bike.x)*-Math.cos(bike.a)+(me.z-bike.z)*Math.sin(bike.a)),way=[];
+    if(s!==near)way.push(beside(near,-.65,.45),beside(s,-.65,.45));else if(l<.4&&u>WB+.1)way.push(beside(s,WB+.3,.62));else if(l<.3&&u<-.2)way.push(beside(s,-.45,.5));
+    walkTo={x:b.x,z:b.z,s,way,t:0,still:0};return true}}
+  return sit(0)};
+ /** side: 1 he gets on from the left, -1 from the right, 0 he was not beside it */
+ function sit(side){const p=freePose(bike.x,bike.z,bike.a);dropBike();base='ride';calm();me.vault=0;me.x=p.x;me.z=p.z;me.a=p.a;settle();cold=true;mounting=side?1.12:.5;spaceOld=true;Object.assign(bike,{x:p.x,z:p.z,a:p.a,lean:0,down:false});emit('mount',{x:me.x,z:me.z,side});return true}
+ /** F in the saddle: he brakes first if he has to, and gets off when he stands */
+ me.dismount=()=>{if(base!=='ride'||locks.size||mounting>0||leaving||Math.hypot(me.v,me.vl)>4||me.air>0)return false;if(Math.hypot(me.v,me.vl)<.2)alight();else{leaving=true;leaveT=0}return true};
+ function alight(){
+  endCombo(false);dropBike();Object.assign(bike,{x:me.x,z:me.z,a:me.a,y:me.y,lean:me.lean,down:false});
+  const m=WB*.5;let spot=null,side=0;for(const s of[1,-1]){const b=beside(s);if(foot.free(b.x,b.z)){spot=b;side=s;break}}
+  if(!spot)for(const[u,l]of[[m,.75],[m,-.75],[-.7,0],[m,1.2],[m,-1.2],[WB+.9,0]]){const b=beside(1,u,l);if(foot.free(b.x,b.z)){spot=b;break}}
+  spot??=foot.nearest(me.x,me.z);base='foot';me.air=0;me.x=spot.x;me.z=spot.z;calm();me.y=ground(me.x,me.z);mounting=side?.95:.45;emit('dismount',{x:me.x,z:me.z,side})}
 
  // ---------- the frame as it is drawn (with the rig): both tyres on the drawn ground ----------
  /** me.pose = {x,y,z,pitch} in the world, for a group turned YXZ by pitch, me.a, me.lean. Its origin lies between the rear tyre and the road */
@@ -529,7 +551,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    else{bikeStep(h);if(base==='ragdoll')ragStep(h);else if(leap.T){// over a fence, one hand on it
      leap.t+=h;leap.T0=leap.T;const k=Math.min(1,leap.t/leap.T);me.vault=k;me.x=leap.x0+(leap.x1-leap.x0)*k;me.z=leap.z0+(leap.z1-leap.z0)*k;me.y+=(ground(me.x,me.z)-me.y)*ease(14,h);me.air=Math.sin(Math.PI*Math.min(1,k*1.04))*leap.h;hopQ=false;
      if(k>=1){leap.T=0;me.vault=0;me.air=0;foot.carry(me,(leap.x1-leap.x0)/leap.T0,(leap.z1-leap.z0)/leap.T0);emit('drive:land',{x:me.x,z:me.z,speed:2})}}
-   else{const free=!locks.size&&mounting<=0;foot.step(me,h,free?inp:none);me.y+=(ground(me.x,me.z)-me.y)*ease(14,h);
+   else{if(walkTo&&locks.size)walkTo=null;const auto=walkTo&&approach(h);if(base!=='foot')continue;const free=!locks.size&&mounting<=0&&!auto;foot.step(me,h,auto||(free?inp:none));me.y+=(ground(me.x,me.z)-me.y)*ease(14,h);
      if(inp.space&&!spaceWas)hopQ=true;
      if(free&&me.air<=0&&(hopQ||inp.run&&(inp.mx||inp.mz))){const l=foot.over(me,inp,hopQ?1.1:.55);if(l){Object.assign(leap,l,{x0:me.x,z0:me.z,t:0});me.v=leap.v;hopQ=false;emit('drive:vault',{x:me.x,z:me.z,what:l.what})}}
      if(hopQ&&me.air<=0&&free){me.vy=3.3;me.air=.001}hopQ=false;

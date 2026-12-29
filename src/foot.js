@@ -9,11 +9,11 @@ export function createFoot({hit,info={}}){
  const normal=(x,z)=>{let nx=0,nz=0;for(let i=0;i<16;i++){const t=i*Math.PI/8,c=Math.cos(t),s=Math.sin(t);for(const d of[RADIUS,.6])if(hit(x+c*d,z+s*d)){nx-=c;nz-=s}}const l=Math.hypot(nx,nz);return l<.3?null:[nx/l,nz/l]};
  const nearest=(x,z)=>{if(free(x,z))return{x,z};for(let r=.2;r<15;r+=.2){const n=Math.max(8,Math.round(r*8));for(let i=0;i<n;i++){const t=i/n*Math.PI*2,px=x+Math.cos(t)*r,pz=z+Math.sin(t)*r;if(free(px,pz))return{x:px,z:pz}}}return{x,z}};
  let inside=0,last=null,went=0;const s={vx:0,vz:0,ax:0,az:0,a:0,w:0,k:0,face:null,aim:null};
- /** p: {x,z,a,v} is changed in place. input: {mx,mz} wanted direction on the ground (length 0..1), run, face: heading while he goes another way.
+ /** p: {x,z,a,v} is changed in place. input: {mx,mz} wanted direction on the ground (length 0..1), run, brisk: times the walking speed, face: heading while he goes another way.
   *  p.footfall: seconds until the foot in the air comes down, told by the hero. p.pace: the inner state, for his picture */
  function step(p,h,input){
   p.pace=s;if(!last||Math.hypot(p.x-last[0],p.z-last[1])>.5){s.vx=s.vz=s.ax=s.az=s.w=0;s.aim=null}s.a=p.a;
-  const mx=input.mx||0,mz=input.mz||0,l=Math.hypot(mx,mz)||1,m=Math.min(1,Math.hypot(mx,mz)),sp=(input.run?RUN:WALK)*m,v=Math.hypot(s.vx,s.vz);p.wx=mx/l*sp;p.wz=mz/l*sp;s.face=input.face??null;
+  const mx=input.mx||0,mz=input.mz||0,l=Math.hypot(mx,mz)||1,m=Math.min(1,Math.hypot(mx,mz)),sp=(input.run?RUN:WALK*(input.brisk||1))*m,v=Math.hypot(s.vx,s.vz);p.wx=mx/l*sp;p.wz=mz/l*sp;s.face=input.face??null;
   // he comes to a stand over the foot in front: when one is in the air he goes on until it is down, else he stops on the one he has
   if(m)s.k=0;else if(went)s.k=v>2.4?PACE.halt:clamp(2*v/(.27+clamp(p.footfall??.2,0,.5)*v*.6),5,9.5);went=m;
   pace(s,p.wx,p.wz,h);p.a=s.a;
