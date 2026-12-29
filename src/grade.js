@@ -28,10 +28,10 @@ const SHADE=DEPTH+PACK+`uniform vec2 uTan,uRes;varying vec2 vU;
 const BLUR=PACK+`uniform sampler2D tShade;varying vec2 vU;void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(tShade,0)-1;vec4 c=texelFetch(tShade,p,0);float z=unpackZ(c.gb),s=0.,n=0.;
  for(int j=-2;j<2;j++)for(int i=-2;i<2;i++){vec4 t=texelFetch(tShade,clamp(p+ivec2(i,j),ivec2(0),m),0);float w=1./(1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.);s+=t.r*w;n+=w;}gl_FragColor=vec4(s/n,c.gb,1.);}`;
 /** the curve: a straight middle, a soft shoulder (a pale sky keeps its blue) and a toe that keeps the depth of the leaves. After Uchimura's curve (2017) */
-const CURVE=`vec3 curve(vec3 x){const float M=.24,L=.30,C=1.5;float l0=(1.-M)*L,S0=M+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,M,x),w2=step(S0,x);
+const CURVE=`uniform vec4 uC,uD;vec3 curve(vec3 x){const float L=.30;float M=uC.x,C=uC.y,l0=(1.-M)*L,S0=M+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,M,x),w2=step(S0,x);
  return M*pow(max(x,1e-6)/M,vec3(C))*w0+x*(1.-w0-w2)+(1.-(1.-S0)*exp(-C2*(x-S0)))*w2;}\n`;
 const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float uGlow,uShade;uniform vec3 uLow,uHigh,uSky;uniform vec4 uL,uUp;uniform vec2 uTan;varying vec2 vU;flat varying float vE;
- void main(){vec3 c=max(texture2D(tPic,vU).rgb,0.);
+ void main(){vec3 c=max(texture2D(tPic,vU).rgb,0.);if(uD.x>0.)c=mix(c,min(max(texture2D(tPic,vU+.5/vec2(textureSize(tPic,0))).rgb,0.),c*2.+.05),uD.x);/* half a pixel of softness, never over a wet or a glowing edge */
   #ifdef SHADE
    {float z=dist(texture2D(tDepth,vU).r);if(z<188.){ivec2 m=textureSize(tShade,0)-1;vec2 f=vU*vec2(m+1)-.5;ivec2 i=ivec2(floor(f));f=fract(f);float s=0.,n=0.;
     for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1);vec4 t=texelFetch(tShade,clamp(i+o,ivec2(0),m),0);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;w/=1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.;s+=t.r*w;n+=w;}
@@ -51,13 +51,13 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
   #ifdef GLOW
    c+=texture2D(tGlow,vU).rgb*uGlow;
   #endif
-  c=curve(c*vE);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uL.y);c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
+  c=curve(c*vE);float l=dot(c,vec3(.2126,.7152,.0722));{float hi=max(c.r,max(c.g,c.b)),pure=hi>0.?1.-min(c.r,min(c.g,c.b))/hi:0.;c=mix(vec3(l),c,uL.y*mix(uC.z,uC.w,smoothstep(.45,.80,pure)));}c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
   vec2 e=vU-.5;c*=1.-uL.z*dot(e,e)*dot(e,e)*4.;c=clamp(c,0.,1.);c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
   // half a step of noise: no bands in the sky and in the haze
-  gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`;
+  gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uD.y/255.,1.);}`;
 export class Grade extends Pass{
  constructor(cam,bloom){super();this.needsSwap=false;/* so the composer keeps to one of its two 4x MSAA pictures */this.cam=cam;this.bloom=bloom;this.taps=12;this.at=0;this.fresh=true;
-  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)},uSky:{value:new THREE.Vector3()},uUp:{value:new THREE.Vector4(0,1,0,0)}};this.up=new THREE.Vector3();
+  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)},uC:{value:new THREE.Vector4(.24,1.5,1,1)},uD:{value:new THREE.Vector4(0,1,0,0)},uSky:{value:new THREE.Vector3()},uUp:{value:new THREE.Vector4(0,1,0,0)}};this.up=new THREE.Vector3();
   const mat=(fragmentShader,vertexShader=VS,defines={})=>new THREE.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,defines,depthTest:false,depthWrite:false,toneMapped:false});
   this.m={eye:mat(EYE),shade:mat(SHADE,VS,{TAPS:12}),blur:mat(BLUR),final:mat(FINAL,`uniform sampler2D tEye;uniform vec4 uL;varying vec2 vU;flat varying float vE;void main(){vU=uv;vE=uL.x*clamp(pow(.13/exp2(texelFetch(tEye,ivec2(0),0).r),uL.w),.55,2.4);gl_Position=vec4(position.xy,0.,1.);}`,{SHADE:'',GLOW:''})};
   const rt=(w,type,format=THREE.RGBAFormat)=>new THREE.WebGLRenderTarget(w,w,{type,format,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
@@ -74,7 +74,7 @@ export class Grade extends Pass{
   u.uK.value=this.fresh?1:1-Math.exp(-dt*1.4);this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
   if(this.taps){this.draw(r,this.m.shade,this.half[0]);u.tShade.value=this.half[0].texture;this.draw(r,this.m.blur,this.half[1]);u.tShade.value=this.half[1].texture}
   const glow=this.own&&this.bloom.enabled,f=this.m.final;if(glow!=='GLOW'in f.defines){if(glow)f.defines.GLOW='';else delete f.defines.GLOW;f.needsUpdate=true}if(glow)u.tGlow.value=this.bloom.renderTargetsHorizontal[0].texture;
-  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;
+  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;u.uC.value.set(L.mid,L.toe,L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,0,0);
   // the plane of the street as the lens sees it, and whether it is wet at all: dry, the mirror costs one comparison
   {const p=this.up.set(-wx[28],1,-wx[29]).normalize().transformDirection(this.cam.matrixWorldInverse);u.uUp.value.set(p.x,p.y,p.z,wx[40]*wx[0]);u.uSky.value.fromArray(L.sky)}
   this.draw(r,f,this.renderToScreen?null:pic);r.autoClear=auto;if(this.bloom){this.bloom.threshold=3.3/L.exposure;this.bloom.strength=L.glow}}

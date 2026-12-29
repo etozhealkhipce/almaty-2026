@@ -49,8 +49,11 @@ export function decodeAddr(b){const S=sections(b,'ACA1'),f=(r,k)=>r?r.list(()=>{
 export function decodeOverview(b){const S=sections(b,'ACO1'),L=(id,f)=>S[id]?S[id].list(()=>f(S[id])):[];return{
  roads:L(1,r=>({cls:r.u8(),street:r.v(),P:r.run(1)})),areas:L(2,r=>({kind:r.u8(),rings:r.rings(1)})),rivers:L(3,r=>({w:r.v(),P:r.run(1)})),
  districts:L(4,r=>({name:r.str(),x:r.s(),z:r.s(),rings:r.rings(1)})),rails:L(5,r=>r.run(1))}}
-export function decodeFar(b){const S=sections(b,'ACF1'),r=S[1],L=r.list(()=>[...r.pt(1),r.v(),r.v(),ang(r),r.v(),r.u8()]),q=S[2];if(!q)return L;
+/** baked: without the heights corrected by zones, for the tool that writes them */
+export function decodeFar(b,baked=false){const S=sections(b,'ACF1'),r=S[1],L=r.list(()=>[...r.pt(1),r.v(),r.v(),ang(r),r.v(),r.u8()]),q=S[2];if(!q)return L;
  // the looks of the near houses (tools/city/farlook.mjs): box[7] = colour, linear, box[8] = style, box[9] = storeys
  const P=q.list(()=>[q.u8()/255,q.u8()/255,q.u8()/255].map(v=>v*v));for(const o of L){o.push(P[q.u8()],q.u8(),q.u8())}
  // box[10]: foot, top and machine floor of the tall houses (tallByte in src/city/series.js)
- const t=S[3];if(t)for(const o of L)if(o[8]===11&&o[9]>=12)o.push(t.u8());return L}
+ const t=S[3];if(t)for(const o of L)if(o[8]===11&&o[9]>=12)o.push(t.u8());
+ // heights corrected by a zone (`far` in src/city/zones/README.md)
+ const f=!baked&&S[4];if(f)for(const[n,h]of f.list(()=>[f.v(),f.v()]))L[n][5]=h;return L}

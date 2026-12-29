@@ -44,11 +44,11 @@ export function build(P, map, { trees, q, hg }) {
     const B = { L, rocks, sim, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }; for (const o of L) { B.x0 = Math.min(B.x0, o.x - o.r); B.x1 = Math.max(B.x1, o.x + o.r); B.z0 = Math.min(B.z0, o.z - o.r); B.z1 = Math.max(B.z1, o.z + o.r); } return B; }
   const hide = (o, l) => { const id = o.at[l]; if (id < 0) return; o.at[l] = -1; mesh.setVisibleAt(id, false); free[o.k.stone ? 0 : 1].push(id); if (o.k.stone) stones--; drawn--; }, clear = o => { for (let l = 0; l < 3; l++) hide(o, l); };
   const show = (o, l) => { if (o.at[l] >= 0) return; const id = free[o.k.stone ? 0 : 1].pop(); if (id === undefined) { if (!o.k.stone) short = true; return; } o.at[l] = id; mesh.setGeometryIdAt(id, o.k.ids[l]); mesh.setMatrixAt(id, M.fromArray(o.m)); mesh.setVisibleAt(id, true); if (o.k.stone) stones++; drawn++; };
-  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), eye = new THREE.Vector3(); let n = 0;
+  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), eye = new THREE.Vector3(); let n = 0, owed = false;
   /** town = tiles of city/index.js, V = horizon of the houses (visible.js) or null */
-  function update(town, cam, V) { if (n++ % 15 === 0) { for (const [k, b] of tiles) if (town.get(k)?.sim !== b.sim) { b.L.forEach(clear); tiles.delete(k); } 
+  function update(town, cam, V) { if (n++ % 15 === 0 || owed) { for (const [k, b] of tiles) if (town.get(k)?.sim !== b.sim) { b.L.forEach(clear); tiles.delete(k); } 
       // one tile at a time, the one he is in first
-      let next = null, dn = 1e9; for (const t of town.values()) if (t.sim && !tiles.has(t.k)) { const d = Math.hypot(t.X + 256 - cam.matrixWorld.elements[12], t.Z + 256 - cam.matrixWorld.elements[14]); if (d < dn) { dn = d; next = t; } } if (next) tiles.set(next.k, read(next)); }
+      let next = null, dn = 1e9; for (const t of town.values()) if (t.sim && !tiles.has(t.k)) { const d = Math.hypot((t.mid ? t.mid[0] : t.X + 256) - cam.matrixWorld.elements[12], (t.mid ? t.mid[1] : t.Z + 256) - cam.matrixWorld.elements[14]); if (d < dn) { dn = d; next = t; } } if (next) tiles.set(next.k, read(next)); owed = !!next && dn < 400/* what stands round him comes in the next frames, not a quarter of a second apart */; }
     eye.setFromMatrixPosition(cam.matrixWorld); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     // a park with thousands of squares of flowers: the far ones go first, never those before the rider
     if (short) near = Math.max(.3, near * .93); else if (free[1].length > CAP * .3) near = Math.min(1, near * 1.004); short = false;
