@@ -64,7 +64,7 @@ let stuffV=-1,rampV=0,lfx=1e9,lfz=0;const lfm=new THREE.Object3D();function litt
 const logged=new Set(),safe=(n,f)=>{try{return f()}catch(e){if(!logged.has(n)){logged.add(n);console.error('module',n,e)}return null}};
 const lists=[tr.moving,tr.parked];
 // one physics world for everybody (src/physics.js): crashes, things that fly, cars and the bike as things that push
-await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps});
+await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps,rub:(x,z)=>{const s=at(x,z),n=s===1?'road':s===2?'paving':s===3?'ditch':'grass';return(n==='grass'?1.4:n==='ditch'?1.6:1)*(ctx.weather?.grip?.(n)??1)}});
 // the joints of the rider as drawn, in the flat world: where a thrown body starts from
 let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}flat_.bones=h.turns?.(flat_.bones);return flat_}
