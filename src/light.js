@@ -20,9 +20,9 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
 /** 0 wet, snow, puddles, rain · 1 time, lamps, gain of everything that glows, ice · 2 tint of the sky light, share of lit windows · 3 map x0, z0, 1/size, on ·
  *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  10 is there a mirror for wet ground (grade.js), and the look, 0 = off: how much of the sky matte and hidden places stop mirroring, how much deeper joints are, how much of the sky the shade does not see (setLook)
- *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, -, -
+ *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, -, - · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
  *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
-export const wx=new Float32Array(52);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.75,.45,0],24);
+export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.75,.45,0],24);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
 export const MAP=512,wxMap=new THREE.DataTexture(new Uint8Array(MAP*MAP*4),MAP,MAP);wxMap.minFilter=wxMap.magFilter=THREE.LinearFilter;wxMap.needsUpdate=true;
 export const wxTex=Object.create(wxMap,{isTexture:{value:false}});
@@ -54,12 +54,12 @@ if(uWx[10].y+uWx[10].w+uWx[11].w>.001){
 `;
 /** colour of the light that comes back from walls in a low sun */
 const BOUNCE=[1,.61,.34];
-const UNI='\nuniform vec4 uWx[13];float wxSoft=1.;vec4 wxPl=vec4(0.);\n';
+const UNI='\nuniform vec4 uWx[14];float wxSoft=1.;vec4 wxPl=vec4(0.);\n';
 /** leaves by the date: what the tint calls turned (more red than green) stays green until the tree's own day comes; k 0..1 = how late this tree is */
 const SEASON=`vec3 wxSeason(vec3 c,float k){float y=smoothstep(.66,.86,c.r/max(c.g,1e-3)),on=smoothstep(k*.7,k*.7+.3,uWx[7].w),l=dot(c,vec3(.3,.6,.1));vec3 g=mix(vec3(.105,.15,.06),vec3(.19,.225,.1),fract(k*7.3));
  vec3 s=mix(c,g*clamp(l/.2,.55,1.15),y);s=mix(s,vec3(dot(s,vec3(.3,.6,.1)))*vec3(1.04,1.,.84),.2);return mix(s,c,on);}
 `;
-export const WX_PARS=`uniform vec4 uWx[13];`+PARS();
+export const WX_PARS=`uniform vec4 uWx[14];`+PARS();
 function PARS(){return`uniform sampler2D tWx;float wxOn=0.,wxMir=0.,wxFilm=0.;
 vec2 wxH2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float wxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wxH2(i).x,wxH2(i+vec2(1,0)).x,f.x),mix(wxH2(i+vec2(0,1)).x,wxH2(i+vec2(1,1)).x,f.x),f.y);}
@@ -71,7 +71,9 @@ vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod
 // out of it), and bright and warm where one looks towards the sun. Plain exp(-x) at first, so that far houses pale one after another instead of ending in a white
 // wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
 export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*uWx[6].w*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
-float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */return 1.-exp(-mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens)));}`;
+float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */float k=exp(-mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens)));
+ /* evening haze lies on the ground, a house high: one row of trees after the other pales in it, their crowns less than their feet. It follows the slope of the land, not its bumps */
+ if(uWx[13].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*uWx[13].w,-2.,8.);k*=exp(-uWx[13].z*max(0.,length(v)-9.)*(abs(g)<.01?1.:(1.-exp(-g))/g));}return 1.-k;}`;
 {const S=THREE.ShaderChunk;S.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif\n';S.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
  S.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogDensity;varying vec3 vAir;\n'+AIR_GLSL+'\n#endif\n';S.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,airCol(fogColor,normalize(vAir)),airK(fogDensity,vAir));\n#endif\n'}
 const BODY=`
@@ -229,19 +231,20 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
   look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=1-K.dim*E*d;look.lift=K.lift*(E*(.45+.55*d));look.sat*=1-.10*rift*Math.sign(K.dim)}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec,K.joint,K.hid*(1-.75*night)];look.place=K.place*(1-.35*night);
  // what comes back from ground and walls, as strong as they are lit: about a quarter of what falls on them, in the colour of dust and plaster
  {const e=Math.max(0,T.dir.y),q=L.intensity*(.10*e+.05*Math.sqrt(1-e*e))*(moon?.5:1),v=ambient.uAmb.value[0];wx[44]=1.06*(q*L.color.r+.62*v.x);wx[45]=q*L.color.g+.62*v.y;wx[46]=.90*(q*L.color.b+.62*v.z)}}
- wx[49]=rift*(1-night*.6);light.night=night;light.day=day;return light}
+ wx[49]=rift*(1-night*.6);light.el=el;light.layer=.0040*rift*(1-.55*night)+.0011*(s?.wet??0)*(1-rain)*(s?.gap??0);w[7]=rift*(1-.7*night);light.night=night;light.day=day;return light}
 // ---------------------------------------------------------------- the sky: the photograph, clouds, sunset, stars, moon, haze. One call, drawn last among the solid things, so only where the sky is seen
 function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0},uG:{value:0},uWx:{value:wx}},
  vertexShader:`varying vec3 vD;varying float vFogDepth;void main(){vD=position;vFogDepth=0.;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
- fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[13];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT,uG;varying vec3 vD;
+ fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[14];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT,uG;varying vec3 vD;
  ${AIR_GLSL}
  float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
  // heavy clouds: dark blue-grey banks with a torn lower edge, a clear strip under them where the sun is. The sun stands in the strip and lights the banks from below and from the side; away from it all stays cool
- vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.15)*.62,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.006,uT*.002);
-  vec2 q=p+.55*vec2(vn(p*1.3+4.),vn(p*1.3+11.));float b=fb(q),bs=fb(q+sh*.10),w=vn(q*17.)*.5+vn(q*37.)*.3+vn(q*71.)*.2-.5,t=smoothstep(.34,.66,b+.26*w),rel=clamp((b-bs)*6.+.5*w,-1.,1.);
-  vec3 g=uGrey*vec3(.80,.90,1.16)*(.13+.50*t)*(1.+.50*rel)*mix(vec3(1.),vec3(1.45,1.0,.80),uK.z*near*exp(-h*2.2));g+=uK.z*vec3(1.,.34,.085)*max(0.,rel)*near*exp(-h*5.)*.50;
+ vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.17)*.40,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.004,uT*.0013);
+  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));float b=.62*fb(q)+.38*vn(q*.55+2.),bs=.62*fb(q+sh*.12)+.38*vn((q+sh*.12)*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.30,.70,b+.10*w),rel=clamp((b-bs)*6.+.18*w,-1.,1.);
+  // overhead they are heaviest; near the strip their undersides carry its colour
+  vec3 g=uGrey*vec3(.80,.90,1.16)*(.13+.44*t)*(1.+.42*rel)*mix(1.12,.50,smoothstep(.10,.75,h))*mix(vec3(1.),vec3(1.40,1.0,.82),uK.z*near*exp(-h*2.2));g+=uK.z*mix(vec3(.70,.20,.075),vec3(1.05,.36,.085),near)*(max(0.,rel)*.62+.16*t)*(.25*side*side+near)*exp(-h*4.6)*.62;
   float top=mix(.035,.165,near)+.42*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top-.012,top+.045+.05*t,e+.05*w*(.4+near));
   vec3 s=uGrey*vec3(.85,.93,1.10)*1.15;s=mix(s,mix(vec3(.52,.135,.040),vec3(1.12,.40,.085),smoothstep(.80,1.,side)*exp(-h*9.)),uK.z*smoothstep(.45,.93,side))*(.72+.28*exp(-h*7.))*(1.+.22*w);
   if(uB.x<.5)s+=uB.y*(vec3(1.,.60,.24)*.55*pow(sd,70.)+vec3(1.,.72,.40)*9.*smoothstep(.99985,.99994,sd));return mix(g,s,open);}
