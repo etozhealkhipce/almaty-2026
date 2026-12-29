@@ -4,6 +4,8 @@
 // The paths are not drawn by hand: every entrance of a block of flats walks to the nearest stop or crossing and to the nearest shop, pavement costs 1 a metre, lawn 1.3,
 // a big street 5. So corners are cut exactly where the way round is a third longer, and the lines run together before the stops.
 import {fill,stroke,N,RES,TILE} from './sim.js';import {hash} from './series.js';import {boxAt} from './soup.js';
+import {under,lowered} from './crossings.js';
+import {kerbPlan,paveCuts} from './kerb-plan.js';
 const S=TILE,DITCH=3,grass=c=>c===0||c===10||c===11||c===12,box=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return[a,b,c,d]};
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const ditches=T=>T.ditch??=T.surfaces.filter(l=>l.code===DITCH).flatMap(l=>l.polys.map(p=>({p,b:box(p[0])})));
@@ -23,13 +25,8 @@ export function foot(T,a,X=0,Z=0){if(T.foot)return T.foot;const D=ditches(T),cov
  // ---- platforms: from the kerb to the pavement, over lawn and ditch
  for(const s of T.stops){const c=Math.cos(s[2]),q=Math.sin(s[2]),reach=(p,g)=>{for(let o=0;o<5;o+=.25){const k=code(s[0]+c*p-q*o*g,s[1]+q*p+c*o*g);if(k===1)return o-.05;if(k===2)return o+.2;if(k!==DITCH&&!grass(k)&&k!==8)return-1}return-1};
   for(const l of[5.5,4,2.4]){const A=[-l,0,l].map(p=>reach(p,-1)),B=[-l,0,l].map(p=>reach(p,1));if(Math.min(...A,...B)<0||Math.max(...A)-Math.min(...A)>.8||Math.max(...B)-Math.min(...B)>.8)continue;const lo=-Math.min(...A),hi=Math.min(...B);if(hi-lo<.8)break;let x=s[0],z=s[1];if(x-l<1||z-l<1||x+l>S-1||z+l>S-1)break;cover(x,z,c,q,l,lo,hi,.18,true);break}}
- const RS=[];for(const l of T.surfaces)if(l.code===1)for(const p of l.polys)for(const r of p)for(let i=0;i<r.length;i+=2)RS.push(r[i],r[i+1],r[(i+2)%r.length],r[(i+3)%r.length]);
- const roadEdge=(x,z,ux,uz,far)=>{let b=far;for(let i=0;i<RS.length;i+=4){const ax=RS[i]-x,az=RS[i+1]-z,bx=RS[i+2]-x,bz=RS[i+3]-z,p=az*ux-ax*uz,q=bz*ux-bx*uz;if((p>0)===(q>0))continue;const k=p/(p-q),t=(ax+(bx-ax)*k)*ux+(az+(bz-az)*k)*uz;if(t>0&&t<b)b=t}return b<far?b:-1};
- /** where a crossing meets the kerb, asphalt is thrown against it: from = the height at its lower edge */
- const ramp=(v,ux,uz)=>{let o=v[3]/2-1.5;const at=(o,s=0)=>code(v[0]+ux*o-uz*s,v[1]+uz*o+ux*s);if(at(o)!==1)return;/* the very edge of the asphalt: the raster is half a metre coarse */const hit=roadEdge(v[0]+ux*o,v[1]+uz*o,ux,uz,4);if(!(hit>0))return;o+=hit;const k=at(o+.35);if(k!==2||at(o+.35,1)!==2||at(o+.35,-1)!==2||at(o-.5,1.1)!==1||at(o-.5,-1.1)!==1)return;
-  const x=v[0]+ux*o,z=v[1]+uz*o;if(x<2||z<2||x>S-2||z>S-2)return;cover(x,z,-uz,ux,1.15,0,.62,.17,false);const c=covers.at(-1);/* v of a cover runs along (-uz,ux) of its own direction: here back to the road */c.from=0};
- // ---- crossings: the pavement goes on over the ditch
- for(const v of T.zebras){const ux=-Math.sin(v[2]),uz=Math.cos(v[2]);for(const g of[-1,1])ramp(v,ux*g,uz*g);for(const g of[-1,1])for(let o=v[3]/2;o<v[3]/2+7;o+=.3){const x=v[0]+ux*o*g,z=v[1]+uz*o*g,k=code(x,z);if(k===DITCH){slab(x,z,3);break}if(k===4)break}}
+ // ---- crossings: cut down the stone and paving together, bridge the actual ditch polygons
+ kerbPlan(T,X,Z);
  // ---- potholes: in lanes and yards every hundred metres or so, on the big streets hardly any; [x, z, radius along, radius across, angle, depth]
  for(const s of T.lines){if(s.cls>6||s.flags&(4|64)||s.w<3)continue;const P=s.P,odds=s.cls<3?.0014:s.cls===3?.004:.011;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],L=Math.hypot(dx,dz);if(L<1)continue;const ux=dx/L,uz=dz/L;
   for(let d=.5;d<L;d++){const cx=P[i]+ux*d,cz=P[i+1]+uz*d,wx=Math.round(cx+X),wz=Math.round(cz+Z);if(hash(wx,wz,81)>odds)continue;const o=(hash(wx,wz,82)-.5)*(s.w-1.6),x=cx-uz*o,z=cz+ux*o,ra=.28+.42*hash(wx,wz,83),rb=ra*(.55+.35*hash(wx,wz,84));
@@ -57,6 +54,9 @@ export function foot(T,a,X=0,Z=0){if(T.foot)return T.foot;const D=ditches(T),cov
   // round the stops, kiosks and doors the ground is worn as well
   const spot=(x,z,r,v)=>{for(let j=Math.max(0,z-r|0);j<=Math.min(S-1,z+r);j++)for(let i=Math.max(0,x-r|0);i<=Math.min(S-1,x+r);i++){const w=v*Math.max(0,1-Math.hypot(i+.5-x,j+.5-z)/r)**.7,k=j*S+i;if(w>wear[k])wear[k]=w}};
   for(const s of T.stops)for(const e of[-3,0,3])spot(s[0]+Math.cos(s[2])*e,s[1]+Math.sin(s[2])*e,4,190);for(const k of T.furniture?.kiosks||[])spot(k.x,k.z,4,190);for(const d of flats)spot(d.x+Math.cos(d.a)*1.4,d.z+Math.sin(d.a)*1.4,2.6,170)}
- for(const c of covers)if(c.from===undefined)fill(a,N,RES,[c.ring],2);if(T.court)covers.push(...T.court.covers);/* drives and walks of the yards, already in the raster */return F}
+ for(const c of covers){
+  const L=under(T.cuts,c.ring);if(L&&c.grate&&lowered(L,c.x,c.z,c.y)<c.y)c.grate=false;
+  if(c.from===undefined)fill(a,N,RES,[c.ring],2);
+ }if(T.court)covers.push(...T.court.covers.filter(c=>!c.ramp));/* drives and walks of the yards, already in the raster */paveCuts(T,a);return F}
 /** the bars of the gratings; the frame is the cover itself */
 export function grates(T,hg,X,Z,met){for(const c of T.foot?.covers||[]){if(!c.grate)continue;const n=Math.round(c.r*2/.085),y=(x,z)=>hg.y(x+X,z+Z);for(let i=1;i<n;i++){const u=-c.r+i*2*c.r/n,m=(c.lo+c.hi)/2,x=c.x+c.ux*u-c.uz*m,z=c.z+c.uz*u+c.ux*m;boxAt(met,x,y(x,z)+c.y-.02,z,-c.uz,c.ux,c.hi-c.lo-.1,.02,.014,[.062,.045,.034])}for(const m of[c.lo+.05,c.hi-.05])boxAt(met,c.x-c.uz*m,y(c.x,c.z)+c.y-.02,c.z+c.ux*m,c.ux,c.uz,c.r*2,.07,.045,[.062,.045,.034])}}
