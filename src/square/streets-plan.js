@@ -34,9 +34,11 @@ export const NEW_TREES = [-126, -117.5, -108, -99.5, -91, -81.5, 107, 115.5, 123
 export const YARDS = [
   { P: [[250.3, -191.1], [258.8, -84.2], [267.6, -84.6], [260.8, -163.9], [260.2, -171.1], [258.4, -191.6]], edge: [267.2, -84.4, 258.8, -84.2, 250.3, -191.1, 258, -191.6] },
   { P: [[287.1, 85.2], [292.2, 84.7], [297.5, 151.8], [291.9, 152.2]], edge: [287.35, 85, 292.2, 84.7, 297.5, 151.8, 292.15, 152.2] },
+  // Gogol street at the gate: the kerb lies 3 m nearer to the forecourt than the map draws it
+  { P: [[-34, -181.7], [-34, -181], [-29, -177.8], [-3.4, -180], [0, -180.2], [3, -184.6], [3, -185.4]], edge: [3, -184.6, 0, -180.2, -3.4, -180, -29, -177.8, -34, -181] },
 ]; for (const y of YARDS) PIECES.push({ k: 'road', P: y.P });
 /** crossings: those of the gate moved to where the picture shows them, one over the mouth of Zenkov street. x, z, along the road, length */
-export const ZEBRA = [{ to: [260, -194.4, .083, .9965, 4.6] }];
+export const ZEBRA = [{ at: [-31.4, -188.3], to: [-27.2, -186.8, .9956, -.0937, 17.2] }, { at: [-4.3, -190.9], to: [-2.2, -189, .9956, -.0937, 17.6] }, { to: [260, -194.4, .083, .9965, 4.6] }];
 
 // ---- the iron fence of the park: runs of [x, z] with gaps where a path of the map goes through
 const cut = (a, b, gaps, w0) => { const o = []; let s = a; for (const g of [...gaps].sort((p, q) => p - q)) { const w = g === 124.8 ? 4 : w0/* that path runs in at a slant */; if (g - w > s) o.push([s, g - w]); s = g + w; } if (b > s) o.push([s, b]); return o; };

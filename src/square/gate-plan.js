@@ -4,11 +4,11 @@ export const FORE = [[-25.3, -177.9], [-3.4, -179.7], [.1, -179.5], [.3, -162], 
 export const WALL = [.1, -170.4, 10.5, -171.3];
 /** planters: middle, size */
 export const PLANTERS = [[-21.4, -165.8, 2.6, 2.6], [-7.6, -166.8, 2.7, 2.7], [3.6, -167.1, 5.6, 4.6]];
-/** steel masts: the signal hangs on the first. Those north of the road stand 3 to 4 m further out than in truth, because the road of the map is that much wider */
-export const MASTS = [[-27.3, -173.7], [-30.4, -198.6], [3.3, -176.5], [2.2, -200.6], [-34.7, -173.3], [-52.6, -196.4]];
+/** steel masts: the signal hangs on the first. Those north of the road stand right behind the kerb of the map, 1 to 2 m further out than in truth: the road of the game is that much wider */
+export const MASTS = [[-27.3, -173.7], [-31.1, -196.1], [3.3, -176.5], [1.5, -199.2], [-34.7, -173.3], [-53.3, -194]];
 export const TWINS = [[-29.5, -175, .08], [4.7, -177, .08]];
 /** cables over the road: x, z, x, z, how far along the boards hang, which way they look (1 east, -1 west) */
-export const CABLES = [[-27.3, -173.7, -30.4, -198.6, .3, -1], [3.3, -176.5, 2.2, -200.6, .6, 1]];
+export const CABLES = [[-27.3, -173.7, -31.1, -196.1, .3, -1], [3.3, -176.5, 1.5, -199.2, .6, 1]];
 export const RAIL = [10.8, -172.4, 38, -174.6];
 export const POSTS = [...MASTS.map(m => [m[0], m[1], .22]), ...TWINS.map(m => [m[0], m[1], .15])];
 const wall = ([ax, az, bx, bz], hw) => ({ x: (ax + bx) / 2, z: (az + bz) / 2, ry: -Math.atan2(bz - az, bx - ax), hl: Math.hypot(bx - ax, bz - az) / 2, hw });
