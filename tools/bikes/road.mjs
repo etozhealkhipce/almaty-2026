@@ -25,7 +25,7 @@ export function build() {
     drum([-.0675, R, 0], [.0675, R, 0], .06, .002),                                                       // room for hub, rotor and cogs between the stays
     field((x, y, z) => Math.max(Math.hypot(y - R, z) - R - .0085, Math.abs(x) - .0185), [0, R, 0], .36),        // and for the tyre
     drum([-.05, by, bz], [.05, by, bz], .0195, .001), field((x, y, z) => { const t = (y - A0[0]) * ca + (z - A0[1]) * sa, v = (z - A0[1]) * ca - (y - A0[0]) * sa; return Math.max(t - .3935, .3 - t, v - .0475, -v - .08); /* the line between fork and frame */ }, [0, .67, -.84], .12));
-  frame.add(surface(shell, .0021, 6300, { lo: [-.09, .225, -.90], hi: [.09, .845, .03], err: .01, weight: 1 }), MAT.frame);
+  frame.add(surface(shell, .0021, 5850, { lo: [-.09, .225, -.90], hi: [.09, .845, .03], err: .01, weight: 1 }), MAT.frame);
   // the post grows out of the frame under a collar
   const post = st(.627), top = SPEC.seat[1], rail = top - .0475; frame.add(surface(blade([{ p: st(seatTop - .012), w: .0112, f: .0225, b: .0215, t: .0075 }, { p: st(.565), w: .0112, f: .0225, b: .0215, t: .0075 }, { p: [0, rail - .012, post[2] + .002], w: .0118, f: .021, b: .020, t: .0085 }], { n: 10 }), .0016, 260), MAT.carbon);
   frame.add(surface(blade([{ p: st(seatTop + .004), w: .0142, f: .0262, b: .0252, t: .0100 }, { p: st(seatTop + .015), w: .0136, f: .0256, b: .0246, t: .0095 }], { n: 4 }), .0014, 220), MAT.black);

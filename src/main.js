@@ -100,7 +100,7 @@ const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
 // which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
-ctx.garage=createGarage({ctx,r,scene,cam,target:()=>lite&&!q.has('post')?null:comp.renderTarget1,use:(k,u,p)=>{setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z)});
+ctx.garage=createGarage({ctx,r,scene,cam,target:()=>lite&&!q.has('post')?null:comp.renderTarget1,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
 const hero=ctx.hero,anim=(n,o)=>safe('hero.play',()=>hero.play(n,o));

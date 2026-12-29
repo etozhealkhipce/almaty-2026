@@ -41,6 +41,6 @@ function shoesRoad() {
   const wire = (z, y, w) => tube([[X - .031 * w, y - .020, z + .004], [X - .016 * w, y - .003, z], [X, y + .0022, z - .002], [X + .017 * w, y - .003, z - .002], [X + .033 * w, y - .021, z - .004]], .0011, 14, 4), Y = z => { let y = .14; while (y > .03 && last.f(X, y, z) > 0) y -= .0005; return y; }; for (const z of [-.036, -.050, -.064, -.078, -.092]) S(wire(z, Y(z) + .001, 1), MAT.strap);
   for (const [z, dy] of [[-.044, .017], [-.080, .014]]) { const yy = Y(z) - dy; let x = X + .06; while (x > X && last.f(x, yy, z) > 0) x -= .0005; const n = new THREE.Vector3(.78, .62, 0), a = [x - .001, yy, z], b = [x + n.x * .0085, yy + n.y * .0085, z]; S(rod(a, b, .0105, .0098, 18), MAT.plastic); S(rod(b, [b[0] + n.x * .0008, b[1] + n.y * .0008, z], .0062, .0058, 14), MAT.accent); }
   // the soft collar round the ankle
-  S(tube(Array.from({ length: 21 }, (_, i) => { const a = i / 20 * TAU; return [X + Math.sin(a) * .0325, .1085 + .004 * Math.cos(a), .013 - Math.cos(a) * .0405]; }), .0040, 34, 7, false), MAT.dark); return p;
+  S(tube(Array.from({ length: 21 }, (_, i) => { const a = i / 20 * TAU; return [X + Math.sin(a) * .0300, .1055 - .0075 * Math.cos(a), .013 - Math.cos(a) * .0375]; }), .0040, 34, 7, false), MAT.dark); return p;
 }
 const want = process.argv.slice(2), all = { 'helmet-road': helmetRoad, 'shoes-road': shoesRoad }; for (const n in all) if (!want.length || want.includes(n)) say(n, save(OUT + n + '.bin', { all: all[n]() })); process.exit(0);
