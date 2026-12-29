@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {print} from './print.js';
 import {createBaked} from './landmarks/baked.js';
-const BASE='./models/cathedral/',TILE=[1.6,2.4,3.2,1,1.6],SHOW=230,LOAD=290,SEAM=22,lin=v=>v<.04045?v/12.92:((v+.055)/1.055)**2.4;
+const BASE='./models/cathedral/',TILE=[1.6,2.4,3.2,1,1.6],SHOW=230,LOAD=290,SEAM=22,MOST=150000,lin=v=>v<.04045?v/12.92:((v+.055)/1.055)**2.4;
 const wait=()=>new Promise(f=>setTimeout(f));
 async function unpack(name){const r=await fetch(print(BASE+name));if(!r.ok)throw new Error(name+' '+r.status);let b=new Uint8Array(await r.arrayBuffer());if(b[0]===31&&b[1]===139)b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  const n=new DataView(b.buffer).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let at=4+n;
@@ -35,9 +35,10 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
    const t=new THREE.Texture(lace);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;t.flipY=false;
    const M={gold:mats.gold,glass:new THREE.MeshStandardMaterial({color:'#12161b',metalness:.1,roughness:.07,envMapIntensity:1.1,vertexColors:false}),lamp:new THREE.MeshStandardMaterial({color:'#efe9da',roughness:.4}),lace:new THREE.MeshStandardMaterial({map:t,alphaTest:.42,side:THREE.DoubleSide,vertexColors:true,roughness:.6})};
    M.glass.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.42)*.035*uWx[1].y;')};M.glass.customProgramCacheKey=()=>'cathedral-glass';M.lamp.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.93,.78)*1.6*uWx[1].y;')};M.lamp.customProgramCacheKey=()=>'cathedral-lamp';
-   stand();const by=Object.fromEntries(near.groups.map(g=>[g.name,g]));let tris=0;for(const g of mid.groups){const own=M[g.name];await wait();const m=add(geometry(g,H,!!own),own||kit.mat,g.name,g.name!=='glass'&&g.name!=='lamp');if(own)continue;const d=by[g.name];if(d){await wait();const f=add(geometry(d,near,false),kit.mat,g.name+'-near');f.visible=false;parts.push({m,f,min:d.min,max:d.max,on:false})}tris+=g.tris}
+   stand();const by=Object.fromEntries(near.groups.map(g=>[g.name,g]));let tris=0;for(const g of mid.groups){const own=M[g.name];await wait();const m=add(geometry(g,H,!!own),own||kit.mat,g.name,g.name!=='glass'&&g.name!=='lamp');if(own){tris+=g.tris;continue}const d=by[g.name];if(d){await wait();const f=add(geometry(d,near,false),kit.mat,g.name+'-near');f.visible=false;parts.push({m,f,min:d.min,max:d.max,more:d.tris-g.tris,on:false})}tris+=g.tris}
    for(const g of mid.groups.concat(near.groups))for(const k of['len','mat','chart','ao','tone','pos','nor','uv'])delete g[k];st.tris=tris;st.state=2}catch(e){console.warn('cathedral: the simple model stays,',e.message);st.state=-1;top.clear();parts=[]}}
  /** every picture: which level stands there */
  st.update=cam=>{if(st.state<0)return;cam.getWorldPosition(eye);const d=Math.hypot(eye.x+4,eye.z-1.5);if(!st.state){if(d<LOAD){first||=performance.now();if(performance.now()-first>2500)load()}return}if(st.state<2)return;const on=d<(top.visible?SHOW+12:SHOW)&&Math.abs(eye.y)<260;if(on!==top.visible){top.visible=on;for(const o of old.children)if(o.userData.old)o.visible=!on}if(!on)return;
-  eye.applyMatrix4(inv).multiplyScalar(H.q);let n=0;for(const p of parts){const x=Math.max(p.min[0]-eye.x,0,eye.x-p.max[0]),y=Math.max(p.min[1]-eye.y,0,eye.y-p.max[1]),z=Math.max(p.min[2]-eye.z,0,eye.z-p.max[2]),near=Math.hypot(x,y,z)<(p.on?SEAM+2:SEAM);if(near!==p.on){p.on=near;p.f.visible=near;p.m.visible=!near}n+=near}st.near=n};
+  eye.applyMatrix4(inv).multiplyScalar(H.q);for(const p of parts)p.d=Math.hypot(Math.max(p.min[0]-eye.x,0,eye.x-p.max[0]),Math.max(p.min[1]-eye.y,0,eye.y-p.max[1]),Math.max(p.min[2]-eye.z,0,eye.z-p.max[2]))-(p.on?2:0);
+  parts.sort((a,b)=>a.d-b.d);let n=0,sum=st.tris;for(const p of parts){const near=p.d<SEAM&&sum+p.more<=MOST;if(near)sum+=p.more;if(near!==p.on){p.on=near;p.f.visible=near;p.m.visible=!near}n+=near}st.drawn=sum;st.near=n};
  st.group=top;return st}

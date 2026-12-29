@@ -76,7 +76,7 @@ class K:
         a, b = np.array(a, float), np.array(b, float); d = b - a; l = np.linalg.norm(d)
         if l < 1e-6: return
         d /= l; u = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); v = np.cross(d, u); c = [math.cos(2 * PI * i / n) * u + math.sin(2 * PI * i / n) * v for i in range(n)]
-        s.add([a + r * k for k in c] + [b + r * k for k in c], [((i + 1) % n, i, n + i, n + (i + 1) % n) for i in range(n)], mat, nrm=c + c)
+        s.add([a + r * k for k in c] + [b + r * k for k in c], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat, nrm=c + c)
     def wall(s, mat, x0, x1, y0, y1, holes=(), z=0):
         X = sorted({x0, x1, *[min(max(v, x0), x1) for h in holes for v in (h[0], h[2])]}); Y = sorted({y0, y1, *[min(max(v, y0), y1) for h in holes for v in (h[1], h[3])]})
         for i in range(len(X) - 1):
