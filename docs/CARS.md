@@ -1,10 +1,11 @@
 # Машины
 
-В трафике и на парковках стоят только готовые модели со свободной лицензией. Источники и авторы: [public/cars/LICENSES.md](../public/cars/LICENSES.md), игрок видит их в меню («Авторы и источники»).
+В трафике и на парковках стоят готовые модели со свободной лицензией и одна своя, Santa Fe: её целиком строит скрипт. Источники и авторы: [public/cars/LICENSES.md](../public/cars/LICENSES.md), игрок видит их в меню («Авторы и источники»).
 
 | файл | что это |
 |---|---|
 | `tools/cars/models.json` | откуда берётся каждая модель, её длина в метрах, какой материал чем становится |
+| `tools/cars/santafe.py` | Blender: строит Santa Fe 2021–2023 с нуля по размерам, снятым с фотографий |
 | `tools/cars/labels.json` | метки поверхностей: часть (краска, стекло, отделка, колесо), цвет, признак для шейдера |
 | `tools/cars/import.py` | Blender: исходная модель → треугольники с метками, `.cache-cars/src-<вид>.bin` (в git не попадает) |
 | `tools/cars/kinds.mjs` | водитель, бюджет треугольников, расцветка автобуса, маршрутное табло |
@@ -27,7 +28,8 @@
    - `tucson.glb`, `duster.glb`, `q7.glb`, `ducato.glb`, `vaz2107.glb`, `gazelle.glb`, `townbus.glb`: страницы из LICENSES.md, кнопка Download, формат GLB. Без учётной записи те же файлы есть в наборе [Objaverse](https://huggingface.co/datasets/allenai/objaverse): путь по номеру модели (последняя часть адреса) стоит в `object-paths.json.gz`.
    - `carla/`: папка `CarlaUE4/Content/Carla/Static` из архива [CARLA 0.9.14](https://github.com/carla-simulator/carla/releases/tag/0.9.14) для Windows. Сами `.uasset` переводит в glTF и PNG [CUE4Parse](https://github.com/FabianFG/CUE4Parse) (Apache 2.0): `ExportSession`, версия `GAME_UE4_26`, `EMeshFormat.Gltf2`. Весь архив (6 ГБ) качать не нужно, zip читается кусками.
 3. `blender -b -P tools/cars/import.py -- <папка> [вид …]`, около 15 с на модель.
-4. `node tools/cars/bake.mjs`, полминуты. Нужны `src-*.bin` всех видов из `kinds.mjs`.
+   - `santafe.glb` скачивать не нужно: `blender -b --factory-startup -P tools/cars/santafe.py -- <папка>/santafe.glb`, полминуты.
+4. `node tools/cars/bake.mjs`, полминуты. Нужны `src-*.bin` всех видов из `kinds.mjs`. Если меняется одна машина, хватит её файла: `node tools/cars/bake.mjs --add santafe`, остальные виды переедут из старых `cars.bin` и `near.bin` байт в байт.
 5. `node tools/cars/look.mjs shots/cars.png all 34,r34 0`, потом то же с уровнем `1` и `2`.
 
 ## Добавить модель
@@ -37,6 +39,10 @@
 3. Скрипт сам снимает мелкие значки и надписи спереди и сзади и ищет место под номер; всё убранное печатает. Проверь глазами: крупная эмблема убирается строкой в `emblems`. Буквы ниже 2 см скрипт не замечает.
 4. **`kinds.mjs`** и **`LOOKS`** в `src/cars.js`. Автора впиши в `LICENSES.md` и `src/credits.js`.
 5. Смотри картинки всех трёх уровней: дыры, тёмные стёкла, зеркала, колёса. Знаки марок ищи вблизи, вид за видом: `grille`, `boot`, `hub`, `cap`, `helm` в `look.mjs`.
+
+## Сделать модель самому
+
+Образец: `tools/cars/santafe.py`. Материалы называются как метки в `labels.json`, поэтому в `models.json` стоит `"materials": "labels"`. Там же `"sure": true` (стороны треугольников уже верные, скрытое убирается осторожно, чтобы края накладок не стали пилой) и `"badges": null` (значков нет, искать их не нужно). В `kinds.mjs` для такой модели есть `arches` (свои колёсные ниши) и `bright` с `gloss`: металл и фонари упрощаются отдельно от чёрных деталей, иначе на бликах видны изломы. Чужие модели и модели из игр не берём даже как образец формы.
 
 ## Чего пока нет
 
