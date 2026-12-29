@@ -16,5 +16,5 @@ export function buildGarage(root,ctx,go){
  let drag=null;stage.onpointerdown=e=>{if(e.button)return;drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId)};stage.onpointermove=e=>{if(!drag)return;G.turn(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY};stage.onpointerup=stage.onpointercancel=()=>{drag=null};
  stage.onwheel=e=>{e.preventDefault();G.zoom(Math.exp(Math.max(-240,Math.min(240,e.deltaY))*.0016))};
  stage.onkeydown=e=>{const k={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,18],ArrowDown:[0,-18]}[e.code];if(k)G.turn(...k);else if(e.key==='+'||e.key==='=')G.zoom(.85);else if(e.key==='-')G.zoom(1.18);else return;e.preventDefault()};
- const size=()=>{eye.side=panel.offsetWidth/innerWidth};size();addEventListener('resize',size);eye.on=true;eye.yaw=.95;eye.pitch=.1;eye.dist=eye.want=3.6;paint();back.focus({preventScroll:true});
+ const size=()=>{eye.side=panel.offsetWidth/innerWidth};size();addEventListener('resize',size);eye.on=true;eye.pitch=.1;eye.dist=eye.want=3.6;G.face();paint();back.focus({preventScroll:true});
  return()=>{eye.on=false;removeEventListener('resize',size);if(typeof off==='function')off();root.textContent=''}}

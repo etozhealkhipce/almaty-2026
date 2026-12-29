@@ -18,10 +18,10 @@ export const BIKES = {
   // `ride` is what 42 km/h on the flat asks for. Grip, balance, bars and bumps are our own estimates: 5 bar in 28 mm feel more of the road than a city tyre
   // (the speed for a kerb is divided by the root of `bump` in drive.js: 28 km/h are left here, 22 in the row below)
   road: { m: 9, rider: 75, cda: [.32, .275], crr: .0045, eff: .97, power: { ride: 300, start: 420, kick: 480, fade: [6.4, 9.4], snap: 3.4, again: 450, sprint: 900, reserve: 15, refill: 220 }, push: 380,
-    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: .986, com: [.444, 1.0], back: [.1, .04], trail: .055, bars: 60, lean: 40, brake: .88, bump: 1.6, kerb: 9.8, rub: 5.2, hop: 1.9, crash: 8.5, spring: { travel: .018, freq: 5.2, z: .5 } },
+    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: .986, com: [.444, 1.0], back: [.1, .04], trail: .055, bars: 60, lean: 40, brake: .88, bump: 1.6, kerb: 9.8, rub: 6.1, hop: 1.9, crash: 8.5, spring: { travel: .018, freq: 5.2, z: .5 } },
   // the time trial bicycle: base bar and extensions (Defraeye et al. 2010: .23 ± .03 on average). `ride` is what 48 km/h asks for. Long, nose-heavy, bars that knees and extensions stop early: wide bends, long way to stop
   tt: { m: 10, rider: 75, cda: [.30, .225], crr: .0045, eff: .97, power: { ride: 365, start: 330, kick: 340, fade: [6.8, 9.8], snap: 3, again: 450, sprint: 700, reserve: 12, refill: 220 }, push: 350,
-    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: 1.01, com: [.505, .98], back: [.06, .02], trail: .06, bars: 35, lean: 30, brake: .72, bump: 2, kerb: 8.7, rub: 4.2, hop: 1.3, crash: 8.5, spring: { travel: .015, freq: 5.6, z: .5 } },
+    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: 1.01, com: [.505, .98], back: [.06, .02], trail: .06, bars: 35, lean: 30, brake: .72, bump: 2, kerb: 8.7, rub: 5.7, hop: 1.3, crash: 8.5, spring: { travel: .015, freq: 5.6, z: .5 } },
 };
 export const bikeOf = kind => BIKES[kind] || BIKES.bike;
 /** by surface: [share of the grip of dry asphalt, rolling resistance added to that of the tyre, height of the bumps in m]. What rain, snow and ice leave of the grip comes from src/weather.js */
