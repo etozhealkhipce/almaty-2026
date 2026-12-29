@@ -1,7 +1,7 @@
 // The square of the cathedral from close by: paving, kerbs, drains, covers, lamps, stands, booths, the church shop, hedges and roots. Runs in the worker of the landmarks, fetched when somebody comes near
 // (src/landmarks/models/index.js). Places and sizes: plan.js; heights: relief.js, the same that the wheels feel. Benches and bins come from ready models through placeProps() of src/solids.js.
 import { mat } from '../landmarks/kit.js'; import * as PL from './plan.js'; import { CHURCH, OWN } from './church.js';
-import { createRelief, lawnAt, edge, hash, slab, fade, noise, loose, shift, LAY, DROP, PAVE, } from './relief.js'; import { cells, normals } from './mesh.js'; import { lantern, pole, eye, stand, booth, shop, plank } from './things.js';
+import { createRelief, lawnAt, edge, hash, slab, fade, noise, loose, shift, LAY, DROP, PAVE, sink } from './relief.js'; import { cells, normals } from './mesh.js'; import { lantern, pole, eye, stand, booth, shop, plank } from './things.js';
 const { hypot, cos, sin, max, min, floor, PI } = Math, { toUV, toXZ, inside, inArea, AREA, BOX, LAWNS } = PL;
 // colours: sunny patches of the pictures from above, against the white of the painted walls; grey is a little warm
 const ASPH = mat('concrete', '#86837d', 'solid', 0, 1, 2), PAV = mat('concrete', '#918c84', 'solid', 0, 1, 8), LIGHT = mat('concrete', '#aaa69c', 'solid', 0, 1, 8), RED = mat('concrete', '#8a5f52', 'solid', 0, 1, 8), DARK = mat('concrete', '#6f6c68', 'solid', 0, 1, 8), SLABS = mat('paving', '#8d8a84'), TERR = mat('concrete', '#77757a'), KRB = mat('concrete', '#b2aea6'), SAND = mat('worn', '#75674f'), SOIL = mat('worn', '#5d4a38'), IRON = mat('metal', '#3a3836', 'solid', .25), HOLE = mat('worn', '#1c1a18'), BARK = mat('worn', '#57483a'), INNER = mat('plaster', '#26321a', 'leaf');
@@ -13,12 +13,12 @@ export function square(K) {
   /** a point of the square, y metres over the terrain there */ const W = (x, z, y) => [x - O[0], G(x, z) + y, z - O[1]];
   const quad = (m, a, b, c, d, uv) => K.quad(m, W(...a), W(...b), W(...c), W(...d), uv), deep = (x, z, r) => { const l = lawnAt(x, z); return !!l && edge(l.P, x, z).d > r; }, far = (P, x, z, r) => inside(x, z, P) && edge(P, x, z).d > r;
   // ---- paving. What lies under a lawn or under the next kind of paving goes down out of sight
-  const SA = q ? 2.1 : 5, SP = q ? LAY : 5, hid = (x, z, r) => deep(x, z, r) || far(CHURCH, x, z, r), under = r => (x, z) => hid(x, z, r) ? -.02 : R.paving(x, z);
+  const SA = q ? 2.1 : 5, SP = q ? LAY : 5, hid = (x, z, r) => deep(x, z, r) || far(CHURCH, x, z, r), under = r => (x, z) => hid(x, z, r) ? -.02 + sink(x, z) : R.paving(x, z);
   const other = [...PL.PAVERS.map(p => p.P), PL.TERRACE.P];
-  lay(K, ASPH, cells(AREA, SA, (x, z) => { const y = under(1)(x, z); return other.some(P => inside(x, z, P)) ? min(y, PAVE - .045) : y; }, { skip: (x, z) => hid(x, z, SA * 1.2) || other.some(P => far(P, x, z, SA * 1.2)) }));
+  lay(K, ASPH, cells(AREA, SA, (x, z) => { const y = under(1)(x, z); return other.some(P => inside(x, z, P)) ? min(y, PAVE - .045 + sink(x, z)) : y; }, { skip: (x, z) => hid(x, z, SA * 1.2) || other.some(P => far(P, x, z, SA * 1.2)) }));
   const isLoose = (x, z) => { if (!q) return false; const [u, v] = toUV(x, z); return loose.has(floor(u / LAY) * 4096 + floor(v / LAY)); };
   for (const p of PL.PAVERS) if (!p.red || !q) lay(K, p.red ? RED : PAV, cells(p.P, SP, under(.8), { box: BOX, skip: (x, z) => hid(x, z, SP * 1.2) || isLoose(x, z) }));
-  if (OWN) lay(K, SLABS, cells(CHURCH, q ? 2 : 6, () => PAVE + .004));
+  if (OWN) lay(K, SLABS, cells(CHURCH, q ? 1.2 : 5, (x, z) => PAVE + .004 + sink(x, z)));
   // the red alley: its pavers lie across, so the two colours bite into each other by half a paver; the edge is trodden, some have been changed for grey ones and the other way round
   for (const p of PL.PAVERS) if (p.red && q) { const [a, , c, d, , f] = p.P, L = hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / L, uz = (c[1] - a[1]) / L, T = (x, z) => [(x - a[0]) * ux + (z - a[1]) * uz, (z - a[1]) * ux - (x - a[0]) * uz], X = (t, w) => [a[0] + ux * t - uz * w, a[1] + uz * t + ux * w], uv = (x, z) => { const [t, w] = T(x, z); return [w, t]; }, tf = T(...f), W1 = Math.round((T(...d)[1] - 1.05) * 5) / 5, W0 = 1, t0 = w => tf[0] * w / tf[1], t1 = L - 1.3;
     const pave = P => cells(P, SP, under(.8), { box: BOX, skip: (x, z) => hid(x, z, SP * 1.2) || isLoose(x, z) });
