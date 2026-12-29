@@ -1,8 +1,8 @@
 // A short staged street, the same for every version, drawn without a browser: one sets off half round, a pair stops, talks and goes on, an old man, somebody in a hurry, one with a phone, one who only stands, then a bicycle.
-//  node tools/people/film.mjs <folder for the pictures> [pictures a second=24] [from s] [to s] [folder of another checkout] [w] [h]
-// Pictures 00000.jpg …; a film: ffmpeg -framerate 24 -i <folder>/%05d.jpg -pix_fmt yuv420p film.mp4
+//  node tools/people/film.mjs <folder for the pictures> [pictures a second=20, a divisor of 60] [from s] [to s] [folder of another checkout] [w] [h]
+// Pictures 00000.jpg …; a film: ffmpeg -framerate 20 -i <folder>/%05d.jpg -pix_fmt yuv420p film.mp4
 import fs from 'node:fs'; import { sharp } from './glb.mjs'; import { scene } from './draw.mjs'; import { body, skin } from './look.mjs';
-const [, , DIR, rate = '24', t0 = '0', t1 = '22', other, w = '640', h = '360'] = process.argv, ROOT = other ? new URL('file://' + other.replace(/\/?$/, '/')) : new URL('../../', import.meta.url), of = f => import(new URL(f, ROOT)); fs.mkdirSync(DIR, { recursive: true });
+const [, , DIR, rate = '20', t0 = '0', t1 = '22', other, w = '640', h = '360'] = process.argv, ROOT = other ? new URL('file://' + other.replace(/\/?$/, '/')) : new URL('../../', import.meta.url), of = f => import(new URL(f, ROOT)); fs.mkdirSync(DIR, { recursive: true });
 const { createPeopleSim } = await of('src/people.js'), { readClips, createWalker, NB } = await of('src/crowd-pose.js'), { CAST } = await of('src/crowd-cast.js'), b = fs.readFileSync(new URL('public/people/clips.bin', ROOT)), W = createWalker(readClips(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)));
 const n = 120, win = { x0: -n / 2, z0: -n / 2, w: n, h: n, cost: new Uint8Array(n * n).fill(1), open: new Uint8Array(n * n).fill(1), yard: new Uint8Array(n * n), zeb: new Uint8Array(n * n), zebras: [] }, H = 1 / 60;
 const sim = createPeopleSim(null, () => 2, { source: { pavement: () => win, start: { x: 0, z: 0 } }, cars: [], phase: () => 0 }, { count: 9 }), L = sim.list, cell = (x, z) => sim.cell(x, z);
