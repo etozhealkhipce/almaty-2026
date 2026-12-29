@@ -50,6 +50,9 @@ export function bakeRelief(T, a, S, soups, sheets, planes, hg, X, Z) {
   // round trunks: how thick each is, by its height; how lively the ground is, every 8 m: the streets renewed lately are kept, old yards are not
   const tr = new Float32Array(T.trees.length); T.trees.forEach((t, i) => { tr[i] = t[3] === 4 ? 0 : t[3] === 1 ? .1 + t[2] * .012 : .06 + t[2] * .024; });
   const amp = new Uint8Array(65 * 65); for (let j = 0; j < 65; j++) for (let i = 0; i < 65; i++) { const x = X + i * 8, z = Z + j * 8; amp[j * 65 + i] = 255 * clamp((.55 + .6 * lump(x / 90, z / 90)) * (T.quarter && inQuarter(x, z) ? .6 : 1), 0, 1); }
-  return { d, h, tr, amp };
+  // the closed yards of the new houses are looked after
+  let kept = null; for (const H of T.houses) if (!H.gone && H.lv > 12 && H.rings[0]) { kept ??= new Uint8Array(65 * 65); const r = H.rings[0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); z0 = Math.min(z0, r[k + 1]); z1 = Math.max(z1, r[k + 1]); }
+    for (let j = Math.max(0, (z0 - 50) / 8 | 0); j <= Math.min(64, (z1 + 50) / 8); j++) for (let i = Math.max(0, (x0 - 50) / 8 | 0); i <= Math.min(64, (x1 + 50) / 8); i++) { const dx = Math.max(x0 - i * 8, 0, i * 8 - x1), dz = Math.max(z0 - j * 8, 0, j * 8 - z1), v = 255 * (1 - ss(32, 48, Math.sqrt(dx * dx + dz * dz))), o = j * 65 + i; if (v > kept[o]) kept[o] = v; } }
+  return { d, h, tr, amp, kept };
 }
 
