@@ -6,5 +6,6 @@ export const KINDS = {
   sprinter: { driver: [-.5, 1.3, -1.2], rough: .008 }, micra: { driver: [-.33, .8, .05] },
   bus: { driver: [-.7, 1.6, -5], werr: .015, cabin: 3000, paint: 7000, info: { livery: 3, boards: [[2.77, .5, .1]] } },
   vaz: { driver: [-.33, .74, .1], mid: 2400 }, ducato: { driver: [-.5, 1.28, -1.05] },
-  rosa: { driver: [-.55, 1.45, -2.9], cabin: 2600, paint: 11000, rough: .009, info: { livery: 3, boards: [[2.62, .62, .1]] } }
+  rosa: { driver: [-.55, 1.45, -2.9], cabin: 2600, paint: 11000, rough: .009, info: { livery: 3, boards: [[2.62, .62, .1]] } },
+  santafe: { driver: [-.38, .95, .05], cabin: 1900, paint: 7000, trim: 11000, rough: .0025, bright: ['satin', 'steel', 'tail', 'taild', 'rev', 'drl', 'lamp', 'beam', 'mirrorp', 'mirror'], gloss: 7500, arches: true, rim: 1800, wtris: 500 }
 };
