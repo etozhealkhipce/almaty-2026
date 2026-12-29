@@ -4,9 +4,13 @@ const DIST=[2.7,3.5,5.2],HIGH=[.12,.22,.55],SHOULDER=[.34,.38,.3];
 // where to look for room when something is right behind him: straight, then to the sides
 const DODGE=[0,.55,-.55,1.1,-1.1,1.7,-1.7,2.4,-2.4];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=(k,h)=>1-Math.exp(-k*h),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+/** a spring without overshoot: s = [place, speed] goes to `to`, about 2/w seconds behind whatever moves evenly. It starts and stops softly, plain easing starts with a jerk */
+const glide=(s,to,w,dt)=>{const x=s[0]-to,j=s[1]+x*w,e=Math.exp(-w*dt);s[0]=to+e*(x+j*dt);s[1]=e*(s[1]-j*w*dt);return s[0]};
+/** in the saddle, 1/s: how quickly it turns after him, follows his height, falls back when he pulls away, opens the picture with the speed */
+const RIDE={turn:11,high:12,pull:3.4,fov:2.6};
 /** view(x,z): something tall stands there, canopy(x,y,z): leaves y metres above the ground (solids.js), gy: ground height of the sheared world */
 export function createCamera({cam,view,canopy=()=>false,gy,player,bus}){
- let yaw=player.a,orbit=0,pitch=0,idle=9,level=1,fp=false,dist=DIST[1],fov=60,T=0,shot=null,blend=0,kick=0,y=null,dodge=0,side=0,wantD=0,think=0,near=cam.near,hidden=0,shoulder=0,roll=0,lever=.45,ahead=1,pull=0,vWas=0,fast=0,fly=0,slipW=.6,lurch=0,glance=0,auto=0,seated=1,tall=null,was=null,ox=0,oz=0,ovx=0,ovz=0,rx0=0,rz0=0;
+ let yaw=player.a,orbit=0,pitch=0,idle=9,level=1,fp=false,dist=DIST[1],fov=60,T=0,shot=null,blend=0,kick=0,y=null,dodge=0,side=0,wantD=0,think=0,near=cam.near,hidden=0,shoulder=0,roll=0,lever=.45,ahead=1,pull=0,vWas=0,fast=0,fly=0,slipW=.6,lurch=0,glance=0,auto=0,seated=1,tall=null,was=null,ox=0,oz=0,ovx=0,ovz=0,rx0=0,rz0=0,yawV=0;const hs=[0,0],fs=[60,0],ps=[0,0];
  const pos={x:0,y:0,z:0},look={x:0,y:0,z:0};
  /** how far back along yaw a the camera can go before a wall. A trunk or a post is thin: it only counts when thinToo is set,
   *  otherwise every tree he rides past would throw the camera forward */
@@ -32,30 +36,30 @@ export function createCamera({cam,view,canopy=()=>false,gy,player,bus}){
   shake(k){kick=Math.min(1,kick+k)},
   /** a short glance to the side something is coming at: 1 right, -1 left */
   nudge(s){lurch=s},
-  reset(){yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=0},
+  reset(){yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=yawV=0;ps[0]=ps[1]=fs[1]=hs[1]=0},
   update(dt){
    seated=player.base==='foot'?0:player.base==='ride'?Math.min(1,seated+dt*(.3+seated*2.2)):1;// on the way into the saddle it turns behind him slowly
    T+=dt;idle+=dt;const p=player,base=p.base,sp=base==='ragdoll'?0:Math.abs(p.v),folder=base==='ride'&&p.kind==='bike',rag=base==='ragdoll';
    if(base==='ride'){
     if(idle>1.3&&Math.abs(p.v)>.6){const k=ease(3.2,dt);orbit-=orbit*k;pitch-=pitch*k}
     // follows the way he goes with a little delay: in a slide the machine turns across the picture, in the air it whirls in front of a quiet camera
-    slipW+=((p.air>0?1:.62)-slipW)*ease(8,dt);const d=wrap(p.a-p.slip*slipW-yaw);yaw=wrap(yaw+d*ease(Math.abs(d)>2.2?9:p.air>.3?3.5:6,dt)*seated)}
-   else{if(orbit){yaw=wrap(yaw+orbit);orbit=0}
+    slipW+=((p.air>0?1:.62)-slipW)*ease(8,dt);const d=wrap(p.a-p.slip*slipW-yaw);const w=RIDE.turn*(Math.abs(d)>2.2?1.4:p.air>.3?.6:1)*(.25+.75*seated),j=yawV-d*w,e=Math.exp(-w*dt);yaw=wrap(yaw+d+e*(j*dt-d));yawV=e*(yawV-j*w*dt)}
+   else{yawV=0;if(orbit){yaw=wrap(yaw+orbit);orbit=0}
     const d=wrap(p.a-yaw);auto+=((base==='foot'&&idle>2.2&&sp>1&&Math.abs(d)<2.4?1:0)-auto)*ease(1.6,dt);if(base==='foot'&&auto>.01&&idle>.3)yaw=wrap(yaw+d*auto*ease(1.1,dt))}
    // a crash is watched from low down and a little from the side
    side+=((rag&&idle>1?(p.rag.severity>1?.75:.4):0)-side)*ease(rag?2.5:3,dt);
    const ya=yaw+orbit+side+(api.back&&!rag?Math.PI:0);
    // how fast it feels, 0..1; how long he has been flying; how hard he is pulling away (the camera falls back a little, slowly)
    fast+=((base==='ride'?1-Math.exp(-(folder?sp*1.25:sp)/15):0)-fast)*ease(3,dt);fly+=((base==='ride'?clamp(p.airT*1.6-.35,0,1):0)-fly)*ease(4,dt);
-   if(dt>0){const acc=clamp((p.v-vWas)/dt,-8,10);vWas=p.v;pull+=((base==='ride'?acc*(acc>0?.055:.03):0)-pull)*ease(2.6,dt)}
+   if(dt>0){const acc=clamp((p.v-vWas)/dt,-8,10);vWas=p.v;pull=glide(ps,base==='ride'?acc*(acc>0?.055:.03):0,RIDE.pull,dt)}
    lever+=((base==='ride'?.45:0)-lever)*ease(6,dt);let tx=p.x-Math.sin(p.a)*lever,tz=p.z-Math.cos(p.a)*lever;
    // on foot it comes after him a little late and comes to rest a little late; when he gets on or off, the place it looks at glides over instead of jumping. In the saddle it keeps up with him
    if(was!==null&&Math.hypot(tx-rx0,tz-rz0)<4&&!fp){const hold=was!==base||base==='foot'?1:rag?0:1-lever/.45;ox-=(tx-rx0)*hold;oz-=(tz-rz0)*hold}else ox=oz=ovx=ovz=0;was=base;rx0=tx;rz0=tz;
    if(ox||oz){const y=base==='foot'?11:6.5,e=Math.exp(-y*dt),jx=ovx+ox*y,jz=ovz+oz*y;ox=e*(ox+jx*dt);oz=e*(oz+jz*dt);ovx=e*(ovx-jx*y*dt);ovz=e*(ovz-jz*y*dt);for(let k=0;k<3&&view(tx+ox,tz+oz);k++){ox*=.5;oz*=.5}tx+=ox;tz+=oz}
    const lift=base==='ride'?1.3+p.air*(1-.12*fly):rag?.45+p.rag.y*.75:1.45+p.air*.6;
-   const flat=base==='ride'?1.3:1.45;tall=tall===null||rag?flat:tall+(flat-tall)*ease(7,dt);const gyt=gy(tx,tz)+p.y+lift+(rag?0:tall-flat);y=y===null||Math.abs(gyt-y)>4?gyt:y+(gyt-y)*ease(rag?14:8,dt);
+   const flat=base==='ride'?1.3:1.45;tall=tall===null||rag?flat:tall+(flat-tall)*ease(7,dt);const gyt=gy(tx,tz)+p.y+lift+(rag?0:tall-flat);if(y===null||Math.abs(gyt-y)>4){y=hs[0]=gyt;hs[1]=0}else if(base==='ride')y=glide(hs,gyt,RIDE.high,dt);else{y+=(gyt-y)*ease(rag?14:8,dt);hs[0]=y;hs[1]=0}
    // the small bike feels fast long before it is: its speed counts for more (fast, above)
-   const slow=p.timeScale<.9,wantFov=58+21*fast+(base==='ride'?(p.boost?4:p.turbo>0?4:0)+fly*4+(p.hill||0)*.55*fast/* down a hill the world opens up */:0)-(slow?7:0);fov+=(wantFov-fov)*ease(wantFov>fov?4.5:slow?6:2.6,dt);
+   const slow=p.timeScale<.9,wantFov=58+21*fast+(base==='ride'?fly*4+(p.hill||0)*.55*fast/* down a hill the world opens up */:0)-(slow?7:0);fov=glide(fs,wantFov,slow?6:RIDE.fov,dt);
    const ph=rag?clamp(pitch+.1,-.1,1):clamp(pitch+.12+level*.025-.045*fast-.05*fly,-.3,1.25);
    const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-0-.16*fast;
    // ---- where is there room? a wall right behind sends the camera round to his side
@@ -91,8 +95,8 @@ export function createCamera({cam,view,canopy=()=>false,gy,player,bus}){
    cam.position.set(pos.x,pos.y,pos.z);cam.up.set(0,1,0);cam.lookAt(look.x,look.y,look.z);
    kick=Math.max(0,kick-2*dt);const tr=Math.max(0,Math.max(p.trauma,kick)-.35),s=tr*tr*.035;// only a real crash is felt, brushing past people is not
    if(s){cam.rotateX(s*Math.sin(T*23));cam.rotateY(s*Math.sin(T*19+2))}
-   roll+=((base==='ride'&&!shot?p.lean*(fp?.35:.06):0)-roll)*ease(5,dt);cam.rotateZ(roll);
+   roll+=((base==='ride'&&!shot?(p.bank??p.lean)/* not the rocking of the bicycle under him, not the shaking bars */*(fp?.35:.06):0)-roll)*ease(5,dt);cam.rotateZ(roll);
    lurch*=Math.exp(-3.2*dt);glance+=(lurch-glance)*ease(16,dt);if(Math.abs(glance)>.01){cam.rotateY(-glance*.09);cam.rotateZ(-glance*.05)}
-   if(Math.abs(cam.fov-fov)>.05||Math.abs(cam.near-near)>.02){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}}};
+   if(Math.abs(cam.fov-fov)>.003||Math.abs(cam.near-near)>.02){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}}};
  bus?.on('crash',e=>api.shake(Math.min(.6,(e.speed||0)*.07)));
  return api}

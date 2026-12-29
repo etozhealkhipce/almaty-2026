@@ -39,7 +39,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** c, quat: centre and turn of the physics body while the bike lies where it was thrown, else null */
  const bike={x:0,z:0,a:0,y:0,lean:0,down:false,c:null,quat:null};
  const me={x:0,z:0,y:0,a:0,v:0,vl:0,lean:0,leanV:0,steer:0,kind:'bike',upgrades:{},bike,air:0,vy:0,surface:'road',onPavement:false,wheelie:0,brake:0,throttle:0,boost:false,skid:0,
-  grade:0,hill:0,tilt:0,dive:0,diveV:0,stoppie:0,hopPitch:0,bump:0,trauma:0,wobble:0,crank:0,edge:0,rag,
+  grade:0,hill:0,tilt:0,dive:0,diveV:0,stoppie:0,hopPitch:0,bump:0,trauma:0,wobble:0,/** the lean that carries him round a bend, without rocking and shaking */bank:0,crank:0,edge:0,rag,
   /** what the keys ask of the bars, -1 … 1 · the part of lean that is the bicycle rocking under a standing rider · bumps of the road, m · 1: a step of the ground is about to come under the wheel ·
    *  seconds of quiet riding or waiting · a moving car or a walker is close */wish:0,rock:0,rough:0,ahead:0,calm:0,near:false,
   /** the whole pitch of the machine as drawn, nose up + */pitch:0,drift:0,slip:0,airT:0,
@@ -80,7 +80,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** wheels on the floor where he is now */
  function settle(){kR=kerb(me.x,me.z);rR=rampH(me.x,me.z);const fx=me.x-Math.sin(me.a)*WB,fz=me.z-Math.cos(me.a)*WB;kF=kerb(fx,fz);rF=rampH(fx,fz);me.y=kR+rR;alt=land(me.x,me.z)+me.y;me.air=me.airT=0;me.vy=0;sus.f=sus.r=sus.vf=sus.vr=0;lift=me.y}
  /** everything that belongs to motion back to rest */
- function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.warn=me.watts=me.hill=me.upset=me.surge=0;upset.t=rub.t=0;bk.reset();me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
+ function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=me.bank=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.warn=me.watts=me.hill=me.upset=me.surge=0;upset.t=rub.t=0;bk.reset();me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
   leaving=false;walkTo=null;me.boost=false;yr=pr=spaceT=hopT=wheelUp=0;high=false}
 
  /** sure: this one throws him, so it is told even right after a bump */
@@ -322,7 +322,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // the bars as drawn: what the wheels do, small corrections at walking pace, and when he stands what the key asks
   const hunt=air?0:.075*(.06/K.trail)**.5*clamp((v-.25)/.5,0,1)*clamp(1-v/2.8,0,1)*(1-.7*Math.abs(str))*(.6*Math.sin(T*2.9)+.4*Math.sin(T*4.7+1)),shake=(me.wobble*.12+me.warn*.035)*Math.sin(T*13),bar=hunt+shake+(air?0:v<.5?str*.45:bk.bars);
   me.steer+=(clamp(bar,-.75,.75)-me.steer)*ease(22,h);
-  const L=bk.lean+me.rock+me.wobble*.16*Math.sin(T*11+1)+(!me.throttle&&!air&&v<.3?.07*(1-v/.3):0)/* he stands on his left foot and lets it lean there */;me.leanV=bk.leanV;me.lean+=(clamp(L,-1.1,1.1)-me.lean)*ease(v<.5?9:60,h);
+  const L=bk.lean+me.rock+me.wobble*.16*Math.sin(T*11+1)+(!me.throttle&&!air&&v<.3?.07*(1-v/.3):0)/* he stands on his left foot and lets it lean there */;me.leanV=bk.leanV;me.bank=bk.lean;me.lean+=(clamp(L,-1.1,1.1)-me.lean)*ease(v<.5?9:60,h);
   const D=clamp(acc,-9,6)*.007,wd=13;me.diveV+=(wd*wd*(D-me.dive)-1.5*wd*me.diveV)*h;me.dive+=me.diveV*h;me.stoppie=air?0:bk.lift;
   // ---- the front wheel up: Q held, he pulls it up and keeps it there for as long as his arms can
   if(!air){const up=lean_&&brk<.5&&S>1.5&&!locked&&bk.res>.02,w=me.wheelie,rate=up?clamp((.5+.03*Math.sin(T*2.1)-w)*6,-1.5,2.4):brk>.3?-3.2:-(.4+1.7*Math.max(0,.82-w));if(up)bk.res=Math.max(0,bk.res-.12*h);
