@@ -1145,7 +1145,7 @@ function* build(own) {
   const hop = u => ss(0, .4, u) * (1 - ss(.42, 1, u));
   /* ---------- riding ---------- */
   const SIDES = [['L', -1, 'barL', 'pegL'], ['R', 1, 'barR', 'pegR']], wristL = V(-.014, .057, .056), wristR = V(.014, .057, .056);   // the wrist sits behind the grip
-  const G = { seat: V(0, .8, 0), barL: V(-.3, 1.05, -.7), barR: V(.3, 1.05, -.7), pegL: V(-.15, .32, -.45), pegR: V(.15, .32, -.45) };
+  const G = { seat: V(0, .8, 0), barL: V(-.3, 1.05, -.7), barR: V(.3, 1.05, -.7), pegL: V(-.15, .32, -.45), pegR: V(.15, .32, -.45), lowL: V(), lowR: V() };
   function grips(ride) { const f = fitOf(ride?.kind), g_ = G; const beside = () => { SPOT[0] = -f.foot[0]; SPOT[1] = (g_.pegL.z + g_.pegR.z) / 2 + f.foot[1]; HOLD[0] = f.hold[0]; HOLD[1] = g_.seat.y + f.hold[1]; HOLD[2] = g_.seat.z + f.hold[2]; }; if (!ride?.grips) return beside(); for (const k in G) { const g = ride.grips[k]; if (g) Array.isArray(g) ? G[k].fromArray(g) : G[k].copy(g); } beside(); }
   function rideRoot(p, ride) {
     if (!ride?.group) return;
@@ -1174,7 +1174,7 @@ function* build(own) {
      felt from the group's shaking when left out), back (looking back: 1 or true over the left shoulder, -1 over the right one) */
   const R = { drift: 0, side: 0, wheelie: 0, stoppie: 0, air: 0, stand: 0, tuck: 0, back: 0, rough: 0, show: 0, legs: 0, wheelT: 0,
     climb: 0, climbT: 0, spin: 0, a: 0, push: 0, brake: 0,
-    effort: 0, wish: 0, wish0: 0, trunk: 0, low: 0, ahead: 0, trip: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals; effort: how hard;
+    effort: 0, wish: 0, wish0: 0, trunk: 0, low: 0, ahead: 0, trip: 0, under: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals; effort: how hard;
   // wish: the bend he wants (state.wish -1 … 1, what the keys say), before the bicycle leans; trunk: the same, later; low: bent down by the speed; ahead: a kerb comes; trip: metres ridden
   const toward = (n, to, rate, dt) => { R[n] += (to - R[n]) * (1 - Math.exp(-rate * dt)); };
   const num = v => (v === true ? 1 : +v || 0);
@@ -1196,6 +1196,7 @@ function* build(own) {
     toward('effort', on * R.push * clamp(.28 + .5 * ss(.6, 4, accS) + .6 * ss(.015, .08, hill) + (sprint ? .5 : 0), 0, 1), 3, dt);
     toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 16, dt); toward('wish', R.wish0, 16, dt); toward('trunk', R.wish, 7, dt);
     toward('low', on * ss(3.5, 9, v), 1.5, dt); toward('ahead', on * (state.ahead ? 1 : 0), state.ahead ? 12 : 5, dt); R.trip = (R.trip + v * dt) % 1000;
+    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); toward('under', on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && !R.climb && R.stand < .3 && airT <= .05 ? 1 : 0), 4.5, dt); }
     toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
   }
@@ -1232,15 +1233,17 @@ function* build(own) {
     const foot = -Math.sin(R.a) * R.push * ped, sway = foot * up, E = R.effort, work = foot * (1 - up), twice = R.push * ped * Math.cos(2 * R.a); p[F.hips] += sway * .032 + work * (.004 + .01 * E); p[F.hips + 1] += twice * (up * .012 + (1 - up) * .003 * E);
     const pitch = fit.hips + .3 * up + .12 * tuck - .1 * wh;
     set(p, 'hipsR', pitch, R.trunk * .05 + R.back * .12 + work * .05 * E, lean * .06 - lean * .42 * d - sway * .07 - work * (.018 + .045 * E));
+    const under = fit.low && state.ride?.grips?.lowL ? ss(.04, .96, R.under) : 0; if (under) for (const [, , bar] of SIDES) G[bar].lerp(G[bar === 'barL' ? 'lowL' : 'lowR'], under);   // hands go down to the second grip
+    const mix = (k, i) => (under ? lerp(fit[k][i], fit.low[k][i], under) : fit[k][i]);
     const barY = (G.barL.y + G.barR.y) / 2, barZ = (G.barL.z + G.barR.z) / 2;
     for (const [n, s, bar] of SIDES) {
       const b = G[bar], outer = d * sat(sd * s);                          // in a slide the outer elbow goes up
-      set(p, 'hand' + n, b.x, b.y + .004, b.z); set(p, 'handF' + n, s * fit.fingers[0], fit.fingers[1], fit.fingers[2]); set(p, 'handP' + n, s * fit.palm[0], fit.palm[1], fit.palm[2]);
-      set(p, 'elbow' + n, s * lerp(fit.elbow[0], fit.tight[0], tuck), lerp(fit.elbow[1], fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(fit.elbow[2], fit.tight[2], tuck)); set(p, 'curl' + n, .75, .95, 1.0);
+      set(p, 'hand' + n, b.x + s * .05 * Math.sin(Math.PI * under), b.y + .004, b.z); set(p, 'handF' + n, s * mix('fingers', 0), mix('fingers', 1), mix('fingers', 2)); set(p, 'handP' + n, s * mix('palm', 0), mix('palm', 1), mix('palm', 2));
+      set(p, 'elbow' + n, s * lerp(mix('elbow', 0), fit.tight[0], tuck), lerp(mix('elbow', 1), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(mix('elbow', 2), fit.tight[2], tuck)); set(p, 'curl' + n, .75, .95, 1.0);
     }
     // bend just enough for the arms to reach the bars with soft elbows (straight in a wheelie, folded in a tuck)
     let lo = -.25, hi = 1.05;
-    const want = fit.arm - .01 + .02 * wh - fit.drop * R.low - fit.tuck * tuck - .085 * R.climb * fit.stand - .03 * R.ahead;
+    const want = (under ? lerp(fit.arm, fit.low.arm, under) : fit.arm) - .01 + .02 * wh - fit.drop * R.low - fit.tuck * tuck - .085 * R.climb * fit.stand - .03 * R.ahead;
     for (let i = 0; i < 9; i++) {
       const m = (lo + hi) / 2; p[F.spine] = m; trunk(p);
       v0.addVectors(WP[B.armL], WP[B.armR]).multiplyScalar(.5); v1.set(0, v0.y - barY, v0.z - barZ);

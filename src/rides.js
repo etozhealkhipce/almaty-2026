@@ -339,7 +339,7 @@ export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   function unpack() { if (packed) { loadM.geometry.dispose(); loadM.geometry = packed.geo(); packed = null; } }
   set(upgrades);
 
-  const grips = { seat: [...S.seat], barL: [0, 0, 0], barR: [0, 0, 0], pegL: [-S.peg[0], S.peg[1], S.peg[2]], pegR: [...S.peg] }, footL = S.pegL || [-S.peg[0], S.peg[1], S.peg[2]]; grips.pegL[0] = footL[0];
+  const grips = { seat: [...S.seat], barL: [0, 0, 0], barR: [0, 0, 0], pegL: [-S.peg[0], S.peg[1], S.peg[2]], pegR: [...S.peg] }, footL = S.pegL || [-S.peg[0], S.peg[1], S.peg[2]]; grips.pegL[0] = footL[0]; if (S.low) { grips.lowL = [0, 0, 0]; grips.lowR = [0, 0, 0]; }
   // the stand's foot swings about its mounting
   const standAt = P(S.standAt);
   let spin = 0, steerNow = 0, T = 0, parked = 0, park = false, lastSpeed = 0, crankA = 0, lastCrank = null, long = 0, mudNow = 0, links = 0;
@@ -371,7 +371,7 @@ export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   const place = (out, x, y, z) => { p.set(x, y, z).sub(P0).applyQuaternion(q).add(P0); out[0] = p.x; frameTo(out, p.y, p.z); };
   function refresh() {
     q.setFromAxisAngle(axis, steerNow);
-    place(grips.barL, -S.bar[2], S.bar[0], S.bar[1]); place(grips.barR, S.bar[2], S.bar[0], S.bar[1]);
+    place(grips.barL, -S.bar[2], S.bar[0], S.bar[1]); place(grips.barR, S.bar[2], S.bar[0], S.bar[1]); if (S.low) { place(grips.lowL, -S.low[2], S.low[0], S.low[1]); place(grips.lowR, S.low[2], S.low[0], S.low[1]); }
     if (S.perch) { p.set(0, S.seat[1] * perchM.scale.y, S.seat[2]).applyQuaternion(perchM.quaternion).add(perchM.position); grips.seat[0] = p.x; frameTo(grips.seat, p.y, p.z); } else frameTo(grips.seat, S.seat[1], S.seat[2]);
     if (S.pedals) { const dy = S.crank * Math.cos(crankA), dz = -S.crank * Math.sin(crankA)/* forwards */; frameTo(grips.pegL, S.bb[1] + dy + .012, S.bb[2] + dz); frameTo(grips.pegR, S.bb[1] - dy + .012, S.bb[2] - dz); }
     else { frameTo(grips.pegL, footL[1], footL[2]); frameTo(grips.pegR, S.peg[1], S.peg[2]); }
@@ -429,7 +429,7 @@ export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   }
   update(0, NONE);
   return {
-    group, kind, set, update, grips, wheelbase: S.wb, /** he puts his feet on a floor (hero.js: the step-through pose) */ deck: !!S.deck, pedals: !!S.pedals, /** more places to hold than one (src/garage) */ hold: S.hold || null, park(on) { park = !!on; },
+    group, kind, set, update, grips, wheelbase: S.wb, /** he puts his feet on a floor (hero.js: the step-through pose) */ deck: !!S.deck, pedals: !!S.pedals, park(on) { park = !!on; },
     /** a car wash, or a puddle: 0..1 */
     get mud() { return mudNow; }, set mud(v) { mudNow = clamp(+v || 0, 0, 1); },
     /** compression of the ends in metres, for the sounds: [front, rear] */

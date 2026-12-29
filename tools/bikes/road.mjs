@@ -6,8 +6,8 @@ export const GEO = { R, wb: .986, bb: [.268, -.402], rake: 16.75 * Math.PI / 180
 const [by, bz] = GEO.bb, ca = Math.cos(GEO.rake), sa = Math.sin(GEO.rake), AX = [R, -GEO.wb], A0 = [AX[0] - GEO.offset * sa, AX[1] + GEO.offset * ca], S = t => [A0[0] + ca * t, A0[1] + sa * t]; // a point of the steering axis
 const head = (t, x = 0) => [x, ...S(t)], st = t => [0, by + Math.sin(73.5 / 57.29578) * t, bz + Math.cos(73.5 / 57.29578) * t];                              // the seat tube, t from the bottom bracket
 export const SPEC = { R, wb: GEO.wb, rake: GEO.rake, pivot: head(.40), seat: [0, .902, -.195], bb: [0, by, bz], crank: .17, peg: [.122, by, bz], bar: [.862, -.957, .204], standAt: [-.075, R, 0], lean: .07, sus: { f: [.0015, .0025], r: [.0015, .0025] },
-  // where hands can hold: the middle of what they hold, on his right [out, up, along]
-  hold: { hoods: [.204, .862, -.957], drops: [.2145, .742, -.945], tops: [.1, .85, -.882] } };
+  // the second place for his hands, at speed: the drops
+  low: [.742, -.945, .2145] };
 
 export function build() {
   const frame = new Part(), steer = new Part(), wr = new Part(), wf = new Part(), crank = new Part(), ped = new Part(), stand = new Part();

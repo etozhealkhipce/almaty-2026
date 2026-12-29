@@ -11,7 +11,8 @@ const legAxis = y => [lerp(.0925, .104, clamp((.95 - y) / .43, 0, 1)), .004], ar
 const hip = p => { const f = ss(.02, -.05, p.z), ax = Math.abs(p.x); return .0016 * f * bell(p.y, .925 + .35 * (ax - .09), .035) * Math.sin((p.y - .55 * ax) * 330 + 2.4 * noise(p.x * 22, p.y * 14, 2)) + .0011 * (1 - f) * bell(p.y, .845, .03) * bell(ax, .09, .06) * Math.sin(p.y * 300 + 2 * noise(p.x * 20, p.y * 16, 4)); };
 const soft = p => .0004 * noise(p.x * 34, p.y * 30, p.z * 34);
 function hand(p, gloves) { const s = p.x < 0 ? -1 : 1, q = T.copy(p).sub(BONES[B[s < 0 ? 'handL' : 'handR']].pos), u = q.dot(HAND.F(s)), v = q.dot(HAND.P(s)), w = q.dot(HAND.W(s)), al = u + (w > .034 ? .024 : 0); if (!gloves || u < -.026 || al > .110) return { cloth: false }; const back = v < 0, edge = al > .1045 || u < -.020, pad = v > .004 && u > .01 && u < .085;
-  const kn = bell(u, .086, .006) * (back ? 1 : 0), line = Math.abs(w - .004 - .12 * (u - .03)) < .0045 && back && u > .004 && u < .078; return { cloth: true, ...(line ? { dye: C3 } : { own: edge ? [.030, .031, .034] : pad ? [.034, .034, .037] : BLACK }), shade: 1 - .35 * bell(al, .1045, .0012) - .3 * bell(u, -.0195, .0012), h: (edge ? .0005 : 0) + (pad ? .0007 * ss(0, .4, Math.sin(u * 230) * Math.sin(w * 230) + .5) : 0) - .0007 * kn }; }
+  const kn = bell(u, .086, .006) * (back ? 1 : 0);
+  return { cloth: true, own: edge ? [.030, .031, .034] : pad ? [.034, .034, .037] : BLACK, shade: 1 - .35 * bell(al, .1045, .0012) - .3 * bell(u, -.0195, .0012), h: (edge ? .0005 : 0) + (pad ? .0007 * ss(0, .4, Math.sin(u * 230) * Math.sin(w * 230) + .5) : 0) - .0007 * kn }; }
 export const PAINT = {
   roadkit(C) { return (p, z) => {
     if (z === 4) return hand(p, true); if (z === 2 && sleeve(p) > .5) return hand(p, true); const a = Math.atan2(p.x, -p.z), hem = C.hem(a), ax = Math.abs(p.x);
