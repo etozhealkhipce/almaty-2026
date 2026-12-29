@@ -1,4 +1,4 @@
-// Helmets and shoes for the kits, sculpted on the standing figure of src/hero.js and hung on his bones: node tools/bikes/gear.mjs → public/bikes/helmet-road.bin, shoes-road.bin   (our own shapes, no maker's design)
+// Helmets and shoes for the kits, sculpted on the standing figure of src/hero.js and hung on his bones: node tools/bikes/gear.mjs → public/bikes/helmet-road.bin, shoes-road.bin, helmet-tt.bin, shoes-tt.bin   (our own shapes, no maker's design)
 import fs from 'node:fs'; import { MAT, TAU, Part, rod, tube, turned, surface, blade, ball, box, drum, blend, carve, twin, both, mirror, field } from './parts.mjs'; import { THREE, common, lerp, clamp, ss, save, made } from './sculpt.mjs'; import { RIG } from '../people/bend.mjs';
 const { B } = RIG, OUT = new URL('../../public/bikes/', import.meta.url).pathname, HD = .012, HEAD = B.head; fs.mkdirSync(OUT, { recursive: true });
 const say = (n, r) => console.log(n, r.tris, 'triangles', r.kb.toFixed(0), 'KB');
@@ -43,4 +43,32 @@ function shoesRoad() {
   // the soft collar round the ankle
   S(tube(Array.from({ length: 21 }, (_, i) => { const a = i / 20 * TAU; return [X + Math.sin(a) * .0300, .1055 - .0075 * Math.cos(a), .013 - Math.cos(a) * .0375]; }), .0040, 34, 7, false), MAT.dark); return p;
 }
-const want = process.argv.slice(2), all = { 'helmet-road': helmetRoad, 'shoes-road': shoesRoad }; for (const n in all) if (!want.length || want.includes(n)) say(n, save(OUT + n + '.bin', { all: all[n]() })); process.exit(0);
+/* ---------- time trial: a smooth shell with a short tail, sides over the ears, a visor that closes the front ---------- */
+function helmetTT() {
+  const p = new Part(), y0 = 1.692 - HD, C = [0, y0, .03], out = d => tall(blend(.055, ball([0, y0, .004], [.1040 - d, .1165 - d, .1440 - d]), ball([0, y0 + .001, .085], [.0880 - d, .0975 - d, .1330 - d]), ball([0, y0 - .010, .160], [.0480 - d, .0620 - d, .0880 - d])));   // below the ears its sides hang straight down
+  const low = z => y0 + lerp(.0340, -.0830, ss(-.095, -.040, z)) + .030 * ss(.055, .185, z), rim = d => field((x, y, z) => (low(z) + d - y) * .62, C, .3), inner = field((x, y, z) => { const q = Math.hypot(x / .0955, Math.max(0, y - y0) / .1050, (z - .004) / .1300); return (q - 1) * .0955; }, [0, y0 - .02, .004], .19);
+  const slot = (x, a, b, w) => { const rows = []; for (let i = 0; i <= 4; i++) { const f = lerp(a, b, i / 4) / 57.3, P = [x, y0 + .1165 * Math.sin(f), .004 - .144 * Math.cos(f)], k = Math.sin(Math.PI * (.14 + .72 * i / 4)) ** .7; rows.push({ p: P, w: w * k, f: .020, b: .030, t: w * k, up: [0, Math.sin(f), -Math.cos(f)] }); } return blade(rows, { n: 12 }); }, cuts = [slot(0, 26, 46, .0058), slot(-.030, 24, 42, .0052), slot(.030, 24, 42, .0052)];
+  // a low crease from the temple into the tail makes the side less of an egg
+  const crease = field((x, y, z) => { const u = ss(-.03, .05, z) * (1 - ss(.13, .20, z)), c = y0 + .004 + .05 * (z - .02); return Math.max(-(out0.f(x, y, z) + .0024 * u), Math.abs(y - c) * .5 - .0075 * u); }, [0, y0, .06], .25), exit = box([0, y0 - .020, .250], [.016, .0085, .028], .006);
+  p.add(surface(carve(common(common(out(0), field((x, y, z) => -.0080 - out0.f(x, y, z), C, .3), .001), rim(0), .003), .004, inner, ...cuts, crease, exit), .0022, 6400, { lo: [-.122, y0 - .095, -.150], hi: [.122, y0 + .130, .262], weight: 1 }), MAT.shell, HEAD);
+  p.add(surface(carve(common(out(.0068), rim(.004), .003), .004, inner), .0027, 2600, { lo: [-.115, y0 - .092, -.142], hi: [.115, y0 + .125, .250], weight: .6 }), MAT.foam, HEAD);
+  // the visor follows the shell a millimetre and a half above it
+  const N = 40, M = 10, top = a => .0385 - .012 * ss(.75, 1.62, Math.abs(a)), bot = a => -.0560 + .0165 * Math.exp(-((a / .16) ** 2)) + .040 * ss(1.02, 1.62, Math.abs(a)), on = (a, v, g = 0) => { const y = lerp(bot(a), top(a), v), k = Math.sqrt(Math.max(.1, 1 - (y / .1165) ** 2 * (y > 0 ? 1 : .176))); return [Math.sin(a) * (.1066 * k + g), y0 + y, .004 - Math.cos(a) * (.1466 * k + g)]; }, pos = [], nr = [], ix = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const a = lerp(-1.62, 1.62, i / N), P = on(a, j / M); pos.push(...P); const n = new THREE.Vector3(P[0] / .1058 ** 2, (P[1] - y0) / .1165 ** 2 * (P[1] > y0 ? 1 : .176), (P[2] - .004) / .1458 ** 2).normalize(); nr.push(n.x, n.y, n.z); } for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  p.add(made(pos, ix, nr), MAT.lens, HEAD); p.add(made(pos, ix, nr.map(v => -v)), MAT.dark, HEAD); const edge = f => tube(Array.from({ length: 33 }, (_, i) => f(lerp(-1, 1, i / 32))), .0014, 64, 5); p.add(edge(t => on(t * 1.62, 0)), MAT.plastic, HEAD); p.add(edge(t => on(t * 1.62, 1)), MAT.accent, HEAD); for (const s of [-1, 1]) { p.add(tube([on(s * 1.62, 0), on(s * 1.625, .5), on(s * 1.62, 1)], .0014, 8, 5), MAT.accent, HEAD); const q = on(s * 1.50, .55, .0004), n = new THREE.Vector3(q[0], 0, q[2]).normalize(); p.add(rod(q, [q[0] + n.x * .0016, q[1], q[2] + n.z * .0016], .0058, .0052, 14), MAT.accent, HEAD); }
+  straps(p); return p;
+}
+const y2 = 1.692 - HD, tall = f => field((x, y, z) => f.f(x, y < y2 ? y2 + (y - y2) * .42 : y, z), f.m, .30), out0 = tall(blend(.055, ball([0, y2, .004], [.1040, .1165, .1440]), ball([0, y2 + .001, .085], [.0880, .0975, .1330]), ball([0, y2 - .010, .160], [.0480, .0620, .0880])));
+
+/* ---------- overshoes: thin cloth over the whole shoe, only sole and cleat look out below; from the ankle on the kit goes on in the same colour ---------- */
+function shoesTT() {
+  const p = new Part(), X = .112, floor = .0245, base = (x, z) => floor + .004 * ss(-.11, -.19, z) + .003 * ss(-.02, .03, z) * (1 - ss(.03, .07, z));
+  const last = blend(.034, ball([X, .056, .034], [.0350, .047, .0400]), ball([X, .080, .013], [.0365, .054, .0480]), ball([X + .001, .064, -.034], [.0395, .046, .058]), ball([X + .0035, .047, -.092], [.0470, .034, .060]), ball([X - .002, .041, -.136], [.0410, .0280, .052]), ball([X - .010, .038, -.158], [.0265, .0220, .036]));
+  const body = carve(common(common(last, field((x, y, z) => base(x, z) - .002 - y, [X, 0, 0], .3), .004), field((x, y, z) => y - .128, [X, .1, 0], .2), .003), .003, ball([X, .136, .012], [.0310, .050, .0400]));
+  const S = (g, m) => { p.add(g, m, B.footR, (x, y, z) => [(z + .19) * 10, y * 10]); p.add(mirror(g), m, B.footL, (x, y, z) => [(z + .19) * 10, y * 10]); };
+  S(surface(body, .0017, 2500, { lo: [X - .062, .012, -.21], hi: [X + .062, .135, .088], weight: 1 }), MAT.boot);
+  S(surface(common(field((x, y, z) => last.f(x, Math.max(y, .034), z) + .0040, [X, .03, -.05], .2), field((x, y, z) => { const c = base(x, z); return Math.max(y - c, c - .0050 - y); }, [X, .02, -.05], .2), .0015), .0016, 700, { lo: [X - .065, .012, -.21], hi: [X + .065, .036, .085], weight: 1 }), MAT.sole);
+  S(surface(blend(.003, box([X - .002, .0175, -.108], [.0275, .0034, .0145], .003), box([X - .002, .0175, -.085], [.0215, .0034, .0150], .003), box([X - .002, .0173, -.128], [.0125, .0032, .0080], .003)), .0013, 420), MAT.accent); S(surface(box([X, .0185, .044], [.0190, .0042, .0145], .003), .0015, 160), MAT.hood);
+  const Z = y => { let z = .1; while (z > 0 && last.f(X, y, z) > 0) z -= .0005; return z + .0004; }; S(tube(Array.from({ length: 9 }, (_, i) => { const y = lerp(.036, .118, i / 8); return [X, y, Z(y)]; }), .0021, 18, 5), MAT.plastic); return p;
+}
+const want = process.argv.slice(2), all = { 'helmet-road': helmetRoad, 'shoes-road': shoesRoad, 'helmet-tt': helmetTT, 'shoes-tt': shoesTT }; for (const n in all) if (!want.length || want.includes(n)) say(n, save(OUT + n + '.bin', { all: all[n]() })); process.exit(0);

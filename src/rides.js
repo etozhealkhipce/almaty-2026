@@ -1,6 +1,7 @@
 // The bicycle, built from code: one material (colour, roughness, metal, glow and wear per vertex), one mesh per moving part:
 // frame, steering, two wheels, stand, cranks, pedals. update(dt, {speed, steer, brake, lights, crank}).
 import * as THREE from 'three';
+import { lit } from './garage/lamp.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P = a => V(a[0], a[1], a[2]);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -56,7 +57,7 @@ float sR,sM; vec3 sE;`)
  diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=sR;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sM;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sE;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sE;'); lit(sh);
   };
   return { material: m, glow, dirt };
 }
@@ -339,7 +340,7 @@ export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   function unpack() { if (packed) { loadM.geometry.dispose(); loadM.geometry = packed.geo(); packed = null; } }
   set(upgrades);
 
-  const grips = { seat: [...S.seat], barL: [0, 0, 0], barR: [0, 0, 0], pegL: [-S.peg[0], S.peg[1], S.peg[2]], pegR: [...S.peg] }, footL = S.pegL || [-S.peg[0], S.peg[1], S.peg[2]]; grips.pegL[0] = footL[0]; if (S.low) { grips.lowL = [0, 0, 0]; grips.lowR = [0, 0, 0]; }
+  const grips = { seat: [...S.seat], barL: [0, 0, 0], barR: [0, 0, 0], pegL: [-S.peg[0], S.peg[1], S.peg[2]], pegR: [...S.peg] }, footL = S.pegL || [-S.peg[0], S.peg[1], S.peg[2]]; grips.pegL[0] = footL[0]; if (S.low) { grips.lowL = [0, 0, 0]; grips.lowR = [0, 0, 0]; } if (S.pad) { grips.padL = [0, 0, 0]; grips.padR = [0, 0, 0]; }
   // the stand's foot swings about its mounting
   const standAt = P(S.standAt);
   let spin = 0, steerNow = 0, T = 0, parked = 0, park = false, lastSpeed = 0, crankA = 0, lastCrank = null, long = 0, mudNow = 0, links = 0;
@@ -371,7 +372,7 @@ export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   const place = (out, x, y, z) => { p.set(x, y, z).sub(P0).applyQuaternion(q).add(P0); out[0] = p.x; frameTo(out, p.y, p.z); };
   function refresh() {
     q.setFromAxisAngle(axis, steerNow);
-    place(grips.barL, -S.bar[2], S.bar[0], S.bar[1]); place(grips.barR, S.bar[2], S.bar[0], S.bar[1]); if (S.low) { place(grips.lowL, -S.low[2], S.low[0], S.low[1]); place(grips.lowR, S.low[2], S.low[0], S.low[1]); }
+    place(grips.barL, -S.bar[2], S.bar[0], S.bar[1]); place(grips.barR, S.bar[2], S.bar[0], S.bar[1]); if (S.low) { place(grips.lowL, -S.low[2], S.low[0], S.low[1]); place(grips.lowR, S.low[2], S.low[0], S.low[1]); } if (S.pad) { place(grips.padL, -S.pad[2], S.pad[0], S.pad[1]); place(grips.padR, S.pad[2], S.pad[0], S.pad[1]); }
     if (S.perch) { p.set(0, S.seat[1] * perchM.scale.y, S.seat[2]).applyQuaternion(perchM.quaternion).add(perchM.position); grips.seat[0] = p.x; frameTo(grips.seat, p.y, p.z); } else frameTo(grips.seat, S.seat[1], S.seat[2]);
     if (S.pedals) { const dy = S.crank * Math.cos(crankA), dz = -S.crank * Math.sin(crankA)/* forwards */; frameTo(grips.pegL, S.bb[1] + dy + .012, S.bb[2] + dz); frameTo(grips.pegR, S.bb[1] - dy + .012, S.bb[2] - dz); }
     else { frameTo(grips.pegL, footL[1], footL[2]); frameTo(grips.pegR, S.peg[1], S.peg[2]); }

@@ -1,14 +1,14 @@
 // What the sporting bicycles, helmets and shoes are made of: one physical material with a table of surfaces (the numbers of tools/bikes/parts.mjs, MAT), paint under lacquer, carbon that shows its cloth.
 // Colours are uniforms, so another paint is there at once: material.userData.paint(n). Bump comes from known slopes and the derivatives of the place, never from a computed height.
-import * as THREE from 'three'; import { PAINTS } from './catalog.js';
+import * as THREE from 'three'; import { PAINTS } from './catalog.js'; import { lit } from './lamp.js';
 /** [colour, roughness, metal, lacquer] by number of the surface */
 const SURF = [['#808080', .42, .25, 1], ['#15161a', .36, .35, .9], ['#17181a', .52, .15, .12], ['#141517', .36, .55, .25], ['#a9adb2', .3, 1, 0], ['#8f8c86', .3, .95, 0], ['#17171a', .9, 0, 0], ['#1b1a1b', .82, 0, 0], ['#17181a', .74, 0, 0], ['#16171a', .66, 0, 0], ['#141416', .6, 0, .08],
-  ['#b9bfc4', .38, 0, .25], ['#808080', .4, 0, .2], ['#ff1a0a', .2, 0, .6], ['#fff2d2', .12, 0, .8], ['#8d8a84', .28, .95, 0], ['#8fa39a', .16, 0, .9], ['#17181a', .5, 0, .1], ['#b5b6b8', .26, 1, 0], ['#808080', .4, .1, .6], ['#0f1012', .5, .3, .15], ['#131417', .4, .3, .55], ['#0b0c0e', .08, .2, 1], ['#26282c', .85, 0, 0], ['#e9e8e2', .4, 0, .5], ['#808080', .34, .05, 1], ['#1b1c1f', .95, 0, 0], ['#1c1d20', .8, 0, 0], ['#17181b', .7, 0, 0], ['#808080', .36, 0, .75], ['#12161b', .05, .55, 1]];
+  ['#b9bfc4', .38, 0, .25], ['#808080', .4, 0, .2], ['#ff1a0a', .2, 0, .6], ['#fff2d2', .12, 0, .8], ['#8d8a84', .28, .95, 0], ['#8fa39a', .16, 0, .9], ['#17181a', .5, 0, .1], ['#b5b6b8', .26, 1, 0], ['#808080', .4, .1, .6], ['#0f1012', .5, .3, .15], ['#131417', .4, .3, .55], ['#0b0c0e', .08, .2, 1], ['#26282c', .85, 0, 0], ['#e9e8e2', .4, 0, .5], ['#808080', .34, .05, 1], ['#1b1c1f', .95, 0, 0], ['#1c1d20', .8, 0, 0], ['#17181b', .7, 0, 0], ['#808080', .36, 0, .75], ['#12161b', .05, .55, 1], ['#808080', .5, 0, .1]];
 let letters = null;
 /** our own word, white on nothing: read as a mask */
 function word() { if (letters) return letters; const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 italic 116px Arial Black, Arial, sans-serif'; const w = g.measureText('АЛМАТЫ').width || 600; g.save(); g.translate(512, 68); g.scale(980 / w, 1); g.fillText('АЛМАТЫ', 0, 0); g.restore(); letters = new THREE.CanvasTexture(c); letters.anisotropy = 8; return letters; }
 const PARS = `
-flat varying float vMat; varying vec3 vObj; varying vec2 vU; varying vec3 vON; uniform vec4 uS[31]; uniform vec4 uT[31]; uniform vec4 uGlow; uniform vec4 uDirt; uniform vec4 uInk[4]; uniform vec4 uKind; uniform sampler2D uWord;
+flat varying float vMat; varying vec3 vObj; varying vec2 vU; varying vec3 vON; uniform vec4 uS[32]; uniform vec4 uT[32]; uniform vec4 uGlow; uniform vec4 uDirt; uniform vec4 uInk[4]; uniform vec4 uKind; uniform sampler2D uWord;
 float sR,sM,sC; vec3 sE; vec2 sD; // sD: how the surface rises to the right and upwards on the screen
 float nz(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  #define H(o) fract(sin(dot(i+o,vec3(127.1,311.7,74.7)))*43758.5453)
@@ -41,6 +41,7 @@ const BODY = `
  else if(K==12||K==19){ c=uInk[2].rgb; }
  else if(K==25){ float m=0.,cb=0.,d=(p.z-.030)*.86+(p.y-1.70)*.55; vec3 a=inkOf(0,m,cb),b=inkOf(1,m,cb),l=inkOf(2,m,cb); c=mix(a,b,edge(d)); c=mix(c,l,edge(d+.009)-edge(d+.0055)+edge(d+.020)-edge(d+.013)); }
  else if(K==29){ float m=0.,cb=0.; c=inkOf(0,m,cb); vec3 b=inkOf(1,m,cb); float d=vU.x*.1-.19; float heel=edge(d*.9+(vU.y*.1-.06)*.5-.022); c=mix(c,b,heel); vec2 q=vec2(vU.x*.1,vU.y*.1)/.0055; q.x+=.5*mod(floor(q.y),2.); float h=1.-smoothstep(.16,.24,length(fract(q)-.5)); float f=1.-clamp(length(fwidth(q))*1.3-.2,0.,1.); c*=1.-.75*h*f*step(.055,vU.y*.1)*step(vU.x*.1,.12)*step(.05,vU.x*.1); sR=.33; }
+ else if(K==31){ float m=0.,cb=0.; c=inkOf(0,m,cb); vec3 l=inkOf(2,m,cb); float d=vU.x*.1-.19+(vU.y*.1-.06)*.55; c=mix(c,l,edge(d-.030)-edge(d-.035)+edge(d-.043)-edge(d-.053)); vec2 q=vec2(vU.x,vU.y)*160.; float f=1.-clamp(length(fwidth(q))*.55-.25,0.,1.); c*=1.+.10*f*sin(q.x)*sin(q.y); }
  else if(K==13){ sE=c*uGlow.y; c*=.35; float g=fract(p.y/.0042); c*=.7+.5*g; }
  else if(K==14){ sE=c*uGlow.x; }
  else if(K==16){ vec2 u=vU; float n=step(.62,u.y)*step(.18,u.x)*step(u.x,.82)*step(u.y,.9)*step(.35,fract(u.x*6.25)); float r=step(abs(fract(u.y*5.)-.5),.03)*step(u.y,.6); float t=step(u.y,.55)*step(.25,fract(u.y*5.))*step(fract(u.y*5.),.7)*step(.55,fract(u.x*9.+floor(u.y*5.)*.3))*step(.08,u.x)*step(u.x,.92); c=mix(c*.8,vec3(.02,.03,.03),clamp(n+r*.5+t*.8,0.,1.)); float rim=step(.04,u.x)*step(u.x,.96)*step(.03,u.y)*step(u.y,.97); c*=rim; sE=c*uGlow.z*.25; }
@@ -59,7 +60,7 @@ export function makeMaterial(kind, pattern = [.80, .60, -.020, 1]) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat; attribute vec2 aUv; flat varying float vMat; varying vec3 vObj; varying vec2 vU; varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vObj=position; vU=aUv; vON=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=sR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sM;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sE;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 q=-vViewPosition,sx=dFdx(q),sy=dFdy(q),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1)*faceDirection;normal=normalize(abs(det)*normal-sign(det)*(sD.x*r1+sD.y*r2));}')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=sC;');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=sC;'); lit(sh);
   };
   const put = (v, h, a) => { const c = lin(h || '#111214'); v.set(c.r, c.g, c.b, h ? a : -1); };
   function paint(n = 0, P = PAINTS[kind]?.[n] || PAINTS[kind]?.[0]) { if (!P) return; put(ink[0], P.a, P.metal || 0); put(ink[1], P.b, P.metalB || 0); put(ink[2], P.c, 0); put(ink[3], P.wall || '#1b1a1b', 0); const t = lin(P.tape || '#17181a'); S[8].set(t.r, t.g, t.b, S[8].w); const b = lin(P.bottle || '#b9bfc4'); S[11].set(b.r, b.g, b.b, S[11].w); }

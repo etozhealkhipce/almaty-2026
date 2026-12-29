@@ -274,7 +274,7 @@ function frame(n){requestAnimationFrame(frame);if(n-last<BEAT)return;const real=
  safe('ui',()=>ctx.ui.update(Math.max(0,Math.min(.05,real/1000))));safe('audio',()=>ctx.audio.update(dt));
  if((ctx.ui.blocking||ctx.ui.paused)&&locked()){ownUnlock=true;document.exitPointerLock()}
  G_.cost+=(performance.now()-t0-G_.cost)*.05;
- if(ctx.garage.eye.on)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
+ if(ctx.garage.eye.on||ctx.garage.lamp.value.x)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
  if(cv){cam.position.set(cv[0],cv[1]+gy(cv[0],cv[2]),cv[2]);cam.rotation.set(cv[4]*Math.PI/180,-cv[3]*Math.PI/180,0,'YXZ')}
  cam.updateMatrixWorld(true);stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */watch.run(()=>draw(dt))}
 const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};

@@ -5,5 +5,5 @@ const ink = c => ({ a: c[0], b: c[1], c: c[2] });
 /** kit 'own' and helmet 'own' = his everyday things. Everything is there before anything is changed */
 export async function clothes({ kit, colour, helmet }, bones) {
   const K = KITS[kit].colours && KITS[kit], c = (K || KITS.roadkit).colours[colour]?.c || KITS.roadkit.colours[0].c, [body, shoes, hat] = await Promise.all([K ? fetchKit(kit, bones) : null, K ? gear('shoes-' + K.shoes) : null, helmet !== 'own' ? gear('helmet-' + helmet) : null]);
-  return { parts: [body, shoes, hat].filter(Boolean), on(hero) { body?.dye(c); shoes?.paint(0, ink(['#e9e7e0', '#23262b', c[2]])); hat?.paint(0, ink(c)); hero.wear({ body, hat, shoes }); } };
+  return { parts: [body, shoes, hat].filter(Boolean), on(hero) { body?.dye(c); shoes?.paint(0, ink(K.shoes === 'road' ? ['#e9e7e0', '#23262b', c[2]] : c)); hat?.paint(0, ink(c)); hero.wear({ body, hat, shoes }); } };
 }

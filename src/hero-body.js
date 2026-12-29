@@ -1,6 +1,6 @@
 // The rider's ready-made body (Microsoft Rocketbox, MIT, see public/people/LICENSES.md), baked on to the bones of hero.js by tools/people/hero.mjs.
 // Gives {geo, map, bump}, or null when a file is missing, broken or too late: then hero.js sculpts the old body itself.
-import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
+import { lit } from './garage/lamp.js'; import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
 async function read(base, bones, name = 'hero') {
   const file = async f => { const r = await fetch(print(base + f)); if (!r.ok) throw new Error(f + ' ' + r.status); return r; };
   const picture = async (f, srgb) => { const t = new THREE.Texture(await createImageBitmap(await (await file(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
@@ -26,5 +26,5 @@ export function fetchKit(name, bones, base = './people/') {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMask; uniform vec3 uInk[3]; varying vec3 vRest; float cloth;').replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 m=smoothstep(.10,.42,texture2D(uMask,vMapUv).rgb); float k=max(m.r,max(m.g,m.b)); vec3 dye=(uInk[0]*m.r+uInk[1]*m.g+uInk[2]*m.b)/max(.001,m.r+m.g+m.b); float sh=min(1.15,diffuseColor.g/.72); vec3 t=diffuseColor.rgb;
  float dark=1.-smoothstep(.05,.09,max(t.r,max(t.g,t.b))); cloth=max(k,dark); vec3 q=vRest*vec3(1150.,900.,1150.); float f=(1.-clamp(length(fwidth(q))*.55-.25,0.,1.))*cloth; float knit=sin(q.x+q.z)*sin(q.y);
- diffuseColor.rgb=mix(t,dye*sh,k)*(1.+.10*f*knit); }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.62,.56,cloth);'); };
+ diffuseColor.rgb=mix(t,dye*sh,k)*(1.+.10*f*knit); }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.62,.56,cloth);'); lit(s); };
     return { geo: k.geo, material, dye(c) { c.forEach((h, i) => ink[i].set(h)); } }; }); p.catch(() => kits.delete(name)); kits.set(name, p); } return kits.get(name); }

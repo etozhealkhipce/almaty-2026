@@ -14,7 +14,7 @@ const sleeve = (x, y) => (Math.abs(x) - SHO[0]) * AD + (y - SHO[1]) * AY, handU 
 /* ---------- the cut of each kit: where cloth ends, in metres of the standing figure ---------- */
 const CUT = {
   roadkit: { arm: .222, leg: .612, sock: .235, shoe: .118, gloves: true, pockets: true, collar: true, hem: a => .962 + .022 * ss(-.2, .9, Math.cos(a)), zip: true },
-  ttkit: { arm: .525, leg: .600, sock: .20, shoe: .118, gloves: false, pockets: false, collar: true, hem: null, zip: false },
+  ttkit: { arm: .525, leg: .600, sock: .225, shoe: .118, gloves: false, pockets: false, collar: true, hem: null, zip: false },
 };
 
 const body0 = await readAvatar(`${DIR}/glb/sports-male-01.glb`), other = await readAvatar(`${DIR}/glb/sports-male-04.glb`);
@@ -62,7 +62,7 @@ for (const kit of KITS) {
   const E = .0016, band = (s0, s1, t = E) => { const d = Math.sign(s1 - s0), L = Math.abs(s1 - s0); return [[s0, -.0006], [s0 + d * .0012, t * .75], [s0 + d * .003, t], [s0 + d * L * .5, t * .9], [s1 - d * .003, t], [s1 - d * .0006, t * .7], [s1, -.0010]]; };
   for (const s of [-1, 1]) {
     const arm = a => ({ o: V(s * (SHO[0] + a * AD), SHO[1] + a * AY, SHO[2]), x: V(0, 0, -1), z: V(s * -AY, AD, 0) }), side = i => X[i].x * s > 0, bone = (l, b) => { const a = BONES[B[l + (s < 0 ? 'L' : 'R')]].pos, c = BONES[B[b + (s < 0 ? 'L' : 'R')]].pos; return y => { const t = (y - a.y) / (c.y - a.y); return { o: a.clone().lerp(c, t), x: V(1, 0, 0), z: V(0, 0, -1) }; }; };
-    shell(arm, band(C.arm - .030, C.arm + .003), 40, i => side(i) && part[i] === 'arm', { max: .12 }); const th = bone('thigh', 'shin'), sh = bone('shin', 'foot'); shell(th, band(C.leg + .040, C.leg - .003), 52, i => side(i) && part[i] === 'leg', { max: .14 }); if (kit === 'roadkit') shell(sh, band(C.sock - .022, C.sock + .002), 40, i => side(i) && part[i] === 'leg', { max: .1 });
+    shell(arm, band(C.arm - .030, C.arm + .003), 40, i => side(i) && part[i] === 'arm', { max: .12 }); const th = bone('thigh', 'shin'), sh = bone('shin', 'foot'); shell(th, band(C.leg + .040, C.leg - .003), 52, i => side(i) && part[i] === 'leg', { max: .14 }); shell(sh, band(C.sock - .022, C.sock + .002), 40, i => side(i) && part[i] === 'leg', { max: .1 });
     if (process.env.OLDHANDS && C.gloves) { const w = u => ({ o: HAND.at(s, u, 0, 0), x: HAND.W(s).clone().normalize(), z: HAND.P(s).clone().normalize() }); shell(w, band(.004, -.026, .0018), 30, i => side(i) && part[i] !== 'trunk', { max: .06 }); }
   }
   const trunk = y => ({ o: V(0, y, .012), x: V(1, 0, 0), z: V(0, 0, -1) }), tr = i => part[i] === 'trunk' || (part[i] === 'leg' && X[i].y > .86);

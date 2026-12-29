@@ -8,6 +8,7 @@ import { CLIPS, loadClips, sample } from './clips.js';
 import { createMotion, createInertia, pace } from './motion.js';
 import { fetchBody, bodyWithin } from './hero-body.js';
 import { FIT, fitOf } from './fit.js';
+import { lit } from './garage/lamp.js';
 await MeshoptSimplifier.ready;
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -673,7 +674,7 @@ float surfH; float surfR; float surfM; vec3 surfE;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 sp=-vViewPosition, sx=dFdx(sp), sy=dFdy(sp), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection;
  vec3 gr=sign(det)*(dFdx(surfH)*r1+dFdy(surfH)*r2); normal=normalize(abs(det)*normal-gr); }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=surfE;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=surfE;'); lit(sh);
   };
   return m;
 }
@@ -828,7 +829,7 @@ const mix = (a, b, t) => { // a → towards b
 
 const BP = BONES.map(b => b.pos), OFF = BONES.map((b, i) => b.parent ? b.pos.clone().sub(BP[B[b.parent]]) : b.pos.clone());
 const WQ = BONES.map(() => new THREE.Quaternion()), WP = BONES.map(() => V());
-const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), _a = V(), _b = V(), _c = V(), _d = V(), _pole = V();
+const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), _a = V(), _b = V(), _c = V(), _d = V(), _pole = V();
 function basisQ(y, pole, out) { _y.copy(y).normalize(); _z.copy(pole).addScaledVector(_y, -pole.dot(_y)); if (_z.lengthSq() < 1e-8) _z.set(0, 0, 1).addScaledVector(_y, -_y.z); _z.normalize(); _x.crossVectors(_y, _z); return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); }
 const euler = (pitch, yaw, roll, out) => out.setFromEuler(_e.set(-pitch, yaw, roll, 'YXZ'));
 const child = (i, parent) => WP[i].copy(OFF[i]).applyQuaternion(WQ[parent]).add(WP[parent]);
@@ -1066,7 +1067,7 @@ function* build(own) {
   for (const k in OUT) OUT[k].length = 0;
 
   const uFace = { value: new THREE.Vector4() }, uBrow = { value: new THREE.Vector4() }, uFit = { value: new THREE.Vector4(0, 0, 0, 0) }, uCol = { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) }, uDecal = { value: brandAtlas() }, uFem = { value: 0 }, uHair = { value: new THREE.Vector3(1, 1, 1) }, material = makeMaterial(uDecal, detailMap(), uFace, uBrow, uFit, uCol, uFem, uHair);
-  const skin = own ? new THREE.MeshStandardMaterial({ map: own.map, normalMap: own.bump, roughness: .82 }) : material;
+  const skin = own ? new THREE.MeshStandardMaterial({ map: own.map, normalMap: own.bump, roughness: .82 }) : material; if (own) { skin.onBeforeCompile = lit; skin.customProgramCacheKey = () => 'own'; }
   const mesh = new THREE.SkinnedMesh(geo, skin); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
   const bones = BONES.map(d => { const b = new THREE.Bone(); b.name = d.name; return b; });
   BONES.forEach((d, i) => { if (d.parent) { bones[B[d.parent]].add(bones[i]); bones[i].position.copy(OFF[i]); } });
@@ -1145,7 +1146,7 @@ function* build(own) {
   const hop = u => ss(0, .4, u) * (1 - ss(.42, 1, u));
   /* ---------- riding ---------- */
   const SIDES = [['L', -1, 'barL', 'pegL'], ['R', 1, 'barR', 'pegR']], wristL = V(-.014, .057, .056), wristR = V(.014, .057, .056);   // the wrist sits behind the grip
-  const G = { seat: V(0, .8, 0), barL: V(-.3, 1.05, -.7), barR: V(.3, 1.05, -.7), pegL: V(-.15, .32, -.45), pegR: V(.15, .32, -.45), lowL: V(), lowR: V() };
+  const G = { seat: V(0, .8, 0), barL: V(-.3, 1.05, -.7), barR: V(.3, 1.05, -.7), pegL: V(-.15, .32, -.45), pegR: V(.15, .32, -.45), lowL: V(), lowR: V(), padL: V(), padR: V() }, under2 = { L: 0, R: 0 };
   function grips(ride) { const f = fitOf(ride?.kind), g_ = G; const beside = () => { SPOT[0] = -f.foot[0]; SPOT[1] = (g_.pegL.z + g_.pegR.z) / 2 + f.foot[1]; HOLD[0] = f.hold[0]; HOLD[1] = g_.seat.y + f.hold[1]; HOLD[2] = g_.seat.z + f.hold[2]; }; if (!ride?.grips) return beside(); for (const k in G) { const g = ride.grips[k]; if (g) Array.isArray(g) ? G[k].fromArray(g) : G[k].copy(g); } beside(); }
   function rideRoot(p, ride) {
     if (!ride?.group) return;
@@ -1197,7 +1198,7 @@ function* build(own) {
     R.tired = on * num(state.tired); R.breath = num(state.breath); toward('upset', on * num(state.upset), state.upset ? 14 : 5, dt);
     toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 16, dt); toward('wish', R.wish0, 16, dt); toward('trunk', R.wish, 7, dt);
     toward('low', on * ss(3.5, 9, v), 1.5, dt); toward('ahead', on * (state.ahead ? 1 : 0), state.ahead ? 12 : 5, dt); R.trip = (R.trip + v * dt) % 1000;
-    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); toward('under', on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && R.climb < .3 && R.stand < .3 && airT <= .05 ? 1 : 0), 4.5, dt); }
+    { const l = fitOf(state.ride?.kind).low, calm = l && (!l.quiet || !(num(state.brake) > .05) && Math.abs(R.wish) < .35 && Math.abs(lean) < .16); toward('under', on * (l && calm && v > l.from - (R.under > .5 ? 1.5 : 0) && R.climb < .3 && R.stand < .3 && airT <= .05 ? 1 : 0), R.brake > .05 ? 9 : l?.rate || 4.5, dt); }
     toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
   }
@@ -1227,20 +1228,22 @@ function* build(own) {
     const jit = Math.min(1, v / 8), seat = G.seat, pegY = (G.pegL.y + G.pegR.y) / 2, pegZ = (G.pegL.z + G.pegR.z) / 2;
     const up = Math.max(R.stand, R.climb) * fit.stand, ped = state.ride?.pedals ? 1 : 0, wh = sat(R.wheelie / .35), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
     // on the saddle, or up on the pegs with the bike moving under him
-    const long = ped ? Math.hypot(G.pegL.y - pegY, G.pegL.z - pegZ) : 0, sitY = seat.y + fit.over - (own ? 0 : .024), sitZ = seat.z + fit.back, upY = Math.max(sitY + .03, ped ? pegY - long + fit.rise - .1 * R.air : pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : fit.ahead) + .1 * R.air;
+    // the second place for the hands: `under` 0 … 1 on the way there, each side for itself where one arm goes after the other (low.apart)
+    const low = state.ride?.grips?.lowL ? fit.low : null, pads = low && state.ride.grips.padL ? 1 : 0, gap = low?.apart || 0; under2.L = low ? ss(.04, .96 - gap, R.under) : 0; under2.R = low ? ss(.04 + gap, .96, R.under) : 0; const under = (under2.L + under2.R) / 2;
+    if (under) for (const [n, , bar] of SIDES) G[bar].lerp(G['low' + n], under2[n]);
+    const mix = (k, i, n) => (under ? lerp(fit[k][i], low[k][i], under2[n]) : fit[k][i]), seatOf = k => (under && low[k] !== undefined ? lerp(fit[k], low[k], under) : fit[k]);
+    const long = ped ? Math.hypot(G.pegL.y - pegY, G.pegL.z - pegZ) : 0, sitY = seat.y + seatOf('over') - (own ? 0 : .024), sitZ = seat.z + seatOf('back'), upY = Math.max(sitY + .03, ped ? pegY - long + fit.rise - .1 * R.air : pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : fit.ahead) + .1 * R.air;
     const hipY = lerp(sitY, upY, up) + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck;
     set(p, 'hips', seat.x + jit * .0015 * wave(T, 7.3) - steer * .02 * sat(v / 5) + sd * d * .06, hipY, hipZ);
     // which foot pushes: 1 the right one, -1 the left one. Seated the hips stay quiet, out of the saddle the weight goes over that foot
     const foot = -Math.sin(R.a) * R.push * ped, sway = foot * up, E = R.effort, work = foot * (1 - up), twice = R.push * ped * Math.cos(2 * R.a); p[F.hips] += sway * .032 + work * (.004 + .01 * E); p[F.hips + 1] += twice * (up * .012 + (1 - up) * .003 * E);
-    const pitch = fit.hips + .3 * up + .12 * tuck - .1 * wh;
+    const pitch = seatOf('hips') + .3 * up + .12 * tuck - .1 * wh;
     set(p, 'hipsR', pitch, R.trunk * .05 + R.back * .12 + work * .05 * E, lean * .06 - lean * .42 * d - sway * .07 - work * (.018 + .045 * E + .03 * R.tired));
-    const under = fit.low && state.ride?.grips?.lowL ? ss(.04, .96, R.under) : 0; if (under) for (const [, , bar] of SIDES) G[bar].lerp(G[bar === 'barL' ? 'lowL' : 'lowR'], under);   // hands go down to the second grip
-    const mix = (k, i) => (under ? lerp(fit[k][i], fit.low[k][i], under) : fit[k][i]);
     const barY = (G.barL.y + G.barR.y) / 2, barZ = (G.barL.z + G.barR.z) / 2;
     for (const [n, s, bar] of SIDES) {
       const b = G[bar], outer = d * sat(sd * s);                          // in a slide the outer elbow goes up
-      set(p, 'hand' + n, b.x + s * .05 * Math.sin(Math.PI * under), b.y + .004, b.z); set(p, 'handF' + n, s * mix('fingers', 0), mix('fingers', 1), mix('fingers', 2)); set(p, 'handP' + n, s * mix('palm', 0), mix('palm', 1), mix('palm', 2));
-      set(p, 'elbow' + n, s * lerp(mix('elbow', 0), fit.tight[0], tuck), lerp(mix('elbow', 1), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(mix('elbow', 2), fit.tight[2], tuck)); if (fit.curl) set(p, 'curl' + n, mix('curl', 0), mix('curl', 1), mix('curl', 2)); else set(p, 'curl' + n, .75, .95, 1.0);
+      set(p, 'hand' + n, b.x + s * .05 * Math.sin(Math.PI * under2[n]), b.y + .004 + (low?.lift || 0) * Math.sin(Math.PI * under2[n]), b.z); set(p, 'handF' + n, s * mix('fingers', 0, n), mix('fingers', 1, n), mix('fingers', 2, n)); set(p, 'handP' + n, s * mix('palm', 0, n), mix('palm', 1, n), mix('palm', 2, n));
+      set(p, 'elbow' + n, s * lerp(mix('elbow', 0, n), fit.tight[0], tuck), lerp(mix('elbow', 1, n), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(mix('elbow', 2, n), fit.tight[2], tuck)); if (fit.curl) set(p, 'curl' + n, mix('curl', 0, n), mix('curl', 1, n), mix('curl', 2, n)); else set(p, 'curl' + n, .75, .95, 1.0);
     }
     // bend just enough for the arms to reach the bars with soft elbows (straight in a wheelie, folded in a tuck)
     let lo = -.25, hi = 1.05;
@@ -1249,7 +1252,9 @@ function* build(own) {
       const m = (lo + hi) / 2; p[F.spine] = m; trunk(p);
       v0.addVectors(WP[B.armL], WP[B.armR]).multiplyScalar(.5); v1.set(0, v0.y - barY, v0.z - barZ);
       const dx = Math.abs(WP[B.armR].x) - Math.abs(G.barR.x);
-      if (Math.sqrt(v1.lengthSq() + dx * dx) > want + .06) lo = m; else hi = m;
+      let miss = Math.sqrt(v1.lengthSq() + dx * dx) - want - .06;
+      if (pads && under) { v1.set(Math.abs(WP[B.armR].x) - G.padR.x, v0.y - (G.padL.y + G.padR.y) / 2, v0.z - (G.padL.z + G.padR.z) / 2); miss = lerp(miss, v1.length() - UA, under); } // the elbows lie on the pads
+      if (miss > 0) lo = m; else hi = m;
     }
     const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + (R.low * .06 + E * .035 * (1 - up) + twice * .01 * E + R.tired * (.07 + .03 * Math.sin(R.breath)) + .12 * R.upset) * (1 - wh);
     set(p, 'spine', bend, .1 * R.upset * Math.sin(T * 12) + R.trunk * .1 + steer * .12 * (1 - sat(v / 4)) + R.back * .5 - work * .055 * E, lean * .12 - lean * .4 * d + sway * .05 + work * (.012 + .055 * E));
@@ -1261,6 +1266,7 @@ function* build(own) {
       if (over <= .002) break;
       p[F.spine] += over * 1.1; p[F.head] -= over * .7; p[F.spine + 1] *= .88; p[F.spine + 2] *= .85; p[F.hipsR + 2] *= .9; p[F.hips + 2] -= over * .35;
     }
+    if (pads && under) { trunk(p); _q2.copy(WQ[B.chest]).invert(); for (const [n] of SIDES) { const k = under2[n], e = F['elbow' + n]; v0.copy(G['pad' + n]).sub(WP[B['arm' + n]]).normalize().applyQuaternion(_q2); v1.set(p[e], p[e + 1], p[e + 2]).normalize().lerp(v0, k); p[e] = v1.x; p[e + 1] = v1.y; p[e + 2] = v1.z; } }
     for (const [n, s, , peg] of SIDES) {
       const g = G[peg];
       set(p, 'foot' + n, g.x, g.y + ANKLE - .005, g.z + .06); set(p, 'footR' + n, (step ? .12 : .02) - .12 * up, -s * .09); set(p, 'knee' + n, s * (ped ? .1 : lerp(step ? .16 : .24, .3, up) * (1 - .5 * tuck)), .35, -1);

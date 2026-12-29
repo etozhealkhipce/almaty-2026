@@ -2,16 +2,16 @@
 // Sizes: tyre 28-622, rim 50 mm deep and 28 mm wide, rotors 160/140 mm, 12 cogs 11-30, rings 52/36, crank 170 mm, chain pitch 12.7 mm.
 import { THREE, blade, ball, box, drum, field, blend, carve, twin, surface, rod, tube, slab, turned, made, plate, mirror, both, Part, lerp, clamp, ss } from './sculpt.mjs';
 /** what a surface is made of: the same numbers stand in the table of src/garage/material.js */
-export const MAT = { frame: 0, carbon: 1, matte: 2, black: 3, silver: 4, steel: 5, tread: 6, wall: 7, tape: 8, hood: 9, saddle: 10, bottle: 11, cap: 12, red: 13, lamp: 14, chain: 15, screen: 16, plastic: 17, rotor: 18, accent: 19, dark: 20, rim: 21, glass: 22, cloth: 23, white: 24, shell: 25, foam: 26, strap: 27, sole: 28, shoe: 29, lens: 30 };
+export const MAT = { frame: 0, carbon: 1, matte: 2, black: 3, silver: 4, steel: 5, tread: 6, wall: 7, tape: 8, hood: 9, saddle: 10, bottle: 11, cap: 12, red: 13, lamp: 14, chain: 15, screen: 16, plastic: 17, rotor: 18, accent: 19, dark: 20, rim: 21, glass: 22, cloth: 23, white: 24, shell: 25, foam: 26, strap: 27, sole: 28, shoe: 29, lens: 30, boot: 31 };
 export const TAU = Math.PI * 2, R = .338, TYRE = .014;
 
 /** a tyre and a rim about the axis x at the origin. depth: height of the rim, disc: closed (its own shape then) */
-export function tyreAndRim(p, { depth = .05, seg = 64, wide = .0142 } = {}) {
+export function tyreAndRim(p, { depth = .05, seg = 64, wide = .0142, rim = true } = {}) {
   const c = R - TYRE, at = a => [c + Math.cos(a) * TYRE, Math.sin(a) * TYRE], row = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => at(lerp(a, b, i / n))), uv = (x, y, z, u, v) => [u, v];
   p.add(turned(row(-.95, .95, 6), seg), MAT.tread, 0, uv);
   for (const s of [-1, 1]) p.add(s < 0 ? turned(row(-2.42, -.95, 3), seg) : turned(row(.95, 2.42, 3), seg), MAT.wall, 0, uv);
   const r = c - .0098, q = r - depth, half = [[r + .0015, .0098], [r + .0010, wide - .0015], [r - .004, wide], [r - .018, wide], [lerp(r, q, .66), wide - .0024], [lerp(r, q, .88), wide - .0072], [q + .0010, .0034], [q, 0]];
-  p.add(turned([...half, ...half.slice(0, -1).reverse().map(([a, b]) => [a, -b])], seg), MAT.rim, 0, uv);
+  if (rim) p.add(turned([...half, ...half.slice(0, -1).reverse().map(([a, b]) => [a, -b])], seg), MAT.rim, 0, uv);
   return { r, q };
 }
 /** flat bladed spokes from a hub of the given flanges */
