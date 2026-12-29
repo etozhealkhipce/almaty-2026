@@ -6,6 +6,7 @@
 //   layers.focus(x, z)                                 now and then: fetches the tiles around, forgets the far ones
 //   layers.lay(x, z)                                   height over the terrain
 import { level } from '../solids.js';
+import { crossingHeight } from '../city/crossings.js';
 const C = 4;                                                          // cell of the index, metres
 /** what src/city/ground.js lays over the terrain, by surface code */
 export const OVER = { 0: .13, 1: 0, 2: .14, 3: -.42, 5: -.75, 6: .02, 7: .13, 8: .13, 10: .13, 11: .13, 12: .13 };
@@ -98,9 +99,12 @@ export function createLayers({ W = null, at = () => 1, q = null, load = null, ce
       if (t && (t.covers || t.holes)) near(t, x - t.X, z - t.Z); else sc = sh = NONE;
       for (const c of sc) { if (c.y <= y) continue; const dx = x - t.X - c.x, dz = z - t.Z - c.z, u = dx * c.ux + dz * c.uz, v = dz * c.ux - dx * c.uz; if (u < c.r && u > -c.r && v > c.lo && v < c.hi) y = c.from === undefined ? c.y : Math.max(y, c.y + (c.from - c.y) * (v - c.lo) / (c.hi - c.lo)); } /* slabs over the ditches */
       if (y === 0) for (const h of sh) { const dx = x - t.X - h[0], dz = z - t.Z - h[1]; if (dx * dx + dz * dz > h[2] * h[2]) continue; const c = Math.cos(h[4]), s = Math.sin(h[4]), a = (dx * c + dz * s) / h[2], b = (dz * c - dx * s) / h[3], r = a * a + b * b; if (r < 1) y = -h[5] * Math.sqrt(1 - r); } /* potholes */
+      if (t?.cuts) y = crossingHeight(t.cuts, x - t.X, z - t.Z, y);
       return t?.floors ? deck(t, x, z, y, hole, p) : y;
-    } else { const h = own ? own(x, z) : NaN; if (h === h) return kerb ? h + kerb(x, z) : h; /* the square of the cathedral has relief: src/square/relief.js */ if (centre) { const y = look(centre, x, z); if (y === y) return relief && y > .1 && y < .15 ? y + relief(x, z) : kerb && y > .16 && y < .175 ? y + kerb(x, z) : y; } }
-    return level(at(x, z));
+    }
+    const h = own ? own(x, z) : NaN, y = centre ? look(centre, x, z) : NaN;
+    const top = h === h ? kerb ? h + kerb(x, z) : h : y !== y ? level(at(x, z)) : relief && y > .1 && y < .15 ? y + relief(x, z) : kerb && y > .16 && y < .175 ? y + kerb(x, z) : y;
+    return crossingHeight(W?.cuts, x, z, top);
   }
   /** streets off the ground: where two decks or a deck and a kerb lie over each other, the highest one counts that he can stand on; low decks have a stone of 17 cm along the edge */
   function deck(t, x, z, y, hole, p) {

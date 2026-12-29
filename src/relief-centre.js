@@ -3,6 +3,7 @@
 // W.square.h(x, z)     height over the terrain, NaN outside of the square
 // W.square.kerbs      lines of its kerbs, the side of the paving as in W.roadEdge; W.square.up(x, z): how much higher than kerbs of a road they lie
 // W.square.lawn(x, z)  metres to the kerb of the lawn, below 0 where no grass grows (optional; without it the raster decides)
+import { nearCuts, lowered } from './city/crossings.js';
 import { Edges, packEdges } from './kerb.js';
 import { FAR } from './relief.js';
 const B = 4, key = (x, z) => Math.floor(x / B) * 8192 + Math.floor(z / B);
@@ -29,11 +30,13 @@ export function createCentre(W, at) {
   const K = new Edges(), wide = new Map(); for (const [L, kind] of rings) for (const r of L || []) for (let k = 0; k + 3 < r.length; k += 2) K.add(r[k] - x0, r[k + 1] - z0, r[k + 2] - x0, r[k + 3] - z0, kind, kind === 1);
   for (const s of W.streets || []) { const w = s.w > 11 ? .3 : .65, h = s.w / 2 + 5; for (let k = 0; k + 3 < s.P.length; k += 2) { const dx = s.P[k + 2] - s.P[k], dz = s.P[k + 3] - s.P[k + 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 6)); for (let t = 0; t <= n; t++) { const x = s.P[k] + dx * t / n, z = s.P[k + 1] + dz * t / n; for (let a = Math.floor((x - h) / 8); a <= (x + h) / 8; a++) for (let b = Math.floor((z - h) / 8); b <= (z + h) / 8; b++) { const q = a * 8192 + b; if (!(wide.get(q) <= w)) wide.set(q, w); } } } }
   const kerb = packEdges(K, x0, z0, x1 - x0 + 1, z1 - z0 + 1, (x, z) => wide.get(Math.floor((x + x0) / 8) * 8192 + Math.floor((z + z0) / 8)) ?? 1);
+  kerb.cuts = W.cuts; kerb.absolute = true;
   return {
     kerb, hg: { y: (x, z) => gx * x + gz * z, slope: (x, z, o) => { o[0] = gx; o[1] = gz; return o; } }, piece() {},
     /** solids.js, as soon as it is there */ things(s) { still = s.still; info = s.info; },
     look(x, z, o, shape, R) {
       if (own) { const h = own(x, z); if (h === h) { const l = W.square.lawn ? W.square.lawn(x, z) : at(x, z) === 0 ? 1 : -1; o[0] = h - .13; o[1] = 0; o[2] = l; o[3] = 1; return o; } }
+      if (lowered(nearCuts(W.cuts,x,z),x,z,.15)<.15) { o[2] = -1; return o; }
       const e = o[2] = edge(x, z); if (e < .05) return o; R.reset(); const l = T.get(key(x, z)); if (l) for (let k = 0; k < l.length; k++) R.collar(x - l[k][0], z - l[k][1], l[k][2], Math.round(l[k][0] * 7) & 1023);
       return shape(x, z, o, e, 0, .8); } };
 }

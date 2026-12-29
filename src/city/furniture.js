@@ -1,6 +1,7 @@
 // Street furniture of a tile as a list of places: T.things = [[x, z, turn, kind]], tile coordinates, front to −z before the turn. src/city/index.js draws it (src/props.js: ready-made models),
 // solidsOf (sim.js) makes it solid by the footprints of the models (src/props-feet.json, written by tools/props/add.mjs). Benches, bins, containers and bicycle stands are those of OpenStreetMap
 // (T.osm, public/props/places.bin); by rule there are a bin beside most shelters and cabinets at the walls of blocks of flats. The yards add theirs in yards.js. Runs in every job, before the solids. No three.
+import {nearCuts,lowered} from './crossings.js';
 import {RES,N,TILE} from './sim.js';import {hash} from './series.js';import PROPS from '../props-feet.json' with {type:'json'};import ROCKS from '../plants-feet.json' with {type:'json'};const FEET={...PROPS,...ROCKS.kinds};
 export {FEET};
 /** public/props/places.bin, unpacked → Map 'i_j' → [[what, heading or −1, x, z]] */
@@ -9,7 +10,7 @@ export function readPlaces(b){const d=new DataView(b.buffer,b.byteOffset,b.byteL
 export const feet=(x,z,ry,kind)=>{const c=Math.cos(ry),s=Math.sin(ry);return FEET[kind].b.map(([u,v,l,w])=>[x+u*c+v*s,z-u*s+v*c,c,-s,l,w])};
 /** may it stand here? ok(code of the ground), door = metres it stays away from doors */
 export function fits(T,a,x,z,ry,kind,{ok=c=>c===0||c===2||c===8||c===10||c===11,door=2.6,gap=.25,own=null}={}){const F=FEET[kind],r=F.r,keep=T.court?.keep;if(x<r+.6||z<r+.6||x>TILE-r-.6||z>TILE-r-.6)return false;
- for(const[bx,bz,ux,uz,l,w]of feet(x,z,ry,kind)){const L=l+.3,W=w+.3,n=Math.ceil(L/.4),m=Math.ceil(W/.4);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const p=bx+ux*L*i/n-uz*W*j/m,q=bz+uz*L*i/n+ux*W*j/m;const k=(q/RES|0)*N+(p/RES|0);if(!ok(a[k])||keep&&keep[k])return false}
+ for(const[bx,bz,ux,uz,l,w]of feet(x,z,ry,kind)){const L=l+.3,W=w+.3,n=Math.ceil(L/.4),m=Math.ceil(W/.4);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const p=bx+ux*L*i/n-uz*W*j/m,q=bz+uz*L*i/n+ux*W*j/m;const k=(q/RES|0)*N+(p/RES|0);if(!ok(a[k])||keep&&keep[k]||T.cuts&&lowered(nearCuts(T.cuts,p,q),p,q,.14)<.14)return false}
   const near=(px,pz,g)=>{const dx=px-bx,dz=pz-bz;return Math.hypot(Math.max(0,Math.abs(dx*ux+dz*uz)-l),Math.max(0,Math.abs(dz*ux-dx*uz)-w))<g},R=l+w,by=(px,pz,g)=>Math.abs(px-bx)<R+g&&Math.abs(pz-bz)<R+g&&near(px,pz,g);
   for(const t of T.trees)if(by(t[0],t[1],.55))return false;for(const t of T.lamps)if(by(t[0],t[1],.5))return false;for(const t of T.posts||[])if(by(t.x,t.z,t.r+.3))return false;for(const L of[T.doors,T.fronts||[]])for(const d of L)if(Math.abs(d.x-bx)<R+door+1&&Math.abs(d.z-bz)<R+door+1&&near(d.x+Math.cos(d.a)*1.2,d.z+Math.sin(d.a)*1.2,door-1))return false;
   for(const g of T.gates||[])if(by(g.x,g.z,g.w/2+1.6))return false;for(const b of T.boxes||[])if(by(b.x,b.z,Math.hypot(b.hl,b.hw)+.2))return false;
@@ -17,7 +18,7 @@ export function fits(T,a,x,z,ry,kind,{ok=c=>c===0||c===2||c===8||c===10||c===11,
   if(kind!=='stop')for(const s of T.stops||[])if(by(s[0],s[1],2.15))return false;for(const v of T.zebras||[])if(by(v[0],v[1],v[3]/2+1.4))return false}
  for(const o of T.things||[])if(o!==own&&Math.hypot(o[0]-x,o[1]-z)<r+FEET[o[3]].r+gap-(r>1&&FEET[o[3]].r>1?0:.35))return false;return true}
 /** the tile as fits() sees it round one place: r metres are enough for every candidate there, the whole tile has thousands of trees */
-export const round=(T,x,z,r)=>{const p=t=>Math.abs(t[0]-x)<r&&Math.abs(t[1]-z)<r,q=t=>Math.abs(t.x-x)<r&&Math.abs(t.z-z)<r;return{court:T.court,things:T.things,trees:T.trees.filter(p),lamps:T.lamps.filter(p),stops:(T.stops||[]).filter(p),zebras:(T.zebras||[]).filter(v=>Math.hypot(v[0]-x,v[1]-z)<r+v[3]),posts:(T.posts||[]).filter(q),doors:T.doors.filter(q),fronts:(T.fronts||[]).filter(q),gates:(T.gates||[]).filter(g=>Math.hypot(g.x-x,g.z-z)<r+g.w),boxes:(T.boxes||[]).filter(b=>Math.hypot(b.x-x,b.z-z)<r+b.hl+b.hw),
+export const round=(T,x,z,r)=>{const p=t=>Math.abs(t[0]-x)<r&&Math.abs(t[1]-z)<r,q=t=>Math.abs(t.x-x)<r&&Math.abs(t.z-z)<r;return{cuts:T.cuts,court:T.court,things:T.things,trees:T.trees.filter(p),lamps:T.lamps.filter(p),stops:(T.stops||[]).filter(p),zebras:(T.zebras||[]).filter(v=>Math.hypot(v[0]-x,v[1]-z)<r+v[3]),posts:(T.posts||[]).filter(q),doors:T.doors.filter(q),fronts:(T.fronts||[]).filter(q),gates:(T.gates||[]).filter(g=>Math.hypot(g.x-x,g.z-z)<r+g.w),boxes:(T.boxes||[]).filter(b=>Math.hypot(b.x-x,b.z-z)<r+b.hl+b.hw),
  fences:(T.fences||[]).filter(f=>{const P=f.P;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<P.length;i+=2){a=Math.min(a,P[i]);c=Math.max(c,P[i]);b=Math.min(b,P[i+1]);d=Math.max(d,P[i+1])}return a<x+r&&c>x-r&&b<z+r&&d>z-r})}};
 /** ways near a point: [distance, foot x, foot z, half width, class] of the nearest, among those that match */
 function way(L,x,z,want){let b=null,bd=1e9;for(const[P,i,w,c]of L){if(!want(c))continue;const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1))),qx=P[i]+dx*t,qz=P[i+1]+dz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;b=[d,qx,qz,w,c,dx,dz]}}return b}
