@@ -1562,6 +1562,7 @@ function* build(own) {
     hit.on = true; hit.vx = clamp(hit.vx + x, -9, 9); hit.vz = clamp(hit.vz + z, -9, 9); hit.vt = clamp(hit.vt + side * z * .8, -7, 7);
   }
   /** the last word on the kinds with a long reach: what sways and leans him after the pose must not pull a hand off its place. The trunk gives way, the arms keep a soft elbow */
+  const riding_trick = () => base === 'ride' && (Math.abs(K.twist) > .02 || K.stand > .02);
   function reachFor(p) {
     for (let i = 0; i < 8; i++) {
       trunk(p); let over = 0; for (const [n, s] of SIDES) { basisQ(get(p, 'handF' + n, hf).normalize(), get(p, 'handP' + n, hp), hQ).multiply(restHand[s < 0 ? 0 : 1]); v0.copy(HANDF(s)).multiplyScalar(GRIP[0]).addScaledVector(HANDP(s), GRIP[1]).applyQuaternion(hQ); over = Math.max(over, get(p, 'hand' + n, v1).sub(v0).distanceTo(WP[B['arm' + n]]) - .543); }
@@ -1570,7 +1571,7 @@ function* build(own) {
   }
   function react(p, dt, state, riding) {
     const speed = state.speed || 0;
-    accS += (clamp((Math.abs(speed) - prevSpeed) / Math.max(dt, 1e-3), -8, 8) - accS) * (1 - Math.exp(-7 * dt)); prevSpeed = Math.abs(speed);
+    accS += ((riding && (K.look || num(state.airT) > .02) ? 0 /* he turns: the speed along the bicycle says nothing */ : clamp((Math.abs(speed) - prevSpeed) / Math.max(dt, 1e-3), -8, 8)) - accS) * (1 - Math.exp(-7 * dt)); prevSpeed = Math.abs(speed);
     if (riding) {
       // what the frame does under him (kerbs, bumps, landings) reaches the hips late: elbows and knees take it up
       const up = (state.ride?.deck ?? false) || R.stand > .4 || R.wheelie > .1;
@@ -1772,7 +1773,7 @@ function* build(own) {
     blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5;
     if (blinkT < 0) out[F.blink] = Math.max(out[F.blink], Math.sin(Math.PI * -blinkT / .14));
     out[F.blink] = sat(out[F.blink]) + .02;
-    if (riding && fit.low) reachFor(out);
+    if (riding && fit.low || riding_trick()) reachFor(out);
     fin1.set(fin0); fin0.set(out); solve(out, bones);
     rag.clip = false;
     if (rag.k > 0) applyRag();
