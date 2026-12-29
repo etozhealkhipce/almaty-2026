@@ -44,12 +44,12 @@ const carParts=ty=>ty>2?[ty===3||ty===5?[HW[ty],1.45,LEN[ty]/2,1.5]:[HW[ty],1.05
 const yawQ=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)});
 function nlerp(a,b,t,o){const s=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0?-1:1;o.x=a.x+(b.x*s-a.x)*t;o.y=a.y+(b.y*s-a.y)*t;o.z=a.z+(b.z*s-a.z)*t;o.w=a.w+(b.w*s-a.w)*t;const l=Math.hypot(o.x,o.y,o.z,o.w)||1;o.x/=l;o.y/=l;o.z/=l;o.w/=l}
 
-export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=[]}={}){
+export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=[],relief=()=>0}={}){
  await(ready??=R.init());
  const world=new R.World(V(0,-9.81,0));world.timestep=H;
  const events=new R.EventQueue(true),listeners=new Set(),owner=new Map();// collider handle → record
  const ramps=solids?.ramps||null;
- const flat=(x,z)=>{if(!at)return 0;const s=at(x,z);return s===4||s===9?0:level(s)},ground=(x,z)=>flat(x,z)+(ramps?ramps.h(x,z):0);
+ const flat=(x,z)=>{if(!at)return 0;const s=at(x,z);if(s===4||s===9)return 0;const y=level(s);return y>.1?y+relief(x,z):y},ground=(x,z)=>flat(x,z)+(ramps?ramps.h(x,z):0);
  const bounds=W?.bounds||{x0:-2000,x1:2000,z0:-2000,z1:2000};
  const fixed=d=>world.createCollider(d.setCollisionGroups(groups(STATIC,ALL)).setFriction(.8));
  // ---------- the ground and the walls ----------
