@@ -1,7 +1,7 @@
 // The second implementation of `source` (src/street/source.js): lanes, pavements, parked cars, bus stops and lights of the whole city, round the player.
 // Lanes come from the baked street graph, so they exist everywhere at once; pavements, zebras and parked cars from the tiles that are loaded.
 // source = createCitySource({city, W, still}); call source.update(x,z) once a frame. source.hit(x,z) answers for the parked cars (they move from place to place).
-import {inQuarter,cycleAt} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
+import {inQuarter,cycleAt,noPark} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
 /** places for parked cars in the yards of the landmarks */
 const YARD=SITES.flatMap(s=>(s.cars||[]).map(([x,z,ux,uz])=>({x,z,ux,uz,y:.17})));
 /** narrowest street with parked cars; distance of a parked car's middle from the kerb line; from the kerb line to the lane beside it */
@@ -25,8 +25,8 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
     if(best<0)return;chainOf[best>>1]=id;len+=E[best>>1].L;head?L.unshift(best^1):L.push(best)}};grow(false,CAP*.6);grow(true,CAP);chains.push({id,one:!!one,edges:L,street:E[i].street,lanes:null,pts:null})}
  /** who parks where in a street, from the graph alone: tot lanes each way, park = a side with parked cars, side = which one, 1 right of the chain's direction, -1 left, 0 both or (one-way) the right.
   *  Lanes and parked cars both follow it, so nobody drives through anybody. A street with one lane each way has cars on one side only, the lanes move over to the other */
- function scheme(c){if(c.sch)return c.sch;let S=0,sx=0,sz=0,here=false,cy=0;const L=c.edges.map(v=>{const e=E[v>>1],P=e.P,k=v&1?-1:1;S+=e.L;sx+=(P.at(-2)-P[0])*k;sz+=(P.at(-1)-P[1])*k;{const m=P.length>>2<<1,dx=P.at(-2)-P[0],dz=P.at(-1)-P[1],l=Math.hypot(dx,dz)||1;cy+=cycleAt((P[0]+P.at(-2))/2,(P[1]+P.at(-1))/2,dx/l,dz/l)*k*e.L}here||=inQuarter(P[0],P[1])||inQuarter(P.at(-2),P.at(-1));return[e.w,e.L]}).sort((a,b)=>a[0]-b[0]);let w=7,s=0;for(const[a,l]of L){s+=l;w=a;if(s>S/2)break}
-  const two=!c.one,tot=Math.max(1,Math.round(w/3.35/(two?2:1))),narrow=two&&tot===1,rnd=(c.id*7919%10)<3,bike=tot>1&&Math.abs(cy)>S/2?Math.sign(cy):0,park=!bike&&(narrow?w>=NARROW:!two&&w<9||tot>1&&(rnd||here&&(two?tot===2:tot>2)));
+ function scheme(c){if(c.sch)return c.sch;let S=0,sx=0,sz=0,here=false,bare=false,cy=0;const L=c.edges.map(v=>{const e=E[v>>1],P=e.P,k=v&1?-1:1;S+=e.L;sx+=(P.at(-2)-P[0])*k;sz+=(P.at(-1)-P[1])*k;{const m=P.length>>2<<1,dx=P.at(-2)-P[0],dz=P.at(-1)-P[1],l=Math.hypot(dx,dz)||1;cy+=cycleAt((P[0]+P.at(-2))/2,(P[1]+P.at(-1))/2,dx/l,dz/l)*k*e.L}here||=inQuarter(P[0],P[1])||inQuarter(P.at(-2),P.at(-1));bare||=noPark(P[0],P[1])||noPark(P.at(-2),P.at(-1));return[e.w,e.L]}).sort((a,b)=>a[0]-b[0]);let w=7,s=0;for(const[a,l]of L){s+=l;w=a;if(s>S/2)break}
+  const two=!c.one,tot=Math.max(1,Math.round(w/3.35/(two?2:1))),narrow=two&&tot===1,rnd=(c.id*7919%10)<3,bike=tot>1&&Math.abs(cy)>S/2?Math.sign(cy):0,park=!bike&&!bare&&(narrow?w>=NARROW:!two&&w<9||tot>1&&(rnd||here&&(two?tot===2:tot>2)));
   return c.sch={w,two,tot,narrow,park,bike/* 1 the last row on the right of the chain's direction is a cycle lane, -1 on the left; in a one-way street -1 is the first row */,side:narrow&&park?((-sz+sx*1.3>0)===(c.street%2===0)?1:-1):0}}
  /** the middle of a chain every metre, with its width and the places where other streets touch it */
  function line(c){if(c.pts)return c;made.add(c);const P=[],nodes=[];let left=0;const put=(x,z,w)=>P.push([x,z,0,0,w]);c.edges.forEach((v,k)=>{const e=E[v>>1],Q=v&1?rev(e.P):e.P;nodes.push([v&1?e.b:e.a,P.length]);for(let i=0;i+3<Q.length;i+=2){const dx=Q[i+2]-Q[i],dz=Q[i+3]-Q[i+1],L=Math.hypot(dx,dz);if(L<1e-6)continue;let d=left;for(;d<L;d++)put(Q[i]+dx*d/L,Q[i+1]+dz*d/L,e.w);left=d-L}if(k===c.edges.length-1){put(Q.at(-2),Q.at(-1),e.w);nodes.push([v&1?e.a:e.b,P.length-1])}});
@@ -94,4 +94,7 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
   if(!job&&(stale||Math.abs(x-win.x0-window/2)>window/5||Math.abs(z-win.z0-window/2)>window/5)){stale=false;job=make()}if(job){const t=performance.now();do{const r=job.next();if(r.done){win=r.value;job=null;break}}while(performance.now()-t<ms)}return win}
  let seen=-1,lx=null,lz=0;
  function update(x,z){if(lx!==null){const dx=x-lx,dz=z-lz,l=Math.hypot(dx,dz);if(l>.02&&l<5){vx+=(dx/l-vx)*.05;vz+=(dz/l-vz)*.05}}lx=x;lz=z;ahead(x,z,seen<0?40:.8);if(Math.hypot(x-px,z-pz)>300)land=[x,z];if(land&&Math.hypot(x-land[0],z-land[1])>25)land=null;const v=city.version();if(v!==seen){const first=seen<0||!!land;seen=v;collect();stale=!!win;park(x,z,first)}else if(Math.hypot(x-px,z-pz)>45)park(x,z,Math.hypot(x-px,z-pz)>300)}
- return{start,at,lanes,pavement,parked,busStops,lit,signals,hit,update,chains,made,lanesOf,st:[],all:[],extra:[],bounds:q.bounds,get zebra(){return zebra}}}
+ // streets over each other: the height of the street a car runs on (null: only one there), and whether two things are on different levels
+ const L3=[0,0,0],level=c=>q.way?q.way(c.x,c.z,c.ux,c.uz,L3):null,high=(o,me)=>me?q.gy(o.x,o.z):o.lv;
+ const apart=(a,b,me)=>{if(!a||a.x===undefined||b.lv==null)return false;const h=high(a,me);return h!=null&&Math.abs(h-b.lv)>2.5};
+ return{level,apart,start,at,lanes,pavement,parked,busStops,lit,signals,hit,update,chains,made,lanesOf,st:[],all:[],extra:[],bounds:q.bounds,get zebra(){return zebra}}}
