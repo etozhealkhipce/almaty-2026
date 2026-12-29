@@ -167,14 +167,14 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   const marks=[['head','head','head'],['neck','chest','neck'],['pelvis','hips','hips'],...['L','R'].flatMap(n=>[['shoulder'+n,'chest','arm'+n],['elbow'+n,'fore'+n,'fore'+n],['hand'+n,'fore'+n,'hand'+n],['hip'+n,'hips','thigh'+n],['knee'+n,'shin'+n,'shin'+n],['foot'+n,'foot'+n,'foot'+n]])].map(([n,p,b])=>{const c=PARTS[p].c,r=REST[b];return[n,B.by[p],r[0]-c.x,r[1]-c.y,r[2]-c.z]}),tmp=V(),lie={x:0,y:0,z:0,w:1},T=d.turns;
   d.read=()=>{for(const[n,p,x0,y0,z0]of marks){rotate(p.quat,x0,y0,z0,tmp);const o=d.points[n],x=tmp.x+p.pos.x,z=tmp.z+p.pos.z,y=tmp.y+p.pos.y;o[0]=x;o[1]=y;o[2]=z;const k=d.world[n];k[0]=x;k[1]=y+gy(x,z);k[2]=z}
    // the engine's world is level, the street is not: near the ground he is turned with it
-   const h=d.points.pelvis,x=h[0],z=h[2],e=.45,k=clamp(1.3-(h[1]-ground(x,z)),0,1),sx=(gy(x+e,z)-gy(x-e,z))/(2*e)*k,sz=(gy(x,z+e)-gy(x,z-e))/(2*e)*k;lie.x=sz/2;lie.y=0;lie.z=-sx/2;lie.w=1;const l=1/Math.hypot(lie.x,lie.z,1);lie.x*=l;lie.z*=l;lie.w=l;d.p[0]=x;d.p[1]=h[1]+gy(x,z);d.p[2]=z;
+   const h=d.points.pelvis,x=h[0],z=h[2],e=.45,k=clamp(1.3-(h[1]-ground(x,z)),0,1),sx=(gy(x+e,z)-gy(x-e,z))/(2*e)*k,sz=(gy(x,z+e)-gy(x,z-e))/(2*e)*k;lie.x=-sz/2;lie.y=0;lie.z=sx/2;lie.w=1;const l=1/Math.hypot(lie.x,lie.z,1);lie.x*=l;lie.z*=l;lie.w=l;d.p[0]=x;d.p[1]=h[1]+gy(x,z);d.p[2]=z;
    for(const n of DOLL)qmul(lie,B.by[n].quat,T[PARTS[n].bone]);turnBetween(T.hips,T.mid,.5,T.spine);turnBetween(T.chest,T.head,.45,T.neck);for(const n of'LR'){Object.assign(T['hand'+n],T['fore'+n]);Object.assign(T['toe'+n],T['foot'+n])}};
   d.push=(ix,iy,iz,where='neck')=>{if(d.dead)return;d.kinAt=clock;const pt=typeof where==='string'?vec(d.points[where]||d.points.neck):vec(where);let best=B.by.chest,bd=1e9;for(const p of B.list){const k=Math.hypot(p.p1.x-pt.x,p.p1.y-pt.y,p.p1.z-pt.z);if(k<bd){bd=k;best=p}}best.body.applyImpulseAtPoint(V(ix,iy,iz),pt,true);d.asleep=false;d.rest=d.calm=0};
   d.remove=()=>{if(d.dead)return;d.dead=true;slots&=~(1<<slot);for(const c of B.list.cols)owner.delete(c.handle);for(const p of B.list)world.removeRigidBody(p.body);const i=dolls.indexOf(d);if(i>=0)dolls.splice(i,1)};
   d.what='limp';d.brace=h=>{d.what=B.think(d.points,ground,h)};
   Object.defineProperty(d,'front',{get(){const a=d.points.shoulderL,b=d.points.shoulderR,n=d.points.neck,p=d.points.pelvis;return(b[2]-a[2])*(n[0]-p[0])-(b[0]-a[0])*(n[2]-p[2])>0}});// back = right × up: its height says which side is up
   /** he brings himself into this pose, {solid: turn against the one it hangs on}, before he gets up; roll: how fast the trunk is helped round its own length, rad/s */
-  d.gather=(goal,roll=0)=>{if(!d.brain)return;if(!B.goal)for(const p of B.list)p.body.wakeUp();d.asleep=false;B.goal=goal;d.roll=roll};
+  d.gather=(goal,roll=0)=>{if(!d.brain)return;for(const p of B.list)if(p.body.isSleeping()){p.body.wakeUp();p.body.setLinvel(V(0,.02,0),true)}d.asleep=false;B.goal=goal;B.far=Math.abs(roll)/3.4;d.roll=roll};
   d.read();dolls.push(d);return d}
 
  /** a body that has all but stopped is held a little more with every moment and put to sleep before it could tremble. In the air and while it slides nothing brakes it but the ground */
@@ -189,9 +189,9 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   if(sleeping){d.asleep=true;return}
   if(d.asleep){d.asleep=false;d.rest=d.calm=0}
   const low=d.points.pelvis[1]-ground(d.points.pelvis[0],d.points.pelvis[2])<.6;d.calm=clamp(d.calm+(v<1.1&&(low||d.age>2.5)?H/.45:-H/.2),0,1);const c=d.calm*d.calm;
-  for(const p of d.parts){p.body.setLinearDamping(.02+3*c);p.body.setAngularDamping(.6+8*c)}
-  d.rest=v<.22&&w<1.3?d.rest+H:0;
-  if(d.rest>.2||d.age>6&&v<.8){for(const p of d.parts){p.body.setLinvel(V(),false);p.body.setAngvel(V(),false);p.body.sleep()}d.asleep=true}}
+  for(const p of d.parts){p.body.setLinearDamping(.02+3*c);p.body.setAngularDamping(.6+2.5*c)}
+  d.rest=v<.16&&w<.5?d.rest+H:0;
+  if(d.rest>.15||d.age>6&&v<.8){for(const p of d.parts){p.body.setLinvel(V(),false);p.body.setAngvel(V(),false);p.body.sleep()}d.asleep=true}}
 
  /** the ground gives back a third at most: a stiff body whose leg is caught under it must not be shot into the air. Cars and shoves may */
  function tame(d){

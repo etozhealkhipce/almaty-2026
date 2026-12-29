@@ -36,10 +36,12 @@ export function carry(s, wx, wz, h, auto) {
   if (begins && sp < .05) { if (v < .5) { s.mv = null; s.go = false; s.id++; return false; } if (u > .45) { s.ph = (c.ph[m.f | 0] + (m.m < 0 ? .5 : 0)) % 1; s.mv = null; s.go = true; if (auto) return false; stop(s, v); return carry(s, wx, wz, h, auto); } }
   if (!begins && sp > .3) { s.mv = null; if (v > .45 && Math.abs(d) < 2.3) { s.ph = (c.ph[m.f | 0] + (m.m < 0 ? .5 : 0)) % 1; s.go = true; s.id++; return false; } start(s, d, run); return carry(s, wx, wz, h, auto); }
   if (begins && sp > .05) { const e = wrap(Math.atan2(-wx, -wz) - m.to), t = clamp(e, -4.5 * h, 4.5 * h); m.to += t; s.a += t; }
+  // a start hurries at first and comes out at the speed he wants; what a recording was braking or gaining is not handed on
+  if (begins && u > .3 && sp > .05) { const i = clamp(m.f | 0, 1, n - 1), own = Math.hypot(c.f[i + 1] - c.f[i - 1], c.s[i + 1] - c.s[i - 1]) * 15; if (own > .35) m.rate += (clamp(sp / own, .8, run ? 1.9 : 1.6) - m.rate) * (1 - Math.exp(-9 * h)); }
   const f0 = m.f, f1 = m.f = Math.min(n, m.f + h * FPS * m.rate), a0 = s.a, dy = (at(c.y, f1) - at(c.y, f0)) * m.m * m.s, df = at(c.f, f1) - at(c.f, f0), ds = (at(c.s, f1) - at(c.s, f0)) * m.m; s.a += dy; s.w = dy / h;
-  const b = a0 + dy / 2, sn = Math.sin(b), cs = Math.cos(b), x = (-sn * df + cs * ds) / h, z = (-cs * df - sn * ds) / h, e = Math.exp(-h / .1), px = s.vx, pz = s.vz;
+  const b = a0 + dy / 2, sn = Math.sin(b), cs = Math.cos(b), g = Math.max(.05, (f1 - f0) / (h * FPS * m.rate)) * h, /* the last step is a short one */ x = (-sn * df + cs * ds) / g, z = (-cs * df - sn * ds) / g, e = Math.exp(-h / .1), px = s.vx, pz = s.vz;
   if (!m.set) { m.ex -= x; m.ez -= z; m.set = true; } m.ex *= e; m.ez *= e; s.vx = x + m.ex; s.vz = z + m.ez; const k = 1 - Math.exp(-14 * h); s.ax += ((s.vx - px) / h - s.ax) * k; s.az += ((s.vz - pz) / h - s.az) * k;
-  if (begins && (f1 >= n || u > .72 && (run || Math.abs(m.to - s.a) < .1))) { s.ph = (c.ph[Math.min(n, Math.round(f1))] + (m.m < 0 ? .5 : 0)) % 1; s.mv = null; s.go = true; s.id++; s.aim = m.to; }
+  if (begins && (f1 >= n || u > .72 && (run || Math.abs(m.to - s.a) < .1))) { s.ph = (c.ph[Math.min(n, Math.round(f1))] + (m.m < 0 ? .5 : 0)) % 1; s.mv = null; s.go = true; s.id++; s.aim = m.to; s.ax = s.az = 0; }
   else if (!begins && f1 >= n) { s.mv = null; s.go = false; s.vx = s.vz = s.ax = s.az = s.w = 0; s.aim = null; s.id++; }
   return true;
 }

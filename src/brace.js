@@ -33,15 +33,18 @@ export function createBrace() {
       const face = -b[1], k = 1 - Math.exp(-(T.what === 'fly' ? 12 : 16) * h);      // face: 1 = looks up, -1 = looks at the ground
       T.tilt = T.twist = T.look = 0;
       if (ground > .12 && speed < 1.1 || t > 5) { // lies still: nothing holds him but a little tone, enough to end like a man who lies and not like one who was dropped
-        T.what = 'rest'; T.pose = face > .3 ? 'supine' : face < -.3 ? 'prone' : 'tuck'; const s = 1 - Math.exp(-5 * h); T.trunk += (.05 - T.trunk) * s; T.armL += (.05 - T.armL) * s; T.armR += (.05 - T.armR) * s; T.leg += (.05 - T.leg) * s; return T;
+        T.what = 'rest'; T.pose = face > .3 ? 'supine' : face < -.3 ? 'prone' : 'tuck'; const s = 1 - Math.exp(-5 * h); T.trunk += (.05 - T.trunk) * s; T.armL += (.015 - T.armL) * s; T.armR += (.015 - T.armR) * s; T.leg += ((T.pose === 'tuck' ? .015 : .07) - T.leg) * s; return T;
+      }
+      if (ground > .02 && flat > 1.2 && face < -.4 && whirl < 6) { // on his belly: he slides along, arms ahead, the legs come down behind him
+        T.what = 'slide'; T.pose = 'prone'; T.trunk = .35; T.armL = T.armR = .3; T.leg = .5; T.bend += (-.1 - T.bend) * k; T.nod += (-.3 - T.nod) * k; return T;
       }
       if (ground > .1 && flat > 2.2 && !(T.what === 'back' && hn > .02)) { // sliding and rolling: small and round, arms round the head
-        T.what = 'roll'; T.pose = 'tuck'; const s = clamp(flat / 6, .35, 1); T.trunk = .4 * s; T.armL = T.armR = .35 * s; T.leg = .25 * s; T.bend += (.75 - T.bend) * k; T.nod += (.55 - T.nod) * k;
+        T.what = 'roll'; T.pose = 'tuck'; const s = clamp(flat / 6, .35, 1); T.trunk = .4 * s; T.armL = T.armR = .35 * s; T.leg = .55 * s; T.bend += (.75 - T.bend) * k; T.nod += (.55 - T.nod) * k;
         for (const i of [0, 1]) { const x = i ? 1 : -1; near(i ? T.uR : T.uL, x * .35, .1, -1, k); near(i ? T.fR : T.fL, -x * .45, .85, .15, k); near(i ? T.tR : T.tL, x * .15, -.55, -.85, k); near(i ? T.sR : T.sL, 0, -.75, .65, k); }
         return T;
       }
       if (whirl > 2.4 && high > .55 && T.tti > .16 && flat > 3.5) { // turning over in the air: he makes himself small and lets it turn, head in
-        T.what = 'tuck'; T.pose = 'tuck'; T.trunk = .7; T.armL = T.armR = .7; T.leg = .4; T.bend += (.6 - T.bend) * k; T.nod += (.6 - T.nod) * k;
+        T.what = 'tuck'; T.pose = 'tuck'; T.trunk = .7; T.armL = T.armR = .7; T.leg = .6; T.bend += (.6 - T.bend) * k; T.nod += (.6 - T.nod) * k;
         for (const i of [0, 1]) { const x = i ? 1 : -1; near(i ? T.uR : T.uL, x * .4, -.1, -1, k); near(i ? T.fR : T.fL, -x * .3, .75, -.2, k); near(i ? T.tR : T.tL, x * .16, -1, .1 - .3 * i, k); near(i ? T.sR : T.sL, 0, -.9, .4, k); }
         return T;
       }
@@ -55,7 +58,7 @@ export function createBrace() {
       // > 0: he falls on his back. Still upright, it is the way he is going and tipping that tells; lying in the air, what is under him
       const up = clamp(u[1], 0, 1), fx = u[0] * 3 + v[0] * .5 + clamp(tx, -6, 6) * .4, fz = u[2] * 3 + v[2] * .5 + clamp(tz, -6, 6) * .4, back = d[2] * (1 - up) + up * (fx * b[0] + fz * b[2]) / (Math.hypot(fx, fz) + .3);
       if (back < .45) { // forwards or sideways: both hands to it, elbows soft, face away from it
-        T.what = 'reach'; T.pose = T.tti > .3 ? 'dive' : 'plank'; T.trunk = .55; T.armL = T.armR = 1; T.leg = .4; T.bend += ((d[2] < -.5 ? -.12 : .15) - T.bend) * k; T.nod += (-.45 - T.nod) * k; T.look = clamp(d[0] * -.6, -.5, .5);
+        T.what = 'reach'; T.pose = T.tti > .3 ? 'dive' : 'plank'; T.trunk = .55; T.armL = T.armR = 1; T.leg = .7; T.bend += ((d[2] < -.5 ? -.12 : .15) - T.bend) * k; T.nod += (-.45 - T.nod) * k; T.look = clamp(d[0] * -.6, -.5, .5);
         const cross = d[0], trail = -.32 + .6 * clamp((flat - 2.5) / 5, 0, 1);  // a dive: the legs stay behind;                                                            // to which side
         for (const i of [0, 1]) { const x = i ? 1 : -1, away = cross * x < -.5 ? .5 : 0; near(i ? T.uR : T.uL, d[0] * (1 - away) + x * .28, d[1] * .8 + .12, Math.min(d[2], -.1) * (1 - away * .3) - .1, k); near(i ? T.fR : T.fL, d[0] + x * .02, d[1] + .1, Math.min(d[2], -.1) - .28, k); near(i ? T.tR : T.tL, x * .14, -.9, trail, k); near(i ? T.sR : T.sL, x * .02, -.85, .5, k); }
       } else { // backwards: chin on the chest, back round, arms behind him and a little out, he sits into it

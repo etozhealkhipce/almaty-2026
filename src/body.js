@@ -66,7 +66,7 @@ export function createBody(rest) {
   const wait = dt => { const c = by[src.now]; src.t += dt; if (src.t < (c.n - 1) / c.fps) return; src.t = 0; src.n++; src.now = src.now === 'idle' ? ['shift', 'look', 'shift', 'look2'][src.n + (Math.random() * 2 | 0) & 3] : 'idle'; };
 
   /* ---------- the soles ---------- */
-  const feet = [0, 1].map(() => ({ on: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, go: 0, long: .3, fx: 0, fz: 0, fy: 0, g: 0, tilt: 0, hold: 0 })), A = new Float64Array(8); let drop = 0, seen = false;
+  const feet = [0, 1].map(() => ({ on: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, go: 0, long: .3, fx: 0, fz: 0, fy: 0, g: 0, tilt: 0, hold: 0, clear: 0, lx: 0, lz: 0 })), A = new Float64Array(8); let drop = 0, seen = false;
   const extra = { bank: 0, fore: 0, lead: 0, chest: 0, look: 0, nod: 0, gaze: 0, sway: 0, air: 0 };
   /**
    * One frame. s: state of foot.js; v: his speed; x, y, z, a: place and heading of the group; move: its real speed {x, z}; ground(x, z): height in the world or null; o: {air, stiff: shoes that do not bend, view: heading of the camera, look: [right, up, ahead] or null, hit}
@@ -91,13 +91,15 @@ export function createBody(rest) {
     for (let f = 0; f < 2; f++) {
       const [th, , fo, to_] = LEG[f], k = feet[f], q = fo * 4, tx = P[to_ * 3], tz = P[to_ * 3 + 2], sl = s.mv || still ? 1 : G.k, lx = tx, lz = H[2] + (tz - H[2]) * (1 + (sl - 1) * walk), wx = x + lx * ca + lz * sa, wz = z - lx * sa + lz * ca, down = !flying && (still || (bits >> f & 1) === 1), other = feet[1 - f];
       if (fresh || Math.abs(wx - k.x) + Math.abs(wz - k.z) > 1.3) { k.on = false; k.ox = k.oz = k.oy = 0; k.go = 0; k.hold = 0; }
-      if (down && k.on) { k.ox = k.x - wx; k.oz = k.z - wz; k.oy = wrap(k.yaw - a); const m = Math.hypot(k.ox, k.oz), most = still ? .5 : .24 + .02 * v; if (m > most) { k.ox *= most / m; k.oz *= most / m; k.x = wx + k.ox; k.z = wz + k.oz; } if (Math.abs(k.oy) > .75) { k.oy = Math.sign(k.oy) * .75; k.yaw = a + k.oy; } }
+      if (down && k.on) { k.ox = k.x - wx; k.oz = k.z - wz; k.oy = wrap(k.yaw - a); const m = Math.hypot(k.ox, k.oz), most = still ? .5 : .24 + .02 * v; if (s.mv && k.go <= 0 && other.go <= 0 && (m > most * .8 || Math.abs(k.oy) > .6)) { k.go = k.long = .2; k.fx = k.ox; k.fz = k.oz; k.fy = k.oy; } if (m > most) { k.ox *= most / m; k.oz *= most / m; k.x = wx + k.ox; k.z = wz + k.oz; } if (Math.abs(k.oy) > .75) { k.oy = Math.sign(k.oy) * .75; k.yaw = a + k.oy; } }
       else if (down) { k.on = true; k.go = 0; k.x = wx + k.ox; k.z = wz + k.oz; k.yaw = a + k.oy; }
       else { if (k.on) { k.on = false; k.go = 0; } const d = Math.exp(-dt * 11); k.ox *= d; k.oz *= d; k.oy *= d; k.x = wx + k.ox; k.z = wz + k.oz; k.yaw = a + k.oy; }
-      let lift = 0;
-      if (still && !flying) { // he stands but the ground has moved on under him, or he has turned: a small step sets the foot right, one after the other
+      // a foot on its way is clear of the ground: recorded soles pass it by a finger's breadth, that looks like sliding
+      { const go = fresh ? 0 : Math.hypot(k.x - k.lx, k.z - k.lz) / Math.max(dt, .004); k.lx = k.x; k.lz = k.z; k.clear += ((down || still ? 0 : ss(.25, 1, go) * Math.max(0, .045 - P[to_ * 3 + 1])) - k.clear) * (1 - Math.exp(-28 * dt)); }
+      let lift = k.clear;
+      if ((still || k.go > 0 && down) && !flying) { // he stands but the ground has moved on under him, or he has turned: a small step sets the foot right, one after the other
         if (k.go > 0) { k.go = Math.max(0, k.go - dt); const u = 1 - k.go / k.long, w = ss(.1, .92, u), t = k.go; k.ox = k.fx + (mx * .16 - k.fx) * w; k.oz = k.fz + (mz * .16 - k.fz) * w; k.oy = k.fy + (clamp((s.w || 0) * .14, -.3, .3) - k.fy) * w; k.x = wx + k.ox; k.z = wz + k.oz; k.yaw = a + k.oy; lift = Math.sin(Math.PI * clamp(u, 0, 1)) ** 2 * .06; }
-        else if (other.go <= 0 && (Math.hypot(k.ox, k.oz) > (vm > .1 ? .1 : .055) || Math.abs(k.oy) > .3) && Math.hypot(k.ox, k.oz) + Math.abs(k.oy) * .3 >= Math.hypot(other.ox, other.oz) + Math.abs(other.oy) * .3 - .02) { k.go = k.long = vm > .5 ? .24 : .32; k.fx = k.ox; k.fz = k.oz; k.fy = k.oy; }
+        else if (other.go <= 0 && (Math.hypot(k.ox, k.oz) > .1 || Math.abs(k.oy) > .38) && Math.hypot(k.ox, k.oz) + Math.abs(k.oy) * .3 >= Math.hypot(other.ox, other.oz) + Math.abs(other.oy) * .3 - .02) { k.go = k.long = vm > .5 ? .24 : .32; k.fx = k.ox; k.fz = k.oz; k.fy = k.oy; }
       } else k.go = 0;
       // back into his own space; the foot turns about the ball it stands on
       const dx = k.ox * ca - k.oz * sa, dz = k.ox * sa + k.oz * ca, co = Math.cos(k.oy), si = Math.sin(k.oy), bx = P[fo * 3] - tx, bz = P[fo * 3 + 2] - tz; let ax = lx + dx + bx * co + bz * si, ay = P[fo * 3 + 1] + lift, az = lz + dz - bx * si + bz * co; if (k.oy) pre(fo, 0, Math.sin(k.oy / 2), 0, Math.cos(k.oy / 2));

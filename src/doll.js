@@ -12,8 +12,8 @@ export const REST = { hips: [0, .96, .005], spine: [0, 1.05, .012], mid: [0, 1.1
 for (const [n, s] of [['L', -1], ['R', 1]]) Object.assign(REST, { ['arm' + n]: [s * .185, 1.425, .012], ['fore' + n]: [s * .33, 1.17385, .012], ['hand' + n]: [s * .461, .94696, .012], ['thigh' + n]: [s * .092, .95, .005], ['shin' + n]: [s * .104, .518, 0], ['foot' + n]: [s * .112, .09, .012], ['toe' + n]: [s * .112, .017, -.126] });
 /** solid → [the bone it turns with, the solid it hangs on, place of the joint, mass, centre of mass, shapes: [from, to, radius] or [centre, radius], strongest pull of the muscle N·m] */
 const at = n => V(...REST[n]), P3 = (x, y, z) => V(x, y, z);
-export const PARTS = { hips: { bone: 'hips', m: 12, c: P3(0, .945, .012), s: [[P3(-.075, .935, .012), P3(.075, .935, .012), .098]] }, belly: { bone: 'mid', on: 'hips', j: P3(0, 1.055, .012), m: 11, c: P3(0, 1.15, .008), s: [[P3(-.045, 1.14, .008), P3(.045, 1.14, .008), .105]], pull: 230 },
-  chest: { bone: 'chest', on: 'belly', j: P3(0, 1.25, .012), m: 17, c: P3(0, 1.36, .008), s: [[P3(-.085, 1.36, .008), P3(.085, 1.36, .008), .112]], pull: 230 }, head: { bone: 'head', on: 'chest', j: P3(0, 1.48, .016), m: 5.4, c: P3(0, 1.65, .004), s: [[P3(0, 1.675, .012), .118], [P3(0, 1.60, -.02), .075]], pull: 55 } };
+export const PARTS = { hips: { bone: 'hips', m: 12, c: P3(0, .945, .012), s: [[P3(-.075, .935, .012), P3(.075, .935, .012), .114]] }, belly: { bone: 'mid', on: 'hips', j: P3(0, 1.055, .012), m: 11, c: P3(0, 1.15, .008), s: [[P3(-.045, 1.14, .008), P3(.045, 1.14, .008), .118]], pull: 230 },
+  chest: { bone: 'chest', on: 'belly', j: P3(0, 1.25, .012), m: 17, c: P3(0, 1.36, .008), s: [[P3(-.085, 1.36, .008), P3(.085, 1.36, .008), .12]], pull: 230 }, head: { bone: 'head', on: 'chest', j: P3(0, 1.48, .016), m: 5.4, c: P3(0, 1.65, .004), s: [[P3(0, 1.675, .012), .13], [P3(0, 1.60, -.02), .075]], pull: 55 } };
 for (const n of ['L', 'R']) { const x = n === 'L' ? -1 : 1, lerp = (a, b, t) => V(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t), a = at('arm' + n), e = at('fore' + n), h = at('hand' + n), t = at('thigh' + n), k = at('shin' + n), f = at('foot' + n);
   Object.assign(PARTS, { ['arm' + n]: { bone: 'arm' + n, on: 'chest', j: a, m: 2.1, c: lerp(a, e, .46), s: [[lerp(a, e, .12), lerp(a, e, .95), .047]], pull: 85, arm: x }, ['fore' + n]: { bone: 'fore' + n, on: 'arm' + n, j: e, m: 1.7, c: lerp(e, h, .6), s: [[lerp(e, h, .1), lerp(e, h, 1.5), .038]], pull: 60, arm: x },
     ['thigh' + n]: { bone: 'thigh' + n, on: 'hips', j: t, m: 9.6, c: lerp(t, k, .43), s: [[lerp(t, k, .16), lerp(t, k, .93), .072]], pull: 210 }, ['shin' + n]: { bone: 'shin' + n, on: 'thigh' + n, j: k, m: 3.6, c: lerp(k, f, .42), s: [[lerp(k, f, .06), lerp(k, f, .94), .052]], pull: 150 },
@@ -22,9 +22,17 @@ export const NAMES = Object.keys(PARTS);
 /* limits, rad: about X (bending; + = the far end goes forward), about the bone, sideways (+ = to his left); hinges: about X only. A joint is told from the middle of its range, there the engine is exact */
 const wide = (x, y, z) => ({ x, y, z }), LIMIT = { belly: wide([-.75, .4], [-.3, .3], [-.35, .35]), chest: wide([-.6, .35], [-.45, .45], [-.32, .32]), head: wide([-.85, .75], [-1.1, 1.1], [-.6, .6]), armL: wide([-.9, 2.6], [-1.1, 1.1], [-1.5, .7]), armR: wide([-.9, 2.6], [-1.1, 1.1], [-.7, 1.5]), thighL: wide([-.45, 1.95], [-.55, .55], [-.75, .4]), thighR: wide([-.45, 1.95], [-.55, .55], [-.4, .75]) };
 const HINGE = { fore: [.03, 2.45], shin: [-2.4, -.03], foot: [-.75, .4] };
+const HIPS_ = { x: Math.sin(.3), y: 0, z: 0, w: Math.cos(.3) }, KNEES_ = { x: -Math.sin(.55), y: 0, z: 0, w: Math.cos(.55) };
 const TILT = { '-1': { x: 0, y: 0, z: -S30, w: C30 }, 1: { x: 0, y: 0, z: S30, w: C30 } };       // the arms hang 30° out at rest: their own frame
 const TRUNK = 1024, ARML = 2048, ARMR = 4096, LEGL = 8192, LEGR = 16384;                      // collision groups inside one body: arms against trunk and legs, leg against leg
 const kindOf = n => (/L$/.test(n) ? (/arm|fore/.test(n) ? ARML : LEGL) : /R$/.test(n) ? (/arm|fore/.test(n) ? ARMR : LEGR) : TRUNK), meets = n => (n.startsWith('fore') ? TRUNK | (kindOf(n) === ARML ? ARMR : ARML) | LEGL | LEGR : n.startsWith('arm') ? 0 : kindOf(n) === LEGL ? LEGR | ARML | ARMR : kindOf(n) === LEGR ? LEGL | ARML | ARMR : ARML | ARMR);
+
+/** a recorded pose for these joints: an elbow or a knee only bends, so what is left of its turn (which way it bends) is given to the upper arm or the thigh, and the foot is told from the new shin */
+export function fit(pose) {
+  const o = { ...pose }, a = I(), b = I(); for (const s of ['L', 'R']) for (const [u, l, sign] of [['arm' + s, 'fore' + s, 1], ['thigh' + s, 'shin' + s, -1]]) {
+    if (!pose[u] || !pose[l]) continue; const A = PARTS[l].arm ? TILT[PARTS[l].arm] : I(), q = qmul(qmul(conj(A, a), pose[l], b), A, I()), w = q.w < 0 ? -sign : sign, x = q.x * w, z = q.z * w, bend = 2 * Math.asin(Math.min(1, Math.hypot(q.x, q.z))), k = clamp((bend - .12) / .3, 0, 1), phi = clamp(Math.atan2(-z, x), -1.6, 1.6) * k;
+    const Y = { x: 0, y: Math.sin(phi / 2), z: 0, w: Math.cos(phi / 2) }, X = { x: sign * Math.sin(bend / 2), y: 0, z: 0, w: Math.cos(bend / 2) }; o[u] = qmul(pose[u], qmul(qmul(A, Y), conj(A, a), I()), I()); o[l] = qmul(qmul(A, X), conj(A, a), I()); if (sign < 0 && pose['foot' + s]) o['foot' + s] = qmul(conj(Y), pose['foot' + s], I());
+  } return o; }
 
 /**
  * bones: {name: {x, y, z, w}} how the bones of PARTS are turned, world; hips: {x, y, z}; vel, spin: {x, y, z}; poses: {name: {solid: turn against the solid it hangs on}} from recorded falls, or null
@@ -56,7 +64,7 @@ export function buildDoll({ R, world, bones, hips, vel, spin, bit, mask, poses, 
   /* ---------- the muscles ---------- */
   const t1 = I(), t2 = I(), t3 = I(), now = {}; for (const n of NAMES) now[n] = I();                // where each joint is being pulled to: turn against the solid it hangs on
   /** joint J pulls towards the turn q as an engine of frequency w (1/s) and strength k 0…1; a little damping always stays */
-  function drive(J, q, k, w) { qmul(J.un, q, t1); qmul(t1, J.A, t1); const rs = J.j.rawSet, s = t1.w < 0 ? -2 : 2, stiff = w * w * k, damp = 2.4 + 2 * w * Math.sqrt(k); for (let i = 0; i < (J.hinge ? 1 : 3); i++) { const a = s * Math.asin(clamp(i === 0 ? t1.x : i === 1 ? t1.y : t1.z, -1, 1)); rs.jointConfigureMotorPosition(J.j.handle, AX[i], clamp(a, J.lim[i][0], J.lim[i][1]), stiff, damp); } }
+  function drive(J, q, k, w) { qmul(J.un, q, t1); qmul(t1, J.A, t1); const rs = J.j.rawSet, s = t1.w < 0 ? -2 : 2, stiff = w * w * k, damp = .7 + 1.9 * w * Math.sqrt(k) * clamp(.25 + k * 3, 0, 1); for (let i = 0; i < (J.hinge ? 1 : 3); i++) { const a = s * Math.asin(clamp(i === 0 ? t1.x : i === 1 ? t1.y : t1.z, -1, 1)); rs.jointConfigureMotorPosition(J.j.handle, AX[i], clamp(a, J.lim[i][0], J.lim[i][1]), stiff, damp); } }
   const brain = limp ? null : createBrace(), E = [0, 0, 0, 1], own = { __proto__: null };
   const toQ = (a, o = t2) => { o.x = a[0]; o.y = a[1]; o.z = a[2]; o.w = a[3]; return o; }, turned = (x, y, z, o) => { const l = 1 / Math.hypot(1, x / 2, y / 2, z / 2); o.x = x / 2 * l; o.y = y / 2 * l; o.z = z / 2 * l; o.w = l; return o; };
   /** what the joint n should be: from a recorded pose when there is one, else from the directions of brace.js */
@@ -67,9 +75,11 @@ export function buildDoll({ R, world, bones, hips, vel, spin, bit, mask, poses, 
       case 'thigh': return toQ(limbQuat(T['t' + s], T['s' + s], -1, E)); case 'shin': { const a = -clamp(fold(T['t' + s], T['s' + s]), .05, 2.3) / 2; t2.x = Math.sin(a); t2.y = t2.z = 0; t2.w = Math.cos(a); return t2; } default: return turned(-.35, 0, 0, t2); } }
   const doll = { list, by, joints, brain, X, W, place, build() { spawn(); link(); },
     /** goal: {solid: turn} he brings himself into before he gets up, or null; hurt 0…1: how little strength the blows have left him */
-    goal: null, goalT: 0, hurt: 0,
+    goal: null, goalT: 0, far: 0, hurt: 0,
+    /** how far he is from that pose, rad, the mean of the big joints */
+    miss() { let m = 0, n = 0; for (const J of joints) { if (!doll.goal?.[J.n] || /^(foot|head)/.test(J.n)) continue; qmul(conj(by[J.on].quat, t1), by[J.n].quat, t2); const g = doll.goal[J.n]; m += 2 * Math.acos(Math.min(1, Math.abs(t2.x * g.x + t2.y * g.y + t2.z * g.z + t2.w * g.w))); n++; } return n ? m / n : 0; },
     think(points, ground, h) {
-      if (doll.goal) { doll.goalT += h; const k = clamp(doll.goalT * 2.2, .1, 1); for (const J of joints) { slerp(now[J.n], doll.goal[J.n] || now[J.n], 1 - Math.exp(-7 * h), now[J.n]); drive(J, now[J.n], .75 * k, J.hinge ? 15 : 14); } return 'gather'; }
+      if (doll.goal) { doll.goalT += h; const k = clamp(doll.goalT * 4, .15, 1); const over = clamp((doll.far - .35) / .5, 0, 1); /* while he rolls over the legs stay drawn up, they stretch out when he is round */ for (const J of joints) { let g = doll.goal[J.n] || now[J.n]; if (over > 0) { if (/^thigh/.test(J.n)) g = slerp(g, HIPS_, over, t3); else if (/^shin/.test(J.n)) g = slerp(g, KNEES_, over, t3); } slerp(now[J.n], g, 1 - Math.exp(-12 * h), now[J.n]); drive(J, now[J.n], k, J.hinge ? 20 : 17); } return 'gather'; }
       if (!brain) return 'limp'; const T = brain.step(points, ground, h), k = 1 - .8 * doll.hurt, hands = T.what === 'reach' || T.what === 'back' && T.low || !poses; doll.hurt = Math.max(0, doll.hurt - h * .5);
       for (const J of joints) { const n = J.n, g = /^(arm|fore)/.test(n) ? T['arm' + n.at(-1)] : /^(thigh|shin|foot)/.test(n) ? T.leg : T.trunk; slerp(now[n], aim(T, n, hands), 1 - Math.exp(-(T.what === 'rest' ? 3 : 13) * h), now[n]); drive(J, now[n], Math.max(.004, g * k), J.hinge ? 20 : 18); } return T.what; } };
   for (const n of NAMES) if (PARTS[n].on) qmul(conj(W[PARTS[n].on], t1), W[n], now[n]);

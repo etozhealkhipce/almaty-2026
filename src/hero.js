@@ -10,7 +10,7 @@ import { fetchBody, bodyWithin } from './hero-body.js';
 import { FIT, fitOf } from './fit.js';
 import { BODY, loadBody, createBody } from './body.js';
 import { gait } from './stride.js';
-import { PARTS } from './doll.js';
+import { PARTS, fit as jointed } from './doll.js';
 import { lit } from './garage/lamp.js';
 await MeshoptSimplifier.ready;
 
@@ -1689,10 +1689,24 @@ function* build(own) {
     group.updateWorldMatrix(true, false); gInv.copy(group.matrixWorld).invert(); bq.setFromRotationMatrix(group.matrixWorld).invert(); WP[B.hips].fromArray(d.p).applyMatrix4(gInv);
     for (const n of man.names) { const i = B[n], q = d.turns[n] || d.turns.chest, u = BONES[i].parent; WQ[i].set(q.x, q.y, q.z, q.w).premultiply(bq); if (u !== 'root') child(i, B[u]); }
   }
+  /** a recording on level ground laid on the slope he is on, less and less of it as he comes up */
+  function along(ground) {
+    const e = .4, x = gPos.x, z = gPos.z, sx = (ground(x + e, z) - ground(x - e, z)) / (2 * e), sz = (ground(x, z + e) - ground(x, z - e)) / (2 * e), k = 1 - ss(.45, .85, WP[B.hips].y); if (Math.abs(sx) + Math.abs(sz) < .004 || Math.abs(sx) + Math.abs(sz) > 1 || k <= 0) return;
+    bp.set(-sx * k, 1, -sz * k).normalize(); bq.setFromRotationMatrix(group.matrixWorld).invert(); bp.applyQuaternion(bq); _q2.setFromUnitVectors(_c.set(0, 1, 0), bp); for (const n of man.names) { WQ[B[n]].premultiply(_q2); WP[B[n]].applyQuaternion(_q2); }
+  }
+  const LIMBS = [['thighL', 'shinL', 'footL', 'toeL'], ['thighR', 'shinR', 'footR', 'toeR'], ['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR']].map(l => l.map(n => B[n])), THICK = { shin: .055, foot: .06, toe: .03, fore: .045, hand: .035 }, lw = V(), l0 = V(), lx = V();
+  /** a limb that would go under the ground while the pose is still changing is held up at its shoulder or hip */
+  function above(ground, yaw) {
+    group.updateWorldMatrix(true, true); for (const l of LIMBS) { l0.setFromMatrixPosition(bones[l[0]].matrixWorld); let most = 0;
+      for (let i = 1; i < l.length; i++) { lw.setFromMatrixPosition(bones[l[i]].matrixWorld); const d = ground(lw.x, lw.z) + THICK[BONES[l[i]].name.replace(/[LR]$/, '')] - lw.y; if (d <= 0 || d > .6) continue; const r = Math.hypot(lw.x - l0.x, lw.y - l0.y, lw.z - l0.z), a0 = Math.asin(clamp((lw.y - l0.y) / r, -1, 1)), a = Math.asin(clamp((lw.y + d - l0.y) / r, -1, 1)) - a0; if (a > most) { most = a; lx.set(lw.x - l0.x, 0, lw.z - l0.z); } }
+      if (most <= 0 || lx.lengthSq() < 1e-4) continue; lx.normalize(); lx.set(-lx.z, 0, lx.x); const p = bones[l[0]]; _q.setFromAxisAngle(lx, Math.min(most, .9)); _q2.setFromRotationMatrix(p.parent.matrixWorld); bq.copy(_q2).invert().multiply(_q).multiply(_q2); p.quaternion.premultiply(bq); p.updateMatrixWorld(true); }
+    for (const [n, s] of SIDES) { const p = bones[B['hand' + n]]; l0.setFromMatrixPosition(p.matrixWorld); _q2.setFromRotationMatrix(p.matrixWorld); lx.copy(HANDF(s)).applyQuaternion(_q2); const y = (ground(l0.x, l0.z) + .015 - l0.y) / .17; if (lx.y >= y) continue; // the fingers do not go into it, the hand bends at the wrist
+      const a = Math.asin(clamp(y, -1, 1)) - Math.asin(clamp(lx.y, -1, 1)); lx.y = 0; if (lx.lengthSq() < .02) lx.set(-Math.sin(yaw), 0, -Math.cos(yaw)); lx.normalize(); lx.set(-lx.z, 0, lx.x); _q.setFromAxisAngle(lx, Math.min(a, 1.5)); _q2.setFromRotationMatrix(p.parent.matrixWorld); bq.copy(_q2).invert().multiply(_q).multiply(_q2); p.quaternion.premultiply(bq); }
+  }
   /** a frame of him on foot, thrown or getting up. false: the pose numbers have to do it */
   function bodily(dt, state, yaw) {
     if (!man) { if (!BODY.ready) return false; man = createBody(n => BONES[B[n]].pos); } const d = state.doll, foot = base === 'idle' || base === 'walk' || base === 'run', up = base === 'getup' && rising; if (!d && !foot && !up) return false;
-    let k = d ? 'doll' : up ? 'rise' : 'foot'; if (d) { asDoll(d); man.forget(); } else if (up) { man.play(rising.name, Math.min(clipT, rising.T) * 30, rising.m); fromMan(); }
+    let k = d ? 'doll' : up ? 'rise' : 'foot'; if (d) { asDoll(d); man.forget(); } else if (up) { man.play(rising.name, Math.min(clipT, rising.T) * 30, rising.m); fromMan(); if (state.ground) along(state.ground); }
     else {
       rising = null; let s = state.pace; if (!s) { s = alone; const v = Math.abs(state.speed || 0); s.vx = mv.x; s.vz = mv.z; s.ax = mv.ax; s.az = mv.az; s.a = yaw; s.w = yawRate; s.go = v > .1; if (s.go) s.ph = (s.ph + dt * cycleAt(v)) % 1; }
       hitStep(dt); const t = state.look || lookTarget; if (t) { lookP.set(t.x ?? t[0], t.y ?? t[1], t.z ?? t[2]).applyMatrix4(gInv.copy(group.matrixWorld).invert()); seen_[0] = lookP.x; seen_[1] = lookP.y; seen_[2] = -lookP.z; }
@@ -1700,7 +1714,7 @@ function* build(own) {
     }
     tell(out); out[F.jaw] = d ? .06 : 0; blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5; if (blinkT < 0) out[F.blink] = Math.sin(Math.PI * -blinkT / .14); out[F.blink] = sat(out[F.blink]) + .02; if (d || up && clipT < 1.2) mood(out, 1, .001, .001, .003, -1);
     if (foot && (state.lift || bent > .003)) { lifting(out, state, dt); solve(out, bones); k = 'lift'; } else { if (!foot) bent = held = 0; wearBones(out); }
-    fin1.set(fin0); fin0.set(out); inertia.adopt(fin0, fin1); join(k, dt); uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
+    fin1.set(fin0); fin0.set(out); inertia.adopt(fin0, fin1); join(k, dt); if (up && state.ground) above(state.ground, yaw); uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
     layers.length = 0; state.ride?.park?.(!d && state.mode !== 'ragdoll'); return true;
   }
 
@@ -1736,8 +1750,8 @@ function* build(own) {
     if (choose) { rise_.best = 1e9; for (const name of RISES) for (const m of [1, -1]) { opening(name, m); let c = 0; for (const [b, w] of [['hips', 1], ['chest', 1.4]]) { const a = up.set(0, 1, 0).applyQuaternion(iq.copy(WQ[B[b]]).invert()), e = right.set(0, 1, 0).applyQuaternion(iq.copy(tq(b)).invert()); c += w * a.angleTo(e); }
         for (const n in PARTS) { const p = PARTS[n]; if (!p.on) continue; const u = PARTS[p.on].bone; iq.copy(WQ[B[u]]).invert().multiply(WQ[B[p.bone]]); _q2.set(T[u].x, T[u].y, T[u].z, T[u].w).invert().multiply(tq(p.bone)); c += .16 * iq.angleTo(_q2); }
         const w = spot(d); if (!free(w.x, w.z)) c += 3; if (c < rise_.best) { rise_.best = c; rise_.name = name; rise_.m = m; } }
-      opening(rise_.name, rise_.m); rise_.goal = {}; for (const n in PARTS) { const p = PARTS[n]; if (!p.on) continue; const g = iq.copy(WQ[B[PARTS[p.on].bone]]).invert().multiply(WQ[B[p.bone]]); rise_.goal[n] = { x: g.x, y: g.y, z: g.z, w: g.w }; } rise_.phi = rollOf(WQ[B.chest]); }
-    const e = wrapA(rollOf(tq('chest')) - rise_.phi); d.gather(rise_.goal, Math.abs(e) < .12 ? 0 : clamp(e * 3.4, -3.6, 3.6)); return Math.abs(e);
+      opening(rise_.name, rise_.m); rise_.goal = {}; for (const n in PARTS) { const p = PARTS[n]; if (!p.on) continue; const g = iq.copy(WQ[B[PARTS[p.on].bone]]).invert().multiply(WQ[B[p.bone]]); rise_.goal[n] = { x: g.x, y: g.y, z: g.z, w: g.w }; } rise_.goal = jointed(rise_.goal); rise_.phi = rollOf(WQ[B.chest]); }
+    const e = wrapA(rollOf(tq('chest')) - rise_.phi); d.gather(rise_.goal, Math.abs(e) < .12 ? 0 : clamp(e * 3.4, -3.6, 3.6)); return Math.max(Math.abs(e), d.doll.miss());
   }
   /** where the recording in WP has to stand so that it begins where he lies: {x, z, a} */
   function spot(d) { const n = d.points.neck, p = d.points.pelvis, a = wrapA(heading({ x: n[0], z: n[2] }, { x: p[0], z: p[2] }) - heading(WP[B.neck], WP[B.hips])), h = WP[B.hips], c = Math.cos(a), s = Math.sin(a); return { x: p[0] - h.x * c - h.z * s, z: p[2] + h.x * s - h.z * c, a }; }
@@ -1746,7 +1760,7 @@ function* build(own) {
   /** how the bones of PARTS are turned now, world space, into out */
   function turns(out_ = {}) { group.updateWorldMatrix(true, true); for (const n in PARTS) { const b = PARTS[n].bone, q = out_[b] ??= { x: 0, y: 0, z: 0, w: 1 }; _q.setFromRotationMatrix(bones[B[b]].matrixWorld); q.x = _q.x; q.y = _q.y; q.z = _q.z; q.w = _q.w; } return out_; }
   /** the recorded poses of falling men, for the muscles of doll.js: {name: {solid: turn against the one it hangs on}} */
-  function fallPoses() { if (!BODY.ready) return null; man ??= createBody(n => BONES[B[n]].pos); const c = BODY.by.fall, o = {}; c.poses.forEach((name, i) => { man.play('fall', i, 1); man.forget(); fromMan(); const p = o[name] = {}; for (const n in PARTS) { const q = PARTS[n]; if (!q.on) continue; const g = iq.copy(WQ[B[PARTS[q.on].bone]]).invert().multiply(WQ[B[q.bone]]); p[n] = { x: g.x, y: g.y, z: g.z, w: g.w }; } }); return o; }
+  function fallPoses() { if (!BODY.ready) return null; man ??= createBody(n => BONES[B[n]].pos); const c = BODY.by.fall, o = {}; c.poses.forEach((name, i) => { man.play('fall', i, 1); man.forget(); fromMan(); const p = o[name] = {}; for (const n in PARTS) { const q = PARTS[n]; if (!q.on) continue; const g = iq.copy(WQ[B[PARTS[q.on].bone]]).invert().multiply(WQ[B[q.bone]]); p[n] = { x: g.x, y: g.y, z: g.z, w: g.w }; } o[name] = jointed(p); }); return o; }
 
   /* ---------- per frame ---------- */
   function update(dt, state = {}) {

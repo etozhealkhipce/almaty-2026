@@ -93,8 +93,8 @@ for (const [name, from, t0, t1] of STANDS) {
 
 /* ---------- getting up: pieces of recordings, each laid on where the one before has ended; what is left between them dies away. The last piece is how he stands and waits ---------- */
 /** [recording, from, to (seconds), speed] */
-const RISE = { upBelly: [['accad:Male1:A10_LieToCrouch', 2.6, 4.45, 1.15], ['rb:m_crouch_out', 1.15, 2.75, 1.15]], upBelly2: [['accad:Male2:A10_LieToCrouch', 1.0, 3.05, 1.15], ['rb:m_crouch_out', 1.55, 2.75, 1.1]], upBack: [['ual:UAL2:LayToIdle', 0, 1.33, .72]] };
-const low = p => { const P = fk(p.h, p.w); return Math.max(...[['hips', .1], ['chest', .11], ['neck', .06], ['head', .06], ...['L', 'R'].flatMap(s => [['fore' + s, .045], ['hand' + s, .035], ['shin' + s, .055], ['foot' + s, .05], ['toe' + s, .017], ['arm' + s, .05]])].map(([b, r]) => r - P[b].y)); };
+const RISE = { upBelly: [['accad:Male1:A10_LieToCrouch', 2.6, 4.45, 1.3], ['rb:m_crouch_out', 1.15, 2.75, 1.3]], upBelly2: [['accad:Male2:A10_LieToCrouch', 1.0, 3.05, 1.3], ['rb:m_crouch_out', 1.55, 2.75, 1.25]], upBack: [['ual:UAL2:LayToIdle', 0, 1.33, .72]] };
+const low = p => { const P = fk(p.h, p.w), tip = s => .02 - P['toe' + s].y - V(0, 0, -.085).applyQuaternion(p.w['toe' + s]).y; return Math.max(tip('L'), tip('R'), ...[['hips', .1], ['chest', .11], ['neck', .06], ['head', .06], ...['L', 'R'].flatMap(s => [['fore' + s, .045], ['hand' + s, .035], ['shin' + s, .055], ['foot' + s, .05], ['toe' + s, .017], ['arm' + s, .05]])].map(([b, r]) => r - P[b].y)); };
 const half = q => { const w = q.w < 0 ? -1 : 1; return V(q.x * w, q.y * w, q.z * w).multiplyScalar(2); }, back = v => { const x = v.clone().multiplyScalar(.5), l = x.lengthSq(); return new THREE.Quaternion(x.x, x.y, x.z, Math.sqrt(Math.max(0, 1 - l))); };
 for (const name in RISE) {
   const F = []; let left = null; const FPS = 30, spring = (o, dt) => { const y = 1.386 / o.half, e = Math.exp(-y * dt); o.x.forEach((x, i) => { const v = o.v[i], j = v.clone().addScaledVector(x, y); x.addScaledVector(j, dt).multiplyScalar(e); v.addScaledVector(j, -y * dt).multiplyScalar(e); }); };

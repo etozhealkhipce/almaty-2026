@@ -152,7 +152,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // a wipe-out leaves him lying a little longer; with no body (the canned fall) he just lies there a moment
   if(doll?lie>(rag.severity>1?.6:.1)||rag.t>(rag.severity>1?3:2.3)&&doll.speed<1.2||rag.t>4:rag.t>1.2){
    // first he gathers himself where he lies, rolling over when he lies on his side: into the first moment of the recording he gets up by (rise: src/hero.js)
-   if(doll&&rise&&skipT<=0){const far=rise.gather(doll,foot.free,!gatherT);if(far!==false){gatherT+=h;if(gatherT<.42||far>.35&&gatherT<1.1)return}}gatherT=0;const at=doll&&rise?.go(doll);
+   if(doll&&rise&&skipT<=0){const far=rise.gather(doll,foot.free,!gatherT);if(far!==false){gatherT+=h;if(gatherT<.3||far>.25&&gatherT<.9)return}}gatherT=0;const at=doll&&rise?.go(doll);
    if(doll){const q=doll.points,dx=rag.x-q.head[0],dz=rag.z-q.head[2];rag.heading=at?at.a:Math.hypot(dx,dz)>.1?Math.atan2(-dx,-dz):me.a;doll.remove();doll=rag.doll=null}
    rag.at=at||null;rag.T=at?at.T:GETUP;   rag.up=rag.T;me.air=0;emit('drive:getup',{x:rag.x,z:rag.z})}}
 
