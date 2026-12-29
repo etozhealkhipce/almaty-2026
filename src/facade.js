@@ -115,7 +115,7 @@ ${WEAR_MAIN}
  float gl0=inner*(1.-fr);
  /* bars on the ground floor: a fan from the corner, or a plain grid */if((k<3||k==8||k==10||k==13)&&id.y<.5&&!stair&&rw>.3&&rw<.95){vec2 u=c+hs;float b;if(rs<.55){float an=atan(u.y,u.x)*8./1.5708,ra=length(u);b=min(abs(fract(an+.5)-.5)*ra*.196,min(abs(ra-ww*.33),abs(ra-ww*.72)))-.012;}else{b=min(abs(fract(u.x/.14)-.5)*.14,abs(fract(u.y/.5)-.5)*.5)-.01;}
   float bb=win*LN(b);bb=mix(.22*win,bb,fade);frame=mix(frame,rs<.3?vec3(.55):vec3(.05),bb);fr=max(fr,bb);inner=max(inner,bb);}
- vec3 wcol=mix(wall*(uRel>.5?.74:.5),mix(room,frame,fr),inner);if(k!=5)wcol*=1.-(uRel>.5?.3:.45)*smoothstep(.35,0.,hs.y-ci.y)*inner;
+ vec3 wcol=mix(wall*(uRel>.5?.76-(.08+.26*shd)*rT:.5),mix(room,frame,fr),inner);if(k!=5)wcol*=1.-inner*((uRel>.5?.3+.15*shd:.45)*smoothstep(.35,0.,hs.y-ci.y)+.2*shd*smoothstep(.14,0.,hs.x-abs(ci.x)));
  vec3 avg=mix(wall,vec3(.085,.095,.105),clamp(ok*rowOf(g.x,min(1.,(k==0?1.55:k==2?1.7:k==10?1.85:k==11?1.8:ww)/bw),px.x/bw)*rowOf(g.y+.5-(sill+wh*.5)/fh,wh/fh,px.y/fh),0.,1.));diffuseColor.rgb=mix(avg,mix(wall,wcol,win),fade);
  vGlass=win*inner*(1.-fr)*fade;vLit=step(1.-max(.018,uWx[2].w),fract(rs*23.))*vGlass;float far1=(1.-fade)*ok*uWx[2].w;if(far1>.002)vLit=max(vLit,far1*farLit(g,px/vec2(bw,fh),sd,uWx[2].w)/max(uWx[2].w,.05)*min(1.,uWx[2].w*2.));if(k>13){vGlass=gx*fade;vLit=gx*uWx[2].w*(k==14?.8:.12)*step(.25,h21(floor(vF.xy/vec2(2.1,3.3))));}
 `;

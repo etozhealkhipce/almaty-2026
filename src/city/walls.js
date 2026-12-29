@@ -1,4 +1,4 @@
-// What stands out of an ordinary wall near the ground, as real geometry: plinths and the sills of the lowest windows. Worker and node only, no three.
+// What stands out of an ordinary wall near the ground, as real geometry: plinths, the sills of the lowest windows, the slabs of the lowest balconies. Worker and node only, no three.
 // Plinths are quads of the facade sheet: the same shader paints them, no draw call more, and both jobs of a tile (jobs.js) come to the same list because only the
 // data of the tile decide. Sills go into the trim after the solids are stamped (stampSoups): nothing here can catch a wheel or stand in a door.
 import {bays,hash} from './series.js';
@@ -14,7 +14,7 @@ const along=(w,D,off)=>{const o=[];for(const[x,z]of D){const u=(x-w.ax)*w.tx+(z-
 export function plinths(F,bs,doors,fronts){const at=(L)=>{const m=new Map();for(const d of L){let l=m.get(d.house);l||m.set(d.house,l=[]);l.push([d.x,d.z])}return m},D=at(doors),S=at(fronts),n=F.length;
  for(let i=0;i<n;i++){const f=F[i],b=bs[f.h],k=f.K[0]%32;if(!b||b.gar||b.m||f.F[1]!==0||Math.min(f.p[1],f.p[7])>.01||f.F[3]<2.4||!ruled(f.K[2])||!SHARE[k])continue;
   const w=wall(f);if(w.L<2)continue;if(hash(b.cx,b.cz,31)>=SHARE[k]){f.K=[f.K[0]+BACK,f.K[1],f.K[2],f.K[3]];continue}
-  if(w.L<7||b.a<260)continue;
+  if(w.L<10||b.a<260)continue;
   // free pieces between the doors (as wide as the widest frame) and the shop windows
   const[,bw]=bays(k,w.L),cut=[];for(const u of along(w,D.get(f.h)||[],1.5)){const q=Math.max(0,Math.floor((u-.45)/bw)),x=.45+(q+.5)*bw;cut.push([Math.min(u,x)-.85,Math.max(u,x)+.85])}
   for(const u of along(w,S.get(f.h)||[],3))cut.push([u-bw-3.2,u+bw+3.2]);cut.sort((a,c)=>a[0]-c[0]);
@@ -34,3 +34,14 @@ export function sills(S,own,F,bs,fronts,code){const at=new Map();for(const d of 
   for(let i=0;i<m;i++){if(f.D.includes(i))continue;const x=.45+(i+.5)*bw;if(shop.some(u=>Math.abs(u-x)<bw+3))continue;const[ww,s]=pane(k,i,sd),h=Math.min(ww,bw-.3)/2+.09,y=.7+s,P=(u,v,o)=>[w.ax+w.tx*u+w.nx*o,v,w.az+w.tz*u+w.nz*o];
    S.quad(P(x-h,y-.075,.075),P(x+h,y-.075,.075),P(x+h,y-.02,.075),P(x-h,y-.02,.075),[w.nx,0,w.nz],null,c);S.quad(P(x-h,y-.02,.075),P(x+h,y-.02,.075),P(x+h,y,0),P(x-h,y,0),[w.nx*.26,.966,w.nz*.26],null,c);n++}}
  own.i=-1;return n}
+/** Balconies that look at a pavement. S = the soup of src/bits.js: a front, two sides, perhaps a top, an underside, in this order. No two hang alike: a glazed one stands out by up to 14 cm more, the top of every one
+ *  leans by a finger; no triangle more. The two lowest rows get the edge of the slab as a real step of 4 cm, three quads each. All of it is above the head: no solids. Returns [balconies, slabs] */
+export function balconies(S,own,code){const Q=S.q,n=Q.n;let all=0,slabs=0;const kind=o=>Math.floor(Q.a[o+18]/256+1e-3),add=[];
+ for(let o=0;o+107<n;o+=27){const A=Q.a,k=kind(o);if(k!==0&&k!==2&&k!==12||A[o+1]<2.4||kind(o+27)!==k+1||kind(o+54)!==k+1)continue;const nx=A[o+12],nz=A[o+14],x=(A[o]+A[o+3])/2,z=(A[o+2]+A[o+5])/2,y=A[o+1];if(![2,4,7,10,14].some(v=>code(x+nx*v,z+nz*v)===2))continue;all++;
+  const h=hash(Math.round(x*9),Math.round(z*9)+Math.round(y*5),41),h2=(h*37.7)%1,h3=(h*91.3)%1,ex=k===0&&h>.4?(h-.4)*.23:0,l=(h2-.5)*.045,r=(h3-.5)*.045,W=Math.hypot(A[o+3]-A[o],A[o+5]-A[o+2]),tx=(A[o+3]-A[o])/W,tz=(A[o+5]-A[o+2])/W;
+  const mv=(q,v,d,s=0)=>{Q.a[q+v*3]+=nx*d+tx*s;Q.a[q+v*3+2]+=nz*d+tz*s},low=y<7.2,g=low?.04:0;
+  mv(o,0,ex);mv(o,1,ex);mv(o,2,ex+r);mv(o,3,ex+l);mv(o+27,0,ex);mv(o+27,3,ex+r);mv(o+54,1,ex);mv(o+54,2,ex+l);
+  for(let q=o+81;q<=o+108&&q<n;q+=27){const up=Q.a[q+13];if(up>.5&&q===o+81){mv(q,0,ex+l);mv(q,1,ex+r)}else if(up<-.5&&kind(q)===40){mv(q,0,0,-g);mv(q,1,0,g);mv(q,2,ex+g,g);mv(q,3,ex+g,-g);break}else break}
+  if(!low)continue;slabs++;const B=Q.a,c=[B[o+15],B[o+16],B[o+17]],w=(u,v)=>[B[o]+tx*u-nx*v,B[o+2]+tz*u-nz*v],D=Math.hypot(B[o+30]-B[o+27],B[o+32]-B[o+29]),V=Math.floor(B[o+19]/8+1e-4)*8,V2=Math.floor(B[o+46]/8+1e-4)*8,P=(u,v,e)=>{const p=w(u,v);return[p[0],y+e,p[1]]},u0=B[o+18],s0=B[o+45],H=.172;
+  add.push([B[o+26],P(-g,-g,0),P(W+g,-g,0),P(W+g,-g,H),P(-g,-g,H),[nx,0,nz],[u0,V,u0+250,V,u0+250,V+H,u0,V+H],c],[B[o+26],P(W+g,-g,0),P(W+g,D,0),P(W+g,D,H),P(W+g,-g,H),[tx,0,tz],[s0,V2,s0+250,V2,s0+250,V2+H,s0,V2+H],c],[B[o+26],P(-g,D,0),P(-g,-g,0),P(-g,-g,H),P(-g,D,H),[-tx,0,-tz],[s0,V2,s0+250,V2,s0+250,V2+H,s0,V2+H],c])}
+ for(const[i,...q]of add){own.i=i;S.quad(...q)}own.i=-1;return[all,slabs]}
