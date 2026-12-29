@@ -13,7 +13,7 @@ def look(k, nu=190, nv=150, shift=0.):
     """face -> [seen from the front, seen from the back]"""
     V, F, I = [], [], []
     for i, f in enumerate(k.F):
-        if MAT[NAMES[f[1]]][0] == -4: continue  # openwork is drawn from both sides
+        if MAT[NAMES[f[1]]][0] in (-1, -4): continue  # gold and openwork are drawn from both sides
         p = np.asarray(f[0]); n = len(V); V.extend(map(tuple, p)); F.append(tuple(range(n, n + len(p)))); I.append(i)
     t = BVHTree.FromPolygons(V, F, all_triangles=False); N = []; seen = collections.defaultdict(lambda: [0, 0])
     for i in I:
@@ -35,7 +35,7 @@ def turn(k):
     S = look(k, 300, 230); T = look(k, 300, 230, .19); b = 0; twins = set()
     for i in set(S) | set(T):
         x, y = S.get(i, [0, 0])[0] + T.get(i, [0, 0])[0], S.get(i, [0, 0])[1] + T.get(i, [0, 0])[1]
-        if not y: continue
+        if not y or MAT[NAMES[k.F[i][1]]][0] < 0: continue
         p, m, c, uv, nr = k.F[i]; f = (p[::-1], m, c, None if uv is None else uv[::-1], None if nr is None else -np.asarray(nr)[::-1])
         if x == 0 or y > 2 and y > .12 * x: twins |= {i, len(k.F)}; k.F.append(f); b += 1
     print('doubled', b, flush=True); return twins

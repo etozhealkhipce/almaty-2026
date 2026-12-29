@@ -22,6 +22,7 @@ print('built', len(k.F), round(time.time() - t0, 1))
 V, I, L, M, U, Nr = [], [], [], [], [], []; n = 0
 for P, m, c, uv, nr in k.F: V.append(P); I.extend(range(n, n + len(P))); L.append(len(P)); M.append(m); n += len(P); U.append(np.array(uv, float) if uv is not None else np.zeros((len(P), 2))); Nr.append(nr)
 V = np.concatenate(V); V = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1); me = bpy.data.meshes.new('c'); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel()); me.loops.add(len(I)); me.loops.foreach_set('vertex_index', np.array(I, np.int32)); me.polygons.add(len(L)); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(L)[:-1]].astype(np.int32)); me.polygons.foreach_set('material_index', np.array(M, np.int32)); me.update(calc_edges=True)
+nv = np.concatenate([np.asarray(n, float) if n is not None else np.zeros((len(p[0]), 3)) for n, p in zip(Nr, k.F)]); nv = np.stack([nv[:, 0], -nv[:, 2], nv[:, 1]], 1); me.normals_split_custom_set(nv.astype(np.float32).tolist())
 me.uv_layers.new(name='u').data.foreach_set('uv', np.concatenate(U).astype(np.float32).ravel()); o = bpy.data.objects.new('c', me); S.collection.objects.link(o)
 lin = lambda h: tuple((lambda v: v / 12.92 if v < .04045 else ((v + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1,)
 lp = os.path.join(out, 'lace.png'); import lace as LA
@@ -29,13 +30,13 @@ if not os.path.exists(lp): lp = os.environ.get('LACE', '')
 im = bpy.data.images.load(lp) if lp and os.path.exists(lp) else None; pl = bpy.data.images.load(os.environ['PLATES']) if os.environ.get('PLATES') else None
 for nm in NAMES:
     ly, col = MAT[nm]; m = bpy.data.materials.new(nm); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = lin(col); b.inputs['Roughness'].default_value = .5 if ly == 1 else .7; q = m.node_tree
-    if nm == 'gold': b.inputs['Base Color'].default_value = (.86, .56, .17, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .22
     if ly == -2: b.inputs['Base Color'].default_value = tuple((int(MAT[nm][1][q:q + 2], 16) / 255) ** 2.2 for q in (1, 3, 5)) + (1,); b.inputs['Roughness'].default_value = .05
-    if ly == -4 and im:
-        t = q.nodes.new('ShaderNodeTexImage'); t.image = im; q.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    if ly == -1: b.inputs['Base Color'].default_value = lin(col); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .34
+    if ly < 0 and im:
+        t = q.nodes.new('ShaderNodeTexImage'); t.image = im; q.links.new(t.outputs['Alpha'], b.inputs['Alpha']); x = q.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = lin(col); q.links.new(t.outputs[0], x.inputs[6]); q.links.new(x.outputs[2], b.inputs['Base Color'])
     if ly == 3 and pl:
         t = q.nodes.new('ShaderNodeTexImage'); t.image = pl; x = q.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = lin(col); q.links.new(t.outputs[0], x.inputs[6]); q.links.new(x.outputs[2], b.inputs['Base Color'])
-    if CULL and ly != -4:
+    if CULL and ly >= 0:
         g = q.nodes.new('ShaderNodeNewGeometry'); x = q.nodes.new('ShaderNodeMixShader'); y = q.nodes.new('ShaderNodeBsdfTransparent'); z = [n for n in q.nodes if n.type == 'OUTPUT_MATERIAL'][0]; q.links.new(g.outputs['Backfacing'], x.inputs[0]); q.links.new(b.outputs[0], x.inputs[1]); q.links.new(y.outputs[0], x.inputs[2]); q.links.new(x.outputs[0], z.inputs[0])
     me.materials.append(m)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .72, .86, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9
