@@ -18,7 +18,7 @@ export const houses=[
  [358,1860,{...HALL(8.4,'#e2e3e2'),shape:0}],[336,1865,{lv:1,kind:1,k:4,sd:.5,wall:'#dedfde',h:4,shape:0}],[359,1837,{...HALL(12,'#b9c6cc'),pass:true,shape:1,roof:'#8fa6b3'}],[348,1919,{lv:3,kind:4,k:8,sd:.5,wall:'#cdb9a3',h:10,shape:1,roof:'#85403a'}],[353,1893,{lv:1,kind:4,k:8,sd:.5,wall:'#cdb9a3',h:4.2,shape:0}],
  [353,1968,P(5,'#b9b2a4',.6,{h:16.9,shape:0,shops:1})],[358,2019,{lv:2,kind:1,k:8,sd:.5,wall:'#dbd9d3',h:7.4,shape:0}],[362,2062,{lv:8,kind:4,k:0,sd:.8,wall:PINK,h:27.4,shape:0}],[363,2100,{lv:10,kind:4,k:0,sd:.8,wall:PINK,h:33,shape:0}],[383,2110,{lv:8,kind:4,k:0,sd:.8,wall:PINK,h:27.4,shape:0}],
  // the Palace of Schoolchildren: two curved wings of stone, a round hall between them, the shaft of the observatory. The dome itself is drawn below
- [436,2363,WING],[480,2403,WING],[486,2262,WING],[455,2310,{lv:3,kind:4,k:8,sd:.5,wall:STONE,h:12.4,shape:0}],[459,2314,{gone:true,pass:true}],[473,2309,{...HALL(17,STONE),shape:0}],[492,2335,{...HALL(30,'#c6b8a6'),shape:0}],[393,2367,{...HALL(20,STONE),shape:0}]];
+ [436,2363,WING],[480,2403,WING],[486,2262,WING],[455,2310,{lv:3,kind:4,k:8,sd:.5,wall:STONE,h:12.4,shape:0}],[459,2314,{gone:true,pass:true}],[473,2309,{...HALL(17,STONE),shape:0}],[492,2335,{...HALL(30,'#c6b8a6'),shape:0}],[493,2336,{gone:true,pass:true}],[393,2367,{...HALL(20,STONE),shape:0}]];
 /** not on the map: the wooden hut of the car park guard */
 export const build=[{ring:box4(2405.6,2408,-19.4,-17),kind:4,lv:1,h:2.7,k:15,sd:.2,wall:'#5a3d2c',shape:1,roof:'#4a3a32'}];
 
