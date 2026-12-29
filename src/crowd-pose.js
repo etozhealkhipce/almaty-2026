@@ -38,6 +38,14 @@ export function createWalker(clips) {
   const chain = (S, i) => { const u = up[i], q = i * 4, r = u * 4, p = i * 3; mul(Q, q, Q[r], Q[r + 1], Q[r + 2], Q[r + 3], L[q], L[q + 1], L[q + 2], L[q + 3]); turn(P, p, Q[r], Q[r + 1], Q[r + 2], Q[r + 3], S.O[p], S.O[p + 1], S.O[p + 2]); P[p] += P[u * 3]; P[p + 1] += P[u * 3 + 1]; P[p + 2] += P[u * 3 + 2]; };
   /** a turn about a world axis put before the world turn of a bone */
   const pre = (i, x, y, z, w) => { const q = i * 4; mul(Q, q, x, y, z, w, Q[q], Q[q + 1], Q[q + 2], Q[q + 3]); };
+  const about = (i, x, z, a) => { const s = Math.sin(a / 2); pre(i, x * s, 0, z * s, Math.cos(a / 2)); };
+  /** one bone of somebody who starts: k = how much, (x, z) = away from what frightened him, free = is the right hand empty */
+  function flinch(i, k, x, z, free) {
+    if (i === B.Spine1 || i === B.Spine2) about(i, z, -x, .085 * k); else if (i === B.Neck) about(i, 1, 0, -.1 * k);
+    else if (i === B.LClavicle) about(i, 0, 1, -.13 * k); else if (i === B.RClavicle) about(i, 0, 1, .13 * k);
+    else if (i === B.LUpperArm) about(i, 1, 0, .34 * k); else if (i === B.RUpperArm) about(i, 1, 0, .3 * k * free);
+    else if (i === B.LForearm) about(i, 1, 0, .95 * k); else if (i === B.RForearm) about(i, 1, 0, 1.1 * k * free);
+  }
   /** the shortest turn that brings direction a to b, into D */
   const arc = (ax, ay, az, bx, by_, bz) => { const la = Math.sqrt(ax * ax + ay * ay + az * az), lb = Math.sqrt(bx * bx + by_ * by_ + bz * bz), w = la * lb + ax * bx + ay * by_ + az * bz, x = ay * bz - az * by_, y = az * bx - ax * bz, z = ax * by_ - ay * bx, l = 1 / Math.sqrt(x * x + y * y + z * z + w * w); D[0] = x * l; D[1] = y * l; D[2] = z * l; D[3] = w * l; };
   /** two bones i, j and the end e: the end goes to (x,y,z), the joint stays on its side; (hx,hy,hz) = where the joint points when the limb is straight */
@@ -85,7 +93,9 @@ export function createWalker(clips) {
     Q[0] = L[0]; Q[1] = L[1]; Q[2] = L[2]; Q[3] = L[3]; P[0] = P0[0]; P[1] = P0[1]; P[2] = P0[2];
     // he leans into a bend
     c.bank += (clamp((p.vs || 0) * (mv ? 0 : p.w || 0) * .055, -.08, .08) - c.bank) * (1 - Math.exp(-dt * 5)); const bank = c.bank; if (Math.abs(bank) > .002) { pre(0, 0, 0, Math.sin(bank / 2), Math.cos(bank / 2)); P[0] -= bank * P[1] * .8; }
-    for (let i = 1; i < NB; i++) { chain(S, i);
+    // a start at a bell or a tyre (p.fl 0…1): the trunk goes away from it, the shoulders come up, the hands come before the chest; a hand that holds something stays
+    const fl = p.fl || 0, awX = fl ? Math.sin(p.fd) : 0, awZ = fl ? Math.cos(p.fd) : 0;
+    for (let i = 1; i < NB; i++) { chain(S, i); if (fl) flinch(i, fl, awX, awZ, 1 - c.hold);
       if (i === B.Spine1 || i === B.Spine2) { const l = -(.5 * (k.old ? .13 : 0) + .02 * (p.post || 0)); pre(i, Math.sin(l / 2), 0, 0, Math.cos(l / 2)); if (p.hl) { const y = p.hl * .09; pre(i, 0, Math.sin(y / 2), 0, Math.cos(y / 2)); } } // bent with age
       else if (i === B.Neck || i === B.Head) { const y = (p.hl || 0) * (i === B.Neck ? .34 : .46), e = k.old ? .05 : 0; pre(i, 0, Math.sin(y / 2), 0, Math.cos(y / 2)); if (e) pre(i, Math.sin(e / 2), 0, 0, Math.cos(e / 2)); } }
     // ---- the soles. Where the recording has them, with the length of his own step
