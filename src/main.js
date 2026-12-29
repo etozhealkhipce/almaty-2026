@@ -112,6 +112,8 @@ bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;cons
 const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
 bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount',e)});bus.on('drive:pickup',()=>{riseP.copy(rig.position);riseQ.copy(rig.quaternion)});bus.on('drive:vault',()=>anim('vault'));
 bus.on('dismount',e=>anim('dismount',e));
+// the people hear the bell, and start when he touches them or shaves past
+bus.on('horn',()=>tr.people?.sim.ring());bus.on('hitPerson',e=>tr.people?.sim.startle(e.p,1));bus.on('nearMiss',e=>{if(e.p&&e.d<.8)tr.people?.sim.startle(e.p,.6)});
 const gone=new THREE.Matrix4().makeTranslation(0,-1e4,0),mm=new THREE.Matrix4();
 bus.on('hitProp',e=>{if(e.type==='bin'&&binLod&&e.i!==undefined)binLod.set(e.i,gone)});
 bus.on('drive:binBack',e=>{const b=spots.bin[e.i];if(b&&binLod)binLod.set(e.i,mm.makeRotationY(b[2]||0).setPosition(b[0],.13,b[1]))});
@@ -226,7 +228,7 @@ const me={x:0,z:0,a:0,v:0};// for the traffic and the people: who is in the way
 function step(dt){controls();bench?.ride(dt);dt*=player.timeScale;T+=dt;ctx.T=T;
  riding_.update();if(on)player.step(dt,input);else player.step(dt,{});input.hop=input.skip=false;
  safe('app',()=>app.update(dt));safe('weather',()=>ctx.weather.update(dt));
- const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;
+ const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;me.skid=ride&&!player.air?player.skid||0:0;
  tr.update(dt,me);pg.update(dt,me);mem.update(T);
  // the physics takes one step a frame, in the same (possibly slowed) time as everything else
  physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt));
