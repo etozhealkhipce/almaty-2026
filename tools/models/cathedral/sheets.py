@@ -78,7 +78,7 @@ def cell(u, v, w, fill, orn=False):
         if i % 2 == 0: [ring(P(a, .175, s * .30), .017) for s in (-1, 1)]
 
 
-cell(0, 0, .5, (231, 228, 220), True); cell(.5, 0, .5, (40, 124, 188)); cell(0, .5, .5, (62, 152, 138)); cell(.5, .5, .25, (196, 42, 46)); da.rectangle((S * k * .5, 0, S * k * .75, S * k * .25), RIM)
+cell(0, 0, .5, (231, 228, 220), True); cell(.5, 0, .5, (56, 136, 198)); cell(0, .5, .5, (76, 166, 150)); cell(.5, .5, .25, (206, 50, 52)); da.rectangle((S * k * .5, 0, S * k * .75, S * k * .25), RIM)
 # capital of a window pilaster: two ochre leaves with curled ends on white (43, 45)
 x0, x1, y0, y1 = .75 * S * k, S * k, 0, .5 * S * k; da.rectangle((x0, y0, x1, y1), (238, 238, 236)); dh.rectangle((x0, y0, x1, y1), 110); C = lambda a, b: (x0 + a * (x1 - x0), y1 - b * (y1 - y0)); OC = (205, 150, 48)
 for s in (0, 1):
