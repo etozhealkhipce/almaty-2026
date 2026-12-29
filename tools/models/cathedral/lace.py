@@ -33,10 +33,10 @@ def draw():
         for y, sy in ((.5, 1), (.5, -1)): c.spiral(x + sx * .24, y + sy * .24, 50, PI * (.5 if sx * sy > 0 else 1.5), sx * sy * 9, 9); c.spiral(x + sx * .13, y + sy * .10, 24, 0, sx * sy * 7, 8)
     c.ring(.5, .5, 22, 9); c.line([(0, 0), (0, 1)], 10); c.line([(1, 0), (1, 1)], 10); c.line([(.5, 0), (.5, .4)], 8); c.line([(.5, .6), (.5, 1)], 8)
     c = cell('grille')  # sheaves of rods with curled ends (43)
-    for cx in (.25, .75):
+    for cx in (.02, .5, .98):
         for cy, h in ((.5, .16), (.79, .10), (.21, .10)):
-            for s in (-1, 1): c.line([(cx, cy - h), (cx, cy + h)], 4); c.line([(cx + s * .05, cy - h), (cx + s * .02, cy), (cx + s * .05, cy + h)], 4); c.spiral(cx + s * .13, cy - h * .5, 15, PI if s > 0 else 0, -s * 5, 4); c.spiral(cx + s * .13, cy + h * .5, 15, PI if s > 0 else 0, s * 5, 4)
-        c.line([(cx - .22, .5), (cx + .22, .5)], 4)
+            for s in (-1, 1): c.line([(cx, cy - h), (cx, cy + h)], 3.4); c.line([(cx + s * .075, cy - h), (cx + s * .025, cy), (cx + s * .075, cy + h)], 3.4); c.line([(cx + s * .04, cy - h), (cx + s * .012, cy), (cx + s * .04, cy + h)], 3); c.spiral(cx + s * .14, cy - h * .62, 14, PI if s > 0 else 0, -s * 5.5, 3.6); c.spiral(cx + s * .14, cy + h * .62, 14, PI if s > 0 else 0, s * 5.5, 3.6)
+        c.line([(cx - .1, .5), (cx + .1, .5)], 7)
     c = cell('mesh')
     for i in range(-8, 9): c.line([(i / 8, 0), (i / 8 + 1, 1)], 3.2); c.line([(i / 8 + 1, 0), (i / 8, 1)], 3.2)
     c = cell('gablecrest')  # half round cut board with a wave at both ends (47)

@@ -160,8 +160,8 @@ def low_window(k, w=1.33, h=2.28, dbl=False, wo=1.02, grille=True):
         m = .33; c = (wo + m) / 2
         for s in (-1, 1):
             with k.move(s * c): grid(k, wo, h, [.23, .46, .23], R7); reveal(k, wo, h); (lace(k, 'grille', -wo / 2, 0, wo / 2, h, -.16) if grille and k.D > 1 else None)
-        k.box('white', -m / 2 - .05, 0, -.2, m / 2 + .05, h, 0, 'btd'); fluted(k, 0, m * .8, h, n=2); w = 2 * wo + m
-    else: grid(k, w, h, [.22, .46, .46, .22], R7); reveal(k, w, h); k.box('white', -.05, 0, -.13, .05, h, -.03, 'btd'); (lace(k, 'grille', -w / 2, 0, w / 2, h, -.16) if grille and k.D > 1 else None)
+        k.box('white', -m / 2, -.02, -.02, m / 2, h + .02, .03, 'btd'); fluted(k, 0, m * .8, h, n=2); w = 2 * wo + m
+    else: grid(k, w, h, [.22, .46, .46, .22], R7); reveal(k, w, h); k.box('white', -.05, 0, -.13, .05, h, -.03, 'btd'); [lace(k, 'grille', x, 0, x + w / 2, h, -.16) for x in (-w / 2, 0) if grille and k.D > 1]
     f = .40; k.box('white', -w / 2 - f - .05, 0, 0, -w / 2, h, .05, 'bd'); k.box('white', w / 2, 0, 0, w / 2 + f + .05, h, .05, 'bd')
     for s in (-1, 1): fluted(k, s * (w / 2 + f / 2 + .02), f - .05, h)
     W = w + 2 * f + .16; hood(k, W, h, f=.18); sill(k, W + .1, xs=[-w / 2 - f / 2, w / 2 + f / 2] + ([0] if dbl else []))
@@ -728,7 +728,7 @@ def portal(k, D):
         k.poly('white', [(-1.15, 8.78), (1.15, 8.78), (0, 9.62)], .02)
         for s in (-1, 1):
             for a, b in (((2.3, 8.3), (2.85, 8.3)), ((2.85, 8.3), (2.85, 7.6)), ((2.85, 7.6), (2.3, 8.3))): k.bar('white', (s * a[0], a[1]), (s * b[0], b[1]), .05, 0, .04)
-            for i, (x, y0, y1) in enumerate(((3.25, 6.9, 7.35), (3.6, 7.35, 7.75), (4.0, 7.75, 8.15))): a, b = sorted((s * (hw - .1), s * x)); k.box('white', a, y0, -.9, b, y1, .12 + .06 * i, '')
+            B_ = [(3.02, 6.86), (3.10, 6.86), (3.13, 7.0), (3.22, 7.06), (3.22, 7.30), (3.30, 7.33), (3.45, 7.52), (3.48, 7.58), (3.48, 7.72), (3.58, 7.75), (3.80, 7.95), (3.98, 8.0), (3.98, 8.2), (2.9, 8.2), (2.9, 6.86)]; Z0, Z1 = -.9, .16; P_ = [(s * x, y, z) for z in (Z1, Z0) for x, y in B_]; nb = len(B_); T_ = __import__('kernel').ear([(x, y) for x, y in B_]); k.add(P_, [t if s > 0 else t[::-1] for t in T_] + [((i + 1) % nb, i, i + nb, (i + 1) % nb + nb) if s < 0 else (i, (i + 1) % nb, (i + 1) % nb + nb, i + nb) for i in range(nb)], 'white')
         P = [(-4.45, 8.98), (-2.42, 9.0), (0, 10.82), (2.42, 9.0), (4.45, 8.98)]
         for a, b in zip(P, P[1:]): k.roof([(a[0], a[1], OV + .03), (b[0], b[1], OV + .03), (b[0], b[1], -2.9 if abs(b[0]) < 3 else -2.2), (a[0], a[1], -2.9 if abs(a[0]) < 3 else -2.2)], 'green')
         k.roof([(-2.42, 9.0, -2.9), (2.42, 9.0, -2.9), (0, 10.82, -2.9)], 'green', step=9) if False else k.add([(-2.42, 9.0, -2.9), (2.42, 9.0, -2.9), (0, 10.82, -2.9)], [(1, 0, 2)], 'green')
@@ -793,6 +793,23 @@ def round_steps(k, sg, D):
             q = R + .12; yb = gnd(c + s * sg * q, sg * (z0 + 1.3)); rail(k, [(cc + s * 1.72, FL, z0 + .45), (cc + s * 1.72, FL, z0 + 1.35)], D); rail(k, [(cc + s * 1.72, FL, z0 + 1.35), (cc + s * (1.72 + (q - 1.72) * .5), (FL + yb) / 2 + .05, z0 + 1.5), (cc + s * q, yb, z0 + 1.6)], D)
 
 
+def extras(k, D):
+    """small things on single photographs: stair lift (47, 03), cable with clips beside a window (43, 47), plaque on the bell tower (48, 44)"""
+    k.comp = 'stepsS'; g = gnd(-6, 17.6) + .03; k.box('door', -6.5, g + .1, 17.25, -5.5, g + .95, 17.42, ''); k.box('door', -6.5, g + .1, 17.42, -5.5, g + .16, 18.05, '')
+    if D > 1:
+        for y in (.3, .5, .7): k.box('grey', -6.45, g + y, 17.42, -5.55, g + y + .03, 17.44, 'b')
+    for h in (.42, .92): k.rod('door', (-5.45, g + h, 17.5), (-2.15, FL + h, 17.42), .035, 6)
+    for t in (.05, .5, .97): x = -5.45 + 3.3 * t; y = g + (FL - g) * t; k.rod('door', (x, y - .15, 17.5 - .08 * t), (x, y + .92, 17.5 - .08 * t), .03, 5)
+    k.comp = 'bodyS'
+    with k.side(90, 13.214):
+        if D > 1:
+            k.rod('grey', (11.75, 1.6, .02), (11.75, 6.0, .02), .011, 4); [k.box('grey', 11.73, y, 0, 11.77, y + .03, .035, 'b') for y in np.arange(1.9, 6, .62)]; k.rod('grey', (11.75, 7.2, .02), (11.75, 12.1, .02), .011, 4); [k.box('grey', 11.73, y, 0, 11.77, y + .03, .035, 'b') for y in np.arange(7.4, 12, .62)]
+    k.comp = 'tower'
+    with k.side(180, 21.285 + 3.56):
+        k.box('dark', -3.42, 19.64, .0, -2.66, 20.28, .09)
+        if D > 1: [k.box('grey', -3.32 + .05 * (i % 2), 20.16 - i * .1, .09, -2.76 - .06 * ((i * 7) % 3), 20.185 - i * .1, .093, 'btdlr') for i in range(5)]
+
+
 def east(k, D):
     k.comp = 'east'
     with k.side(0, 13.05):  # body, upper storey beside the sanctuary, and the ends of the lower storey
@@ -848,7 +865,9 @@ def roofs(k, D):
     # narthex: hipped, ridge along the nave
     a, z, y = -36.437, 7.53, 6.33; r = y + .385 * z; b = -28.63
     for g in (1, -1): k.roof([(a, y, g * z), (b, y, g * z), (b, r, 0), (a + z, r, 0)] if a + z < b else [(a, y, g * z), (b, y, g * z), (b, r, 0)])
-    k.roof([(a, y, z), (a, y, -z), (a + z, r, 0)])
+    n = 2.96; q = -36.2 - a; yi = y + .385 * q
+    for g in (1, -1): k.roof([(a, y, g * z), (a, y, g * n), (a + z - n, r - .385 * n, g * n)])
+    k.roof([(a + q, yi, n), (a + q, yi, -n), (a + z - n, r - .385 * n, -n), (a + z, r, 0), (a + z - n, r - .385 * n, n)])
     # porches: lean-to with hips
     for g in (1, -1):
         x0, x1, z0, z1, y = -7.697, 7.137, 17.097, 13.21, 6.77; d = z0 - z1; t = y + .385 * d; o = 1.95; c = -.21; notch(k, x0, x1, y, z0, 16.42, d, .385, c - o, c + o, g); k.roof([(x1, y, g * z0), (x1, y, g * z1), (x1 - d, t, g * z1)]); k.roof([(x0, y, g * z1), (x0, y, g * z0), (x0 + d, t, g * z1)])
@@ -918,6 +937,7 @@ def build(D=2):
     k = K(D)
     for g in (1, -1): side(k, g, D); nave_side(k, g, D); round_steps(k, g, D)
     front(k, D); narthex(k, D); east(k, D); roofs(k, D); cornices(k, D); ground(k, D); main_drum(k, D); belfry(k, D)
+    extras(k, D)
     for n, x, z in (('dSE', 9.36, 9.33), ('dSW', -9.62, 9.33), ('dNE', 9.36, -9.33), ('dNW', -9.62, -9.33)): small_drum(k, n, x, z, D)
     return k
 
