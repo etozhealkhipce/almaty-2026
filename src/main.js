@@ -101,7 +101,7 @@ addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
 const hero=ctx.hero,anim=(n,o)=>safe('hero.play',()=>hero.play(n,o));
-bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall')});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
+let told=false;bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall');if(!told){told=true;bus.emit('toast',{text:'R: сразу на велосипед, F: дойти до него'})}});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
 bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;const c=e.car,rx=Math.cos(p.a),rz=-Math.sin(p.a),side=c?Math.sign((c.x-p.x)*rx+(c.z-p.z)*rz)||1:0,k=Math.min(1.3,(e.speed||0)/9);safe('hero.impulse',()=>e.mirror?hero.impulse(Math.sin(p.a)-rx*side*.5,Math.cos(p.a)-rz*side*.5,.35+k*.5,side):hero.impulse(-Math.sin(p.a),-Math.cos(p.a),.3+k*.7))});bus.on('up',()=>safe('hero.stop',()=>hero.stop('fall')));
 // after a fall the bike springs up under him: the picture swings over from where it lay
 const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
@@ -116,6 +116,7 @@ let on=false;
 function press(code,down){
  if(!!keys[code]===down)return;keys[code]=down?1:0;bus.emit('key',{code,down});
  if(!down||!on||ctx.ui.blocking||ctx.ui.paused)return;
+ if(code==='KeyR'){if(player.reset())safe('hero.stop',()=>hero.stop());return}
  if(player.mode==='ragdoll'){if(code==='KeyW'||code==='ArrowUp'||code==='Space'||code==='KeyF')input.skip=true;return}
  if(code==='KeyF'){if(player.base==='ride')player.dismount();else player.mount()}
  else if(code==='KeyC')camera.cycle();else if(code==='KeyV')camera.first();

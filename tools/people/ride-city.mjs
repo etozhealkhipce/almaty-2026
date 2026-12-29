@@ -12,6 +12,8 @@ if (FIXED) await scenes();
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); let pts = null, at = 0, t = 0, dist = 0, still = 0, stuck = 0, falls = [], trips = 0, kerbs = 0, high = 0, bad = 0, lost = 0, away = 0, side = 1, backs = 0, warned = -9, saves = 0, rubs = 0, backAt = [0, 0], tries = 0, same = 0, walked = 0, air = 0, vmax = 0, lean = 0, off = 0, ms = 0, n = 0, wob = 0;
 const plan = async () => { for (let k = 0; k < 12; k++) { const a = rnd() * 6.283, d = 350 + rnd() * 500, j = atlas.route(p.x, p.z, p.x + Math.cos(a) * d, p.z + Math.sin(a) * d); let g = 0; while (!j.done && g++ < 20000) { atlas.work(4000, 50); if (g % 20 === 0) await new Promise(r => setTimeout(r)); } if (j.ok && j.pts.length > 5) { pts = j.pts; at = 0; trips++; return true; } } return false; };
 while (t < MIN * 60) {
+  // thrown: he gets up on foot, and R puts him back on the bicycle
+  if (p.base === 'foot') { p.reset(); pts = null; }
   if (!pts && !await plan()) { console.log('no way on from', p.x, p.z); break; }
   if (n % 60 === 0) { await R.follow(p.x, p.z); }
   // a rider who looks ahead: the point of the way a second and a half before him, and slower for the bends to come

@@ -7,7 +7,7 @@ import {GROUPS,PLACES,nameOf,noteOf} from '../places-list.js';
 import {t,say3,lang,LANGS,streetName} from '../i18n.js';
 import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
-const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q','держать: ехать на заднем колесе'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
+const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q','держать: ехать на заднем колесе'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['R','вернуться на велосипед, если упал или застрял'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
 const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 /** the language changes: the whole interface is built again, the menu stays open */
 export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
