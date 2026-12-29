@@ -42,8 +42,8 @@ export function corners(T,h,hg,X,Z,a){
    const P=(u,v)=>[Q[q]+tx*u+nx*v,Q[q+1]+tz*u+nz*v],old=b.lv<13;for(let u=1.7;u<Le-1.55;u+=3){const[x,z]=P(u,.01);if(rnd(x,z,145)<(old?.85:.3)&&!by(D,x,z,1.7))put(x,z,nx,nz,'x_cables',level(code(...P(u,.7))))}
    if(rnd(Q[q],Q[q+1],146)<.75){const u=Le*(.3+.4*rnd(Q[q],Q[q+1],147)),[x,z]=P(u,.01);if(!by(D,x,z,1.2))put(x,z,nx,nz,'x_meter',level(code(...P(u,.7))))}
    if(old)for(let u=1;u<Le-.9;u+=2.1){const k=pick({x_odds:3,x_crates:1,x_planks:1.5,x_tyres:1},...P(u,.4)),K=KIND[k];if(!K)continue;const[x,z]=P(u,K[2]+.04);if(rnd(x,z,148)>.35||u<K[1]+.2||u>Le-K[1]-.2||near(x,z,2.6)||!room(x,z,tx,tz,nx,nz,K[1],K[2],K[3],{ok:c=>c===0||c===1||c===2||c===10||c===11,face:.6}))continue;put(x,z,nx,nz,k)}
-   // the barrier at one of the two mouths, its arm up
-   if(old&&rnd(Q[q],Q[q+1],149)<.65){const s=rnd(Q[q],Q[q+1],150)<.5,[x,z]=P(s?-.7:Le+.7,.42),n=s?[-tx,-tz]:[tx,tz];if(!near(x,z,16,kinds.x_barrier)&&!hit(L,x,z,.3)&&!by(O,x,z,.4)&&!by(D,x,z,1.2)&&!hit(F,x,z,.3)&&![3,4,5,9].includes(code(x,z)))put(x,z,n[0],n[1],'x_barrier')}}}
+   // the barrier outside, beside one of the two mouths, its arm up
+   if(old&&rnd(Q[q],Q[q+1],149)<.65){const s0=rnd(Q[q],Q[q+1],150)<.5;for(const s of[s0,!s0]){let ok=false;for(const v of[-.3,-.7,-1.1]){const[x,z]=P(s?-.6:Le+.6,v),n=s?[-tx,-tz]:[tx,tz];if(!near(x,z,16,kinds.x_barrier)&&!hit(L,x,z,.3)&&!by(O,x,z,.4)&&!by(D,x,z,1.2)&&!hit(F,x,z,.3)&&![1,3,4,5,9].includes(code(x,z))){ok=put(x,z,n[0],n[1],'x_barrier');break}}if(ok)break}}}}
  /** metres from a point straight ahead to the next house, 3 at most: outlines, not the raster, or a board comes through the wall opposite */
  const ahead=(x,z,nx,nz)=>{let g=3;for(const b of h.bs){if(b.gone||b.m||x<b.x0-3||x>b.x1+3||z<b.z0-3||z>b.z1+3)continue;const Q=b.P;for(let i=0,j=Q.length-2;i<Q.length;j=i,i+=2){const ex=Q[i]-Q[j],ez=Q[i+1]-Q[j+1],d=nx*ez-nz*ex;if(d<1e-6&&d>-1e-6)continue;const px=Q[j]-x,pz=Q[j+1]-z,t=(px*ez-pz*ex)/d,u=(px*nz-pz*nx)/d;if(t>.05&&t<g&&u>=0&&u<=1)g=t}}return g};
  // ---- the walls
