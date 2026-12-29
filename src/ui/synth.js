@@ -26,9 +26,30 @@ const motor=(sr,base,parts,grit,rattle)=>{const d=2,a=buf(sr,d+.08);let p=0;for(
  add(a,filt(noise(sr,d+.08),sr,'bp',base*9,1.5),0,grit);return seamless(a,sr)};
 const roll=(sr,f,q,am)=>{const a=filt(filt(noise(sr,2.1),sr,'bp',f,q),sr,'lp',f*2.4);if(am)map(a,sr,am);return seamless(a,sr,.1)};
 const ticks=(sr,d,n,f,k,jit=0)=>{const a=buf(sr,d),c=filt(map(noise(sr,.03),sr,dec(k,.0003)),sr,'bp',f,2.5);for(let i=0;i<n;i++)addWrap(a,c,Math.round((i+uni()*jit)*a.length/n),.7+.3*uni());return a};
-function paving(sr){// joint of a paving slab under two wheels: clack-clack, four slabs a second at playbackRate 1
- const a=buf(sr,1),c=filt(map(noise(sr,.06),sr,dec(90,.0005)),sr,'bp',420,1.4),h=tone(sr,.05,150,dec(80));for(let i=0;i<4;i++)for(const[o,g]of[[0,1],[.07,.65]]){const s=Math.round((i*.25+o)*sr);addWrap(a,c,s,g*(.8+.2*uni()));addWrap(a,h,s,g*.4)}
- const bed=roll(sr,900,.6);for(let i=0;i<a.length;i++)a[i]+=bed[i%bed.length]*.18;return a}
+// Short, dry bursts. Filter before enveloping so the tails die at the edge.
+const dust=(sr,d,f,q,k)=>map(filt(noise(sr,d),sr,'bp',f,q),sr,dec(k,.0006));
+function paving(sr){
+ // The joints reach the two tyres a wheelbase apart. Only the rough ones shake the chain.
+ const a=map(roll(sr,850,.55),sr,()=>.23),h=tone(sr,.05,160,dec(95));
+ for(let i=0;i<22;i++){
+  const at=(i+.3+.16*rnd())*a.length/22,g=.3+.65*uni(),c=dust(sr,.05,440+uni()*250,1.3,100);
+  for(const [offset,w] of [[0,g],[.14,g*.68]]){const j=Math.round(at+sr*offset);addWrap(a,c,j,w);addWrap(a,h,j,w*.27)}
+  if(g>.66)for(let k=0;k<3;k++)addWrap(a,dust(sr,.025,2100+1600*uni(),3,210),Math.round(at+sr*(.01+.013*k+.004*rnd())),g*.42)
+ }return a}
+function gravel(sr){
+ const a=map(roll(sr,490,.72),sr,()=>.56);
+ for(let i=0;i<285;i++)addWrap(a,dust(sr,.03,800+3600*uni(),1+uni()*2,155+120*uni()),Math.floor(uni()*a.length),.13+.8*uni()**3);
+ return a}
+// Four wheel turns per second at rate 1. The pawls differ in pitch as well as tooth count.
+const hub=(sr,teeth,f)=>add(ticks(sr,1,4*teeth,f,520,.025),ticks(sr,1,4*teeth,f*.53,320,.04),0,.45);
+function chain(sr){
+ const a=ticks(sr,2,96,1750,280,.13);add(a,ticks(sr,2,96,3100,380,.1),0,.33);
+ return add(a,roll(sr,1050,1.6),0,.11)}
+function disc(sr){
+ // Broad shell resonances, not an engine note.
+ const a=add(roll(sr,128,6),roll(sr,236,4),0,.42);
+ return map(a,sr,t=>.84+.16*Math.cos(TAU*4*t))}
+const pads=sr=>map(add(roll(sr,1250,.8),roll(sr,2650,6),0,.32),sr,t=>.88+.12*Math.sin(TAU*4*t));
 function city(sr){const d=6,a=filt(filt(noise(sr,d+.3),sr,'lp',420),sr,'lp',700);map(a,sr,t=>.8+.2*Math.sin(TAU*t/3));add(a,filt(noise(sr,d+.3),sr,'bp',1100,.4),0,.06);const o=seamless(a,sr,.3);
  for(let i=0;i<3;i++){const f=300+uni()*140,h=map(add(tone(sr,.35,f,null,'saw'),tone(sr,.35,f*1.26,null,'saw')),sr,trap(.35,.03,.12));addWrap(o,filt(h,sr,'lp',900),Math.round(uni()*o.length),.012)}return o}
 function birds(sr){const a=buf(sr,8);for(let i=0;i<22;i++){const f=2600+uni()*2600,n=1+(uni()*4|0),g=.25+.75*uni(),s=uni()*8,sw=uni()<.5?1:-1;for(let k=0;k<n;k++)addWrap(a,tone(sr,.07,t=>f*(1+sw*(t*5-.15))+180*Math.sin(TAU*38*t),trap(.07,.012,.03)),Math.round((s+k*.11)*sr),g)}return a}
@@ -64,11 +85,12 @@ export const SOUNDS={
  ...WEATHER_SOUNDS,
  hop:['shot',.45,hop],land:['shot',.75,land],body:['shot',.85,body],
  grind:['loop',.6,grind],
- asphalt:['loop',.6,sr=>roll(sr,620,.5)],
- paving:['loop',.7,paving],
- grass:['loop',.6,sr=>roll(sr,1700,.6,t=>.6+.4*Math.abs(Math.sin(TAU*7*t)))],
+ asphalt:['loop',.6,sr=>roll(sr,570,.55,t=>.88+.08*Math.sin(13*t)+.04*Math.sin(46*t))],
+ paving:['loop',.7,paving],gravel:['loop',.65,gravel],
+ grass:['loop',.6,sr=>add(roll(sr,360,.7),roll(sr,2100,1.1,t=>.55+.24*Math.sin(23*t)+.17*Math.sin(55*t)),0,.46)],
  wind:['loop',.6,sr=>seamless(map(filt(noise(sr,4.3),sr,'bp',t=>330+90*Math.sin(TAU*t/2),.6),sr,t=>.75+.25*Math.sin(TAU*t*.75)),sr,.3)],
- freewheel:['loop',.6,sr=>ticks(sr,1,18,3600,260,.06)],
+ freewheel:['loop',.6,sr=>hub(sr,18,2400)],roadHub:['loop',.6,sr=>hub(sr,30,3400)],ttHub:['loop',.6,sr=>hub(sr,36,1950)],
+ disc:['loop',.6,disc],chain:['loop',.6,chain],pads:['loop',.6,pads],
  skid:['loop',.6,skid],
  engine:['loop',.5,sr=>motor(sr,52,[[1,.9],[2,.8],[3,.5],[4,.35],[6,.2],[8,.12]],.6,.35)],
  city:['loop',.45,city],birds:['loop',.4,birds],crowd:['loop',.5,crowd],
