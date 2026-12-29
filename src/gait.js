@@ -34,9 +34,16 @@ export const TABLE={w:256,h:64,s:1.5};
 export function table(){const{w,h,s}=TABLE,a=new Float32Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=leg(i/w,j/(h-1)*s);a.set([q.hip,q.knee,q.foot,q.pelvis],(j*w+i)*4)}return a}
 /** turns of the cranks per second at v m/s: he changes gear so that the legs stay between a slow push and a quick spin; uphill they go slower */
 export const spinAt=(v,grade=0)=>Math.min(v/1.9,.35+1.15*(1-Math.exp(-v/4.5)))*(1-.3*ss(.03,.1,grade));
-/** the cranks after h seconds. Pedalling: on; coasting: to the nearest level place, one foot ahead, one behind, and still; standing with the left foot on the ground, the right
- *  one brings its pedal back up to where the next push begins. 0 = the left foot on top */
-const READY=4;
-export function turnCrank(a,v,h,push,grade=0){if(push)return v>0?a+spinAt(v,grade)*TAU*h:a;if(v<.6){if(Math.abs(v)>.05)return a;let d=(READY-a)%TAU;if(d>.12)d-=TAU;else if(d<-TAU+.12)d+=TAU;return a+Math.max(-5*h,d*Math.min(1,4*h))}let d=Math.PI/2-a%Math.PI;if(d<-.9)d+=Math.PI;return a+d*(1-Math.exp(-6*h))}
+/** The cranks: s = {a: angle, 0 = the left foot on top; w: rad/s; still: he does not pedal}, after h seconds at v m/s. They start and stop with weight.
+ *  Coasting they come to rest level, one foot ahead, one behind. In a bend they stop too, whatever he asks for (at 25 degrees of lean the inner pedal would soon touch the road), with the
+ *  inner foot up; lean: positive = to the left. Standing with the left foot on the ground, the right one brings its pedal back up to where the next push begins */
+const READY=4,NEAR=6;
+export function turnCranks(s,v,h,push,grade=0,lean=0,legs=1/* below 1: tired, he turns them slower */){
+ const bank=Math.abs(lean),was=s.still;s.still=!push||v<=0||bank>(was?.3:.42);let y=7,to;
+ if(!s.still){s.w+=(spinAt(v,grade)*legs*TAU-s.w)*(1-Math.exp(-10*h));s.a+=s.w*h;return s.a}
+ if(v<.6){if(Math.abs(v)>.05){s.w*=Math.exp(-NEAR*h);s.a+=s.w*h;return s.a}to=READY;y=5}
+ else{const inner=lean>0?0:Math.PI,k=.8*ss(.14,.42,bank),p=s.a+s.w/y-inner,d=Math.atan2(Math.sin(p),Math.cos(p));to=inner+(d<0?-1:1)*Math.PI/2*(1-k)}
+ // the nearest such place from where they would run out by themselves
+ const run=s.a+s.w/y;to+=TAU*Math.round((run-to)/TAU);const x=s.a-to,j=s.w+x*y,e=Math.exp(-y*h);s.a=to+e*(x+j*h);s.w=Math.max(-7,Math.min(12,e*(s.w-j*y*h)));return s.a}
 /** the ankle of a rider at angle a of his crank, 0 = on top: toes up a little on the way down, heel up through the bottom and behind */
 export const ankleAt=a=>-.13+.15*Math.sin(a+.35);
