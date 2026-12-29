@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { leg as gaitLeg, cadence, strideAt, ankleAt } from './gait.js';
 import { CLIPS, loadClips, sample } from './clips.js';
-import { createMotion, createInertia, PACE } from './motion.js';
+import { createMotion, createInertia, pace } from './motion.js';
 import { fetchBody, bodyWithin } from './hero-body.js';
 await MeshoptSimplifier.ready;
 
@@ -1302,39 +1302,58 @@ function* build(own) {
   }
 
   /* ---------- motion matching: the captured takes follow the way he goes (src/motion.js) ---------- */
-  const want_ = { fut: new Float32Array(6), dir: new Float32Array(6), wx: 0, wz: 0 }, mv = { x: 0, z: 0, ax: 0, az: 0 };
-  /** state.move = [x, z]: the velocity he is asked for, world, m/s; without it he goes on as he does */
+  const want_ = { fut: new Float32Array(6), dir: new Float32Array(6), wx: 0, wz: 0 }, mv = { x: 0, z: 0, ax: 0, az: 0 }, soon = { vx: 0, vz: 0, ax: 0, az: 0, a: 0, w: 0, k: 0, face: null, aim: null };
+  /** state.move = [x, z]: the velocity he is asked for, world, m/s; without it he goes on as he does. state.pace: how he goes about it (foot.js) */
   function locomote(p, dt, state, yaw) {
     const m = state.move, speed = state.speed || 0; let x = mv.x, z = mv.z, wx, wz;
     if (m) { wx = m[0]; wz = m[1]; } else { x = wx = -Math.sin(yaw) * speed; z = wz = -Math.cos(yaw) * speed; }
     const v = Math.hypot(x, z), changed = Math.hypot(wx - want_.wx, wz - want_.wz) > .7; if (changed) { want_.wx = wx; want_.wz = wz; }
-    // the same laws as in foot.js, one second ahead
-    let vx = x, vz = z, a = yaw, px = 0, pz = 0, k = 0; const c = Math.cos(yaw), s = Math.sin(yaw), sp = Math.hypot(wx, wz), h = 1 / 15;
+    // the same law as in foot.js, one second ahead
+    const q = state.pace, c = Math.cos(yaw), s = Math.sin(yaw), sp = Math.hypot(wx, wz), h = 1 / 15; let px = 0, pz = 0, k = 0;
+    soon.vx = q ? q.vx : x; soon.vz = q ? q.vz : z; soon.ax = q ? q.ax : 0; soon.az = q ? q.az : 0; soon.a = yaw; soon.w = q ? q.w : yawRate; soon.k = q ? q.k : 0; soon.face = q ? q.face : null; soon.aim = q ? q.aim : null;
     for (let i = 1; i <= 15; i++) {
-      const ex = wx - vx, ez = wz - vz, e = Math.hypot(ex, ez), v0 = Math.hypot(vx, vz);
-      if (e > 1e-4) { const most = vx * wx + vz * wz < v0 * sp * .5 && sp ? PACE.turn : sp < v0 ? PACE.stop : PACE.start, q = Math.min(1 - Math.exp(-PACE.k * h), most * h / e); vx += ex * q; vz += ez * q; }
-      if (sp > .1 && !state.face) { const v1 = Math.hypot(vx, vz), f = .6 + .8 * Math.max(0, 1 - v1 / 3), tx = vx + wx * f, tz = vz + wz * f; if (tx * tx + tz * tz > .04) { const d = wrapA(Math.atan2(-tx, -tz) - a), top = (13 - .8 * Math.min(v1, 6)) * h; a += clamp(d * .6, -top, top); } }
-      px += vx * h; pz += vz * h;
-      if (i % 5 === 0) { want_.fut[k] = px * c - pz * s; want_.fut[k + 1] = px * s + pz * c; const d = a - yaw; want_.dir[k] = -Math.sin(d); want_.dir[k + 1] = -Math.cos(d); k += 2; }
+      pace(soon, wx, wz, h); px += soon.vx * h; pz += soon.vz * h;
+      if (i % 5 === 0) { want_.fut[k] = px * c - pz * s; want_.fut[k + 1] = px * s + pz * c; const d = soon.a - yaw; want_.dir[k] = -Math.sin(d); want_.dir[k + 1] = -Math.cos(d); k += 2; }
     }
     want_.walk = sp < 2.5 && v < 2.6; neutral(p); mm.step(dt, want_, v, changed, p); if (mm.jumped) inertia.break_(v > 3 || sp > 3 ? .07 : .1);
     contacts = mm.contacts; restW += ((sp < .05 && v < .12 ? 1 : 0) - restW) * (1 - Math.exp(-6 * dt)); if (sp < .05 && v < .06) contacts = 3;
     // standing about: other ways to wait, over the captured one
     if (restW < .5) { variant = 0; variantT = 6; }
     variantT -= dt; if (variantT < 0) { variant = (variant + 1 + (Math.random() < .5 ? 1 : 0)) % 3; variantT = 7 + Math.random() * 7; }
+    if (restW > .02) waiting(p, dt, state, yaw); else { rest.k = rest.v = rest.to = 0; rest.t = 1.5; }
     const v2 = variant === 2 ? 1 : 0; idleW[1] = clamp(idleW[1] + (v2 && restW > .5 ? dt / .9 : -dt / .5), 0, 1); if (idleW[1]) { neutral(q2); sample('idleArms', T, q2); overUpper(p, q2, ss(0, 1, idleW[1])); }
   }
   let restW = 1;
+  /* He waits: the weight goes over to the other leg, the free one is set down anew, he breathes and looks about, mostly where the camera looks (state.view = its heading) */
+  const rest = { k: 0, v: 0, to: 0, t: 3, n: 0, look: 0, lookTo: 0, lookT: 2, nod: 0 };
+  function waiting(p, dt, state, yaw) {
+    if ((rest.t -= dt) < 0) { // first he leaves the middle, then he goes from side to side
+      rest.to = (rest.to > 0 || !rest.to && Math.random() < .5 ? -1 : 1) * (.6 + .4 * Math.random()); rest.t = 4.5 + 6 * Math.random();
+      if (++rest.n % 2 === 0) { const f = feet[rest.to > 0 ? 0 : 1]; f.nx = (Math.random() - .5) * .07 + (rest.to > 0 ? -.02 : .02); f.nz = -.05 + Math.random() * .1; f.poke = true; f.wait = .8; } }
+    rest.v += ((rest.to - rest.k) * 7 - rest.v * 5) * dt; rest.k += rest.v * dt;
+    if ((rest.lookT -= dt) < 0) { rest.lookTo = Math.random() < .4 ? 0 : (Math.random() - .5) * 1.1; rest.lookT = 1.6 + 4 * Math.random(); }
+    const d = state.view === undefined ? 0 : wrapA(state.view - yaw), see = Math.abs(d) < 2 ? clamp(d * .55, -.7, .7) : 0; rest.look += (clamp(see + rest.lookTo * .6, -.85, .85) - rest.look) * (1 - Math.exp(-3.4 * dt));
+    const w = ss(0, 1, restW), k = rest.k * w, a = Math.abs(k), br = wave(T, .27);
+    p[F.hips] += .036 * k; p[F.hips + 1] -= .009 * a; p[F.hipsR + 2] += .055 * k; p[F.hipsR + 1] += .05 * k; p[F.spine + 2] -= .075 * k; p[F.spine + 1] -= .03 * k; p[F.head + 2] += .03 * k;
+    p[F.spine] += br * .009 * w; p[F.shrug] += (br * .012 + .01 * Math.max(0, k)) * w; p[F.shrug + 1] += (br * .012 + .01 * Math.max(0, -k)) * w;
+    p[F.head + 1] += rest.look * .8 * w; p[F.spine + 1] += rest.look * .16 * w; p[F.head] += .03 * Math.abs(rest.look) * w;
+  }
 
   /* ---------- the feet: planted in the world, stepping when the body turns or settles ---------- */
-  const feet = [0, 1].map(() => ({ at: V(), off: V(), from: V(), yaw: 0, yawFrom: 0, lock: false, held: false, step: 1, has: false, g: 0, tilt: 0, high: .05, time: .26, up: 0, flat: 1 }));
+  const feet = [0, 1].map(() => ({ at: V(), off: V(), from: V(), yaw: 0, yawFrom: 0, lock: false, held: false, step: 1, has: false, g: 0, tilt: 0, high: .05, time: .26, up: 0, flat: 1, nx: 0, nz: 0, poke: false, wait: 0, turn: 0, yOff: 0 }));
   const fw = V(), gInv = new THREE.Matrix4(), gPos = V(), lastPos = V();
   let lastYaw = 0, lastY = 0, vyS = 0, yawRate = 0, accS = 0, prevSpeed = 0, groundDrop = 0, reachDrop = 0;
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
   const BALL = .125, SOLE = .075;                 // the ball of the foot from the ankle: ahead, below
   /** p is in the group's space; mode 'gait' (contact bits), 'stand' (feet stay until a step is needed) or '' (leave them). What stands still is the ball
    *  of the foot: the heel comes up over it, the ankle follows */
+  let spinK = 0;
+  /** a foot that stands lets itself be turned on its ball when the body has gone too far round */
+  const pivot = (f, yaw, most) => { const d = wrapA(yaw - f.yaw); if (Math.abs(d) > most) f.yaw += d - Math.sign(d) * most; };
   function plant(p, dt, mode, state, groupYaw) {
+    // turning where he stands: the feet leave the take and step round under him, the one on the inside of the turn first
+    const w = state.pace ? state.pace.w : 0, spin = mode && Math.abs(w) > 1.3 && Math.hypot(mv.x, mv.z) < (spinK > .5 ? .6 : .4) ? 1 : 0; spinK += (spin - spinK) * (1 - Math.exp(-14 * dt)); if (spin) mode = 'stand';
+    if (mode && spinK > .01) for (const [n, s] of SIDES) { const o = F['foot' + n], r = F['footR' + n]; p[o] = lerp(p[o], s * .13, spinK); p[o + 2] = lerp(p[o + 2], .012, spinK); p[o + 1] = lerp(p[o + 1], ANKLE, spinK); p[r] = lerp(p[r], 0, spinK); p[r + 1] = lerp(p[r + 1], -s * .12, spinK); }
     if (!mode) {
       groundDrop = reachDrop = 0; if (base !== 'dismount' && base !== 'getup' && base !== 'vault' || mode === 0) { for (const f of feet) f.has = false; return; }
       for (let i = 0; i < 2; i++) { // off the bike or up from the ground: what comes next goes on from where the feet really are
@@ -1353,16 +1372,19 @@ function* build(own) {
       let x = bx, z = bz, lift = 0, a = yaw; f.flat += ((mode === 'stand' ? 1 : 0) - f.flat) * (1 - Math.exp(-(mode === 'stand' ? 10 : 30) * dt));
       const sink = (mode === 'stand' ? f.flat : Math.min(f.flat, contacts >> i & 1)) * (wantY - gy - SOLE * Math.cos(th) + BALL * Math.sin(th));      // standing he stands on it, whatever foot the take has in the air
       if (mode === 'stand') {
-        const far = Math.hypot(bx - f.at.x, bz - f.at.z);
-        if (f.step >= 1 && other.step >= 1 && (far > .11 || Math.abs(wrapA(yaw - f.yaw)) > .45)) { f.step = 0; f.from.copy(f.at); f.yawFrom = f.yaw; f.high = .05 + Math.min(.08, far * .3); f.time = .26 + Math.min(.14, far * .3); }
+        const c = Math.cos(groupYaw), s = Math.sin(groupYaw), tx = bx + (f.nx * c + f.nz * s) * restW, tz = bz + (-f.nx * s + f.nz * c) * restW, far = Math.hypot(tx - f.at.x, tz - f.at.z); if (f.poke && (f.wait -= dt) < 0 && f.step >= 1 && other.step >= 1) { f.poke = false; if (far > .03) f.now = true; }
+        const off = Math.abs(wrapA(yaw - f.yaw)), first = !spin || i === (w > 0 ? 0 : 1) || Math.abs(wrapA(groupYaw - other.yaw)) < .45;
+        if (f.step >= 1 && other.step >= 1 && first && (f.now || far > .11 || off > (spin ? .3 : .45))) { f.high = f.now ? .045 : .045 + Math.min(.08, far * .3); f.time = f.now ? .46 : spin ? .23 : .32 + Math.min(.12, far * .3); f.now = false; f.step = 0; f.from.copy(f.at); f.yawFrom = f.yaw; f.turn = wrapA(yaw - f.yaw); }
         if (f.step < 1) {
           // where the body will be when the foot comes down
           f.step = Math.min(1, f.step + dt / f.time); const u = ss(.14, .9, f.step), t = f.time * (1 - f.step);
-          f.at.set(lerp(f.from.x, bx + mv.x * t, u), 0, lerp(f.from.z, bz + mv.z * t, u)); f.yaw = f.yawFrom + wrapA(yaw - f.yawFrom) * u; lift = f.high * Math.sin(Math.PI * Math.pow(f.step, .6));
+          const e = clamp(w * (t + .1) * spinK, -.9, .9), ce = Math.cos(e), se = Math.sin(e), rx = tx - gPos.x, rz = tz - gPos.z;
+          f.at.set(lerp(f.from.x, gPos.x + rx * ce + rz * se + mv.x * t, u), 0, lerp(f.from.z, gPos.z - rx * se + rz * ce + mv.z * t, u)); let d = wrapA(yaw + e - f.yawFrom); d -= 6.2832 * Math.round((d - f.turn) / 6.2832); f.turn = d; f.yaw = f.yawFrom + d * u; lift = f.high * Math.sin(Math.PI * Math.pow(f.step, .6));
         }
-        x = f.at.x; z = f.at.z; a = f.yaw; f.lock = true; f.off.set(0, 0, 0);
+        else pivot(f, yaw, .7);
+        x = f.at.x; z = f.at.z; a = f.yaw; f.lock = true; f.off.set(0, 0, 0); f.yOff = 0;
       } else {
-        if (f.step < 1) { f.up = f.high * Math.sin(Math.PI * Math.pow(f.step, .6)); f.step = 1; f.lock = false; f.held = f.up > .02; f.off.set(f.at.x - bx, 0, f.at.z - bz); }     // he goes off in the middle of a step
+        if (f.step < 1) { f.up = f.high * Math.sin(Math.PI * Math.pow(f.step, .6)); f.step = 1; f.lock = false; f.held = f.up > .02; f.off.set(f.at.x - bx, 0, f.at.z - bz); f.yOff = wrapA(f.yaw - yaw); }     // he goes off in the middle of a step
         const down = (contacts >> i & 1) === 1;
         if (down && !f.lock && !f.held) { f.lock = true; f.at.set(bx + f.off.x, 0, bz + f.off.z); f.yaw = yaw; }
         else if (!down && f.lock) { f.lock = false; f.off.set(f.at.x - bx, 0, f.at.z - bz); }
@@ -1370,9 +1392,9 @@ function* build(own) {
         if (f.lock && Math.hypot(f.at.x - bx, f.at.z - bz) > .3 + .02 * v) { f.lock = false; f.off.set(f.at.x - bx, 0, f.at.z - bz); f.held = true; }
         const behind = f.off.x * f.off.x + f.off.z * f.off.z; if (!down || f.held && behind < .002 && f.up < .025) f.held = false;
         const over = f.lock || !(f.held || !down) ? 0 : Math.min(.09, Math.sqrt(behind) * .4); if (over > f.up) f.up += (over + .02 - f.up) * (1 - Math.exp(-30 * dt));      // it catches up through the air, not along the ground
-        if (f.lock) { x = f.at.x; z = f.at.z; a = f.yaw += clamp(wrapA(yaw - f.yaw), -.5 * dt, .5 * dt); }
+        if (f.lock) { x = f.at.x; z = f.at.z; f.yaw += clamp(wrapA(yaw - f.yaw), -.5 * dt, .5 * dt); pivot(f, yaw, .5); a = f.yaw; f.yOff = wrapA(a - yaw); }
         f.up *= Math.exp(-13 * dt); lift = f.up;
-        if (!f.lock) { f.off.multiplyScalar(Math.exp(-13 * dt)); x += f.off.x; z += f.off.z; f.at.set(x, 0, z); }
+        if (!f.lock) { f.off.multiplyScalar(Math.exp(-13 * dt)); x += f.off.x; z += f.off.z; f.at.set(x, 0, z); f.yOff *= Math.exp(-13 * dt); a = f.yaw = yaw + f.yOff; }
       }
       // the ground under the sole, when the game gives it: slopes tilt it, on the edge of a kerb it lies on the upper side, in the air it looks ahead
       let g = 0, tilt = 0;
@@ -1404,7 +1426,7 @@ function* build(own) {
   }
 
   /* ---------- the body feels the road, the speed and what is going on ---------- */
-  let leanX = 0, leanZ = 0, jolt = 0, joltV = 0, lookW = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, lookK = 1;
+  let leadH = 0, leadS = 0, leanX = 0, leanZ = 0, jolt = 0, joltV = 0, lookW = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, lookK = 1;
   const lookP = V(), lookAtV = V();
   /** hero.lookAt([x,y,z]|Vector3|null, weight): eyes, head and chest turn to it (also state.look) */
   function lookAt(point, weight = 1) { if (point) { lookAtV.set(point.x ?? point[0], point.y ?? point[1], point.z ?? point[2]); lookTarget = lookAtV; lookK = weight; } else lookTarget = null; }
@@ -1431,11 +1453,12 @@ function* build(own) {
     } else {
       jolt = joltV = 0;
       // his weight goes where he is pushed: into a start, back into a stop, into the curve. The feet stay behind, the hips and the trunk go, the head stays level
-      const yaw = lastYaw, c = Math.cos(yaw), sn = Math.sin(yaw), side = Math.atan((mv.ax * c - mv.az * sn) / 9.81), fore = Math.atan(-(mv.ax * sn + mv.az * c) / 9.81), k = CLIPS.ready ? .42 : .6;
+      const q = state.pace, ax = q ? q.ax : mv.ax, az = q ? q.az : mv.az, yaw = lastYaw, c = Math.cos(yaw), sn = Math.sin(yaw), side = Math.atan((ax * c - az * sn) / 9.81), fore = Math.atan(-(ax * sn + az * c) / 9.81), k = CLIPS.ready ? .42 : .6;
       leanX += (clamp(side * k, -.24, .24) - leanX) * (1 - Math.exp(-9 * dt)); leanZ += (clamp(fore * k * .6, -.16, .2) - leanZ) * (1 - Math.exp(-9 * dt));
       p[F.hips] += Math.sin(leanX) * .8; p[F.hips + 2] -= Math.sin(leanZ) * .55; p[F.hips + 1] -= (1 - Math.cos(leanX)) * .9 + Math.abs(leanZ) * .06;
       p[F.hipsR + 2] -= leanX * .9; p[F.spine + 2] += leanX * .1; p[F.head + 2] += leanX * .65; p[F.hipsR] += leanZ * .45; p[F.spine] += leanZ * .6; p[F.head] -= leanZ * .7;
-      p[F.head + 1] += clamp(yawRate * .08, -.4, .4); p[F.spine + 1] += clamp(yawRate * .02, -.1, .1);
+      // the head turns first to where he is going, the shoulders come after it, then the hips and the feet
+      const to = q && q.aim != null ? wrapA(q.aim - yaw) : yawRate * .1; leadH += (clamp(to * .8, -1.05, 1.05) - leadH) * (1 - Math.exp(-13 * dt)); leadS += (leadH - leadS) * (1 - Math.exp(-10 * dt)); p[F.spine + 1] += leadS * .24; p[F.head + 1] += leadH - leadS * .24;
     }
     // a blow that does not floor him: the trunk goes with it and springs back, the head comes after, the hips give a little
     if (hit.on) {
@@ -1733,6 +1756,8 @@ function* build(own) {
     get base() { return base; }, playing: name => layers.some(l => l.name === name && !l.out) || base === name,
     stats: { tris: geo.index.count / 3, verts: geo.attributes.position.count, ms: Math.round(performance.now() - t0), times },
     ragdoll, joints, lookAt, impulse,
+    /** seconds until the foot in the air comes down: foot.js stops him over it */
+    get footfall() { return mm.ready ? mm.landing() : .2; },
     get contacts() { return contacts; }, get matching() { return mm.ready ? mm.info() : null; }, feet, inertia, get drops() { return [groundDrop, reachDrop, leanZ]; },
     /** the captured clips for play(): name → {dur, hit = moment of the blow}, seconds */
     get clips() { const o = {}; for (const n in CLIPS.by) if (!n.startsWith('mm:')) o[n] = { dur: +CLIPS.by[n].dur.toFixed(2), hit: CLIPS.by[n].hit || 0 }; return o; },

@@ -26,7 +26,7 @@ export function stage(o = {}) {
       Object.assign(rs, { speed: on ? p.v : 0, steer: p.steer, brake: p.brake, crank: p.crank }); ride.update(H, rs);
       Object.assign(st, { mode: p.mode, speed: p.v, steer: p.steer, lean: p.lean, brake: p.brake, air: p.air, airT: p.airT, vy: p.vy, wheelie: p.wheelie, stoppie: p.stoppie, drift: p.drift, slip: p.slip, bump: Math.max(p.bump, p.boost && p.v > 2.5 ? .62 : 0), vault: p.vault, rise: p.rise, pitch: p.pitch, pace: p.pace, view: cam.yaw, throttle: p.throttle, settle: p.settle, thr: p.throttle });
       if (base === 'foot') { move[0] = p.wx || 0; move[1] = p.wz || 0; st.move = move; } else st.move = null;
-      const t0 = performance.now(); hero.update(H, st); s.ms += performance.now() - t0; s.frames++; cam.update(H); world.updateMatrixWorld(true); return s;
+      const t0 = performance.now(); hero.update(H, st); p.footfall = hero.footfall; s.ms += performance.now() - t0; s.frames++; cam.update(H); world.updateMatrixWorld(true); return s;
     },
     run(sec, inp, each) { for (let i = 0; i < Math.round(sec / H); i++) { s.step(typeof inp === 'function' ? inp(i * H, p, s) : inp); each?.(i * H, s); } return s; } };
   return s;

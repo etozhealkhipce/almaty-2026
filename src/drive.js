@@ -527,8 +527,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    if(me.combo.t>0&&!(slide.on||stunt.wheel||stunt.stop||me.air>0)){me.combo.t-=h;if(me.combo.t<=0)endCombo(false)}
    if(base==='ride'){ride(h,inp);if(base==='ride'){bike.x=me.x;bike.z=me.z;bike.a=me.a;bike.y=me.y;bike.lean=me.lean}}
    else{bikeStep(h);if(base==='ragdoll')ragStep(h);else if(leap.T){// over a fence, one hand on it
-     leap.t+=h;const k=Math.min(1,leap.t/leap.T);me.vault=k;me.x=leap.x0+(leap.x1-leap.x0)*k;me.z=leap.z0+(leap.z1-leap.z0)*k;me.y+=(ground(me.x,me.z)-me.y)*ease(14,h);me.air=Math.sin(Math.PI*Math.min(1,k*1.04))*leap.h;hopQ=false;
-     if(k>=1){leap.T=0;me.vault=0;me.air=0;emit('drive:land',{x:me.x,z:me.z,speed:2})}}
+     leap.t+=h;leap.T0=leap.T;const k=Math.min(1,leap.t/leap.T);me.vault=k;me.x=leap.x0+(leap.x1-leap.x0)*k;me.z=leap.z0+(leap.z1-leap.z0)*k;me.y+=(ground(me.x,me.z)-me.y)*ease(14,h);me.air=Math.sin(Math.PI*Math.min(1,k*1.04))*leap.h;hopQ=false;
+     if(k>=1){leap.T=0;me.vault=0;me.air=0;foot.carry(me,(leap.x1-leap.x0)/leap.T0,(leap.z1-leap.z0)/leap.T0);emit('drive:land',{x:me.x,z:me.z,speed:2})}}
    else{const free=!locks.size&&mounting<=0;foot.step(me,h,free?inp:none);me.y+=(ground(me.x,me.z)-me.y)*ease(14,h);
      if(inp.space&&!spaceWas)hopQ=true;
      if(free&&me.air<=0&&(hopQ||inp.run&&(inp.mx||inp.mz))){const l=foot.over(me,inp,hopQ?1.1:.55);if(l){Object.assign(leap,l,{x0:me.x,z0:me.z,t:0});me.v=leap.v;hopQ=false;emit('drive:vault',{x:me.x,z:me.z,what:l.what})}}
