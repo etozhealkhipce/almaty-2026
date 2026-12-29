@@ -1,0 +1,5 @@
+// unpacks the mesh files as the game does and compares sizes: node check.mjs <public/models/cathedral>
+import fs from 'node:fs';import zlib from 'node:zlib';
+const dir=process.argv[2];for(const f of['mid.bin','near.bin']){const b=zlib.gunzipSync(fs.readFileSync(dir+'/'+f)),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n));let at=4+n,bad=0,tot=0;
+ for(const g of h.groups){const len=b.subarray(at,at+g.faces);let v=0,t=0;for(const k of len){v+=k;t+=k-2}if(v!==g.verts||t!==g.tris)bad++;at+=g.faces*5;const k=g.verts*3,lo=b.subarray(at,at+k),hi=b.subarray(at+k,at+2*k);for(const[a,name]of[[0,'x'],[1,'y'],[2,'z']]){let s=0,mi=1e9,ma=-1e9;for(let i=0;i<g.verts;i++){const j=a*g.verts+i;s=(s+(lo[j]|hi[j]<<8))<<16>>16;mi=Math.min(mi,s);ma=Math.max(ma,s)}const q=h.q/32767;if(Math.abs(mi*q-g.min[a])>.02||Math.abs(ma*q-g.max[a])>.02){bad++;console.log(f,g.name,name,mi*q,ma*q,g.min[a],g.max[a])}}at+=k*2+3*(g.vn?g.verts:g.faces)+g.uvs*4;tot+=g.tris}
+ console.log(f,'groups',h.groups.map(g=>g.name).join(' '),'triangles',tot,'rest',b.length-at,bad?'BAD '+bad:'good')}

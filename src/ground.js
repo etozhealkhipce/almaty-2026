@@ -10,8 +10,8 @@ export const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.
 // how worn the asphalt is, from the floor under the oil in G of the ground picture (city/ground.js): yard 1, small street .65, avenue .3
 float wornBy(float g){return mix(mix(1.,.65,smoothstep(.02,.07,g)),.3,smoothstep(.29,.38,g));}
 float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}${CRACK}${LAWN}`;
-function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new Float32Array(n*3),nn=new Float32Array(n*3),u=new Float32Array(n*2);for(let i=0;i<n;i++){p[3*i]=m.v[2*i];p[3*i+1]=y;p[3*i+2]=m.v[2*i+1];nn[3*i+1]=1;u[2*i]=m.v[2*i];u[2*i+1]=-m.v[2*i+1]}
- const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
+function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new Float32Array(n*3),nn=new Float32Array(n*3),u=new Float32Array(n*2);for(let i=0;i<n;i++){p[3*i]=m.v[2*i];p[3*i+1]=m.y?m.y[i]:y;p[3*i+2]=m.v[2*i+1];nn[3*i+1]=1;u[2*i]=m.v[2*i];u[2*i+1]=-m.v[2*i+1]}
+ if(m.n)nn.set(m.n);/* the square of the cathedral has relief: src/square */const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));const o=new THREE.Mesh(g,mat);o.receiveShadow=true;return o}
 // litter tile, 2 x 2 m: single leaves, each with its own threshold, so a density decides which whole leaves lie there
 async function bakeLitter(tc,tm){const load=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const[c,o]=await Promise.all([load('./tex/LeafSet004_Color.avif'),load('./tex/LeafSet004_Opacity.avif')]);
@@ -112,8 +112,8 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
  G.add(looseLeaves(den));
  const conc=new THREE.MeshStandardMaterial({map:tex('Concrete034_Color',true,.5),normalMap:tex('Concrete034_NormalGL',false,.5),color:0xc4c0b8,roughness:.95,side:2});conc.onBeforeCompile=barMaterial;
  const ar=flat(W.aryk,-.42,new THREE.MeshStandardMaterial({color:0x4a4436,roughness:.35,map:tex('Ground037_Color',true,.5)}));G.add(ar);
- const e=new Geo(),strip=(r,y0,y1,w)=>{const n=r.length/2;let s=0;for(let i=0;i<n-1;i++){const ax=r[2*i],az=r[2*i+1],bx=r[2*i+2],bz=r[2*i+3],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const nx=-(bz-az)/L,nz=(bx-ax)/L;e.quad([ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az],[nx*BAR,0,nz*BAR],[s,0,s+L,0,s+L,y1-y0,s,y1-y0]);if(w)for(const g of[1]){const ox=-nx*w*g,oz=-nz*w*g;e.quad([ax,y1,az],[bx,y1,bz],[bx+ox,y1,bz+oz],[ax+ox,y1,az+oz],[0,BAR,0],[s,0,s+L,0,s+L,w,s,w])}s+=L}};
- for(const r of W.roadEdge)strip(r,0,.165,.17);for(const r of W.arykEdge)strip(r,-.42,.17,-.13);
+ const e=new Geo(),strip=(r,y0,y1,w,up)=>{const n=r.length/2;let s=0;for(let i=0;i<n-1;i++){const ax=r[2*i],az=r[2*i+1],bx=r[2*i+2],bz=r[2*i+3],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const nx=-(bz-az)/L,nz=(bx-ax)/L,ya=y1+(up?up(ax,az):0),yb=y1+(up?up(bx,bz):0);e.quad([ax,y0,az],[bx,y0,bz],[bx,yb,bz],[ax,ya,az],[nx*BAR,0,nz*BAR],[s,0,s+L,0,s+L,y1-y0,s,y1-y0]);if(w)for(const g of[1]){const ox=-nx*w*g,oz=-nz*w*g;e.quad([ax,ya,az],[bx,yb,bz],[bx+ox,yb,bz+oz],[ax+ox,ya,az+oz],[0,BAR,0],[s,0,s+L,0,s+L,w,s,w])}s+=L}};
+ for(const r of W.roadEdge)strip(r,0,.165,.17);for(const r of W.arykEdge)strip(r,-.42,.17,-.13);for(const r of W.square?.kerbs||[])strip(r,0,.165,.17,W.square.up);/* src/square/ground.js */
  const em=new THREE.Mesh(e.build(),conc);em.receiveShadow=true;G.add(em);
  // markings
  const mk=new Geo(),paint=new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,transparent:true,depthWrite:false});
