@@ -1240,7 +1240,7 @@ function* build(own) {
     for (const [n, s, bar] of SIDES) {
       const b = G[bar], outer = d * sat(sd * s);                          // in a slide the outer elbow goes up
       set(p, 'hand' + n, b.x + s * .05 * Math.sin(Math.PI * under), b.y + .004, b.z); set(p, 'handF' + n, s * mix('fingers', 0), mix('fingers', 1), mix('fingers', 2)); set(p, 'handP' + n, s * mix('palm', 0), mix('palm', 1), mix('palm', 2));
-      set(p, 'elbow' + n, s * lerp(mix('elbow', 0), fit.tight[0], tuck), lerp(mix('elbow', 1), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(mix('elbow', 2), fit.tight[2], tuck)); set(p, 'curl' + n, .75, .95, 1.0);
+      set(p, 'elbow' + n, s * lerp(mix('elbow', 0), fit.tight[0], tuck), lerp(mix('elbow', 1), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(mix('elbow', 2), fit.tight[2], tuck)); if (fit.curl) set(p, 'curl' + n, mix('curl', 0), mix('curl', 1), mix('curl', 2)); else set(p, 'curl' + n, .75, .95, 1.0);
     }
     // bend just enough for the arms to reach the bars with soft elbows (straight in a wheelie, folded in a tuck)
     let lo = -.25, hi = 1.05;

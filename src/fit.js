@@ -6,13 +6,14 @@
  *  back, over: the hips behind the middle of the saddle and over its top, m (for his own body, over = seat bones in the cushion)
  *  stand: 0 … 1 how far he comes out of the saddle · rise: his hips over the lower pedal when he is up, m · ahead: how far behind the cranks they are then, m
  *  fingers, palm, elbow: how the hand lies on the grip and where the elbow points, for the RIGHT side [out, up, back]; tight: the same elbow when he is low
+ *  curl: bend of thumb, index and the rest, 0 open … 1 fist (left out: a fist round a bar); tools/bikes/grip.mjs finds fingers, palm and curl for a new handlebar
  *  foot: where the ball of his left foot stands beside the frame when he stops: [out, behind the cranks] · hold: where the free hand rests while he gets on: [out, over the saddle, behind it]
  *  astride: how far the trunk bends when he stands over the frame with a foot on the ground, rad (left out: .1, upright)
  *  low: only where the bicycle has a second place for the hands (ride.grips.lowL, lowR: the drops, the extensions): the same words for that place, from: speed at which he goes there, m/s, quiet: only straight on and without the brakes */
 export const FIT = {
   bike: { arm: .535, drop: .05, tuck: .115, hips: .12, back: .03, over: .112, stand: 1, rise: .945, ahead: .06, fingers: [-.18, -.42, -.9], palm: [-.1, -.92, .42], elbow: [.85, -.25, .5], tight: [.55, -.75, .5], foot: [.31, -.02], hold: [.02, .07, -.145] },
   // hands on the hoods, at speed in the drops
-  road: { arm: .515, drop: .0, tuck: .02, hips: .30, back: .03, over: .108, stand: 1, rise: .945, ahead: .02, fingers: [-.10, .06, -1], palm: [-.42, -.88, .12], elbow: [.6, -.6, .5], tight: [.5, -.8, .5], foot: [.31, -.02], hold: [.02, .07, -.12], astride: .34,
-    low: { from: 7.5, quiet: false, arm: .50, fingers: [-.05, -.75, -.66], palm: [-.55, -.35, -.75], elbow: [.6, -.5, .6] } },
+  road: { arm: .515, drop: .0, tuck: .02, hips: .30, back: .03, over: .108, stand: 1, rise: .945, ahead: .02, fingers: [.093, -.622, -.777], palm: [-.943, -.306, .132], curl: [.60, .27, .42], elbow: [.6, -.6, .5], tight: [.5, -.8, .5], foot: [.31, -.02], hold: [.02, .07, -.12], astride: .34,
+    low: { from: 7.5, quiet: false, arm: .50, fingers: [.243, -.293, -.925], palm: [-.969, -.027, -.246], curl: [.80, .61, .67], elbow: [.6, -.5, .6] } },
 };
 export const fitOf = kind => FIT[kind] || FIT.bike;
