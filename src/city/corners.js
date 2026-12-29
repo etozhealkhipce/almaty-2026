@@ -3,7 +3,7 @@
 //   T.things   gets the large ones, [x, z, turn, kind, variant, metres above the usual level]: solid by src/props-feet.json
 //   T.corners  the small ones and what hangs on a wall, [x, z, turn, kind, variant, height over the ground]: nothing to run into
 //   T.stains   [x, z, ux, uz, half length, half width, strength]: oil and damp, drawn with the patches of src/contact.js
-// Old yards are full, new ones nearly empty. Nothing on a road, a pavement, a trodden path, a drive, in a ditch or before a door; no kind twice within 9 m, no variant twice within 45 m.
+// Old yards are full, new ones nearly empty. Nothing on a road, a pavement, a trodden path, a drive, in a ditch or before a door; no kind twice within some 8 m, no variant twice within 45 m.
 import {bays,hash} from './series.js';import {N,RES,TILE} from './sim.js';import {FEET} from './furniture.js';import {PROUD,BACK} from './walls.js';
 /** [variants, half length, metres to the wall behind, metres to the front] */
 export const KIND={x_pallets:[4,.66,.47,.45],x_crates:[4,.74,.42,.44],x_tyres:[4,.70,.47,.38],x_planks:[4,.88,.32,.40],x_sofa:[4,1.02,.49,.50],x_bricks:[4,.74,.47,.44],x_cellar:[3,1.62,.62,.74],x_backdoor:[3,1.22,.53,.54],x_barrier:[2,.2,.2,.2],
