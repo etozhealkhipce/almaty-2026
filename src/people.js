@@ -68,7 +68,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  const mayCross=(p,zn)=>{const z=zs[zn-1],need=(z.w+2)/p.sp;if(z.lit){const T=traffic.phase(),end=z.ew?36:18+0;if(!(z.ew?(T>=18&&T+need<end):T+need<18))return false}
   if(traffic)for(const c of traffic.cars){if(!c.live||c.v<1.2)continue;const dx=z.x-c.x,dz=z.z-c.z,a=dx*c.ux+dz*c.uz;if(a>-3&&a<10+c.v*3.2&&Math.abs(dx*c.uz-dz*c.ux)<z.w/2+1)return false}return true};
  /** he has come to stand after a stop */
- const stood=p=>{if(p.then){p.then=0;p.plan=0;p.P=[];p.k=0;p.idle=p.long?(p.pal?10:5)+R()*14:1.2+R()*2.5}};
+ const stood=p=>{if(p.then){p.then=0;p.plan=0;p.P=[];p.k=0;p.idle=p.long?(p.pal?14:8)+R()*20:1.2+R()*2.5}};
  /** he looks about while he stands: the head is held on one thing, then moves to another */
  const about=p=>p.look=Math.round(Math.sin(sim.t*.37+p.i*3)*1.3+Math.sin(sim.t*.91+p.i)*.4)*.42;
  const road=p=>{const c=cell(p.x,p.z);p.road=c>=0&&zeb[c]>0},lost=p=>{p.st=0;p.P=[];p.k=0;p.plan=p.then=0};
@@ -88,7 +88,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
    if(p.idle>0){p.idle-=dt;if(p.v>0)walk(p,p.a,0,dt,move);about(p);const m=p.pal;p.chat=false;
     if(m&&m.live&&!m.act&&p.v<.2){const to=Math.atan2(p.x-m.x,p.z-m.z),d=wrap(to-p.a);face(p,to,dt);if(!p.mv&&(m.vs||0)<.3&&Math.abs(d)<1.2&&Math.hypot(m.x-p.x,m.z-p.z)<1.7){p.chat=true;p.look=Math.max(-.5,Math.min(.5,d*.6))}}
     if(p.idle<=0&&!route(p)){if(df<45){p.idle=2}else{p.live=false;p.x=p.z=1e6}}continue}p.look*=1-Math.min(1,dt*3);p.chat=false;
-   if(p.P[p.k]===undefined){if(p.v>.15){p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=4+R()*10;else if(!route(p))p.idle=3}continue}
+   if(p.P[p.k]===undefined){if(p.v>.15){p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(!route(p))p.idle=3}continue}
    let q,e,qx,qz,ex,ez,sl,ux,uz,al;for(;;){q=p.P[p.k-1];e=p.P[p.k];qx=X(q);qz=Z(q);ex=X(e);ez=Z(e);sl=Math.hypot(ex-qx,ez-qz)||1;ux=(ex-qx)/sl;uz=(ez-qz)/sl;al=(p.x-qx)*ux+(p.z-qz)*uz;if(al>sl-.45&&p.P[p.k+1]!==undefined){p.k++;continue}break}
    const last=p.P[p.k+1]===undefined,rem=sl-al;if(last&&rem<.3)p.k++;
    // before he is at the end he knows where it goes on, or that he will stand there
@@ -120,8 +120,8 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
   for(const p of list){if(!p.live)continue;let look=p.look;if(p.down){p.hl=0;continue}if(!far){const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d<20){const fx=-Math.sin(me.a||0),fz=-Math.cos(me.a||0),t=Math.max(-.1,Math.min(1.3,dx*fx+dz*fz)),ex=dx-fx*t,ez=dz-fz*t,e=Math.hypot(ex,ez);
     if(e<.62&&!sim.late||e<.4&&Math.abs(me.v||0)<3.5){const q=Math.min(.62-e,4.5*dt),k=e>.02?1/e:0,nx=k?ex*k:-fz*p.side,nz=k?ez*k:fx*p.side;if(free(p.x+nx*q,p.z+nz*q)){p.x+=nx*q;p.z+=nz*q}}
     // he hears or sees him come: a look a few seconds before he is there, held until he has passed; the quiet ones only when it is close
-    const s=me.v<-.1?-1:1,mv=Math.abs(me.v||0),tt=(dx*fx+dz*fz)*s/Math.max(mv,.6),lat=Math.abs(dz*fx-dx*fz);if(p.ds||p.lets||d<3||mv>.6&&tt>-.35&&tt<1.7+1.3*own(p,4)&&lat<(own(p,5)<.25?2:4.5))p.see=.5+.5*own(p,6);
-    if(p.see>0){const a=wrap(Math.atan2(dx,dz)-p.a);if(Math.abs(a)<2.3||d<7)look=Math.max(-1.15,Math.min(1.15,a))}}else if(!(d<30))p.see=0}p.see=(p.see||0)-dt;
+    const s=me.v<-.1?-1:1,mv=Math.abs(me.v||0),tt=(dx*fx+dz*fz)*s/Math.max(mv,.6),lat=Math.abs(dz*fx-dx*fz);if(p.ds||p.lets||d<3||mv>.6&&tt>-.35&&tt<2+1.3*own(p,4)&&lat<(own(p,5)<.25?2:4.5))p.see=.5+.5*own(p,6);
+    if(p.see>0){const a=wrap(Math.atan2(dx,dz)-p.a);if(Math.abs(a)<2.4||d<9)look=Math.max(-1.15,Math.min(1.15,a))}}else if(!(d<30))p.see=0}p.see=(p.see||0)-dt;
    p.hw=(p.hw||0)+((look-(p.hl||0))*42-13*(p.hw||0))*Math.min(dt,.05);p.hl=(p.hl||0)+p.hw*Math.min(dt,.05)}
   // steps follow the ground really covered: phase = distance / stride, so a standing foot does not slide
   for(const p of list){const h=p.ht||1,dx=p.x-(p.lx??p.x),dz=p.z-(p.lz??p.z);let d=p.lid===p.id?-dx*Math.sin(p.a)-dz*Math.cos(p.a):0;if(Math.abs(d)>.3)d=0;p.lx=p.x;p.lz=p.z;p.lid=p.id;if(!p.live||!(dt>0))continue;

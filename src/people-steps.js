@@ -9,8 +9,8 @@ const first=c=>c.f[1]*N/c.T,last=c=>(c.f[N]-c.f[N-1])*N/c.T;// metres a second a
 /** which skeleton moves him; people.js sets p.sex when his figure is chosen */
 export const sexOf=p=>p.sex||(p.i%4<2?'f':'m');
 /** p.mv = {n name, c curves, u 0…1 how far it has run, T seconds, s share of its turn he makes, add turn beside it, k length of the way against the recording} · p.mn counts them */
-function play(p,n,turn,k,rate){const c=MOVES[sexOf(p)][n],Y=c.y[N];p.mv={n,c,u:0,T:c.T/rate,s:Y?turn/Y:1,add:Y?0:turn,k,to:p.a+turn,S:p.S||0};p.mn=(p.mn||0)+1;p.w=0}
-const which=(d,w)=>(d>0?'L':'R')+(Math.abs(d)<1.5?60:Math.abs(d)<2.45?120:180)+w;
+function play(p,n,turn,k,rate){const c=MOVES[sexOf(p)][n],Y=c.y[N];p.mv={n,c,u:0,T:c.T/rate*Math.max(1,Y?turn/Y:1),s:Y?turn/Y:1,add:Y?0:turn,k,to:p.a+turn,S:p.S||0};p.mn=(p.mn||0)+1;p.w=0}
+const which=(d,w)=>(d>0?'L':'R')+(Math.abs(d)<1.4?60:Math.abs(d)<2.45?120:180)+w;
 /** he sets off towards `dir` (as p.a), turning into it with his first steps */
 export function start(p,dir,sp){const d=wrap(dir-p.a),n=Math.abs(d)<.55?'start':which(d,'w'),v=last(MOVES[sexOf(p)][n]),rate=clamp(sp/v,.8,1.1)*(p.style===2?.92:1);play(p,n,d,clamp(sp/v/rate,.7,1.1),rate)}
 /** he wants to stand `ds` metres from here: begins the stop when it fits his step. True once it runs */
