@@ -9,7 +9,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
   // walkable areas big enough to matter
   if(!G||G.length!==N){G=new Float32Array(N);stamp=new Int32Array(N);from=new Int32Array(N);st=0}if(q.comp){comp=q.comp;sizes=q.sizes}/* the city labels them on the way */else{if(!comp||comp.length!==N)comp=new Int32Array(N);else comp.fill(0);sizes=[0];const S=[];let id=0;for(let c=0;c<N;c++)if(cost[c]&&!comp[c]){id++;let n=0;S.push(c);comp[c]=id;while(S.length){const q=S.pop();n++;for(const d of[1,-1,w,-w]){const e=q+d;if(e>=0&&e<N&&cost[e]&&!comp[e]){comp[e]=id;S.push(e)}}}sizes[id]=n}}
   // everybody keeps his way: the cells are renumbered, a way that leaves the window is thought up again
-  if(o)for(const p of list){p.st=0;if(!p.P)continue;for(let i=0;i<p.P.length;i++){const c=p.P[i],e=cell(o.x0+c%o.w+.5,o.z0+Math.floor(c/o.w)+.5);if(e<0||!cost[e]){p.P.length=i;break}p.P[i]=e}if(p.k>p.P.length)p.k=p.P.length}
+  if(o)for(const p of list){p.st=0;if(!p.P)continue;for(let i=0;i<p.P.length;i++){const c=p.P[i],e=cell(o.x0+c%o.w+.5,o.z0+Math.floor(c/o.w)+.5);if(e<0||!cost[e]){p.P.length=i;p.plan=0;break}p.P[i]=e}if(p.k>p.P.length)p.k=p.P.length}
   if(sim)Object.assign(sim,{cost,yard,open,win})}
  const api=()=>({cost,open,cell,X,Z,w,h,N});
  const home=src.start||{x:-45,z:10},list=[];let sim=null;use(src.pavement(home.x,home.z));
@@ -32,7 +32,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  {const Q=rng(seed+3);for(let i=0;i<count;i++){const p=list[i];if(p.mate){p.mate.pal=p;p.sp=p.mate.sp;continue}if(i<Math.floor(count*.28)){p.sp=.88+Q()*.32;continue}const q=Q();
    // some old people pull a shopping trolley behind them, some others too (drawn by street/render.js)
    p.cart=q>=.13&&q<.25&&i%3>0||q>.9?1:0;
-   if(q<.13){p.style=1;p.sp=.85+Q()*.22}else if(q<.25){p.style=2;p.sp=.68+Q()*.2}else if(q<.37){p.style=3;p.sp=1.6+Q()*.32}else if(q<.6)p.sp=.88+Q()*.2;else p.sp=1.16+Q()*.42}}
+   if(q<.13){p.style=1;p.sp=.85+Q()*.22}else if(q<.25){p.style=2;p.sp=.68+Q()*.2}else if(q<.39){p.style=3;p.sp=1.6+Q()*.32}else if(q<.6)p.sp=.86+Q()*.2;else p.sp=1.18+Q()*.42}}
  // a number of his own, 0…1, for small habits
  const own=(p,k)=>{const v=Math.sin(p.i*12.99+k*78.2)*43758.5;return v-Math.floor(v)};
  const goal=(c,x,z,on)=>{for(let k=0;k<25;k++){const a=on===undefined?R()*6.283:on+(R()-.5)*2.6,r=35+R()*85,e=cell(x+Math.cos(a)*r,z+Math.sin(a)*r);if(good(e)&&comp[e]===comp[c])return e}return -1};
@@ -41,6 +41,8 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  const route=(p,lim)=>{const c=snap(cell(p.x,p.z));if(c<0||!cost[c])return false;const g=goal(c,p.x,p.z);if(g<0)return false;const q=path(c,g,lim);if(!q||q.length<8)return false;p.P=pull(q);p.k=1;p.off=(R()-.35)*.45;return true};
  /** the way goes on from its end, without turning back there */
  const onward=(p,lim)=>{const n=p.P.length,c=p.P[n-1],b=p.P[n-2],ux=X(c)-X(b),uz=Z(c)-Z(b),g=goal(c,X(c),Z(c),Math.atan2(uz,ux));if(g<0)return false;const q=path(c,g,lim);if(!q||q.length<8)return false;const s=pull(q),vx=X(s[1])-X(c),vz=Z(s[1])-Z(c);if(vx*ux+vz*uz<-.25*Math.hypot(vx,vz)*Math.hypot(ux,uz))return false;p.P.splice(0,p.k-1);p.k=1;for(let i=1;i<s.length;i++)p.P.push(s[i]);return true};
+ /** his way is lost while he walks: a new one, straight on from where he is */
+ const ahead=(p,lim)=>{const c=snap(cell(p.x,p.z)),b=cell(p.x+Math.sin(p.a)*2,p.z+Math.cos(p.a)*2);if(c<0||b<0||c===b||!cost[c])return false;p.P=[b,c];p.k=1;p.plan=0;if(onward(p,lim))return true;p.P=[];p.k=0;return false};
  const inCar=(x,z)=>{if(traffic)for(const c of traffic.cars){if(!c.live)continue;const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)<7&&Math.abs(dz)<7&&Math.abs(dx*c.ux+dz*c.uz)<(c.ty===5?6.3:c.ty===3?4.3:c.ty>3?3.35:2.65)&&Math.abs(dx*c.uz-dz*c.ux)<(c.ty===3||c.ty===5?1.6:1.25))return true}return false};
  const free=(x,z)=>{const c=cell(x,z);return c>=0&&(cost[c]||open[c])};
  /** velocity [vx,vz] of a person who has to leave the way of the bicycle, or null. The bicycle covers 0.15 m behind to 1.35 m ahead of me. */
@@ -49,7 +51,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
   if(sim.late&&mv>3.5&&!(p.alert>0)&&-Math.sin(p.a)*fx-Math.cos(p.a)*fz>.25&&d>0)return null;
   if(mv<.4||al<-1.7||al>2.5+mv*1.8||Math.abs(lat)>1.05){if(Math.abs(lat)>1.3||al<-2||mv<.2)p.ds=0;return null}
   if(!p.ds){p.ds=Math.abs(lat)>.15?Math.sign(lat):p.side;const ok=s=>[.4,.8,1.2].every(q=>free(p.x-fz*s*q,p.z+fx*s*q));if(!ok(p.ds)&&ok(-p.ds)&&Math.abs(lat)<.7)p.ds=-p.ds}
-  const need=1.05-lat*p.ds;if(need<=0)return null;const t=Math.max(.2,al/Math.max(mv,.5)-.25),v=Math.max(.7,Math.min(2.7,need/t));return[-fz*p.ds*v,fx*p.ds*v]};
+  const need=1.05-lat*p.ds;if(need<=0)return null;const t=Math.max(.2,al/Math.max(mv,.5)-.25),v=Math.max(t>1.2?.45:.7,Math.min(2.7,need/t));return[-fz*p.ds*v,fx*p.ds*v]};
  let budget=0,beat=0,most=0;/* 0 = the small map: as many tries as it takes */const spawn=(p,f,min,max)=>{let ways=0;for(let k=0;k<(most?30:12)&&(!most||ways<most);k++){const a=R()*6.283,r=min+R()*(max-min),x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r,c=cell(x,z);if(!good(c))continue;p.x=X(c);p.z=Z(c);p.hx=p.hz=undefined;ways++;if(!route(p,most?6000:undefined))continue;p.live=true;p.id=++uid;p.v=p.vs=p.sp;p.S=strideAt(p.sp);p.fade=0;p.road=false;p.idle=0;p.mv=null;p.plan=p.then=p.wait=p.hold=p.st=p.w=p.ds=p.ex=p.ez=p.back=0;const e=p.P[1];p.a=Math.atan2(-(X(e)-p.x),-(Z(e)-p.z));return true}return false};
  /** one step over the ground: on what can be walked on, along the edge if the straight way is shut; from the grass over grass too. shut = not on to a crossing */
  const can=(x,z,here,shut)=>{const c=cell(x,z);return c>=0&&(cost[c]||open[c]&&here>=0&&!cost[here])&&!(shut&&zeb[c])};
@@ -88,7 +90,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
    if(p.idle>0){p.idle-=dt;if(p.v>0)walk(p,p.a,0,dt,move);about(p);const m=p.pal;p.chat=false;
     if(m&&m.live&&!m.act&&p.v<.2){const to=Math.atan2(p.x-m.x,p.z-m.z),d=wrap(to-p.a);face(p,to,dt);if(!p.mv&&(m.vs||0)<.3&&Math.abs(d)<1.2&&Math.hypot(m.x-p.x,m.z-p.z)<1.7){p.chat=true;p.look=Math.max(-.5,Math.min(.5,d*.6))}}
     if(p.idle<=0&&!route(p)){if(df<45){p.idle=2}else{p.live=false;p.x=p.z=1e6}}continue}p.look*=1-Math.min(1,dt*3);p.chat=false;
-   if(p.P[p.k]===undefined){if(p.v>.15){p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(!route(p))p.idle=3}continue}
+   if(p.P[p.k]===undefined){if(p.v>.15){if(budget>0&&(budget--,R()<.7)&&ahead(p,most?6000:undefined))continue;p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(!route(p))p.idle=3}continue}
    let q,e,qx,qz,ex,ez,sl,ux,uz,al;for(;;){q=p.P[p.k-1];e=p.P[p.k];qx=X(q);qz=Z(q);ex=X(e);ez=Z(e);sl=Math.hypot(ex-qx,ez-qz)||1;ux=(ex-qx)/sl;uz=(ez-qz)/sl;al=(p.x-qx)*ux+(p.z-qz)*uz;if(al>sl-.45&&p.P[p.k+1]!==undefined){p.k++;continue}break}
    const last=p.P[p.k+1]===undefined,rem=sl-al;if(last&&rem<.3)p.k++;
    // before he is at the end he knows where it goes on, or that he will stand there

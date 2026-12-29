@@ -2,6 +2,7 @@
 //  const clips = readClips(buffer);  const w = createWalker(clips);  w.pose(p, look, dt, t, out, at)
 // p = somebody of the simulation in people.js (x, z, a, ph, S, vs, tn, hl, style, chat …), look = his entry of crowd-cast.js.
 // out gets 28 x 8 numbers from `at` on: a turn (quaternion) and a shift for every bone, to be put on the mesh as it stands at rest. Model space: x right, y up, -z ahead.
+// A start, a stop or a turn on the spot (p.mv, src/people-steps.js) is shown at the very moment of the recording the simulation has reached. Whatever recording follows on another, the difference dies away like a spring (part, fade).
 // The soles: a foot that carries weight is nailed to its place in the world, the leg is bent to reach it. The step length is that of the simulation, so there is little to correct.
 export const NB = 28;
 const B = {}; ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LClavicle', 'LUpperArm', 'LForearm', 'LHand', 'LFinger0', 'LFinger2', 'LFinger21', 'LThigh', 'LCalf', 'LFoot', 'LToe0', 'RClavicle', 'RUpperArm', 'RForearm', 'RHand', 'RFinger0', 'RFinger2', 'RFinger21', 'RThigh', 'RCalf', 'RFoot', 'RToe0'].forEach((n, i) => B[n] = i);
