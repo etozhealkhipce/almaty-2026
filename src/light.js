@@ -201,7 +201,7 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const moon=el<-5,E=(moon?47:Math.max(5,el))*RAD,B=(moon?205:az)*RAD;T.dir.set(Math.sin(B)*Math.cos(E),Math.sin(E),-Math.cos(B)*Math.cos(E));
  if(!light.fixed&&T.dir.dot(sunDir)<.9999997){sunDir.copy(T.dir);sun.copy(T.dir);L.position.copy(T.dir)}
  if(moon){L.color.copy(T.moon);L.intensity=.42*ss(-5,-11,el)*(1-.9*thick)*(1-.6*smog)}
- else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*(1-.12*low)*(ss(-2.5,11,el)+.42*rift*ss(-3,2,el))*(1-.96*thin)*(1-.6*Math.min(1,smog))*(1+.45*rift)}
+ else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*(1-.12*low)*(ss(-2.5,11,el)+.42*rift*ss(-3,2,el))*(1-.96*thin)*(1-.6*Math.min(1,smog))*(1+.35*rift)}
  // ---- the light of the sky: how much, and its colour
  let k=.105+.895*day*day;k*=1+.22*cloud-.1*rain-.28*storm-.12*Math.min(1,smog);k*=1+(LIFT-1)*day*(1-.75*thick);k+=.085*glow;const t=T.tint.setRGB(1,1,1).lerp(T.dusk,low*.8*(1-cloud*.6)*(1-.8*rift)).lerp(T.night,night*.9);{const g=cloud*(1-.6*night)*(1-rift);t.r*=1+(T.grey.r-1)*g;t.b*=1+(T.grey.b-1)*g}t.lerp(T.brown,Math.min(1,smog)*.75*day);
  k*=1-.16*rift;t.r*=1-.14*rift;t.b*=1+.14*rift;/* one warm source, everything else is lit by the cool clouds */if(flash){k+=flash*.75;t.lerp(T.moon,flash*.5)}
@@ -239,11 +239,11 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
  // heavy clouds: dark blue-grey banks with a torn lower edge, a clear strip under them where the sun is. The sun stands in the strip and lights the banks from below and from the side; away from it all stays cool
- vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.13)*.42,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.006,uT*.002);
-  vec2 q=p+.55*vec2(vn(p*1.3+4.),vn(p*1.3+11.));float b=fb(q),bs=fb(q+sh*.16),t=smoothstep(.34,.66,b),rel=clamp((b-bs)*5.,-1.,1.);
-  vec3 g=uGrey*vec3(.80,.90,1.16)*(.20+.95*t*t)*(1.+.35*rel)*mix(vec3(1.),vec3(1.70,1.12,.92),uK.z*near*exp(-h*2.2));g+=uK.z*vec3(1.,.34,.085)*max(0.,rel+.25)*near*exp(-h*4.2)*.62;
-  float top=mix(.035,.150,near)+.34*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top,top+.030+.05*t,e);
-  vec3 s=uGrey*vec3(.85,.93,1.10)*1.15;s=mix(s,mix(vec3(.62,.185,.050),vec3(1.12,.455,.105),smoothstep(.55,1.,side)*exp(-h*5.)),uK.z*smoothstep(.45,.93,side));
+ vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.15)*.62,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.006,uT*.002);
+  vec2 q=p+.55*vec2(vn(p*1.3+4.),vn(p*1.3+11.));float b=fb(q),bs=fb(q+sh*.10),w=vn(q*17.)*.5+vn(q*37.)*.3+vn(q*71.)*.2-.5,t=smoothstep(.34,.66,b+.26*w),rel=clamp((b-bs)*6.+.5*w,-1.,1.);
+  vec3 g=uGrey*vec3(.80,.90,1.16)*(.13+.50*t)*(1.+.50*rel)*mix(vec3(1.),vec3(1.45,1.0,.80),uK.z*near*exp(-h*2.2));g+=uK.z*vec3(1.,.34,.085)*max(0.,rel)*near*exp(-h*5.)*.50;
+  float top=mix(.035,.165,near)+.42*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top-.012,top+.045+.05*t,e+.05*w*(.4+near));
+  vec3 s=uGrey*vec3(.85,.93,1.10)*1.15;s=mix(s,mix(vec3(.52,.135,.040),vec3(1.12,.40,.085),smoothstep(.80,1.,side)*exp(-h*9.)),uK.z*smoothstep(.45,.93,side))*(.72+.28*exp(-h*7.))*(1.+.22*w);
   if(uB.x<.5)s+=uB.y*(vec3(1.,.60,.24)*.55*pow(sd,70.)+vec3(1.,.72,.40)*9.*smoothstep(.99985,.99994,sd));return mix(g,s,open);}
  void main(){vec3 d=normalize(vD);float e=d.y;vec3 o=vec3(d.x*uRo.x-d.z*uRo.y,e,d.z*uRo.x+d.x*uRo.y);
  vec3 c=texture2D(tSky,vec2(atan(o.z,o.x)*.15915494+.5,asin(clamp(e,-1.,1.))*.31830989+.5)).rgb;
@@ -261,10 +261,10 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  c+=uF.w*vec3(.085,.060,.040)*exp(-max(e,0.)*4.);
  if(uG>.01)c=mix(c,heavy(d,e,side,sd),uG);
  // over the roofs the sky goes over into the air of the streets, the same rule as on the houses
- vec3 air=airCol(fogColor,d);c=mix(c,max(air,c*.72),.62*exp(-max(e,0.)*13.));gl_FragColor=vec4(c,1.);
+ vec3 air=airCol(fogColor,d);c=mix(c,max(air,c*.72),.62*exp(-max(e,0.)*mix(13.,24.,uG)));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*1.12*exp(-max(e,0.)*uF.y),0.,1.));
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*(1.-.85*uG)*1.12*exp(-max(e,0.)*uF.y),0.,1.));
  // well under the horizon there is ground everywhere; where two pieces of it from the map do not meet to the millimetre, dry earth shows through and not a row of bright dots. From a hill the edge of the world lies lower
  {float lo=.022+max(0.,cameraPosition.y)/9000.;gl_FragColor.rgb*=mix(vec3(1.),vec3(.34,.32,.19),smoothstep(lo,lo+.008,-e));}}`});
  const o=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),m);o.name='sky';o.frustumCulled=false;o.renderOrder=900;return o}
