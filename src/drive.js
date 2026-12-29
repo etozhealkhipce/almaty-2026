@@ -104,9 +104,9 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** beside the bicycle, where he stands to get on and off: s = 1 on its left, -1 on its right */
  const beside=(s,u=.2,l=.42)=>{const c=Math.cos(bike.a),n=Math.sin(bike.a);return{x:bike.x-n*u-c*l*s,z:bike.z-c*u+n*l*s,s}};
  /** one step of the way there: what foot.js is asked for, or null when he has arrived and got on */
- function approach(h){const w=walkTo,q=w.way[0]||w,dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz)||1e-6,last=!w.way.length;w.t+=h;w.still=me.v<.12&&d>.2?w.still+h:0;
-  if(!last&&d<.3)w.way.shift();
-  if(last&&d<.09&&me.v<.32&&Math.abs(wrap(me.a-bike.a))<.16||w.t>4.5||w.still>.9){walkTo=null;sit(d<.6?w.s:0);return null}
+ function approach(h){const w=walkTo,q=w.way[0]||w,dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz)||1e-6,last=!w.way.length;w.t+=h;if(d<w.best-.08){w.best=d;w.still=0}else if(d>.2)w.still+=h;
+  if(!last&&d<.3){w.way.shift();w.best=9}
+  if(last&&d<.09&&me.v<.32&&Math.abs(wrap(me.a-bike.a))<.16||w.t>4.5||w.still>.7){walkTo=null;sit(d<.6?w.s:0);return null}
   // what is left of the way when he lets go now is 2v/k (pace, motion.js): he does not walk past it and come back
   const s=foot.state,k=last?1:0,rx=dx-k*(s.vx*2/PACE.walk+s.ax/PACE.walk**2),rz=dz-k*(s.vz*2/PACE.walk+s.az/PACE.walk**2),r=Math.hypot(rx,rz)||1e-6,m=last?Math.min(1,r*3):1;return{mx:rx/r*m,mz:rz/r*m,brisk:1+.3*clamp(d-.8,0,1),face:last&&d<.8?bike.a:null}}
  /** wheels on the floor where he is now */
@@ -510,7 +510,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    for(const s of[near,-near]){const b=beside(s);if(!foot.free(b.x,b.z))continue;
     const u=(me.x-bike.x)*-Math.sin(bike.a)+(me.z-bike.z)*-Math.cos(bike.a),l=Math.abs((me.x-bike.x)*-Math.cos(bike.a)+(me.z-bike.z)*Math.sin(bike.a)),way=[];
     if(s!==near)way.push(beside(near,-.65,.45),beside(s,-.65,.45));else if(l<.4&&u>WB+.1)way.push(beside(s,WB+.3,.62));else if(l<.3&&u<-.2)way.push(beside(s,-.45,.5));
-    walkTo={x:b.x,z:b.z,s,way,t:0,still:0};return true}}
+    walkTo={x:b.x,z:b.z,s,way,t:0,still:0,best:9};return true}}
   return sit(0)};
  /** side: 1 he gets on from the left, -1 from the right, 0 he was not beside it */
  function sit(side){const p=freePose(bike.x,bike.z,bike.a);dropBike();base='ride';calm();me.vault=0;me.x=p.x;me.z=p.z;me.a=p.a;settle();cold=true;mounting=side?1.12:.5;spaceOld=true;Object.assign(bike,{x:p.x,z:p.z,a:p.a,lean:0,down:false});emit('mount',{x:me.x,z:me.z,side});return true}
