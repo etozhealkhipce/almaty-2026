@@ -12,22 +12,24 @@ let hero = rider;
 export async function fresh() { hero.group.removeFromParent(); seed = 7; hero = await createHeroAsync(); hero.set({ outfit: 'jersey', helmet: 'bike' }); }
 
 /** o: {slope [dy/dx, dy/dz], at(x, z), hit(x, z)} */
+/** what he does by himself in the saddle now: side, back, hand, stretch, thigh or '' */
+export const small = () => hero.small;
 /** where his joints are now, world space, m */
 export const joints = () => { const J = hero.joints(), c = {}; for (const k in J) c[k] = J[k].toArray(); return c; };
 export function stage(o = {}) {
   seed = 7; const sl = o.slope || [0, 0], at = o.at || (() => 1), gy = (x, z) => sl[0] * x + sl[1] * z, floor = (x, z) => gy(x, z) + (at(x, z) === 1 ? 0 : .14), bus = createBus(), rig = new THREE.Group(), man = new THREE.Group(); rig.rotation.order = man.rotation.order = 'YXZ';
   const p = createPlayer({ at, hit: o.hit || (() => false), gy, bus }), world = new THREE.Group(); world.add(rig, man); p.setKind('bike', {}); p.place(0, 0, 0); p.setRig(engine, (x, z) => (at(x, z) === 1 ? 0 : .14)); rig.add(ride.group); ride.park(false); hero.stop(); rig.add(hero.group); hero.group.position.set(0, 0, 0); hero.group.rotation.set(0, 0, 0);
   const lens = new THREE.PerspectiveCamera(60, 16 / 9, .08, 500), cam = createCamera({ cam: lens, view: () => false, gy, player: p, bus }); cam.reset();
-  bus.on('mount', e => { if (!e.quick) hero.play('mount', e); }); bus.on('dismount', e => hero.play('dismount', e)); bus.on('drive:push', e => hero.play('push', e)); bus.on('drive:pickup', e => hero.play('pickup', e));
+  bus.on('mount', e => { if (!e.quick) hero.play('mount', e); }); bus.on('dismount', e => hero.play('dismount', e)); bus.on('drive:push', e => hero.play('push', e));
   const st = { ride, ground: floor, move: null }, move = [0, 0], rs = {}; let T = 0;
   const s = { p, bus, rig, man, st, floor, cam, lens, ms: 0, frames: 0, get T() { return T; },
     step(inp = {}) {
       T += H; const y = cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), t = inp.throttle || 0, k = inp.steer || 0; p.step(H, { ...inp, mx: inp.mx ?? 0, mz: inp.mz ?? 0 });
       const base = p.base, on = base === 'ride', b = p.bike;
       if (on) { rig.position.set(p.x, gy(p.x, p.z) + p.y + p.air, p.z); rig.rotation.set(p.pitch, p.a, p.lean); if (p.pose) rig.position.copy(p.pose); if (hero.group.parent !== rig) rig.add(hero.group); }
-      else { rig.position.set(b.x, gy(b.x, b.z) + b.y, b.z); rig.rotation.set(Math.atan(-Math.sin(b.a) * sl[0] - Math.cos(b.a) * sl[1]), b.a, b.lean || 0); const q = p.poseOf?.(b); if (q) { rig.position.copy(q); rig.rotation.x = q.pitch; } if (hero.group.parent !== man) man.add(hero.group); man.position.set(p.x, gy(p.x, p.z) + p.y + p.air, p.z); man.rotation.set(0, p.a, 0); }
+      else { rig.position.set(b.x, gy(b.x, b.z) + b.y, b.z); rig.rotation.set(Math.atan(-Math.sin(b.a) * sl[0] - Math.cos(b.a) * sl[1]), b.a, b.lean || 0); const q = b.lean && Math.abs(b.lean) > .8 && !b.lift ? null : p.poseOf?.(b); if (q) { rig.position.copy(q); rig.rotation.x = q.pitch; } if (hero.group.parent !== man) man.add(hero.group); man.position.set(p.x, gy(p.x, p.z) + p.y + p.air, p.z); man.rotation.set(0, p.a, 0); }
       Object.assign(rs, { speed: on ? p.v : 0, steer: p.steer, brake: p.brake, crank: p.crank }); ride.update(H, rs);
-      Object.assign(st, { mode: p.mode, speed: p.v, steer: p.steer, lean: p.lean - (p.rock || 0), wish: p.wish, boost: p.boost, rough: p.rough, ahead: p.ahead, calm: p.calm, surge: p.surge, tired: p.tired, breath: p.breath, upset: p.upset, brake: p.brake, air: p.air, airT: p.airT, vy: p.vy, wheelie: p.wheelie, stoppie: p.stoppie, drift: p.drift, slip: p.slip, bump: p.wish === undefined ? Math.max(p.bump, p.boost && p.v > 2.5 ? .62 : 0) : p.bump, vault: p.vault, rise: p.rise, pitch: p.pitch, pace: p.pace, view: cam.yaw, throttle: p.throttle, settle: p.settle, thr: p.throttle });
+      Object.assign(st, { mode: p.mode, speed: p.v, steer: p.steer, lean: p.lean - (p.rock || 0), wish: p.wish, boost: p.boost, rough: p.rough, ahead: p.ahead, calm: p.calm, surge: p.surge, tired: p.tired, breath: p.breath, upset: p.upset, lift: on ? null : b.lift, brake: p.brake, air: p.air, airT: p.airT, vy: p.vy, wheelie: p.wheelie, stoppie: p.stoppie, drift: p.drift, slip: p.slip, bump: p.wish === undefined ? Math.max(p.bump, p.boost && p.v > 2.5 ? .62 : 0) : p.bump, vault: p.vault, rise: p.rise, pitch: p.pitch, pace: p.pace, view: cam.yaw, throttle: p.throttle, settle: p.settle, thr: p.throttle });
       if (base === 'foot') { move[0] = p.wx || 0; move[1] = p.wz || 0; st.move = move; } else st.move = null;
       const t0 = performance.now(); hero.update(H, st); p.footfall = hero.footfall; s.ms += performance.now() - t0; s.frames++; cam.update(H); world.updateMatrixWorld(true); return s;
     },
@@ -46,11 +48,14 @@ export const SCENES = {
   push: { pre: [[1.5, {}]], way: [[4, gas]] }, brake: { pre: [[5, gas]], way: [[1.05, { brake: 1 }], [2, {}]] }, back: { pre: [[1, {}]], way: [[2.5, { brake: 1 }], [1.5, {}]] }, roll: { pre: [[2.5, gas]], way: [[9, {}]] }, ride: { pre: [[4, gas]], way: [[5, gas]] }, hop: { pre: [[3, gas]], way: [[.05, { throttle: 1, space: true }], [1.6, gas]] }, climb: { o: { slope: [0, -.09] }, pre: [[3, gas]], way: [[6, gas]] }, bend: { pre: [[4, gas]], way: [[1.6, { throttle: 1, steer: 1 }], [1.6, { throttle: 1, steer: -1 }], [1.2, gas]] },
   bend45: { pre: [[14, { throttle: 1, boost: true }]], way: [[1.2, { throttle: 1, boost: true, steer: 1 }]] }, spent: { pre: [[27, { throttle: 1, boost: true }]], way: [[5, { throttle: 1, boost: true }]] }, sprint: { pre: [[1, {}]], way: [[5, { throttle: 1, boost: true }]] },
   tour: { pre: [[1, {}]], way: [[3.2, gas], [1.5, { throttle: 1, steer: 1 }], [1.7, { throttle: 1, steer: -1 }], [.9, gas], [2.2, { throttle: 1, boost: true }], [1.6, {}], [2.4, { brake: 1 }], [.6, {}]] },
+  pickup: { foot: 1, near: [-2.6, 1.4], lie: 1.45, way: [[6.4, once(p => p.mount())]] }, pickupR: { foot: 1, near: [1.9, 1.2], lie: 1.45, way: [[7.4, once(p => p.mount())]] }, pickupL: { foot: 1, near: [1.8, -.6], lie: -1.4, way: [[6.4, once(p => p.mount())]] },
+  almost: { pre: [[2.2, gas]], way: [[1.1, { brake: .35 }], [1.6, {}], [1.4, gas]] }, quietride: { pre: [[8, gas]], way: [[60, gas]] }, waiting: { pre: [[2, {}]], way: [[60, {}]] },
+  fallback: { foot: 1, near: [-2.6, 1.4], lie: 1.45, way: [[.8, {}], [6, once(p => p.mount())], [7, gas], [1.4, { throttle: 1, steer: 1 }], [1.4, gas], [1.6, { brake: .5 }], [7, {}]] },
   mountslope: { foot: 1, near: [-1.6, 1.1], o: { slope: [.12, 0] }, way: [[4.4, once(p => p.mount())]] },
   whole: { foot: 1, near: [-3.2, 3.4], way: [[1.6, {}], [2.2, go(.35, -.94)], [1.4, {}], [3, once(p => p.mount())], [5, gas], [2.4, { brake: 1 }], [2.4, once(p => p.dismount())], [2.4, go(-1, .2)], [1.4, {}]] },
 };
 export function play(name, each, quiet) {
-  const S = SCENES[name], s = stage(S.o); if (S.foot) { onFoot(s); if (S.near) { const b = s.p.bike; s.p.x = b.x + S.near[0]; s.p.z = b.z + S.near[1]; s.run(1.5, {}); } } for (const [t, i] of S.pre || []) s.run(t, i);
+  const S = SCENES[name], s = stage(S.o); if (S.foot) { onFoot(s); if (S.near) { const b = s.p.bike; s.p.x = b.x + S.near[0]; s.p.z = b.z + S.near[1]; if (S.lie) { b.lean = S.lie; b.down = true; } s.run(1.5, {}); } } for (const [t, i] of S.pre || []) s.run(t, i);
   let t0 = 0; if (quiet) { s.run(quiet, S.pre ? S.pre.at(-1)[1] : {}, k => each(k, s)); return s; } for (const [t, i] of S.way) { s.run(t, i, k => each?.(t0 + k, s)); t0 += t; } return s;
 }
 /** feet on the ground that slide, sudden changes of a joint, the first movement a player can see */
