@@ -408,7 +408,7 @@ const FADE_F = /* glsl */`
 const DIST = `vDist = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz, uEye);`;
 
 // far trunks and all leaves: plain diffuse with the sky as four constants; looks the same and costs a fraction of the standard material
-const cheapSky = f => f.replace('#include <lights_fragment_maps>', 'irradiance += skyLight(inverseTransformDirection(normal, viewMatrix));').replace('#include <envmap_fragment>', '');
+const cheapSky = f => f.replace('#include <lights_fragment_maps>', 'irradiance += skyLight(inverseTransformDirection(normal, viewMatrix)) * (1.0 - 0.7 * uWx[10].w);').replace('#include <envmap_fragment>', '');
 /** wash: trunks along the streets of Almaty are whitewashed up to the chest */
 function barkMaterial(tex, uniforms, band, far, wash) {
   const m = far ? new THREE.MeshLambertMaterial({ map: tex.map, vertexColors: true, alphaToCoverage: true })

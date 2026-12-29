@@ -77,16 +77,16 @@ export function stonesIn(D, u, v, y, ox, oz) {
   function ledge(A, a) {
     const x = A[a], z = A[a + 1], ux = A[a + 2], uz = A[a + 3], fx = A[a + 4], fz = A[a + 5], hu = A[a + 6], hv = A[a + 7], top = A[a + 8], gu = A[a + 9], gv = A[a + 10], H = A[a + 11], cap = A[a + 12] === 1, wear = A[a + 13], light = A[a + 14], id = round((x + X) * 50) * 7919 + round((z + Z) * 50) * 104729 | 0, r = (i, k) => hash(id, i, k), m = cap ? 6 : 4;
     const P = (t, v, h, du, dv, dy, s, per, tone, sand) => vert(x + ux * t + fx * v, top + gu * t + gv * v + h, z + uz * t + fz * v, ux * du + fx * dv, dy, uz * du + fz * dv, s, per, tone, sand, 0, light);
-    const row = (t, end, d, inset, d2, i2, j) => { const dip = cap ? 0 : (.006 + .016 * wear) * exp(-((t / min(.42, hu * .6)) ** 2)), up = SHRINK - dip - .010 * j, du = end * .012, deep = (h, n) => min(h, (up - .002) / max(.2, 1 - .012 / n)), // the box inside must not come through
+    const row = (t, end, d, inset, d2, i2, j) => { const dip = cap ? 0 : (.004 + .012 * wear) * exp(-((t / min(.42, hu * .6)) ** 2)), up = SHRINK - dip - .010 * j, du = end * .012, deep = (h, n) => min(h, (up - .002) / max(.2, 1 - .012 / n)), // the box inside must not come through
        s = (t + hu) * .5, tone = 1 - .16 * (dip / .02);
-      d = deep(d, inset); d2 = deep(d2, i2); P(t, hv, -H, du, .012, 0, s, 0, .86, 0); P(t, hv, 0, du, .012 - .008 * j, up - d, s, H * .5, tone * (d > .013 ? 1.2 : 1), j); P(t, hv, 0, du, .012 - inset, up, s, H * .5 + .01, tone * (d > .013 ? 1.2 : 1), j);
-      if (cap) { P(t, -hv, 0, du, -.012 + i2, up, s, H * .5 + hv, 1, j); P(t, -hv, 0, du, -.012 + .008 * j, up - d2, s, H * .5 + hv + .01, 1, j); P(t, -hv, -H, du, -.012, 0, s, H + hv, .86, 0); } else P(t, -hv, 0, du, 0, up + dip * .6, s, H * .5 + hv, 1, j); };
+      d = deep(d, inset); d2 = deep(d2, i2); P(t, hv, -H, du, .012, 0, s, 0, cap ? .86 : .78, 0); P(t, hv, 0, du, .012 - .008 * j, up - d, s, H * .5, tone * (d > .013 ? 1.2 : 1), j); P(t, hv, 0, du, .012 - inset, up, s, H * .5 + .01, tone * (d > .013 ? 1.2 : 1), j);
+      if (cap) { P(t, -hv, 0, du, -.012 + i2, up, s, H * .5 + hv, 1, j); P(t, -hv, 0, du, -.012 + .008 * j, up - d2, s, H * .5 + hv + .01, 1, j); P(t, -hv, -H, du, -.012, 0, s, H + hv, .86, 0); } else P(t, -hv, 0, du, 0, up + dip * .6, s, H * .5 + hv, .80, j); };
     const L = 2 * hu, k = max(3, round(L / (cap ? .4 : .28))), slab = cap ? max(1, round(L / 1.5)) : 1; let first = true; const back = (t, end) => P(t, -hv, -H, end * .012, 0, 0, (t + hu) * .5, 0, .86, 0); if (!cap) back(-hu, -1);
     const go = (t, end, ...w) => { row(t, end, ...w); if (first) { first = false; for (let g = 1; g < m - 1; g++) idx.push(n - m, n - m + g, n - m + g + 1); if (!cap) idx.push(n - m, n - 1, n - m - 1); } else strip(m); };
-    let was = -1; for (let i = 0; i <= k; i++) { const t = -hu + L * i / k, end = i === 0 ? -1 : i === k ? 1 : 0; let c = r(i, 1) < .12 + .45 * wear ? 1 + floor(r(i, 2) * 3) : 0; if (c && c === was) c = c % 3 + 1; was = c; // never the same chip twice in a row
-      const d = c === 0 ? .005 : .014 + .014 * c * r(i, 3), s = c === 0 ? .010 : .018 + .018 * c * r(i, 4), h2 = r(i, 5) < .1 + .4 * wear, d2 = h2 ? .01 + .02 * r(i, 6) : .004, i2 = h2 ? .015 + .03 * r(i, 7) : .007;
+    let was = -1; for (let i = 0; i <= k; i++) { const t = -hu + L * i / k, end = i === 0 ? -1 : i === k ? 1 : 0; let c = r(i, 1) < .03 + .13 * wear ? 1 + floor(r(i, 2) * 3) : 0; if (c && c === was) c = c % 3 + 1; was = c; // never the same chip twice in a row
+      const d = c === 0 ? .004 : .009 + .007 * c * r(i, 3), s = c === 0 ? .006 : .012 + .010 * c * r(i, 4), h2 = r(i, 5) < .05 + .15 * wear, d2 = h2 ? .01 + .02 * r(i, 6) : .004, i2 = h2 ? .015 + .03 * r(i, 7) : .007;
       if (cap && end === 0 && i % max(2, round(k / slab)) === 0) { go(t - .012, 0, .005, .008, .005, .008, 0); go(t, 0, .02, .02, .02, .02, 1); go(t + .012, 0, .005, .008, .005, .008, 0); continue; }
-      if (c && !end) { const l = min(.09, L / k * .4); go(t - l, 0, .004, .007, .004, .007, 0); go(t, 0, d, s, d2, i2, 0); go(t + l * .7, 0, .004, .007, .004, .007, 0); } else go(t, end, d, s, d2, i2, 0); }
+      if (c && !end) { const l = min(.045, L / k * .3); go(t - l, 0, .004, .007, .004, .007, 0); go(t, 0, d, s, d2, i2, 0); go(t + l * .7, 0, .004, .007, .004, .007, 0); } else go(t, end, d, s, d2, i2, 0); }
     for (let g = 1; g < m - 1; g++) idx.push(n - m, n - m + g + 1, n - m + g); if (!cap) { back(hu, 1); idx.push(n - 1 - m, n - 1, n - 2); } }
 }
 export const SHRINK = .022;
