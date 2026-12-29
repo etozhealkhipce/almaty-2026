@@ -216,7 +216,7 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  // ---- the air
  const f=T.fog.copy(FOG0),bad=Math.max(rain,cloud*.55);f.lerp(T.rainDay,bad*.8).lerp(T.snowDay,snow*.8).lerp(T.smogDay,Math.min(1,smog*.95)).lerp(T.dustDay,dust*.8).lerp(T.fogDay,fog);const dim=day**1.35;/* the sky stays bright longer than the ground does: a street at sunset lies dark under a pale sky */f.multiplyScalar(.02+.98*dim);f.r*=1+(t.r-1)*low;f.g*=1+(t.g-1)*low;f.b*=1+(t.b-1)*low;
  f.r+=T.fogNight.r*night+T.glow.r*glow;f.g+=T.fogNight.g*night+T.glow.g*glow;f.b+=T.fogNight.b*night+T.glow.b*glow;if(flash){f.r+=.2*flash;f.g+=.24*flash;f.b+=.34*flash}
-{const q=1-.48*rift;f.r*=q*(1-.06*rift);f.g*=q;f.b*=q*(1+.06*rift)}
+{const q=1-.57*rift;f.r*=q*(1-.06*rift);f.g*=q;f.b*=q*(1+.06*rift)}
  scene.fog.color.copy(f);look.sky[0]=f.r;look.sky[1]=f.g;look.sky[2]=f.b;scene.fog.density=.00042+.0015*rift+.0005*(s?.wet??0)*(1-rain)+(AIR-.00042)*day+.0115*fog*fog+.0060*(s?.haze??0)+.0042*dust+.0014*rain+.0016*storm+.0042*snow*(.5+.5*(s?.wind??0));
  // ---- the sky and the mountains
  const w=hazeW,K=.018+.982*dim;w[0]=K*t.r*(1-.35*cloud);w[1]=K*t.g*(1-.33*cloud);w[2]=K*t.b*(1-.3*cloud);w[3]=Math.min(1,fog*1.4+smog*1.15+rain*.75+snow*1.1+storm*.3);w[4]=night*power;w[5]=cloud;w[6]=(ro-light.ro0)/(2*Math.PI);
@@ -228,10 +228,10 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color,u=.2-.19*rift;wx[32]=o.r*a;wx[33]=(o.g*.8+u*o.r)*a;wx[34]=(o.b*.8+u*o.r)*a;wx[35]=1-.74*thick}
  {const e=Math.max(moon?47:-2,el)*RAD,b=(moon?205:az)*RAD;wx[36]=Math.sin(b)*Math.cos(e);wx[37]=Math.sin(e);wx[38]=-Math.cos(b)*Math.cos(e);wx[39]=1/260}
  {const G=LOOKS,g=thick*(1-night),v=i=>{const a=G.day[i]+(G.low[i]-G.day[i])*hazy,b=a+(G.night[i]-a)*night;return b+(G.grey[i]-b)*g};for(let i=0;i<3;i++){look.low[i]=v(i);look.high[i]=v(i+3)}
-  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=1-K.dim*E*d;look.lift=K.lift*(E*(.45+.55*d));look.sat*=1-.10*rift*Math.sign(K.dim)}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec,K.joint,K.hid*(1-.75*night)];look.place=K.place*(1-.35*night);
+  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=1-K.dim*(E*d+.35*rift);look.lift=K.lift*(E*(.45+.55*d));look.sat*=1-.10*rift*Math.sign(K.dim)}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec,K.joint,K.hid*(1-.75*night)];look.place=K.place*(1-.35*night);
  // what comes back from ground and walls, as strong as they are lit: about a quarter of what falls on them, in the colour of dust and plaster
  {const e=Math.max(0,T.dir.y),q=L.intensity*(.10*e+.05*Math.sqrt(1-e*e))*(moon?.5:1),v=ambient.uAmb.value[0];wx[44]=1.06*(q*L.color.r+.62*v.x);wx[45]=q*L.color.g+.62*v.y;wx[46]=.90*(q*L.color.b+.62*v.z)}}
- wx[49]=rift*(1-night*.6);light.el=el;light.layer=.0040*rift*(1-.55*night)+.0011*(s?.wet??0)*(1-rain)*(s?.gap??0);w[7]=rift*(1-.7*night);light.night=night;light.day=day;return light}
+ wx[49]=rift*(1-night*.6);light.el=el;light.layer=.0034*rift*(1-.55*night)+.0011*(s?.wet??0)*(1-rain)*(s?.gap??0);w[7]=rift*(1-.7*night);light.night=night;light.day=day;return light}
 // ---------------------------------------------------------------- the sky: the photograph, clouds, sunset, stars, moon, haze. One call, drawn last among the solid things, so only where the sky is seen
 function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0},uG:{value:0},uWx:{value:wx}},
@@ -242,9 +242,9 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
  // heavy clouds: dark blue-grey banks with a torn lower edge, a clear strip under them where the sun is. The sun stands in the strip and lights the banks from below and from the side; away from it all stays cool
  vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.17)*.40,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.004,uT*.0013);
-  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));float b=.62*fb(q)+.38*vn(q*.55+2.),bs=.62*fb(q+sh*.12)+.38*vn((q+sh*.12)*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.30,.70,b+.10*w),rel=clamp((b-bs)*6.+.18*w,-1.,1.);
+  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));float b=.62*fb(q)+.38*vn(q*.55+2.),bs=.62*fb(q+sh*.12)+.38*vn((q+sh*.12)*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.35,.63,b+.13*w),rel=clamp((b-bs)*9.+.22*w,-1.,1.);
   // overhead they are heaviest; near the strip their undersides carry its colour
-  vec3 g=uGrey*vec3(.80,.90,1.16)*(.13+.44*t)*(1.+.42*rel)*mix(1.12,.50,smoothstep(.10,.75,h))*mix(vec3(1.),vec3(1.40,1.0,.82),uK.z*near*exp(-h*2.2));g+=uK.z*mix(vec3(.70,.20,.075),vec3(1.05,.36,.085),near)*(max(0.,rel)*.62+.16*t)*(.25*side*side+near)*exp(-h*4.6)*.62;
+  vec3 g=uGrey*vec3(.80,.90,1.16)*(.085+.50*t)*(1.+.55*rel)*mix(1.10,.52,smoothstep(.10,.75,h))*mix(vec3(1.),vec3(1.40,1.0,.82),uK.z*near*exp(-h*2.2));g+=uK.z*mix(vec3(.70,.20,.075),vec3(1.05,.36,.085),near)*(max(0.,rel)*.62+.10*t)*(.25*side*side+near)*exp(-h*4.6)*.56;
   float top=mix(.035,.165,near)+.42*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top-.012,top+.045+.05*t,e+.05*w*(.4+near));
   vec3 s=uGrey*vec3(.85,.93,1.10)*1.15;s=mix(s,mix(vec3(.52,.135,.040),vec3(1.12,.40,.085),smoothstep(.80,1.,side)*exp(-h*9.)),uK.z*smoothstep(.45,.93,side))*(.72+.28*exp(-h*7.))*(1.+.22*w);
   if(uB.x<.5)s+=uB.y*(vec3(1.,.60,.24)*.55*pow(sd,70.)+vec3(1.,.72,.40)*9.*smoothstep(.99985,.99994,sd));return mix(g,s,open);}
