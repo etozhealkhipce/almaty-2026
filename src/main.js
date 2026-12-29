@@ -11,6 +11,7 @@ let failed=false;const fail=()=>{if(failed||document.body.classList.contains('re
 const part_=(p,name)=>p.catch(e=>{console.error('module',name,e);return null});
 const modules=Promise.all([import('./hero.js'),import('./rides.js'),part_(import('./audio.js'),'audio')]);
 // ?lite: tests on a machine without a GPU: a tenth of the trees, no shadows, no post, a tiny picture
+const BENCH=q.has('bench')?await import('./bench.js'):null;let bench=null;// ?bench: he rides a fixed way by himself and shows the milliseconds
 const lite=q.has('lite'),PR=lite&&!q.has('post')?.5:1.25,r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,PR));r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=!lite||q.has('shadow');r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;/* only for ?lite, else src/grade.js */r.domElement.id='gl';r.domElement.style.background='#000';/* leaves with soft edges leave holes in the alpha of the picture: the grey of the page shone through every crown */document.body.prepend(r.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,70000);scene.add(cam);
 const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
@@ -32,7 +33,7 @@ let land=null;const landReady=part_(import('./landmarks/index.js'),'landmarks').
 const flat=new THREE.Group();scene.add(flat);const at=city.at,gy=city.gy;W.gy=gy;W.bumps=city.bumps;W.seat=(a,o)=>seat(city.q,a,1,o);
 // where he begins: the address line, the saved place, or a new street of the city
 const atlas=createAtlas({city,still:(x,z)=>still(x,z)}),DEF={x:-100,z:.5,a:-Math.PI/2};
-const from=(()=>{if(q.has('x'))return{x:+q.get('x'),z:+q.get('z'),a:-(+q.get('h')||0)*Math.PI/180};if(q.has('shot'))return DEF;try{const a=JSON.parse(localStorage.getItem('almaty2026')||'null')?.at;if(a&&Number.isFinite(a.x+a.z))return a}catch{}return DEF})();
+const from=(()=>{if(BENCH)return BENCH.START;if(q.has('x'))return{x:+q.get('x'),z:+q.get('z'),a:-(+q.get('h')||0)*Math.PI/180};if(q.has('shot'))return DEF;try{const a=JSON.parse(localStorage.getItem('almaty2026')||'null')?.at;if(a&&Number.isFinite(a.x+a.z))return a}catch{}return DEF})();
 await city.ready(from.x,from.z,{r:260,onprogress:k=>load(.7+.08*k)});await Promise.race([landReady.then(()=>land?.ready(from.x,from.z)),new Promise(f=>setTimeout(f,6000))]);city.q.focus.y=from.y??null;
 const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from.x,from.z);await tick(.79);
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
@@ -70,14 +71,14 @@ let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}flat_.bones=h.turns?.(flat_.bones);return flat_}
 const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,rise:{gather:(d,free,first)=>ctx.hero?.gather?.(d,free,first)??false,go:d=>ctx.hero?.rise?.(d)},relief:city.bumps});
 const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
-const camera=createCamera({cam,view:solids.view,canopy:solids.canopy,gy,player,bus});
+const camera=createCamera({cam,view:solids.view,cars:solids.cars,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
  *  H or the left mouse button = bell, G or the right one = look behind, M = map, Esc = menu. input.press('KeyF') / input.release(code) act as a key. */
 const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
 physics.focus(from.x,from.z);
-const app=ctx.app=createApp(ctx);player.setDrive?.(['real','game'].includes(q.get('drive'))?q.get('drive'):app.state.set.drive);
+const app=ctx.app=createApp(ctx);bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});player.setDrive?.(['real','game'].includes(q.get('drive'))?q.get('drive'):app.state.set.drive);
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
 // ---- the bike and the rider on the screen
@@ -111,6 +112,8 @@ bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;cons
 const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
 bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount',e)});bus.on('drive:pickup',()=>{riseP.copy(rig.position);riseQ.copy(rig.quaternion)});bus.on('drive:vault',()=>anim('vault'));
 bus.on('dismount',e=>anim('dismount',e));
+// the people hear the bell, and start when he touches them or shaves past
+bus.on('horn',()=>tr.people?.sim.ring());bus.on('hitPerson',e=>tr.people?.sim.startle(e.p,1));bus.on('nearMiss',e=>{if(e.p&&e.d<.8)tr.people?.sim.startle(e.p,.6)});
 const gone=new THREE.Matrix4().makeTranslation(0,-1e4,0),mm=new THREE.Matrix4();
 bus.on('hitProp',e=>{if(e.type==='bin'&&binLod&&e.i!==undefined)binLod.set(e.i,gone)});
 bus.on('drive:binBack',e=>{const b=spots.bin[e.i];if(b&&binLod)binLod.set(e.i,mm.makeRotationY(b[2]||0).setPosition(b[0],.13,b[1]))});
@@ -135,7 +138,7 @@ const calm=()=>{for(const k in keys)if(keys[k])press(k,false);drag=null;behind=f
 // mouse: pointer lock after a click, dragging where the lock is not available
 let drag=null,ownUnlock=false,behind=false,lockAt=-1e9;const canvas=r.domElement,locked=()=>document.pointerLockElement===canvas;
 // the mouse turns the camera without a button: it is captured at the start and again by the first key or click after a menu
-const pointing=()=>ctx.ui.blocking||ctx.ui.paused;
+const pointing=()=>ctx.ui.blocking||ctx.ui.paused||!!bench;
 const wantLock=()=>{const n=performance.now();if(!on||locked()||q.has('nolock')||pointing()||n-lockAt<300)return;lockAt=n;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};
 for(const n of['keydown','click'])addEventListener(n,()=>setTimeout(wantLock,30));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -222,10 +225,10 @@ function movers(){
 // ---- the loop
 let T=0,last=performance.now(),fr=0,acc=0,fps=0;
 const me={x:0,z:0,a:0,v:0};// for the traffic and the people: who is in the way
-function step(dt){controls();dt*=player.timeScale;T+=dt;ctx.T=T;
+function step(dt){controls();bench?.ride(dt);dt*=player.timeScale;T+=dt;ctx.T=T;
  riding_.update();if(on)player.step(dt,input);else player.step(dt,{});input.hop=input.skip=false;
  safe('app',()=>app.update(dt));safe('weather',()=>ctx.weather.update(dt));
- const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;
+ const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;me.skid=ride&&!player.air?player.skid||0:0;
  tr.update(dt,me);pg.update(dt,me);mem.update(T);
  // the physics takes one step a frame, in the same (possibly slowed) time as everything else
  physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt));
@@ -255,21 +258,21 @@ const GFX={low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:
 bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;city.near_.few=e.gfx==='low';if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
  const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()});
 setLook(q.has('look')?+q.get('look'):2);
-const G_={ctx,player,/** 0 … 3, which look (light.js LOOK); also ?look= */look:setLook,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),draw:()=>draw(0),/** milliseconds of the graphics card with and without culling: await __g.gpu() */gpu:n=>watch.start(n),/** what cannot be seen is drawn too: cull(false), and back: cull(true). The same as ?cull=0 */cull:v=>{city.view.cull.on=v;city.trees.redo();return v},cost:0,info:deep=>deep?(o=>{console.table(table(o));return o})(census()):({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
+const G_={ctx,player,bench,/** 0 … 3, which look (light.js LOOK); also ?look= */look:setLook,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),draw:()=>draw(0),/** milliseconds of the graphics card with and without culling: await __g.gpu() */gpu:n=>watch.start(n),/** what cannot be seen is drawn too: cull(false), and back: cull(true). The same as ?cull=0 */cull:v=>{city.view.cull.on=v;city.trees.redo();return v},cost:0,info:deep=>deep?(o=>{console.table(table(o));return o})(census()):({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
 // an even beat: a 120 Hz screen gets every second refresh instead of a mix of one and two, which looks like trembling
 const census=createCensus({r,scene,cam,shadow:()=>sunShadow.s,draw:()=>draw(0),roots:[[city.trees.group,'trees'],[tr.fleet.group,'cars'],[tr.people.group,'people'],[tr.group,'street'],[city.far.group,'far'],[M,'far'],[ground,'ground'],[cath,'landmarks'],[rig,'rider'],[man,'rider'],...(land?[[land.group,'landmarks']]:[])],mats:new Map([['facade','facades'],['roof','roofs'],['trim','bits'],['met','bits'],['glass','bits'],['bits','bits']].map(([k,g])=>[city.view.H[k],g]))});
 const watch=createStopwatch(r.getContext(),v=>G_.cull(v));
 const BEAT=+(q.get('beat')??12.5);
-function frame(n){requestAnimationFrame(frame);if(n-last<BEAT)return;const real=n-last,paused=G_.pause||ctx.ui.paused||moving_>0,dt=paused?0:Math.max(0,Math.min(.05,real/1000));last=n;acc+=Math.max(0,real/1000);if(++fr%30===0){fps=30/acc;acc=0}
- if(!q.has('shot')&&!watch.busy){const p=qual.frame(real,!document.hidden&&document.hasFocus());if(p&&p<=Math.max(devicePixelRatio,.85)){r.setPixelRatio(p);size()}}
- const t0=performance.now();
+let rang=0;function frame(n){requestAnimationFrame(frame);if(bench){bench.beat(n-rang);rang=n}if(n-last<BEAT)return;const real=n-last,paused=G_.pause||ctx.ui.paused||moving_>0,dt=paused?0:Math.max(0,Math.min(.05,real/1000));last=n;acc+=Math.max(0,real/1000);if(++fr%30===0){fps=30/acc;acc=0}
+ if(!q.has('shot')&&!watch.busy&&!bench){const p=qual.frame(real,!document.hidden&&document.hasFocus());if(p&&p<=Math.max(devicePixelRatio,.85)){r.setPixelRatio(p);size()}}
+ const t0=performance.now();bench?.begin();
  if(on||man_){if(dt)step(dt)}else{T+=dt;ctx.T=T;tr.update(dt,away);pg.update(dt,away);mem.update(T);show(0);fly(T)}
  safe('ui',()=>ctx.ui.update(Math.max(0,Math.min(.05,real/1000))));safe('audio',()=>ctx.audio.update(dt));
  if((ctx.ui.blocking||ctx.ui.paused)&&locked()){ownUnlock=true;document.exitPointerLock()}
  G_.cost+=(performance.now()-t0-G_.cost)*.05;
  if(ctx.garage.eye.on||ctx.garage.lamp.value.x)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
  if(cv){cam.position.set(cv[0],cv[1]+gy(cv[0],cv[2]),cv[2]);cam.rotation.set(cv[4]*Math.PI/180,-cv[3]*Math.PI/180,0,'YXZ')}
- cam.updateMatrixWorld(true);stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */watch.run(()=>draw(dt))}
+ cam.updateMatrixWorld(true);bench?.city();stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */if(bench)bench.draw(real,()=>draw(dt));else watch.run(()=>draw(dt))}
 const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
 await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);try{if(!lite)await r.compileAsync(scene,cam)}finally{clearInterval(c)}}
 // first frame in parts: otherwise shadow programs, pipelines and textures all land in one long freeze
@@ -278,6 +281,6 @@ camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1)
 const start=()=>{if(on)return;on=true;camera.reset();camera.update(1/60);document.body.classList.add('go');$('go')?.blur();safe('audio',()=>ctx.audio.start())};
 bus.on('ui:start',start);
 safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
-if(q.has('ride')||q.has('shot'))start();
+if(q.has('ride')||q.has('shot')||bench)start();
 window.__g=G_;
 import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses

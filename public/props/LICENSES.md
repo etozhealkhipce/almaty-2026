@@ -21,6 +21,7 @@ Licences: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC0 1.0](h
 | `lamp` | [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) | Josh Dean | CC0 1.0 | Poly Haven |
 | `rack` | [CC0 - Bicycle Stand 4](https://sketchfab.com/3d-models/597656d383f94bca8fa098905a126ee1) | plaggy | CC0 1.0 | Objaverse |
 | `kiosk` | [Simple 90's Kiosk](https://sketchfab.com/3d-models/a04e69a838054f7cb39a635943ab9b0d) | Vagabondare | CC BY 4.0 | Objaverse |
+| `terrace` | [Patio Set](https://sketchfab.com/3d-models/37c3f6ee451f495ba183427a38a804b4) | zhixson | CC BY 4.0 | Objaverse |
 
 ## near.bin, near-c-*.avif, near-d-*.avif
 

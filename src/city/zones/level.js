@@ -4,7 +4,7 @@ const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
- turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
+ turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
 export function clip(P){for(const[k,v,s]of[[0,0,1],[0,TILE,-1],[1,0,1],[1,TILE,-1]]){const o=[],d=p=>(p[k]-v)*s;P.forEach((b,i)=>{const a=P.at(i-1),p=d(a),q=d(b);if(p*q<0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}if(q>=0)o.push(b)});P=o;if(!P.length)break}return P}
 /** convex pieces of the convex polygon P outside of the triangle t; null when they do not touch */
@@ -49,6 +49,8 @@ function inlay(T,X,Z,L){if(!L.length)return;const memo=new Map(),cutup=p=>{let t
   const N=cut?own.map(f=>[f.flat()]):[[r.flat()]];if(tint)for(const p of N)p.tint=tint;T.surfaces.push({code,polys:N})}
  // one layer for each kind of ground, as in the map
  const M=new Map();for(const l of T.surfaces)M.has(l.code)?M.get(l.code).polys.push(...l.polys):M.set(l.code,{...l,polys:l.polys.slice()});T.surfaces=[...M.values()]}
+/** the end of a street that is paved as a walk: paving over the asphalt, no kerb stones inside the ring */
+function pave(T,X,Z,rings){for(const ring of rings){const r=clip(ring.map(p=>[p[0]-X,p[1]-Z]));if(r.length<3)continue;const K=new Set(T.noKerb);let k=0;for(const l of T.surfaces)if(l.code===1)for(const p of l.polys)for(const q of p)for(let i=0,n=q.length;i<n;i+=2,k++)if(pip((q[i]+q[(i+2)%n])/2,(q[i+1]+q[(i+3)%n])/2,r))K.add(k);T.noKerb=K;T.surfaces=[...T.surfaces,{code:2,polys:[[r.flat()]]}]}}
 /** every piece of the tile that is no road and lies wholly inside one of the rings gets the code: 1 road, level with the rest and without a kerb round it, 0 lawn */
 function turn(T,X,Z,rings,code){
  if(!rings.length)return;const inn=(x,z)=>rings.some(r=>pip(x+X,z+Z,r)),got=[],S=T.surfaces.map(l=>l.code===1||l.code===code?l:{...l,polys:l.polys.filter(([r])=>{for(let i=0;i<r.length;i+=2)if(!inn(r[i],r[i+1]))return true;got.push([r]);return false})});

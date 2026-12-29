@@ -1,5 +1,5 @@
 // The picture of the plywood kickers (their places and shape: solids.js, createRamps / placeRamps). One draw call.
-import * as THREE from 'three';import {deck} from './solids.js';
+import * as THREE from 'three';import {castAs} from './depth.js';import {deck} from './solids.js';
 function paint(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let s=9;const R=()=>(s=s*16807%2147483647)/2147483647;
  g.fillStyle='#a98455';g.fillRect(0,0,512,512);
  // left half: the deck, boards across the way, worn in the middle; the lip in red and white
@@ -22,6 +22,6 @@ function shape(){const P=[],U=[],I=[],n=8,H=u=>deck({h:1,len:1},u),v=(x,y,z,a,b)
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g}
 /** list of ramps, level(x,z) → floor they stand on; the group goes into the sheared world. set(list) after a change */
 export function createRampModel(list,floor,max=128,seat=null){
- const m=new THREE.InstancedMesh(shape(),new THREE.MeshStandardMaterial({map:paint(),roughness:.86}),max),o=new THREE.Object3D();m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='ramps';
+ const m=new THREE.InstancedMesh(shape(),new THREE.MeshStandardMaterial({map:paint(),roughness:.86}),max),o=new THREE.Object3D();castAs(m).castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='ramps';
  const set=l=>{m.count=Math.min(max,l.length);for(let i=0;i<m.count;i++){const r=l[i];o.position.set(r.x,floor(r.x,r.z),r.z);o.rotation.y=r.a;o.scale.set(r.w,r.h,r.len);o.updateMatrix();seat?.(o.matrix.elements,0);m.setMatrixAt(i,o.matrix)}m.instanceMatrix.needsUpdate=true};
  set(list);return{mesh:m,set}}
