@@ -1,6 +1,6 @@
 import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {Grade} from './grade.js';import {createContact} from './contact.js';
 import {createLight,sunShadow,wx,look as air,setLook} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains,readMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {createCensus,createStopwatch,table} from './census.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
-import {createPlayer,createLeaves,SPEC} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
+import {createGarage} from './garage/choice.js';import {createLeaves} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
 import {loadCity,createCity,cropCentre,cropHouses,mergeBlocks,seat} from './city/index.js';import {loadAtlas,createAtlas} from './city/atlas.js';import {createCitySource} from './city/street.js';import {joinSolids} from './city/join.js';import {createStuff} from './city/stuff.js';import YARDS from './city/yards.json' with {type:'json'};
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 // ---- loading: real shares of the work, and a pause for the page to paint between the heavy steps
@@ -52,6 +52,8 @@ const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 
 // ================= the game =================
 const [mHero,mRides,mAudio]=await modules;
+// ?drive=arcade: the riding before the real physics, for comparison
+const {createPlayer,SPEC}=await(q.get('drive')==='arcade'?import('./drive-arcade.js'):import('./drive.js'));
 const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});city.relief.centre?.things(hand);/* what stands on a lawn stands level */
 function still(x,z){return solids.still(x,z)}const hit=solids.hit;
 const rampModel=createRampModel(solids.ramps.list,(x,z)=>level(at(x,z)),160,W.seat);flat.add(rampModel.mesh);
@@ -66,8 +68,7 @@ await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.par
 // the joints of the rider as drawn, in the flat world: where a thrown body starts from
 let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}return flat_}
-const TUNE={boost:1.3};
-const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,tune:()=>TUNE,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,relief:city.bumps});
+const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,relief:city.bumps});
 const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
 const camera=createCamera({cam,view:solids.view,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
@@ -86,9 +87,10 @@ await tick(.83);// the bar is painted before the second and a half that the hero
 ctx.hero=await hrm()||{group:emptyGroup(),update(){},play(){},stop(){},hand:()=>new THREE.Vector3()};
 async function hrm(){try{return mHero&&await mHero.createHeroAsync()}catch(e){console.error('module hero',e);return null}}
 let model=null,kindShown='',upShown='',upRef=null;
-function setModel(kind,up){if(kind===kindShown&&up===upRef)return;upRef=up;const key=JSON.stringify(up||{});if(kind===kindShown&&key===upShown)return;
+const stable=new Map();// bicycles that were built once stay
+function setModel(kind,up,pack=null){if(kind===kindShown&&up===upRef)return;upRef=up;const key=JSON.stringify(up||{});if(kind===kindShown&&key===upShown)return;
  if(model&&kind===kindShown){upShown=key;safe('rides.set',()=>model.set(up||{}));return}
- if(model)rig.remove(model.group);kindShown=kind;upShown=key;model=mRides&&safe('rides',()=>mRides.createRideModel(kind,up||{}));model??={group:emptyGroup(),grips:{},set(){},update(){}};
+ if(model)rig.remove(model.group);kindShown=kind;upShown=key;model=stable.get(kind);if(model)safe('rides.set',()=>model.set(up||{}));else{model=mRides&&safe('rides',()=>mRides.createRideModel(kind,up||{},pack));if(model)stable.set(kind,model)}model??={group:emptyGroup(),grips:{},set(){},update(){}};
  rig.add(model.group);player.setKind(kind,up)}
 setModel('bike',{});ctx.hero.set?.({outfit:'jersey',helmet:'bike'});man.add(ctx.hero.group);
 // he goes on where he stopped; a new game begins on a random street
@@ -97,15 +99,17 @@ let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
+// which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
+ctx.garage=createGarage({ctx,r,scene,cam,target:()=>lite&&!q.has('post')?null:comp.renderTarget1,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
 const hero=ctx.hero,anim=(n,o)=>safe('hero.play',()=>hero.play(n,o));
-bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall')});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
+let told=false;bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall');if(!told){told=true;bus.emit('toast',{text:'R: сразу на велосипед, F: дойти до него'})}});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
 bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;const c=e.car,rx=Math.cos(p.a),rz=-Math.sin(p.a),side=c?Math.sign((c.x-p.x)*rx+(c.z-p.z)*rz)||1:0,k=Math.min(1.3,(e.speed||0)/9);safe('hero.impulse',()=>e.mirror?hero.impulse(Math.sin(p.a)-rx*side*.5,Math.cos(p.a)-rz*side*.5,.35+k*.5,side):hero.impulse(-Math.sin(p.a),-Math.cos(p.a),.3+k*.7))});bus.on('up',()=>safe('hero.stop',()=>hero.stop('fall')));
 // after a fall the bike springs up under him: the picture swings over from where it lay
 const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
-bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount')});bus.on('drive:vault',()=>anim('vault'));
-bus.on('dismount',()=>anim('dismount'));
+bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount',e)});bus.on('drive:vault',()=>anim('vault'));
+bus.on('dismount',e=>anim('dismount',e));
 const gone=new THREE.Matrix4().makeTranslation(0,-1e4,0),mm=new THREE.Matrix4();
 bus.on('hitProp',e=>{if(e.type==='bin'&&binLod&&e.i!==undefined)binLod.set(e.i,gone)});
 bus.on('drive:binBack',e=>{const b=spots.bin[e.i];if(b&&binLod)binLod.set(e.i,mm.makeRotationY(b[2]||0).setPosition(b[0],.13,b[1]))});
@@ -115,6 +119,7 @@ let on=false;
 function press(code,down){
  if(!!keys[code]===down)return;keys[code]=down?1:0;bus.emit('key',{code,down});
  if(!down||!on||ctx.ui.blocking||ctx.ui.paused)return;
+ if(code==='KeyR'){if(player.reset())safe('hero.stop',()=>hero.stop());return}
  if(player.mode==='ragdoll'){if(code==='KeyW'||code==='ArrowUp'||code==='Space'||code==='KeyF')input.skip=true;return}
  if(code==='KeyF'){if(player.base==='ride')player.dismount();else player.mount()}
  else if(code==='KeyC')camera.cycle();else if(code==='KeyV')camera.first();
@@ -165,7 +170,7 @@ function show(dt){
    if(hero.group.parent!==rig){rig.add(hero.group);hero.group.position.set(0,0,0);hero.group.rotation.set(0,0,0)}}
  else{if(b.c){// thrown: it lies the way the physics body lies; its origin is half a metre above the wheels' contact
     rotate(b.quat,0,-.48,SPEC[p.kind].wb/2,off_);rig.quaternion.copy(b.quat);rig.position.set(b.c.x+off_.x,b.c.y+off_.y+gy(b.c.x,b.c.z),b.c.z+off_.z)}
-   else{const s=city.slope(b.x,b.z,sl_),g=-Math.sin(b.a)*s[0]-Math.cos(b.a)*s[1];rig.position.set(b.x,gy(b.x,b.z)+b.y+(Math.abs(b.lean)>.8?.08:0),b.z);rig.rotation.set(Math.atan(g),b.a,b.down?b.lean:0);const o=b.down?null:p.poseOf?.(b);if(o){rig.position.copy(o);rig.rotation.x=o.pitch}}
+   else{const s=city.slope(b.x,b.z,sl_),g=-Math.sin(b.a)*s[0]-Math.cos(b.a)*s[1];rig.position.set(b.x,gy(b.x,b.z)+b.y+(Math.abs(b.lean)>.8?.08:0),b.z);rig.rotation.set(Math.atan(g),b.a,b.lean);const o=b.down?null:p.poseOf?.(b);if(o){rig.position.copy(o);rig.rotation.x=o.pitch}}
    if(hero.group.parent!==man){man.add(hero.group);hero.group.position.set(0,0,0);hero.group.rotation.set(0,0,0)}
    if(base==='ragdoll'){const s=p.rag;
      // flying, the bones follow the body wherever the group is; getting up, it stands where the clip expects him
@@ -173,7 +178,7 @@ function show(dt){
    else{man.position.set(p.x,gy(p.x,p.z)+p.y+p.air,p.z);man.rotation.set(0,p.a,0)}}
  rig.visible=true;man.visible=!riding;hero.group.visible=!(camera.fp&&base!=='ragdoll');
  const moving=riding?p.v:0;rideState.speed=moving;rideState.steer=p.steer;rideState.brake=p.brake;rideState.lights=!!p.upgrades.lights||ctx.weather.state.night>.4;rideState.crank=p.crank;safe('rides.update',()=>model.update(dt,rideState));
- heroState.mode=p.mode;heroState.speed=base==='ragdoll'?0:p.v;heroState.steer=p.steer;heroState.lean=p.lean;heroState.brake=p.brake;heroState.ride=model;heroState.air=p.air;heroState.airT=p.airT;heroState.vy=p.vy;heroState.wheelie=p.wheelie;heroState.stoppie=p.stoppie;heroState.drift=p.drift;heroState.slip=p.slip;heroState.bump=Math.max(p.bump,p.boost&&p.v>2.5?.62:0);/* out of the saddle */heroState.back=riding&&camera.back?1:0;heroState.vault=p.vault;heroState.rise=p.rise;heroState.pitch=p.pitch;heroState.ground=ragFloor;if(base==='foot'){move_[0]=p.wx||0;move_[1]=p.wz||0;heroState.move=move_}else heroState.move=null;heroState.look=lookAt_();heroState.impact=impact(p);safe('hero.update',()=>hero.update(dt,heroState));
+ heroState.mode=p.mode;heroState.speed=base==='ragdoll'?0:p.v;heroState.steer=p.steer;heroState.lean=p.lean-p.rock;heroState.wish=p.wish;heroState.boost=p.boost;heroState.rough=p.rough;heroState.ahead=p.ahead;heroState.calm=p.calm;heroState.surge=p.surge;heroState.tired=p.tired;heroState.breath=p.breath;heroState.upset=p.upset;heroState.brake=p.brake;heroState.throttle=p.throttle;heroState.ride=model;heroState.air=p.air;heroState.airT=p.airT;heroState.vy=p.vy;heroState.wheelie=p.wheelie;heroState.stoppie=p.stoppie;heroState.drift=p.drift;heroState.slip=p.slip;heroState.bump=p.bump;heroState.back=riding&&camera.back?1:0;heroState.vault=p.vault;heroState.rise=p.rise;heroState.pitch=p.pitch;heroState.ground=ragFloor;if(base==='foot'){move_[0]=p.wx||0;move_[1]=p.wz||0;heroState.move=move_}else heroState.move=null;heroState.pace=p.pace;heroState.view=camera.yaw;heroState.look=lookAt_();heroState.impact=impact(p);safe('hero.update',()=>hero.update(dt,heroState));p.footfall=hero.footfall;
  ragPose(p,dt)}
 
 // ---- the thrown body: the physics ragdoll's points drive the skeleton through hero.ragdoll (world space)
@@ -269,16 +274,17 @@ function frame(n){requestAnimationFrame(frame);if(n-last<BEAT)return;const real=
  safe('ui',()=>ctx.ui.update(Math.max(0,Math.min(.05,real/1000))));safe('audio',()=>ctx.audio.update(dt));
  if((ctx.ui.blocking||ctx.ui.paused)&&locked()){ownUnlock=true;document.exitPointerLock()}
  G_.cost+=(performance.now()-t0-G_.cost)*.05;
+ if(ctx.garage.eye.on||ctx.garage.lamp.value.x)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
  if(cv){cam.position.set(cv[0],cv[1]+gy(cv[0],cv[2]),cv[2]);cam.rotation.set(cv[4]*Math.PI/180,-cv[3]*Math.PI/180,0,'YXZ')}
  cam.updateMatrixWorld(true);stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */watch.run(()=>draw(dt))}
-const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];/* the look of the materials; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
+const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
 await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);try{if(!lite)await r.compileAsync(scene,cam)}finally{clearInterval(c)}}
 // first frame in parts: otherwise shadow programs, pipelines and textures all land in one long freeze
 {const parts=[];for(const c of scene.children)if(!c.isLight&&c.visible)(c===world?parts.push(...c.children.filter(o=>o.visible)):c.isMesh||c.isGroup)&&c!==world&&parts.push(c);for(const o of parts)o.visible=false;const tm=[];show(0);camera.update(1/60);cam.updateMatrixWorld(true);for(let i=0;i<parts.length;i++){const t0=performance.now();parts[i].visible=true;if(!lite)comp.render(0);tm.push(Math.round(performance.now()-t0));await tick(.9+.09*(i+1)/parts.length)}window.__warm=tm}
 camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1);
 const start=()=>{if(on)return;on=true;camera.reset();camera.update(1/60);document.body.classList.add('go');$('go')?.blur();safe('audio',()=>ctx.audio.start())};
 bus.on('ui:start',start);
-document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
+safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot'))start();
 window.__g=G_;
 import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses

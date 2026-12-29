@@ -7,6 +7,7 @@ function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f
 /** the noise picture of the ground, for whoever has to match it */
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
 export const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+/** pavers of 20 x 10 cm in half bond: a number for the stone at q, or for the group of 2^l.x by 2^l.y stones it belongs to */float pav(vec2 q,vec2 l){vec2 e=exp2(l);float r=floor(q.y/(.1*e.y));return h21(vec2(floor(q.x/(.2*e.x)+.5*mod(r,2.)),r)*.37+l*7.3);}
 // how worn the asphalt is, from the floor under the oil in G of the ground picture (city/ground.js): yard 1, small street .65, avenue .3
 float wornBy(float g){return mix(mix(1.,.65,smoothstep(.02,.07,g)),.3,smoothstep(.29,.38,g));}
 float vn(vec2 p){return texture2D(tNo,p*.015625).g;}float fbm(vec2 p){return texture2D(tNo,p*.015625).r;}${CRACK}${LAWN}`;
@@ -45,7 +46,9 @@ const LIT=`uniform sampler2D tDirt,tLit,tLitM,tDen;uniform vec4 uDen;
   float g=vn(p*2.7)*.5+vn(p*6.1+4.)*.5;float f=clamp(cov*(.35+1.9*g*smoothstep(.25,.7,g))*1.25,0.,.8);vec3 fc=mix(vec3(.27,.17,.055),vec3(.40,.29,.085),vn(p*1.3+2.));return mix(c,mix(base,fc,f),far);}`;
 // Relief that is too small for geometry: the material collects a height in metres (rH); reliefN tilts the normal by it, and edges throw the short shadow a real step would.
 // toSun: how far the shadow of 1 m of height reaches over level ground, never longer than 7 m
-const RELIEF=`float rH=0.,rS=1.;
+const RELIEF=`
+#define WX_RELIEF
+float rH=0.,rS=1.;
  vec2 toSun(){return uWx[9].xz/max(.14,uWx[9].y);}
  float boxD(vec2 q,vec2 h){q=abs(q)-h;return max(q.x,q.y);}
  /* a sheet with a straight edge: h metres over (or under) what lies round it; d: distance to its edge here, e: the same a shadow's length towards the sun */
@@ -91,15 +94,17 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
   diffuseColor.rgb*=mix(1.,rS,ne);diffuseColor.rgb=litter(diffuseColor.rgb,vG,1.25);}`,norm:'normal=reliefN(normal,vG,1.);'})));
  G.add(flat(W.pave,.13,surf('PavingStones042',2.2,{tint:0xd2ccc4,rough:1,ns:.12,extra:leaf,frag:`{// concrete pavers of 20 x 10 cm, grey with rows of red or yellow, some sunk, sand in the joints
   float px=max(length(dFdx(vG)),length(dFdy(vG))),fi=1.-smoothstep(.012,.05,px);vec2 q=mat2(.9954,.0958,-.0958,.9954)*vG,p=q/vec2(.2,.1);float row=floor(p.y);p.x+=.5*mod(row,2.);vec2 id=vec2(floor(p.x),row),f=fract(p)*vec2(.2,.1);float jo=min(min(f.x,.2-f.x),min(f.y,.1-f.y));
-  float tn=h21(id*.37),reg=vn(floor(q/14.)*3.1);vec3 c=reg>.62?vec3(.34,.2,.15):reg>.34?vec3(.335,.325,.31):vec3(.36,.3,.21);float band=step(.86,fract(q.x/2.4));c=mix(c,reg>.62?vec3(.33,.32,.3):vec3(.29,.16,.12),band*.8);
-  c*=mix(1.,.8+.4*tn,fi)*(.86+.28*vn(vG*41.)*fi);float old=smoothstep(.40,.58,fbm(vG*.09+60.)),sand=smoothstep(.42,.66,vn(vG*1.7+30.));vec2 su=mat2(.9954,.0958,-.0958,.9954)*toSun();float ne=1.-smoothstep(.012,.04,px);
-  c=mix(c,mix(c*.45,vec3(.36,.31,.23),sand*(.4+.6*old)),(1.-smoothstep(.002,.006+px*.6,jo))*fi);
+  vec2 wq=max(vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y)))),1e-4),lv2=clamp(log2(wq/vec2(.13,.065)),0.,6.),l0=floor(lv2),lt=lv2-l0;float amp=pow(2.,-.33*(lv2.x+lv2.y));
+  float tn=mix(mix(pav(q,l0),pav(q,l0+vec2(1.,0.)),lt.x),mix(pav(q,l0+vec2(0.,1.)),pav(q,l0+1.),lt.x),lt.y),reg=vn(floor(q/14.)*3.1);vec3 c=reg>.62?vec3(.34,.2,.15):reg>.34?vec3(.335,.325,.31):vec3(.36,.3,.21);float band=step(.86,fract(q.x/2.4));c=mix(c,reg>.62?vec3(.33,.32,.3):vec3(.29,.16,.12),band*.8);
+  c*=(1.+.32*(tn-.5)*amp)*(1.+.28*(vn(vG*41.)-.5)*fi);float old=smoothstep(.40,.58,fbm(vG*.09+60.)),sand=smoothstep(.42,.66,vn(vG*1.7+30.));vec2 su=mat2(.9954,.0958,-.0958,.9954)*toSun();float ne=1.-smoothstep(.012,.04,px);
+  {float vx=(1.-smoothstep(.05,.14,wq.x))*(1.-smoothstep(.04,.11,wq.y)),vy=1.-smoothstep(.035,.09,wq.y),jx=(1.-smoothstep(.002,.006+wq.x*.6,min(f.x,.2-f.x)))*min(1.,.014/wq.x),jy=(1.-smoothstep(.002,.006+wq.y*.6,min(f.y,.1-f.y)))*min(1.,.014/wq.y);
+   c=mix(c,mix(c*.45,vec3(.36,.31,.23),sand*(.4+.6*old)),max(jx*vx,jy*vy)+.04*(1.-vx)+.08*(1.-vy));/* what is no longer drawn is still there in the mean */}
   if(ne>0.){float gone=step(.9965-.006*old,h21(id+31.)),lv=(tn-.5)*.03*(.3+old)-.035*gone;vec2 o=q+su*.012,po=o/vec2(.2,.1);float ro=floor(po.y);po.x+=.5*mod(ro,2.);vec2 io=vec2(floor(po.x),ro);float lo=(h21(io*.37)-.5)*.03*(.3+old)-.035*step(.9965-.006*old,h21(io+31.));/* the neighbour towards the sun: higher, so its shadow lies here */
-   c=mix(c,vec3(.30,.255,.18)*(.8+.4*vn(vG*60.)),gone*ne);c*=1.+ne*(.3+old)*(.34*(tn-.5));c*=1.-.55*ne*smoothstep(.0015,.006,lo-lv)*step(.02,uWx[9].y);
+   c=mix(c,vec3(.30,.255,.18)*(.8+.4*vn(vG*60.)),gone*ne);c*=1.-.55*ne*smoothstep(.0015,.006,lo-lv)*step(.02,uWx[9].y);
    float br=h21(id+77.);if(br>.985-.05*old){float x=f.x-.1+(br-.96)*1.5+(f.y-.05)*(fract(br*71.)-.5)*1.6;c*=1.-.55*ne*(1.-smoothstep(.001,.003+px*.6,abs(x)));}
    float ch=min(f.x,.2-f.x)+min(f.y,.1-f.y);c*=1.-.35*ne*step(.72,h21(id+floor(f/vec2(.1,.05))*3.+51.))*(1.-smoothstep(.012,.016+px,ch));/* corners knocked off */}
-  rH=.24*(fbm(vG*.42+15.)-.5)*(.2+old);{float lw=smoothstep(.0,-.016,rH);c=mix(c,vec3(.31,.27,.205),.4*lw*(1.-smoothstep(.08,.3,px)));c*=1.+clamp(rH*6.,-.14,.14)*(1.-smoothstep(.08,.3,px));}c*=.72+.5*fbm(vG*.17);c=mix(c,vec3(.27,.23,.18),.35*smoothstep(.5,.78,fbm(vG*.45+12.)));/* worn and stained where people stand */float wr=1.-texture2D(tDen,(vG-uDen.xy)*uDen.zw).a;if(wr>.02){c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.98,.93,.86),wr*.55)*(1.-.22*wr);float sp=vn(vG*3.7+8.);c*=1.-.3*wr*smoothstep(.72,.78,sp);}diffuseColor.rgb=litter(c,vG,.75);}`,
-  norm:`{float px=max(length(dFdx(vG)),length(dFdy(vG)));if(px<.03){vec2 q=mat2(.9954,.0958,-.0958,.9954)*vG,p=q/vec2(.2,.1);float row=floor(p.y);p.x+=.5*mod(row,2.);vec2 id=vec2(floor(p.x),row),f=fract(p)*vec2(.2,.1),e=vec2(1.-smoothstep(0.,.012,f.x),1.-smoothstep(0.,.012,f.y))-vec2(1.-smoothstep(0.,.012,.2-f.x),1.-smoothstep(0.,.012,.1-f.y));vec2 ti=(vec2(h21(id),h21(id+7.))-.5)*(.10+.26*smoothstep(.40,.58,fbm(vG*.09+60.)));vec2 g=(-e*.55+ti)*(1.-smoothstep(.01,.03,px));normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);normal=reliefN(normal,vG,1.-smoothstep(.03,.12,px));}}`})));
+  c*=1.+(.3+old)*.34*(tn-.5)*amp;rH=.24*(fbm(vG*.42+15.)-.5)*(.2+old);{float lw=smoothstep(.0,-.016,rH);c=mix(c,vec3(.31,.27,.205),.4*lw*(1.-smoothstep(.08,.3,px)));c*=1.+clamp(rH*6.,-.14,.14)*(1.-smoothstep(.08,.3,px));}c*=.72+.5*fbm(vG*.17);c=mix(c,vec3(.27,.23,.18),.35*smoothstep(.5,.78,fbm(vG*.45+12.)));/* worn and stained where people stand */float wr=1.-texture2D(tDen,(vG-uDen.xy)*uDen.zw).a;if(wr>.02){c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.98,.93,.86),wr*.55)*(1.-.22*wr);float sp=vn(vG*3.7+8.);c*=1.-.3*wr*smoothstep(.72,.78,sp);}diffuseColor.rgb=litter(c,vG,.75);}`,
+  norm:`{float px=max(length(dFdx(vG)),length(dFdy(vG)));if(px<.12){vec2 q=mat2(.9954,.0958,-.0958,.9954)*vG,p=q/vec2(.2,.1);float row=floor(p.y);p.x+=.5*mod(row,2.);vec2 id=vec2(floor(p.x),row),f=fract(p)*vec2(.2,.1),e=vec2(1.-smoothstep(0.,.012,f.x),1.-smoothstep(0.,.012,f.y))-vec2(1.-smoothstep(0.,.012,.2-f.x),1.-smoothstep(0.,.012,.1-f.y));vec2 ti=(vec2(h21(id),h21(id+7.))-.5)*(.10+.26*smoothstep(.40,.58,fbm(vG*.09+60.)));vec2 g=(-e*.55+ti)*(1.-smoothstep(.01,.03,px));normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);normal=reliefN(normal,vG,1.-smoothstep(.03,.12,px));}}`})));
  G.add(flat(W.grass,.13,surf('Grass004',2.4,{tint:0xffffff,ns:.8,dull:.74,/* the scan is of wet grass: dry it glittered like snow against the sun */extra:{...leaf,tCut:cutting.tCut,uEye:cutting.uEye},frag:CUTOUT+`{vec3 gr=diffuseColor.rgb;float lum=dot(gr,vec3(.3,.6,.1));gr=dryLawn(gr,vG);
   vec3 dr=texture2D(tDirt,vG/2.3).rgb;float dl=dot(dr,vec3(.33));dr=mix(vec3(dl),dr,.45)*vec3(.62,.52,.40);float so=texture2D(tDen,(vG-uDen.xy)*uDen.zw).g;
   // soil shows through where the turf is thin: the blades themselves shape the edge

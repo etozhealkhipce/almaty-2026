@@ -21,6 +21,8 @@ export const KINDS={
  cloudy:{name:'Облачно',rain:0,snowfall:0,fog:0,smog:.05,storm:0,wind:.3,cloud:.75,ice:0,dt:-3},
  drizzle:{name:'Морось',rain:.3,snowfall:0,fog:.1,smog:0,storm:0,wind:.25,cloud:.88,ice:0,dt:-5},
  rain:{name:'Дождь',rain:.72,snowfall:0,fog:.12,smog:0,storm:0,wind:.45,cloud:.96,ice:0,dt:-7},
+ heavy:{name:'Тяжёлые тучи',rain:0,snowfall:0,fog:.03,smog:0,storm:0,wind:.22,cloud:.86,gap:1,ice:0,dt:-3}/* dark clouds with a clear strip under them: at sunset the sun shines in from the side */,
+ after:{name:'После дождя',rain:0,snowfall:0,fog:.05,smog:0,storm:0,wind:.12,cloud:.72,gap:.85,ice:0,dt:-5}/* the shower has gone, everything is still wet */,
  thunderstorm:{name:'Гроза',rain:1,snowfall:0,fog:.15,smog:0,storm:1,wind:.95,cloud:1,ice:0,dt:-7},
  dust:{name:'Пыльный ветер',rain:0,snowfall:0,fog:0,smog:.1,dust:1,storm:0,wind:1,cloud:.4,ice:0,dt:-1},
  fog:{name:'Туман',rain:0,snowfall:0,fog:1,smog:0,storm:0,wind:.04,cloud:.7,ice:0,dt:-3},
@@ -42,6 +44,7 @@ const COLD={snow:1,ice:1},SEASON=[// till day · how often
  {to:16,w:{clear:4.2,cloudy:2.2,dust:1.2,drizzle:.8,rain:1,thunderstorm:1.1,smog:1.5}},
  {to:DAYS,w:{clear:2.7,cloudy:3,dust:.9,drizzle:1.8,rain:2.2,thunderstorm:1.1,smog:1.6}}];
 // what can follow what: rain comes out of clouds, a storm sometimes out of a dust wind, haze needs still air. Fog is not in the chain: it lies in the early morning only
+const SHOWER={drizzle:1,rain:1,thunderstorm:1};
 const NEXT={clear:['clear','cloudy','cloudy','smog','dust'],cloudy:['clear','drizzle','rain','thunderstorm','cloudy'],dust:['thunderstorm','cloudy','clear'],drizzle:['rain','cloudy','drizzle'],rain:['drizzle','cloudy','thunderstorm','rain'],
  thunderstorm:['rain','drizzle','cloudy'],smog:['smog','cloudy','clear']};
 /** the date as one number: 0 = 16 August, 1 = 20 September */
@@ -54,11 +57,13 @@ const hash=(a,b,c)=>{let h=Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.
 /** [{from, kind}] from = minutes since midnight, a shift is 12:00 … 24:00 */
 export function plan(seed,day){
  // the first day shows the town as it was painted, and then what the sky can do
- if(day<=1)return[{from:0,kind:'clear'},{from:970,kind:'cloudy'},{from:1015,kind:'rain'},{from:1100,kind:'thunderstorm'},{from:1165,kind:'drizzle'},{from:1220,kind:'cloudy'},{from:1300,kind:'clear'}];
+ if(day<=1)return[{from:0,kind:'clear'},{from:970,kind:'cloudy'},{from:1015,kind:'rain'},{from:1100,kind:'thunderstorm'},{from:1165,kind:'drizzle'},{from:1220,kind:'after'},{from:1280,kind:'clear'}];
  const S=season(day),out=[],start=Object.keys(S.w).filter(k=>k!=='thunderstorm'&&k!=='rain');let t=0,prev=null;
  if(hash(seed,day,901)<.2+.25*(dayOf(day)/DAYS)){out.push({from:0,kind:'cloudy'},{from:270+hash(seed,day,902)*60,kind:'fog'});t=480+hash(seed,day,903)*70}
  for(let i=0;t<1440;i++){const L=prev?NEXT[prev]:start;let all=0;for(const k of L)all+=S.w[k];let r=hash(seed,day,i*2)*all,kind=L[0];for(const k of L){kind=k;if((r-=S.w[k])<=0)break}
   if(kind!==prev)out.push({from:Math.round(t),kind});prev=kind;const d=hash(seed,day,i*2+1);t+=t<690?690-t+d*110:kind==='thunderstorm'?60+d*50:kind==='dust'?50+d*50:95+d*130}
+ // a shower leaves a wet town behind it: up to an hour of what comes next belongs to that
+ for(let i=out.length-1;i>0;i--)if(SHOWER[out[i-1].kind]&&!SHOWER[out[i].kind]){const a=out[i].from,b=out[i+1]?.from??1440,L=40+Math.round(hash(seed,day,700+i)*25);if(b-a>L+30)out.splice(i,1,{from:a,kind:'after'},{from:a+L,kind:out[i].kind});else out[i]={from:a,kind:'after'}}
  return out}
 /** 0 by day, 1 when the lamps are the only light; sunset 18:50 on the first day, 17:50 on the last */
 export const nightAt=(h,day=1)=>{const s=sunAt(h,day);return ss(5,-7,s.el)};
@@ -71,7 +76,7 @@ const D0=DEC*RAD,H0=Math.acos((Math.sin(31*RAD)-Math.sin(LAT)*Math.sin(D0))/(Mat
 
 export function createWeather(ctx={},{seed,hour=null}={}){
  const bus=ctx.bus,emit=(n,p)=>bus?.emit(n,p),G=()=>ctx.app?.state;
- const s={kind:'clear',prev:'clear',rain:0,wet:0,snow:0,fog:0,wind:.15,cloud:.05,temp:33,hour:ANCHOR,smog:0,dust:0,heat:0,storm:0,snowfall:0,ice:0,pool:0,ditch:0,night:0,power:1,flash:0,day:1,date:0};
+ const s={kind:'clear',prev:'clear',rain:0,wet:0,snow:0,fog:0,wind:.15,cloud:.05,gap:0,temp:33,hour:ANCHOR,smog:0,dust:0,heat:0,storm:0,snowfall:0,ice:0,pool:0,ditch:0,night:0,power:1,flash:0,day:1,date:0};
  /** MODS, all 1 (or 0) in fair weather. carSpeed, density: traffic · run: pace of people without an umbrella · umbrella: share of people under one */
  const mods={carSpeed:1,density:1,run:1,umbrella:0};
  let sd=seed,list=null,listSeed=null,listDay=0,force=null,vis=20000,strikeT=6,started=false,q=0;const roar=[];
@@ -85,9 +90,10 @@ export function createWeather(ctx={},{seed,hour=null}={}){
   if(kind===null||kind===undefined){force=null;return true}if(!KINDS[kind]||COLD[kind]&&!WINTER)return false;
   force={kind,t:seconds,day:s.day,...o};turn(kind);if(snap)settle();return true}
  /** everything where it would be after an hour of this */
- function settle(){const K=KINDS[s.kind];for(const k of FAST)s[k]=k==='wind'?force?.wind??K.wind:K[k]||0;s.temp=force?.temp??warm(s.kind,s.hour);s.wet=wetGoal();s.pool=clamp(s.rain*1.15);s.snow=s.snowfall>0?.85:s.kind==='ice'?.18:0;s.ditch=force?.ditch??(s.rain>.6?s.rain*.8:0);s.power=power;numbers()}
- const FAST=['rain','snowfall','fog','smog','dust','storm','wind','cloud','ice'],RATE={rain:14,snowfall:16,fog:26,smog:34,dust:9,storm:10,wind:12,cloud:18,ice:30};const power=1;
- const wetGoal=()=>clamp(Math.max(s.rain*2.2,s.fog*.35,s.snow>.05&&s.temp>.5?.8:0,s.snowfall*.35));
+ function settle(){const K=KINDS[s.kind];for(const k of FAST)s[k]=k==='wind'?force?.wind??K.wind:K[k]||0;s.temp=force?.temp??warm(s.kind,s.hour);s.wet=wetGoal();s.pool=poolGoal();s.snow=s.snowfall>0?.85:s.kind==='ice'?.18:0;s.ditch=force?.ditch??(s.rain>.6?s.rain*.8:s.kind==='after'?.45:0);s.power=power;numbers()}
+ const FAST=['rain','snowfall','fog','smog','dust','storm','wind','cloud','ice','gap'],RATE={gap:22,rain:14,snowfall:16,fog:26,smog:34,dust:9,storm:10,wind:12,cloud:18,ice:30};const power=1;
+ const wetGoal=()=>clamp(Math.max(s.rain*2.2,s.kind==='after'?.82:0,s.fog*.35,s.snow>.05&&s.temp>.5?.8:0,s.snowfall*.35));
+ const poolGoal=()=>clamp(Math.max(s.rain*1.15,s.kind==='after'?.6:0));
  function lightning(dt){
   if(s.flash>0)s.flash=Math.max(0,s.flash-dt*3.2);
   if(s.storm>.5&&(strikeT-=dt)<=0){strikeT=5+rnd()*15;const p=ctx.player,a=rnd()*6.283,d=250+rnd()*rnd()*3200;s.flash=1-d/6000;const e={x:(p?.x||0)+Math.cos(a)*d,z:(p?.z||0)+Math.sin(a)*d,d,gain:clamp(1.15-d/3600,.2,1)};roar.push({t:d/343,e});emit('weather:flash',e)}
@@ -111,7 +117,7 @@ export function createWeather(ctx={},{seed,hour=null}={}){
   s.temp+=((force?.temp??warm(kind,s.hour))-s.temp)*(1-Math.exp(-dt/22));s.power+=(power-s.power)*(1-Math.exp(-dt*4));
   // the ground remembers: wet in twenty seconds, dry in two or three minutes, puddles last longer, the ditches run after the rain has gone
   const wg=wetGoal();s.wet=wg>s.wet?Math.min(wg,s.wet+dt*(.02+.07*s.rain)):Math.max(wg,s.wet-dt*(.0045+.004*s.wind+.004*(1-s.cloud)));
-  const pg=clamp(s.rain*1.15);s.pool=pg>s.pool?Math.min(pg,s.pool+dt*(.008+.016*s.rain)):Math.max(0,s.pool-dt*.0035);
+  const pg=poolGoal();s.pool=pg>s.pool?Math.min(pg,s.pool+dt*(.008+.016*s.rain)):Math.max(pg,s.pool-dt*.0035);
   const dg=force?.ditch??(s.rain>.5?s.rain:0);s.ditch=dg>s.ditch?Math.min(dg,s.ditch+dt*.014):Math.max(0,s.ditch-dt*.0028);
   s.snow=clamp(s.snow+dt*(s.snowfall>.05&&s.temp<1?.013*s.snowfall:s.temp>.5?-.004*(1+s.temp*.3)-.02*s.rain:0));if(kind==='ice'&&s.snow<.18)s.snow=Math.min(.18,s.snow+dt*.01);
   lightning(dt);numbers()}
