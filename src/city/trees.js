@@ -17,7 +17,7 @@ export async function createCityTrees({base='./tex/',cap=900}={}){
  const of=KINDS.map((_,k)=>protos.filter(p=>p.kind===k));
  function grow(set,cap){const mat=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16).setUsage(THREE.DynamicDrawUsage),tin=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(THREE.DynamicDrawUsage);if(set.mat){mat.array.set(set.mat.array);tin.array.set(set.tin.array)}
   const old=set.out;set.out=[];set.src.forEach((m,i)=>{const g=new THREE.BufferGeometry();g.index=m.geometry.index;for(const n in m.geometry.attributes)g.attributes[n]=m.geometry.attributes[n];g.setAttribute('iTint',tin);
-   const o=new THREE.InstancedMesh(g,m.material,0);o.instanceMatrix=mat;o.frustumCulled=false;o.customDepthMaterial=m.customDepthMaterial;o.renderOrder=m.renderOrder;o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;
+   const o=new THREE.InstancedMesh(g,m.material,0);o.instanceMatrix=mat;o.frustumCulled=o.matrixAutoUpdate=false;o.customDepthMaterial=m.customDepthMaterial;o.renderOrder=m.renderOrder;o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;
    if(set.ns){const cascade=set.out.length>=roles(set)?1:0;o.onBeforeShadow=(r,_,c,sc)=>{o.count=(sc===sunShadow.s?._cameras[0])===!cascade?set.ns[cascade]:0};o.onAfterShadow=()=>{o.count=0}}set.out.push(o);group.add(o)});
   for(const o of old){group.remove(o);o.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(16),16);o.dispose()}set.mat=mat;set.tin=tin;set.cap=cap}
  // casters of the near cascade come first, then the same number (leaf, wood) of the far one; bushes have the near one only

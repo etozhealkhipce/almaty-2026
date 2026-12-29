@@ -1,7 +1,7 @@
 // The rider: a skeleton of 36 bones, poses written as numbers and solved with IK, so hands really hold the bars. His body is a ready-made one
 // (hero-body.js, baked on to these bones by tools/people/hero.mjs); when its files do not come, the old one is sculpted here instead
 // (signed distance fields, surfaced, folded and weighted), so that there is always a rider.
-import * as THREE from 'three';
+import * as THREE from 'three'; import {castAs} from './depth.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { leg as gaitLeg, cadence, strideAt, ankleAt } from './gait.js';
 import { CLIPS, loadClips, sample } from './clips.js';
@@ -1089,7 +1089,7 @@ function* build(own) {
   const uFace = { value: new THREE.Vector4() }, uBrow = { value: new THREE.Vector4() }, uFit = { value: new THREE.Vector4(0, 0, 0, 0) }, uCol = { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) }, uDecal = { value: brandAtlas() }, uFem = { value: 0 }, uHair = { value: new THREE.Vector3(1, 1, 1) }, material = makeMaterial(uDecal, detailMap(), uFace, uBrow, uFit, uCol, uFem, uHair);
   const clear = makeMaterial(uDecal, material.userData.detail, uFace, uBrow, uFit, uCol, uFem, uHair); clear.transparent = true;   // helmet and glasses: the same paint, but the lenses let the eyes through
   const skin = own ? new THREE.MeshStandardMaterial({ map: own.map, normalMap: own.bump, roughness: .82 }) : material; if (own) { skin.onBeforeCompile = lit; skin.customProgramCacheKey = () => 'own'; }
-  const mesh = new THREE.SkinnedMesh(geo, skin); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
+  const mesh = new THREE.SkinnedMesh(geo, skin); castAs(mesh).castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
   const bones = BONES.map(d => { const b = new THREE.Bone(); b.name = d.name; return b; });
   BONES.forEach((d, i) => { if (d.parent) { bones[B[d.parent]].add(bones[i]); bones[i].position.copy(OFF[i]); } });
   mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
@@ -1099,7 +1099,7 @@ function* build(own) {
   function put(slot, key, make) {
     if (!make) { if (extra[slot]) extra[slot].visible = false; return; }
     const g = worn[key] ??= collect(make); if (slot !== 'hair') body(g, dress.body === 'f'); let m = extra[slot];
-    if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g, slot === 'hat' ? clear : material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); }
+    if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g, slot === 'hat' ? clear : material); castAs(m).castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); }
     m.geometry = g; m.visible = true;
   }
   /** set({outfit, helmet, body, hair}): ids from OUTFITS and HELMETS, body 'm' | 'f', hair = [r,g,b] on top of the dark brown; what is left out or unknown stays as it is */
@@ -1120,7 +1120,7 @@ function* build(own) {
   /** other clothes that came as files (src/garage/wardrobe.js): body {geo, material} instead of his own, hat and shoes one mesh each on the same bones; null: what he has here */
   function wear({ body: suit = null, hat = null, shoes = null } = {}) {
     stiff = !own || !!suit || !!shoes; mesh.geometry = suit ? suit.geo : geo; mesh.material = suit ? suit.material : skin; if (extra.hat) extra.hat.visible = !hat;
-    for (const [slot, g] of [['lid', hat], ['shoes', shoes]]) { let m = extra[slot]; if (!g) { if (m) m.visible = false; continue; } if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g.geo, g.material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); } m.geometry = g.geo; m.material = g.material; m.visible = true; }
+    for (const [slot, g] of [['lid', hat], ['shoes', shoes]]) { let m = extra[slot]; if (!g) { if (m) m.visible = false; continue; } if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g.geo, g.material); castAs(m).castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); } m.geometry = g.geo; m.material = g.material; m.visible = true; }
   }
 
   /* ---------- state ---------- */
