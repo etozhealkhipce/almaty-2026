@@ -17,9 +17,9 @@ export const BODY = .5, EDGE = .92;
 export const powerAt = (K, v, grade = 0, crr = 0, low = 1) => { const c = 1 / Math.hypot(1, grade), N = (K.m + K.rider) * G; return v * (.5 * RHO * (K.cda[0] + (K.cda[1] - K.cda[0]) * low * ss(5, 9, v)) * v * v + (K.crr + crr) * N * c + N * grade * c) / K.eff; };
 
 export function createBike() {
-  const s = { S: 0, b: 0, lean: 0, leanV: 0, kap: 0, wish: 0, wishV: 0, P: 0, brk: 0, back: 0, lift: 0, liftV: 0, low: 0, res: 1, feel: 9, acc: 0, yr: 0, use: 0, useF: 0, useR: 0, warn: 0, load: [.5, .5], locked: 0, wag: 0, fell: '', bars: 0 };
+  const s = { S: 0, b: 0, lean: 0, leanV: 0, kap: 0, wish: 0, wishV: 0, P: 0, brk: 0, back: 0, lift: 0, liftV: 0, low: 0, res: 1, snap: 1, feel: 9, acc: 0, yr: 0, use: 0, useF: 0, useR: 0, warn: 0, load: [.5, .5], locked: 0, wag: 0, fell: '', bars: 0, hit: 0, took: 0 };
   /** at rest, or somewhere else */
-  s.reset = () => { const r = s.res; for (const k in s) if (typeof s[k] === 'number') s[k] = 0; s.res = r; s.feel = 9; s.fell = ''; };
+  s.reset = () => { const r = s.res, q = s.snap; for (const k in s) if (typeof s[k] === 'number') s[k] = 0; s.res = r; s.snap = q; s.feel = 9; s.fell = ''; };
   /**
    * S: speed over the ground, b: slip angle (nose left of the way he goes +), changed in place. K: a row of BIKES.
    * c = {thr 0…1, sprint, brk 0…1, steer −1…1, skid: the rear wheel is held, front: only the front brake and no weight back (a trick), mu, crr: of the ground, grade, wheels: 3 = both on the ground, pedal: the cranks are free}
@@ -30,8 +30,11 @@ export function createBike() {
     // ---- what he does: legs, hands, weight
     s.wishV += (WISH * WISH * (c.steer - s.wish) - 2 * WISH * s.wishV) * h; s.wish = clamp(s.wish + s.wishV * h, -1, 1);
     s.low += (ss(5, 9, v) - s.low) * ease(1.5, h); s.brk += (c.brk - s.brk) * ease(c.brk > s.brk ? 11 : 16, h); s.back += ((c.front ? 0 : c.brk) - s.back) * ease(7, h);
-    const E = K.power, full = E.reserve * 1000, left = ss(0, .12, s.res), P = !c.thr || !c.pedal ? 0 : c.sprint ? E.ride + (E.sprint - E.ride) * left : (E.ride + E.start * (1 - ss(3.5, 7, v)) * left) * c.thr;
-    s.P += (P - s.P) * ease(P > s.P ? 9 : 14, h); s.res = clamp(s.res - (s.P > E.ride * 1.02 ? s.P - E.ride : -E.refill * (c.thr ? 1 : 1.7)) * h / full, 0, 1);
+    const E = K.power, full = E.reserve * 1000, left = ss(0, .12, s.res), off = 1 - ss(E.fade[0], E.fade[1], v), hit = (c.sprint ? E.kick : E.start) * off * ss(0, .2, s.snap) * (.75 + .25 * left) * (c.thr && c.pedal ? 1 : 0), P = !c.thr || !c.pedal ? 0 : c.sprint ? E.ride + (E.sprint - E.ride) * left + hit : (E.ride + hit) * c.thr;
+    s.P += (P - s.P) * ease(P > s.P ? 9 : 14, h); s.hit = Math.min(hit, Math.max(0, s.P - E.ride));
+    // the punch off the mark has its own small store: it comes back when he rolls, brakes or cruises, not while he fights a hill
+    s.snap = clamp(s.snap - (s.hit > 1 ? s.hit : c.thr && off > 0 ? 0 : -(v < .5 && !c.thr ? 40000 : E.again + s.took)) * h / (E.snap * 1000), 0, 1);
+    const over = s.P - s.hit - E.ride; s.res = clamp(s.res - (over > E.ride * .02 ? over : -E.refill * (c.thr ? 1 : 1.7)) * h / full, 0, 1);
     // ---- along
     const wb = K.wb, bx = K.com[0] - K.back[0] * s.back, cx = wb - bx, hy = K.com[1] - K.back[1] * s.back, tip = W * cx / hy;             // the braking force that lifts the rear wheel
     let drive = Math.min(s.P * K.eff / Math.max(v, .6), K.push * (c.sprint ? 1.25 : 1));
@@ -47,7 +50,7 @@ export function createBike() {
     let a = (drive - air - m * G * sn - (v > .02 ? roll + Ff + Fr : 0)) / (m + 1.6); if (v + a * h < 0) a = -v / h; if (v < .05 && !c.thr && Math.abs(m * G * sn) < roll + F) a = -v / h;
     // the back wheel comes up when the road pushes harder than his weight holds
     const up = ((Ff + (c.front ? 0 : Fr)) * (hy + .25 * Math.sin(s.lift)) - W * (cx * Math.cos(s.lift) - hy * Math.sin(s.lift) * .9)) / (m * (hy * hy + cx * cx + .12)); if (s.lift > 0 || up > 0) { s.liftV += up * h; s.lift += s.liftV * h; if (s.lift <= 0) s.lift = s.liftV = 0; if (s.lift > 1) s.fell = 'bars'; }
-    s.S = v + a * h; s.acc = a; s.load[0] = Nr / W; s.load[1] = Nf / W;
+    s.S = v + a * h; s.acc = a; s.took = (Ff + Fr) * v; s.load[0] = Nr / W; s.load[1] = Nf / W;
     // ---- across: what the tyres have left for the side, as an acceleration
     const sideF = Math.sqrt(Math.max(0, (mu * Nf) ** 2 - Ff * Ff)) * wb / bx, sideR = Math.sqrt(Math.max(0, (mu * Nr) ** 2 - (Fr - drive) ** 2 * (1 - s.locked))) * side * wb / cx, on = c.wheels === 3 ? 1 : c.wheels ? .55 : 0;
     const lim = Math.max(.4, Math.min(sideF, sideR) / m * on), limF = Math.max(.4, sideF / m), limR = Math.max(.4, sideR / m); s.feel += (lim - s.feel) * ease(lim < s.feel ? 7 : 4, h);     // he feels it a moment later

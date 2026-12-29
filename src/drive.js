@@ -28,6 +28,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  // what the vertical model remembers: height and speed upwards in the real (sloping) world, the floor of the last step under each wheel; f, r: springs
  let alt=0,kR=0,rR=0,kF=0,rF=0,yr=0,pr=0;const sus={f:0,r:0,vf:0,vr:0};
  const cranks={a:0,w:0,still:true};let rockK=0;
+ /** a mistake at a kerb: seconds left to save himself, the gas was held then, which way is away from it. rub: the kerb pushes him along, seconds, which way */
+ const upset={t:0,ok:0,gas:false,away:0,v:0,what:''},rub={t:0,away:0};let breathT=0,spent=false;
  let spaceT=0,hopT=0,wheelUp=0,spaceOld=false,spaceSlow=false;
  /** the jump */
  const fly={t:0,x:0,z:0,top:0,what:'',p0:0,hop:false};
@@ -41,7 +43,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   /** what the keys ask of the bars, -1 … 1 · the part of lean that is the bicycle rocking under a standing rider · bumps of the road, m · 1: a step of the ground is about to come under the wheel ·
    *  seconds of quiet riding or waiting · a moving car or a walker is close */wish:0,rock:0,rough:0,ahead:0,calm:0,near:false,
   /** the whole pitch of the machine as drawn, nose up + */pitch:0,drift:0,slip:0,airT:0,
-  /** 0..1: how near the tyres are to letting go, over the edge at 1 · what is left of his strength for a sprint · watts he puts in now · metres per second that a hill has given him */warn:0,reserve:1,watts:0,hill:0,/** 1 → 0 while he springs back onto the bike after a fall */rise:0,
+  /** 1: he is about to fall and can still save it (let go of the gas, brake or steer away) · 0..1 how spent he is · his breath, rad, 0 = breathing in */upset:0,tired:0,breath:0,/** 0..1: the push off the mark */surge:0,/** 0..1: how near the tyres are to letting go, over the edge at 1 · what is left of his strength for a sprint · watts he puts in now · metres per second that a hill has given him */warn:0,reserve:1,watts:0,hill:0,/** 1 → 0 while he springs back onto the bike after a fall */rise:0,
   vault:0,/** false: after a fall he gets up on foot, as when somebody shoves him while walking */quick:true,
   /** below 1 for a moment after a wipe-out: main.js slows the whole world by it */
   get timeScale(){return slowT<=0?1:slowT>.12?slowK:1-(1-slowK)*slowT/.12},
@@ -78,7 +80,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** wheels on the floor where he is now */
  function settle(){kR=kerb(me.x,me.z);rR=rampH(me.x,me.z);const fx=me.x-Math.sin(me.a)*WB,fz=me.z-Math.cos(me.a)*WB;kF=kerb(fx,fz);rF=rampH(fx,fz);me.y=kR+rR;alt=land(me.x,me.z)+me.y;me.air=me.airT=0;me.vy=0;sus.f=sus.r=sus.vf=sus.vr=0;lift=me.y}
  /** everything that belongs to motion back to rest */
- function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.warn=me.watts=me.hill=0;bk.reset();me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
+ function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.warn=me.watts=me.hill=me.upset=me.surge=0;upset.t=rub.t=0;bk.reset();me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
   leaving=false;walkTo=null;me.boost=false;yr=pr=spaceT=hopT=wheelUp=0;high=false}
 
  /** sure: this one throws him, so it is told even right after a bump */
@@ -167,6 +169,11 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   if(hopQ)hopT=.14;hopQ=false;if(hopT>0)hopT-=h;
   const hand=!locked&&(!!inp.hand||spaceT>TAP),lean_=!locked&&!!inp.wheelie;
   me.boost=!!inp.boost&&!locked&&brk<.5&&!hand;if(me.boost)thr=1;if(grace>0)grace-=h;
+  // ---- he has met a kerb wrong and is about to fall: letting go of the gas, the brake or the bars away from it save him
+  if(upset.t>0){upset.t-=h;me.wobble=Math.max(me.wobble,.7);if(upset.gas&&!thr||brk>.3||hand||upset.away&&str*upset.away>.3)upset.ok+=h;
+   if(locks.size)upset.t=0;else if(upset.ok>HOLD_ON){upset.t=0;me.v*=.88;me.vl*=.88;me.wobble=.5;emit('drive:saved',{x:me.x,z:me.z,speed:me.v,what:upset.what})}
+   else if(upset.t<=0){trip(Math.max(3,me.v),upset.what);return}}
+  me.upset=upset.t>0?1:Math.max(0,me.upset-4*h);if(rub.t>0){rub.t-=h;if(str*rub.away<0)str=0}
   // a wobble (he has hit something) shakes the bars; it dies away by itself
   me.wobble=me.wobble<.02?0:me.wobble*Math.exp(-3*h);
   const fx=-Math.sin(me.a),fz=-Math.cos(me.a),mx=me.x+fx*WB*.5,mz=me.z+fz*WB*.5,code=at(mx,mz);
@@ -192,7 +199,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    if(bk.fell&&grace<=0&&!locks.size){const over=bk.fell==='bars';crash(S,over?'bars':'slip',null,true);const x=-Math.sin(way),z=-Math.cos(way);throwRider(x*S*.85,z*S*.85,over?2.2:.5,S>9?2:1);return}
    if(rig)onRig(h,acc)}
   const v=Math.abs(me.v),S=Math.hypot(me.v,me.vl);
-  me.watts=air?0:bk.P;me.reserve=bk.res;me.warn=air?0:bk.warn;me.hill=me.grade<-.01?Math.max(0,S-9):0;
+  me.watts=air?0:bk.P;me.reserve=bk.res;me.surge=air?0:ss(120,380,bk.hit);breathe(h);me.warn=air?0:bk.warn;me.hill=me.grade<-.01?Math.max(0,S-9):0;
   me.drift=0;me.brake=brk>0&&me.v>.1?brk:hand&&S>1?1:0;me.throttle=thr;
   me.skid=air?0:clamp((hand&&S>.8?.5:0)+Math.abs(me.slip)*.8*Math.min(1,S/4)+me.warn*.4,0,1);
   // ---- end of the map
@@ -203,7 +210,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const px=me.x,pz=me.z,n=Math.max(1,Math.ceil(S*h/.13));
   for(let i=0;i<n&&base==='ride';i++){const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a);move(h/n,nfx*me.v+lx*me.vl,nfz*me.v+lz*me.vl,i?me.a:a0)}
   if(base!=='ride')return;
-  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);me.crank=turnCranks(cranks,moved/h,h,thr>0&&!hand,me.grade,bk.lean);// gait.js: gears, level pedals when he coasts, the inner one up in a bend
+  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);me.crank=turnCranks(cranks,moved/h,h,thr>0&&!hand,me.grade,bk.lean,1-.24*me.tired);// gait.js: gears, level pedals when he coasts, the inner one up in a bend
   // out of the saddle the bicycle goes away from the foot that pushes. Only the picture
   rockK+=((thr&&v>1&&!air&&!cranks.still?(me.boost||me.grade>.055?.05:.01):0)-rockK)*ease(4,h);me.rock=-rockK*Math.sin(me.crank);me.wish=str;me.rough=air?0:rough*K.bump*Math.min(1,v/5);
   // how long nothing has asked for his hands or eyes: riding straight or standing, no brake, no car or walker close by
@@ -275,19 +282,32 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   emit('drive:land',{x:me.x,z:me.z,speed:hard,air:t,dist});
   return true}
 
+ // ---------- his breath: there is no gauge, he shows what is left ----------
+ function breathe(h){const to=1-ss(.06,.5,bk.res);me.tired+=(to-me.tired)*ease(to>me.tired?1.2:.35,h);// it takes him longer to recover than to tire
+  breathT+=h*TAU*(.27+.55*me.tired);if(breathT>=TAU){breathT-=TAU;if(me.tired>.15)emit('rider:breath',{level:me.tired,x:me.x,z:me.z})}me.breath=breathT;
+  if(!spent&&bk.res<.08){spent=true;emit('rider:spent',{x:me.x,z:me.z})}else if(spent&&bk.res>.6){spent=false;emit('rider:rested',{x:me.x,z:me.z})}}
+
  // ---------- kerbs ----------
- /** how far from square he meets the edge under the front wheel, 0 … 1.5 rad: the edge is looked for on both sides of him */
+ // tuned for the player: SAVE: seconds between the warning and the fall (real: about a third; a hand on a keyboard needs a quarter of a second to answer), HOLD_ON: how long he has to do the right thing,
+ // SHALLOW: from this angle off square the kerb pushes him along instead of letting him up, rad; WET: how much sooner on a wet road (18 km/h instead of 22 at a grip of .76)
+ const SAVE=.7,HOLD_ON=.05,SHALLOW=1,WET=.75;
+ const warn=(v,what,away,gas)=>{if(upset.t>0||grace>0||locks.size)return;Object.assign(upset,{t:SAVE,ok:0,gas,away,v,what});me.bump=1;me.trauma=Math.min(1,me.trauma+.3);emit('drive:warn',{x:me.x,z:me.z,speed:v,what,time:SAVE})};
+ /** how far from square he meets the edge under the front wheel, -1.5 … 1.5 rad, + = it lies on his right: the edge is looked for on both sides of him */
  function slant(x,z,fx,fz,dh){const y0=kerb(x-fx*.5,z-fz*.5),find=o=>{const a=x-fz*o,b=z+fx*o;for(let d=-.5;d<=.75;d+=.05)if(Math.abs(kerb(a+fx*d,b+fz*d)-y0)>Math.abs(dh)*.55)return d;return 1.2};
-  const l=find(-.22),r=find(.22);return Math.abs(Math.atan2(l-r,.44))}
- /** the front wheel meets a step of dh m. Straight and not too fast he only lifts the bars and feels it; too fast it hurts; along the kerb the wheel cannot climb and is turned away under him */
+  const l=find(-.22),r=find(.22);return Math.atan2(l-r,.44)}
+ /** the front wheel meets a step of dh m. Straight and not too fast he only lifts the bars and feels it; too fast he may fall; along the kerb the wheel cannot climb and it pushes him along, too fast he may fall there too */
  function step_(dh,v,fx,fz,x,z,K){
   const up=dh>0,hs=Math.min(1.7,Math.abs(dh)/.15),wet=clamp(+weather(me.surface)||1,.4,1);emit('drive:kerb',{x:me.x,z:me.z,speed:v,up});
   if(!up){me.bump=Math.max(me.bump,Math.min(.6,v/18)*hs);sus.vf+=0;return true}
-  const s=slant(x,z,fx,fz,dh),along=ss(.85,1.3,s+(1-wet)*.35)*ss(2.6,4.8,v)*Math.min(1,hs),hit_=v*hs*K.bump**.5/K.kerb,d=hit_+along*1.2;
+  const q=slant(x,z,fx,fz,dh),s=Math.abs(q),d=v*hs*K.bump**.5/K.kerb*(1+.3*ss(.4,1,s)),gas=me.throttle>0;
+  if(s+(1-wet)*.35>SHALLOW&&v>2.6&&dh>.08){// along the kerb: his way turns with it, the bicycle comes round under him in a fifth of a second (bike.js takes the angle back)
+   const away=Math.sign(q)||1,turn=Math.PI/2-s+.06,S=Math.hypot(me.v,me.vl)*Math.cos(turn)*.93,b=-away*turn,f=v/K.rub/(1-(1-wet)*WET);me.v=S*Math.cos(b);me.vl=-S*Math.sin(b);
+   const w=me.a+away*Math.PI/2;me.x-=Math.sin(w)*.04;me.z-=Math.cos(w)*.04;kF-=dh;sus.f+=dh;bk.kap*=.2;bk.lean*=.4;bk.leanV=away*.5;rub.t=.35;rub.away=away;
+   me.bump=Math.max(me.bump,.5);me.wobble=Math.max(me.wobble,.25+.3*Math.min(1,f));emit('drive:rub',{x:me.x,z:me.z,speed:v});if(f>1)warn(v,'kerb',away,gas);return true}
   // what it costs: the height he has to win, and a knock that grows with the speed
   const S=Math.hypot(me.v,me.vl),k=S>.5?Math.sqrt(Math.max(.15,1-2*G*Math.abs(dh)*.75/(S*S)))*(1-.09*Math.min(1.4,d)):1;me.v*=k;me.vl*=k;
   me.bump=Math.max(me.bump,Math.min(1,.12+d*.6));sus.vf+=Math.min(1.4,v*.12);if(d>.6){me.wobble=Math.max(me.wobble,Math.min(.9,(d-.5)*.9));me.trauma=Math.min(1,me.trauma+.25*d)}
-  if(d>1.14&&grace<=0&&!locks.size){trip(v,'kerb');return false}return true}
+  if(d>1)warn(v,'kerb',0,gas);return true}
 
  // ---------- what is seen, and the front wheel ----------
  let high=false,onRail=0;
