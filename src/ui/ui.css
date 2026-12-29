@@ -25,6 +25,13 @@ kbd{display:inline-block;padding:1px 8px;border-radius:5px;background:var(--pape
 .card{position:absolute;left:24px;bottom:24px;width:min(400px,calc(100% - 48px));padding:18px 20px 20px;border-radius:14px;background:var(--paper);box-shadow:var(--shade)}.card h3{margin:0 0 4px;font-size:22px;font-weight:650;line-height:1.2}.card p{margin:0 0 14px;color:var(--dim)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{padding:10px 16px;border:1px solid var(--line);border-radius:9px;background:var(--white);font-weight:600}.acts button:hover{border-color:var(--ink)}.ui .acts .main{border-color:var(--green);background:var(--green);color:var(--white)}.ui .acts .main:hover{background:#163c31}
 .zoom{position:absolute;right:20px;top:20px;display:grid;border-radius:10px;overflow:hidden;background:var(--paper);box-shadow:var(--shade)}.zoom button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;font-size:24px;line-height:1}.zoom button:hover{background:var(--soft)}.zoom button+button{border-top:1px solid var(--line)}
+/* the bicycle and the kit: a panel on the left, the street stays visible */
+.garage{pointer-events:auto;position:absolute;inset:0;display:grid;grid-template-columns:min(400px,42vw) 1fr}.garage[hidden]{display:none}
+.gpanel{display:flex;flex-direction:column;gap:14px;min-height:0;padding:20px 24px 22px;background:var(--paper);box-shadow:var(--shade)}.gpanel header{display:flex;align-items:center;gap:8px;margin-left:-10px}.gpanel h2{margin:0;font-size:25px;font-weight:700;letter-spacing:-.02em}
+.gbody{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;overflow:auto;padding:4px;margin:0 -4px}.gbody .lab output{font-weight:500;color:var(--dim)}.gbody .set[hidden]{display:none}.gstate{margin:0;font-size:15px;color:var(--dim)}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pick button{padding:7px 2px;font-size:15px}.gbody .set{gap:4px}@media(max-height:760px){.gpanel{gap:8px;padding:12px 24px 14px}.gbody{gap:9px}.dot{width:38px;height:38px}}
+.dots{display:flex;gap:12px;padding:3px}.dot{width:44px;height:44px;padding:0;border:2px solid var(--paper);border-radius:50%;box-shadow:0 0 0 1px var(--line)}.dot:hover{box-shadow:0 0 0 2px var(--dim)}.ui .dot.on{box-shadow:0 0 0 3px var(--green)}
+.stage{cursor:grab;touch-action:none;outline-offset:-6px}.stage:active{cursor:grabbing}.stage:focus-visible{outline:3px solid var(--focus)}
 /* the menu */
 .menu{pointer-events:auto;position:absolute;inset:0;display:grid;place-items:center;padding:20px;overflow:auto;background:#101a16a6}
 .panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:44px;width:min(920px,100%);padding:30px 34px 32px;border-radius:18px;background:var(--paper)}

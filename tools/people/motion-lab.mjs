@@ -4,7 +4,7 @@
 //  node tools/people/motion-lab.mjs film folder <scene,scene> [view fps]   numbered pictures for ffmpeg
 // FPS=30: the same at another frame rate
 // view: side | left | front | back | three | game (where the camera of the game is)
-import fs from 'node:fs'; import { THREE, sharp } from './glb.mjs'; import { scene, sheet } from './draw.mjs'; import { hero as rider, ride, draw } from './rider.mjs';
+import fs from 'node:fs'; import { THREE, sharp } from './glb.mjs'; import { scene, sheet } from './draw.mjs'; import { hero as rider, ride, draw, KIND } from './rider.mjs';
 const { createPlayer, SPEC } = await import('../../src/drive.js'), { createBus } = await import('../../src/bus.js'), { createCamera } = await import('../../src/camera.js'), { createRig } = await import('../../src/jolt/rig.js'), { createHeroAsync } = await import('../../src/hero.js');
 const H = 1 / (+process.env.FPS || 60), engine = await createRig(); let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let hero = rider;
@@ -16,7 +16,7 @@ export async function fresh() { hero.group.removeFromParent(); seed = 7; hero = 
 export const joints = () => { const J = hero.joints(), c = {}; for (const k in J) c[k] = J[k].toArray(); return c; };
 export function stage(o = {}) {
   seed = 7; const sl = o.slope || [0, 0], at = o.at || (() => 1), gy = (x, z) => sl[0] * x + sl[1] * z, floor = (x, z) => gy(x, z) + (at(x, z) === 1 ? 0 : .14), bus = createBus(), rig = new THREE.Group(), man = new THREE.Group(); rig.rotation.order = man.rotation.order = 'YXZ';
-  const p = createPlayer({ at, hit: o.hit || (() => false), gy, bus }), world = new THREE.Group(); world.add(rig, man); p.setKind('bike', {}); p.place(0, 0, 0); p.setRig(engine, (x, z) => (at(x, z) === 1 ? 0 : .14)); rig.add(ride.group); ride.park(false); hero.stop(); rig.add(hero.group); hero.group.position.set(0, 0, 0); hero.group.rotation.set(0, 0, 0);
+  const p = createPlayer({ at, hit: o.hit || (() => false), gy, bus }), world = new THREE.Group(); world.add(rig, man); p.setKind(KIND, {}); p.place(0, 0, 0); p.setRig(engine, (x, z) => (at(x, z) === 1 ? 0 : .14)); rig.add(ride.group); ride.park(false); hero.stop(); rig.add(hero.group); hero.group.position.set(0, 0, 0); hero.group.rotation.set(0, 0, 0);
   const lens = new THREE.PerspectiveCamera(60, 16 / 9, .08, 500), cam = createCamera({ cam: lens, view: () => false, gy, player: p, bus }); cam.reset();
   bus.on('mount', e => { if (!e.quick) hero.play('mount', e); }); bus.on('dismount', e => hero.play('dismount', e)); bus.on('drive:push', e => hero.play('push', e)); bus.on('drive:pickup', e => hero.play('pickup', e));
   const st = { ride, ground: floor, move: null }, move = [0, 0], rs = {}; let T = 0;

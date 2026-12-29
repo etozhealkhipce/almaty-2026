@@ -1,6 +1,6 @@
 import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {Grade} from './grade.js';import {createContact} from './contact.js';
 import {createLight,sunShadow,wx,look as air,setLook} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains,readMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {createCensus,createStopwatch,table} from './census.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
-import {createLeaves} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
+import {createGarage} from './garage/choice.js';import {createLeaves} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
 import {loadCity,createCity,cropCentre,cropHouses,mergeBlocks,seat} from './city/index.js';import {loadAtlas,createAtlas} from './city/atlas.js';import {createCitySource} from './city/street.js';import {joinSolids} from './city/join.js';import {createStuff} from './city/stuff.js';import YARDS from './city/yards.json' with {type:'json'};
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 // ---- loading: real shares of the work, and a pause for the page to paint between the heavy steps
@@ -87,9 +87,10 @@ await tick(.83);// the bar is painted before the second and a half that the hero
 ctx.hero=await hrm()||{group:emptyGroup(),update(){},play(){},stop(){},hand:()=>new THREE.Vector3()};
 async function hrm(){try{return mHero&&await mHero.createHeroAsync()}catch(e){console.error('module hero',e);return null}}
 let model=null,kindShown='',upShown='',upRef=null;
-function setModel(kind,up){if(kind===kindShown&&up===upRef)return;upRef=up;const key=JSON.stringify(up||{});if(kind===kindShown&&key===upShown)return;
+const stable=new Map();// bicycles that were built once stay
+function setModel(kind,up,pack=null){if(kind===kindShown&&up===upRef)return;upRef=up;const key=JSON.stringify(up||{});if(kind===kindShown&&key===upShown)return;
  if(model&&kind===kindShown){upShown=key;safe('rides.set',()=>model.set(up||{}));return}
- if(model)rig.remove(model.group);kindShown=kind;upShown=key;model=mRides&&safe('rides',()=>mRides.createRideModel(kind,up||{}));model??={group:emptyGroup(),grips:{},set(){},update(){}};
+ if(model)rig.remove(model.group);kindShown=kind;upShown=key;model=stable.get(kind);if(model)safe('rides.set',()=>model.set(up||{}));else{model=mRides&&safe('rides',()=>mRides.createRideModel(kind,up||{},pack));if(model)stable.set(kind,model)}model??={group:emptyGroup(),grips:{},set(){},update(){}};
  rig.add(model.group);player.setKind(kind,up)}
 setModel('bike',{});ctx.hero.set?.({outfit:'jersey',helmet:'bike'});man.add(ctx.hero.group);
 // he goes on where he stopped; a new game begins on a random street
@@ -98,6 +99,8 @@ let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
+// which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
+ctx.garage=createGarage({ctx,r,scene,cam,target:()=>lite&&!q.has('post')?null:comp.renderTarget1,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
 const hero=ctx.hero,anim=(n,o)=>safe('hero.play',()=>hero.play(n,o));
@@ -271,6 +274,7 @@ function frame(n){requestAnimationFrame(frame);if(n-last<BEAT)return;const real=
  safe('ui',()=>ctx.ui.update(Math.max(0,Math.min(.05,real/1000))));safe('audio',()=>ctx.audio.update(dt));
  if((ctx.ui.blocking||ctx.ui.paused)&&locked()){ownUnlock=true;document.exitPointerLock()}
  G_.cost+=(performance.now()-t0-G_.cost)*.05;
+ if(ctx.garage.eye.on||ctx.garage.lamp.value.x)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
  if(cv){cam.position.set(cv[0],cv[1]+gy(cv[0],cv[2]),cv[2]);cam.rotation.set(cv[4]*Math.PI/180,-cv[3]*Math.PI/180,0,'YXZ')}
  cam.updateMatrixWorld(true);stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */watch.run(()=>draw(dt))}
 const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
@@ -280,7 +284,7 @@ await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;fo
 camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1);
 const start=()=>{if(on)return;on=true;camera.reset();camera.update(1/60);document.body.classList.add('go');$('go')?.blur();safe('audio',()=>ctx.audio.start())};
 bus.on('ui:start',start);
-document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
+safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot'))start();
 window.__g=G_;
 import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses
