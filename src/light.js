@@ -242,8 +242,8 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
   if(uB.x>.5){float md=dot(d,uSun);c+=uK.y*clear*(vec3(.85,.88,.9)*(.75+.35*vn(d.xy*90.))*smoothstep(.99990,.99993,md)+vec3(.12,.15,.2)*pow(max(0.,md),220.));}}
  if(uK.x>.01){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6*(1.-.75*uG);
   // heavy clouds: a dark blue-grey ceiling in long banks, torn open over the horizon where the sun is; their undersides catch its light
-  if(uG>.01){float b=fb(vec2(p.x*.55+p.y*.2,p.y*1.5)+3.7),low=exp(-max(e,0.)*3.6);g*=mix(vec3(1.),vec3(.33,.38,.48)*(.45+1.2*b),uG);cv=max(cv,uG*.92*smoothstep(.0,.25,e));cv*=1.-uG*mix(.30,1.,side*side)*(1.-smoothstep(mix(.02,.09,side*side*side)+.06*b,mix(.12,.27,side*side*side)+.18*b,e));
-   {float o=uG*uK.z*side*side*exp(-max(e,0.)*2.4);c=mix(c,dot(c,vec3(.25,.6,.15))*mix(vec3(1.10,.58,.28),vec3(1.42,.50,.10),side*side),min(1.,1.25*o))*(1.-.52*min(1.,uG*uK.z*1.4)*(1.-.5*side*side*side));}
+  if(uG>.01){float b=fb(vec2(p.x*.55+p.y*.2,p.y*1.5)+3.7),low=exp(-max(e,0.)*3.6);g*=mix(vec3(1.),vec3(.21,.245,.30)*(.35+1.45*b),uG);cv=max(cv,uG*.97*smoothstep(-.02,.15,e));cv*=1.-uG*mix(.30,1.,side*side)*(1.-smoothstep(mix(.02,.09,side*side*side)+.06*b,mix(.12,.27,side*side*side)+.18*b,e));
+   {float o=uG*uK.z*side*side*exp(-max(e,0.)*2.4),k=uG*min(1.,uK.z*1.6);c=mix(c,dot(c,vec3(.25,.6,.15))*vec3(.86,.97,1.16),k*(1.-side*side));c=mix(c,dot(c,vec3(.25,.6,.15))*mix(vec3(1.10,.58,.28),vec3(1.50,.52,.09),side*side),min(1.,1.25*o))*(1.-.68*k*(1.-.35*side*side*side));}
    g+=uG*uK.z*vec3(1.1,.34,.07)*(.03+.80*pow(side,6.))*low*smoothstep(.38,.72,m*.6+b*.5);}
   g+=uF.z*vec3(.55,.65,.95)*(.25+1.5*m*m);c=mix(c,g,clamp(cv,0.,1.));}
  c+=uF.w*vec3(.085,.060,.040)*exp(-max(e,0.)*4.);
