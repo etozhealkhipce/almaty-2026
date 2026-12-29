@@ -1,15 +1,16 @@
 // The little workshop for things that are looked at from one metre (things.mjs): sheet steel with real holes, bent tubes, turned parts, rounded blocks, bolts, film, crumpled things. No three.
 // Metres, y up, front to −z. Every vertex knows its material, its colour, how much sky reaches it (shade()) and how near an edge it is: paint chips and rust begin at edges.
-export const MAT = { paint: 0, rust: 1, concrete: 2, wood: 3, steel: 4, film: 5, soil: 6, paper: 7, plastic: 8, rubber: 9, glass: 10 };
+export const MAT = { paint: 0, rust: 1, concrete: 2, wood: 3, steel: 4, film: 5, soil: 6, paper: 7, plastic: 8, rubber: 9, glass: 10, cloth: 11, leaf: 12 };
 /** colours by name; a thing takes one of four by the hash of its place, all things of one street the same where `street` is set. sRGB */
 export const COLOURS = {
-  cage: ['#43474b', '#3b3f43', '#4a4e52', '#34383b'], lid: ['#5f6a73', '#7f8d97', '#545d65', '#8896a0'], round: ['#5b3c29', '#643f2a', '#523626', '#5b3c29'], tank: ['#56636f', '#8f918c', '#4c5a66', '#6c767c'], pole: ['#777d80', '#777d80', '#777d80', '#777d80'],
+  cage: ['#43474b', '#3b3f43', '#4a4e52', '#34383b'], lid: ['#5f6a73', '#7f8d97', '#545d65', '#8896a0'], round: ['#5b3c29', '#643f2a', '#523626', '#5b3c29'], tank: ['#56636f', '#8f918c', '#4c5a66', '#6c767c'], pole: ['#777d80', '#7d6b45', '#3f5548', '#b99a5c'],
   frame: ['#23539a', '#27292b', '#2a5a3c', '#3a2c24'], slat: ['#2a5ca6', '#7c5a3d', '#80613f', '#684733'], film: ['#0c0d0f', '#101114', '#0b0c0d', '#121317'], bag: ['#0f1013', '#c9cbc8', '#16181c', '#3f6f9e'], white: ['#cfcdc4', '#c4c2b8', '#d6d4cc', '#bdb9ac'],
-  grate: ['#453a33', '#4d4038', '#3d3733', '#54443a'], dark: ['#1c1d1e', '#1c1d1e', '#1c1d1e', '#1c1d1e'], card: ['#8d6c4a', '#9a7852', '#84643f', '#93714c'], stone: ['#8f8b82', '#87837a', '#948f86', '#7f7b73'], bolt: ['#6a5a4d', '#74685e', '#5c4a3d', '#7b7470'], odd: ['#c8b13a', '#8f2d2a', '#2f6db0', '#3f8a55'],
+  grate: ['#453a33', '#4d4038', '#3d3733', '#54443a'], dark: ['#1c1d1e', '#7d4a3a', '#54453a', '#63302c'], card: ['#8d6c4a', '#9a7852', '#84643f', '#93714c'], stone: ['#8f8b82', '#87837a', '#948f86', '#7f7b73'], bolt: ['#6a5a4d', '#74685e', '#5c4a3d', '#7b7470'], odd: ['#c8b13a', '#8f2d2a', '#2f6db0', '#3f8a55'],
 };
 const NAMES = Object.keys(COLOURS);
 /** the byte of a colour: 4 x row + column; +64: just this column (pieces of litter), +128: by the street, not by the thing */
-export const code = (name, one = -1, street = false) => NAMES.indexOf(name) * 4 + (one >= 0 ? 64 + one : 0) + (street ? 128 : 0);
+const ONE = { pole: ['pole', 0], mustard: ['pole', 1], door: ['pole', 2], foam: ['pole', 3], dark: ['dark', 0], brick: ['dark', 1], fabric: ['dark', 2], maroon: ['dark', 3], crate: ['odd', 2] };/* rows of single colours */
+export const code = (name, one = -1, street = false) => ONE[name] ? NAMES.indexOf(ONE[name][0]) * 4 + 64 + ONE[name][1] : NAMES.indexOf(name) * 4 + (one >= 0 ? 64 + one : 0) + (street ? 128 : 0);
 export const rnd = s => { let a = (s * 2654435761 >>> 0) || 1; return () => { a ^= a << 13; a ^= a >>> 17; a ^= a << 5; return (a >>> 0) / 4294967296; }; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const V = { sub, add, cross, dot, len, unit, mix };
@@ -21,6 +22,8 @@ export class Shop {
   use(mat, col, one, street) { this.mat = MAT[mat]; this.col = typeof col === 'number' ? col : code(col, one, street); return this; }
   /** what follows belongs to this piece. Variants of a thing that have a piece of the same name share it: it is worked out and loaded once */
   part(name) { this.name = name; return this; }
+  /** a piece that stands here and elsewhere just the same: near by it is kept once (Shop.lib) and only its place is noted; from afar it is drawn into the shape */
+  ref(name, f) { if (this.q > 1) { f(this); return this; } (Shop.lib ??= {})[name] ??= f; (this.refs ??= []).push([name, [...this.m]]); return this; }
   // ---- where: columns x, y, z and the place; .k = darker by hand where the farther levels leave out what lies in the shade
   at(x, y, z, f, { rx = 0, ry = 0, rz = 0, s = 1 } = {}) { this.stack.push(this.m); const R = (a, i, j) => { const c = Math.cos(a), k = Math.sin(a), m = [1, 0, 0, 0, 1, 0, 0, 0, 1]; m[i * 3 + i] = c; m[j * 3 + j] = c; m[i * 3 + j] = k; m[j * 3 + i] = -k; return m; }, mul = (a, b) => { const o = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o[c * 3 + r] = a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]; return o; }; let r = [s, 0, 0, 0, s, 0, 0, 0, s]; if (rx) r = mul(R(rx, 1, 2), r); if (rz) r = mul(R(rz, 0, 1), r); if (ry) r = mul(R(ry, 2, 0), r);
     const M = this.m, p = this.pt([x, y, z]), o = mul(M.slice(0, 9), r); this.m = [...o, ...p]; f(this); this.m = this.stack.pop(); return this; }
