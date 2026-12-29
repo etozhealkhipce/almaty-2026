@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { leg as gaitLeg, cadence, strideAt, ankleAt } from './gait.js';
 import { CLIPS, loadClips, sample } from './clips.js';
-import { createMotion, createInertia, PACE } from './motion.js';
+import { createMotion, createInertia, pace } from './motion.js';
 import { fetchBody, bodyWithin } from './hero-body.js';
 await MeshoptSimplifier.ready;
 
@@ -909,6 +909,8 @@ function arm(p, n, s, k) {
 function legIK(p, n, s) {
   const th = B['thigh' + n], sn = B['shin' + n], ft = B['foot' + n]; child(th, B.hips);
   get(p, 'foot' + n, tg); get(p, 'knee' + n, pole);
+  // a leg that goes straight does it softly: the last two centimetres take twice the way, or the knee snaps
+  _d.copy(tg).sub(WP[th]); const d0 = _d.length(), far = THIGH + SHIN, soft = far - .017; if (d0 > soft) tg.copy(WP[th]).addScaledVector(_d, (soft + .017 * (1 - Math.exp((soft - d0) / .017))) / d0);
   elb.copy(ik(WP[th], tg, THIGH, SHIN, pole));
   _b.copy(elb).sub(WP[th]).normalize(); basisQ(_b, _pole, WQ[th]).multiply(restThigh[s < 0 ? 0 : 1]); WP[sn].copy(elb);
   _b.copy(tg).sub(elb).normalize(); basisQ(_b, _pole, WQ[sn]).multiply(restShin[s < 0 ? 0 : 1]);
@@ -1098,7 +1100,7 @@ function* build(own) {
   let T = 0, phase = 0, base = '', clipT = 0, forced = null, stopK = 1, blinkT = 2, speedS = 0;
   const layers = [];
   const rideM = new THREE.Matrix4(), rideQ = new THREE.Quaternion(), rideP = V(), _s = V(), v0 = V(), v1 = V();
-  const ONE_SHOT = { __proto__: null, mount: .8, dismount: .7, fall: 1.0, getup: 2.48, vault: .85 };
+  const ONE_SHOT = { __proto__: null, mount: 1.3, dismount: 1.12, fall: 1.0, getup: 2.48, vault: .85 };
   let front = false;                       // which getup: from his face or from his back   // the drive's own timings
   const UPPER = { __proto__: null, horn: .7 };
   const ALIAS = { __proto__: null, walk: 1, run: 1, idle: 1, ride: 1 };
@@ -1111,7 +1113,7 @@ function* build(own) {
       front = name === 'getupFront' || (name === 'getup' && _d.set(0, 0, -1).applyQuaternion(WQ[B.chest]).y < -.15);
       name = 'getup';
     }
-    if (ONE_SHOT[name] || ALIAS[name]) { forced = { name, loop: loop || !!ALIAS[name], onDone, dur: ONE_SHOT[name] || 1e9, h: clamp(opts?.h ?? .9, .3, 1.4) }; base = ''; return; }
+    if (ONE_SHOT[name] || ALIAS[name]) { forced = { name, loop: loop || !!ALIAS[name], onDone, dur: ONE_SHOT[name] || 1e9, h: clamp(opts?.h ?? .9, .3, 1.4), side: opts?.side ?? 1 }; base = ''; return; }
     if (!UPPER[name]) { const c = CLIPS.by[name]; return c && !name.startsWith('mm:') ? playClip(name, c, opts || {}) : 0; }
     let l = layers.find(x => x.name === name);
     if (!l) { // one at a time
@@ -1130,6 +1132,10 @@ function* build(own) {
   const clipAt = (f, t, p) => sample(f.name, f.a + (f.loop ? (t * f.rate) % f.span : Math.min(t * f.rate, f.span)), p);
   function stop(name) { if (upperClip && (!name || upperClip.name === name)) upperClip.out = true; if (name === 'getupFront' || name === 'getupBack') name = 'getup'; if (forced && (!name || forced.name === name)) { forced = null; base = ''; } for (const l of layers) if (!name || l.name === name) l.out = true; }
 
+  const BALL = .125, SOLE = .075, gInv = new THREE.Matrix4();                 // the ball of the foot from the ankle: ahead, below
+  const smooth = (a, b, c, d, t) => ss(a, b, t) * (1 - ss(c, d, t));
+  /** how high a foot is on its way, 0 … 1 … 0: up soon, down gently, no jerk at either end */
+  const hop = u => ss(0, .4, u) * (1 - ss(.42, 1, u));
   /* ---------- riding ---------- */
   const SIDES = [['L', -1, 'barL', 'pegL'], ['R', 1, 'barR', 'pegR']], wristL = V(-.014, .057, .056), wristR = V(.014, .057, .056);   // the wrist sits behind the grip
   const G = { seat: V(0, .8, 0), barL: V(-.3, 1.05, -.7), barR: V(.3, 1.05, -.7), pegL: V(-.15, .32, -.45), pegR: V(.15, .32, -.45) };
@@ -1141,7 +1147,7 @@ function* build(own) {
     set(p, 'root', rideP.x, rideP.y, rideP.z); set(p, 'rootQ', rideQ.x, rideQ.y, rideQ.z, rideQ.w);
   }
   /** off the bike he does not end where the saddle is but where the game puts him: the right foot swings straight there, the left one steps after it */
-  const offD = V(), offQ = new THREE.Quaternion();
+  const offD = V(), offQ = new THREE.Quaternion(), offP2 = V(), offQ2 = new THREE.Quaternion();
   function stepOff(p, u) {
     offQ.set(rideQ.x, rideQ.y, rideQ.z, rideQ.w); offD.set(-.36, 0, G.seat.z + .02).applyQuaternion(offQ).add(rideP); if (offD.lengthSq() > 4) return;
     offD.multiplyScalar(-1).applyQuaternion(offQ.invert()); const b = ss(.3, .95, u), r = ss(.22, .8, u), l = ss(.6, .97, u);
@@ -1160,7 +1166,7 @@ function* build(own) {
      drift 0..1, slip (rad, only its sign when the bike does not lean), wheelie and stoppie (rad), airT (s in the air), bump 0..1 (rough ground;
      felt from the group's shaking when left out), back (looking back: 1 or true over the left shoulder, -1 over the right one) */
   const R = { drift: 0, side: 0, wheelie: 0, stoppie: 0, air: 0, stand: 0, tuck: 0, back: 0, rough: 0, show: 0, legs: 0, wheelT: 0,
-    climb: 0, climbT: 0, spin: 0, a: 0, push: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals
+    climb: 0, climbT: 0, spin: 0, a: 0, push: 0, brake: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals
   const toward = (n, to, rate, dt) => { R[n] += (to - R[n]) * (1 - Math.exp(-rate * dt)); };
   const num = v => (v === true ? 1 : +v || 0);
   function feel(dt, state, riding) {
@@ -1178,12 +1184,31 @@ function* build(own) {
     // up a hill he sits first, then stands on the pedals, now and then he sits down again
     const hill = clamp((state.pitch || 0) - wheelie + stoppie, -1, 1), hard = on * (airT > .05 ? 0 : 1) * R.push > .4 && v > .7 && hill > (R.climbT > 0 ? .038 : .055); R.climbT = hard ? R.climbT + dt : 0;
     const round = R.climbT % 17; toward('climb', hard && (hill > .1 ? R.climbT > .5 : round > 1.2 && round < 11) ? 1 : 0, 3.2, dt);
-    toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
+    toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
   }
+  /* The left foot between the pedal and the ground. It comes down when he is all but standing, stays on its place in the world, pushes him off when he starts, and goes up
+     to the pedal when the leg is stretched out behind him. Gives 0 … 1, how much of him stands on it */
+  const dab = { on: false, k: 0, fix: false, x: 0, z: 0, lx: 0, lz: 0, last: -1 }, dl = V();
+  function touch(p, state, busy, hipZ) {
+    const v = state.speed || 0, dt = dab.last === T ? 0 : dtNow; dab.last = T; const going = (state.throttle || 0) > .05 && v > -.05;
+    if (busy > .3 || v < -.6) dab.on = dab.fix = false; else if (!dab.on && Math.abs(v) < .5 && !going) { dab.on = true; dab.fix = false; dab.lx = SPOT[0]; }
+    if (dab.on) {
+      if (!dab.fix) { dab.lx = SPOT[0]; dab.lz = SPOT[1] - clamp(v, -.6, .6) * .14; if (dab.k >= 1 && Math.abs(v) < .3) { dl.set(dab.lx, 0, dab.lz).applyMatrix4(group.matrixWorld); dab.x = dl.x; dab.z = dl.z; dab.fix = true; } }
+      else {
+        dl.set(dab.x, group.matrixWorld.elements[13], dab.z).applyMatrix4(gInv.copy(group.matrixWorld).invert()); dab.lx = dl.x; dab.lz = dl.z; const far = dab.lz - SPOT[1];
+        if (Math.hypot(far, dab.lx - SPOT[0]) > 1) { dab.fix = false; dab.k = 1; } else if (far > .4 || far < -.32 || going && v > 1.7) { dab.fix = false; if (going) dab.on = false; else dab.k = .3; }
+      }
+    }
+    dab.k = clamp(dab.k + (dab.on ? dt / .26 : -dt / .34), 0, 1); const k = ss(0, 1, dab.k); if (k <= 0) return 0;
+    const back = dab.lz - SPOT[1], o = F.footL, r = F.footRL; sole(tmp, 'L', dab.lx, dab.lz, -.26 - clamp(back, 0, .45) * 1.5, .18, state.ground);
+    for (let i = 0; i < 3; i++) p[o + i] = lerp(p[o + i], tmp[o + i], k); p[r] = lerp(p[r], tmp[r], k); p[r + 1] = lerp(p[r + 1], tmp[r + 1], k); p[o + 1] += .06 * Math.sin(Math.PI * k); p[o] -= .05 * Math.sin(Math.PI * k);
+    return k;
+  }
+  let dtNow = 0;
   function ridingPose(p, state) {
     neutral(p); grips(state.ride);
-    const { speed = 0, steer = 0, lean = 0, brake = 0 } = state, v = Math.abs(speed), step = state.ride?.deck ?? false;
+    const { speed = 0, steer = 0, lean = 0 } = state, brake = R.brake, v = Math.abs(speed), step = state.ride?.deck ?? false;
     const jit = Math.min(1, v / 8), seat = G.seat, pegY = (G.pegL.y + G.pegR.y) / 2, pegZ = (G.pegL.z + G.pegR.z) / 2;
     const up = Math.max(R.stand, R.climb), ped = state.ride?.pedals ? 1 : 0, wh = sat(R.wheelie / .35), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
     // on the saddle, or up on the pegs with the bike moving under him
@@ -1237,34 +1262,68 @@ function* build(own) {
     }
     if (R.legs > .01 || R.show > .01) { const k = Math.max(R.legs, R.show); mood(p, k, .004, .005, -.001, 1.1); p[F.jaw] += .14 * k; }
     // standing still: the left foot goes down to the asphalt; from a tall saddle, on tiptoe
-    const k = stopK * (1 - R.air) * (1 - sat(d + wh + st));
+    const k = touch(p, state, sat(R.air + d + wh + st), hipZ);
     if (k > .001) {
-      const tall = ss(.8, .85, seat.y), fx = lerp(p[F.footL], -.31, k), fy = lerp(p[F.footL + 1], ANKLE + .035 * tall, k) + Math.sin(k * Math.PI) * .07, fz = lerp(p[F.footL + 2], seat.z - .2 + .1 * tall, k);
-      set(p, 'footL', fx, fy, fz); set(p, 'footRL', -.28 * tall * k, .2 * k); set(p, 'kneeL', lerp(-.2, -.45, k), .2, -1);
+      const tall = ss(.8, .85, seat.y); p[F.kneeL] = lerp(p[F.kneeL], -.45, k); p[F.kneeL + 1] = lerp(p[F.kneeL + 1], .2, k);
       const off = ss(.86, .91, seat.y) * k; p[F.hips] -= (.045 + .03 * tall) * k; p[F.hips + 1] -= .012 * k + .1 * off; p[F.hips + 2] -= .2 * off; p[F.hipsR + 2] += (.06 + .05 * tall) * k; p[F.spine + 2] -= (.045 + .04 * tall) * k; p[F.head + 2] += .02 * k;
       p[F.spine] = lerp(p[F.spine], .1, off); p[F.head] = lerp(p[F.head], -.12, off);          // astride the frame he stands upright
     }
   }
-  /** getting on from the left side: t 0 → 1 */
-  function mounting(p, state, t) {
-    ridingPose(ridePose, state); idle(stand, T * .3); neutral(stand);
-    const sz = G.seat.z;
-    set(stand, 'root', ridePose[F.root], ridePose[F.root + 1], ridePose[F.root + 2]); stand.set(ridePose.subarray(F.rootQ, F.rootQ + 4), F.rootQ);
-    set(stand, 'hips', -.36, HIP - .02, sz + .02); set(stand, 'footL', -.33, ANKLE, sz - .08); set(stand, 'footR', -.45, ANKLE, sz + .1); set(stand, 'spine', .08, -.1, 0);
-    for (const [n, s] of [['L', -1], ['R', 1]]) stand[F['hand' + n]] -= .36;
-    p.set(stand);
-    const hands = ss(.02, .32, t), body = ss(.22, .92, t), swing = ss(.18, .74, t);
-    for (const n of ['L', 'R']) for (const k of ['hand', 'handF', 'handP', 'elbow', 'curl']) for (let i = 0; i < 3; i++) p[F[k + n] + i] = lerp(stand[F[k + n] + i], ridePose[F[k + n] + i], hands);
-    for (const k of ['hips', 'hipsR', 'spine', 'head']) for (let i = 0; i < 3; i++) p[F[k] + i] = lerp(stand[F[k] + i], ridePose[F[k] + i], body);
-    p[F.spine] += Math.sin(Math.PI * swing) * .3; p[F.hips + 1] += Math.sin(Math.PI * swing) * .06; p[F.hipsR + 2] += Math.sin(Math.PI * swing) * .16;
-    // the right leg goes over the back of the saddle
-    const u = swing, a = stand.subarray(F.footR, F.footR + 3), b = ridePose.subarray(F.footR, F.footR + 3), arc = Math.sin(Math.PI * u);
-    set(p, 'footR', lerp(a[0], b[0], u), lerp(a[1], b[1], u) + arc * (G.seat.y - .12), lerp(a[2], b[2], u) + arc * .55);
-    set(p, 'kneeR', lerp(.1, .3, u) + arc * .5, .3 - arc * 1.1, -1 + arc * .3); set(p, 'footRR', -.5 * arc, lerp(.1, -.1, u));
-    const l = ss(.72, 1, t);
-    for (let i = 0; i < 3; i++) { p[F.footL + i] = lerp(stand[F.footL + i], ridePose[F.footL + i], l); p[F.kneeL + i] = lerp(stand[F.kneeL + i], ridePose[F.kneeL + i], l); }
-    p[F.footL + 1] += Math.sin(Math.PI * l) * .06;
+  /* ---------- getting on and off ----------
+     Told for the left side in the space of the bicycle, seconds of the way on; the other side is its mirror image, the way off runs backwards.
+     He takes the left grip and steps up to the pedals, leans over with the other hand on the saddle, brings the free leg round behind it, and only then sits down.
+     Between how he stood (A) and how he sits (B) the numbers go through these places: [second, x, y, z] */
+  const ON = 1.3, WAY = {
+    hips: [.02, 1.24, [.32, -.32, .935, -.23], [.6, -.235, .985, -.27], [.84, -.09, 1.03, -.27], [1.02, -.03, 1.05, -.215]], hipsR: [.02, 1.22, [.32, .2, -.12, -.04], [.6, .52, -.34, .3], [.84, .42, -.12, .15]],
+    spine: [.02, 1.22, [.32, .22, -.08, .02], [.6, .3, .22, -.02], [.84, .32, .08, 0]], head: [0, 1.22, [.28, .16, .1, 0], [.6, -.42, .14, -.12], [.88, -.42, .02, 0]],
+    foot: [.3, 1.0, [.43, -.27, .27, .16], [.57, -.2, .8, .48], [.68, .06, 1.0, .47], [.82, .32, .74, .14]], knee: [.24, 1.0, [.42, .15, -.3, -1], [.6, .75, -.35, -.5], [.8, .7, .25, -.8]],
+  }, HOLD = [.02, .985, -.37];
+  // from the right the free leg is the left one, and it comes down to the ground: longer, and he sits lower
+  const WAY_R = { ...WAY, foot: [.3, 1.12, ...WAY.foot.slice(2), [.95, .35, .38, -.16]], hips: [...WAY.hips.slice(0, 4), [.84, -.05, 1.0, -.27], [1.02, .03, 1.0, -.215]] };
+  const from = new Float32Array(SIZE), to_ = new Float32Array(SIZE); let onSide = 1, own_ = false;
+  function through(p, n, W, t) {
+    const o = F[n], k = W.length - 1, at = i => (i < 2 ? W[0] : i > k ? W[1] : W[i][0]), v = (i, c) => (i < 2 ? from[o + c] : i > k ? to_[o + c] : W[i][c + 1]); if (t <= W[0] || t >= W[1]) { for (let c = 0; c < 3; c++) p[o + c] = t <= W[0] ? from[o + c] : to_[o + c]; return; }
+    let i = 1; while (i < k && t > at(i + 1)) i++; const t0 = at(i), h = at(i + 1) - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u, sl = (j, c) => (j < 2 || j > k ? 0 : (v(j + 1, c) - v(j - 1, c)) / (at(j + 1) - at(j - 1)));
+    for (let c = 0; c < 3; c++) p[o + c] = (2 * u3 - 3 * u2 + 1) * v(i, c) + (u3 - 2 * u2 + u) * h * sl(i, c) + (3 * u2 - 2 * u3) * v(i + 1, c) + (u3 - u2) * h * sl(i + 1, c);
   }
+  /** the same pose seen in a mirror */
+  function flip(p) {
+    const swap = (n, m, w, k0, k) => { const x = F[n], y = F[m]; for (let i = 0; i < w; i++) { const s = i ? k : k0, q = p[x + i]; p[x + i] = p[y + i] * s; p[y + i] = q * s; } };
+    p[F.hips] *= -1; for (const n of ['hipsR', 'spine', 'head']) { p[F[n] + 1] *= -1; p[F[n] + 2] *= -1; } for (const n of ['hand', 'handF', 'handP', 'elbow', 'foot', 'knee']) swap(n + 'L', n + 'R', 3, -1, 1); swap('curlL', 'curlR', 3, 1, 1); swap('footRL', 'footRR', 2, 1, -1); const q = p[F.shrug]; p[F.shrug] = p[F.shrug + 1]; p[F.shrug + 1] = q;
+  }
+  /** a pose told from one space (its root folded in), told from another: P, Q = where the first lies in the second */
+  function retell(p, P, Q) {
+    for (const n of ['hips', 'handL', 'handR', 'footL', 'footR']) { offD.set(p[F[n]], p[F[n] + 1], p[F[n] + 2]).applyQuaternion(Q).add(P); p[F[n]] = offD.x; p[F[n] + 1] = offD.y; p[F[n] + 2] = offD.z; }
+    for (const s of LR) for (const k of DIRS) { const o = F[k + s]; if (k === 'elbow') continue; offD.set(p[o], p[o + 1], p[o + 2]).applyQuaternion(Q); p[o] = offD.x; p[o + 1] = offD.y; p[o + 2] = offD.z; }
+    _e.setFromQuaternion(Q, 'YXZ'); p[F.hipsR] -= _e.x; p[F.hipsR + 1] += _e.y; p[F.hipsR + 2] += _e.z; for (const s of LR) { p[F['footR' + s]] -= _e.x; p[F['footR' + s] + 1] += _e.y; }
+  }
+  /** the ankle over a sole whose ball stands at x, z of the ground, told in the space of the group */
+  const gq = V(); function sole(p, n, x, z, pitch, yaw, ground) {
+    const b = -SOLE * Math.sin(pitch) - BALL * Math.cos(pitch); let y = SOLE * Math.cos(pitch) - BALL * Math.sin(pitch) + .004; x -= b * Math.sin(yaw); z -= b * Math.cos(yaw);
+    if (ground) { gq.set(x, 0, z).applyMatrix4(group.matrixWorld); const q = ground(gq.x, gq.z); gq.y = q + y; y = gq.applyMatrix4(gInv.copy(group.matrixWorld).invert()).y; }
+    set(p, 'foot' + n, x, y, z); set(p, 'footR' + n, pitch, yaw);
+  }
+  const SPOT = [-.31, -.45];                       // the ball of the foot he stands on beside the frame, from the wheels' line and from the rear contact
+  /** t: seconds of the way on (0 … ON). stand: how he stands beside it, told from the bicycle */
+  function mounting(p, state, t, stand) {
+    ridingPose(ridePose, state); to_.set(ridePose); from.set(stand); const W = onSide < 0 ? WAY_R : WAY; if (onSide < 0) { flip(to_); flip(from); }
+    p.set(to_); for (const n of ['hips', 'hipsR', 'spine', 'head']) through(p, n, W[n], t); through(p, 'footR', W.foot, t); through(p, 'kneeR', W.knee, t);
+    const sw = smooth(.36, .58, .74, .98, t); p[F.footRR] = lerp(lerp(from[F.footRR], to_[F.footRR], ss(.5, 1, t)), -.85, sw); p[F.footRR + 1] = lerp(from[F.footRR + 1], to_[F.footRR + 1], ss(.4, 1, t));
+    // the near hand to its grip, the other one first to the saddle
+    const k1 = ss(.02, .34, t), h1 = ss(.1, .4, t), h2 = ss(.6, .92, t);
+    for (const k of ['hand', 'handF', 'handP', 'elbow', 'curl']) { const l = F[k + 'L'], r = F[k + 'R'], on_ = k === 'hand' ? HOLD : k === 'handF' ? REST.F : k === 'handP' ? REST.P : k === 'elbow' ? REST.E : REST.C; for (let i = 0; i < 3; i++) { p[l + i] = lerp(from[l + i], to_[l + i], k1); p[r + i] = lerp(lerp(from[r + i], on_[i], h1), to_[r + i], h2); } }
+    p[F.handL + 1] += .07 * Math.sin(Math.PI * k1); p[F.handR + 1] += .06 * Math.sin(Math.PI * h1) + .09 * Math.sin(Math.PI * h2);
+    // the foot he stands on: a step up to the bicycle, then it stays; on the other side of the machine it goes up to its pedal at the end
+    const a1 = ss(.04, .3, t), a2 = ss(1.0, 1.24, t), o = F.footL, r = F.footRL, up = Math.hypot(to_[o] - SPOT[0], to_[o + 1] - ANKLE) > .1 ? .06 : 0;
+    if (t > .04) { sole(tmp, 'L', SPOT[0], SPOT[1], 0, .12, onSide > 0 ? state.ground : null); for (let i = 0; i < 3; i++) p[o + i] = lerp(lerp(from[o + i], tmp[o + i], a1), to_[o + i], a2); for (let i = 0; i < 2; i++) p[r + i] = lerp(lerp(from[r + i], tmp[r + i], a1), to_[r + i], a2); p[o + 1] += .07 * hop((t - .04) / .26) * (t < .3 ? 1 : 0) + up * Math.sin(Math.PI * a2); }
+    else for (let i = 0; i < 3; i++) { p[o + i] = from[o + i]; if (i < 2) p[r + i] = from[r + i]; }
+    for (let i = 0; i < 3; i++) p[F.kneeL + i] = lerp(from[F.kneeL + i], to_[F.kneeL + i], ss(.1, 1.1, t));
+    if (onSide < 0) flip(p);
+  }
+  const REST = { F: [-.35, -.2, -.9], P: [0, -1, .15], E: [.7, .1, .7], C: [.35, .5, .55] };
+  const stood_ = new Float32Array(SIZE), fin0 = new Float32Array(SIZE), fin1 = new Float32Array(SIZE), ZERO = V(), ONE = new THREE.Quaternion();
+  /** how he stands beside it when nobody saw him walk there */
+  function besideIt(p) { neutral(p); for (const n of ['hips', 'footL', 'footR', 'handL', 'handR']) { p[F[n]] -= .42 * onSide; p[F[n] + 2] -= .2; } }
 
   /* ---------- the base on foot: motion capture, with the written poses as the fallback ---------- */
   const q2 = new Float32Array(SIZE), UPPER_FIELDS = [];
@@ -1302,39 +1361,59 @@ function* build(own) {
   }
 
   /* ---------- motion matching: the captured takes follow the way he goes (src/motion.js) ---------- */
-  const want_ = { fut: new Float32Array(6), dir: new Float32Array(6), wx: 0, wz: 0 }, mv = { x: 0, z: 0, ax: 0, az: 0 };
-  /** state.move = [x, z]: the velocity he is asked for, world, m/s; without it he goes on as he does */
+  const want_ = { fut: new Float32Array(6), dir: new Float32Array(6), wx: 0, wz: 0 }, mv = { x: 0, z: 0, ax: 0, az: 0 }, soon = { vx: 0, vz: 0, ax: 0, az: 0, a: 0, w: 0, k: 0, face: null, aim: null };
+  /** state.move = [x, z]: the velocity he is asked for, world, m/s; without it he goes on as he does. state.pace: how he goes about it (foot.js) */
   function locomote(p, dt, state, yaw) {
     const m = state.move, speed = state.speed || 0; let x = mv.x, z = mv.z, wx, wz;
     if (m) { wx = m[0]; wz = m[1]; } else { x = wx = -Math.sin(yaw) * speed; z = wz = -Math.cos(yaw) * speed; }
     const v = Math.hypot(x, z), changed = Math.hypot(wx - want_.wx, wz - want_.wz) > .7; if (changed) { want_.wx = wx; want_.wz = wz; }
-    // the same laws as in foot.js, one second ahead
-    let vx = x, vz = z, a = yaw, px = 0, pz = 0, k = 0; const c = Math.cos(yaw), s = Math.sin(yaw), sp = Math.hypot(wx, wz), h = 1 / 15;
+    // the same law as in foot.js, one second ahead
+    const q = state.pace, c = Math.cos(yaw), s = Math.sin(yaw), sp = Math.hypot(wx, wz), h = 1 / 15; let px = 0, pz = 0, k = 0;
+    soon.vx = q ? q.vx : x; soon.vz = q ? q.vz : z; soon.ax = q ? q.ax : 0; soon.az = q ? q.az : 0; soon.a = yaw; soon.w = q ? q.w : yawRate; soon.k = q ? q.k : 0; soon.face = q ? q.face : null; soon.aim = q ? q.aim : null;
     for (let i = 1; i <= 15; i++) {
-      const ex = wx - vx, ez = wz - vz, e = Math.hypot(ex, ez), v0 = Math.hypot(vx, vz);
-      if (e > 1e-4) { const most = vx * wx + vz * wz < v0 * sp * .5 && sp ? PACE.turn : sp < v0 ? PACE.stop : PACE.start, q = Math.min(1 - Math.exp(-PACE.k * h), most * h / e); vx += ex * q; vz += ez * q; }
-      if (sp > .1 && !state.face) { const v1 = Math.hypot(vx, vz), f = .6 + .8 * Math.max(0, 1 - v1 / 3), tx = vx + wx * f, tz = vz + wz * f; if (tx * tx + tz * tz > .04) { const d = wrapA(Math.atan2(-tx, -tz) - a), top = (13 - .8 * Math.min(v1, 6)) * h; a += clamp(d * .6, -top, top); } }
-      px += vx * h; pz += vz * h;
-      if (i % 5 === 0) { want_.fut[k] = px * c - pz * s; want_.fut[k + 1] = px * s + pz * c; const d = a - yaw; want_.dir[k] = -Math.sin(d); want_.dir[k + 1] = -Math.cos(d); k += 2; }
+      pace(soon, wx, wz, h); px += soon.vx * h; pz += soon.vz * h;
+      if (i % 5 === 0) { want_.fut[k] = px * c - pz * s; want_.fut[k + 1] = px * s + pz * c; const d = soon.a - yaw; want_.dir[k] = -Math.sin(d); want_.dir[k + 1] = -Math.cos(d); k += 2; }
     }
     want_.walk = sp < 2.5 && v < 2.6; neutral(p); mm.step(dt, want_, v, changed, p); if (mm.jumped) inertia.break_(v > 3 || sp > 3 ? .07 : .1);
     contacts = mm.contacts; restW += ((sp < .05 && v < .12 ? 1 : 0) - restW) * (1 - Math.exp(-6 * dt)); if (sp < .05 && v < .06) contacts = 3;
     // standing about: other ways to wait, over the captured one
     if (restW < .5) { variant = 0; variantT = 6; }
     variantT -= dt; if (variantT < 0) { variant = (variant + 1 + (Math.random() < .5 ? 1 : 0)) % 3; variantT = 7 + Math.random() * 7; }
+    if (restW > .02) waiting(p, dt, state, yaw); else { rest.k = rest.v = rest.to = 0; rest.t = 1.5; }
     const v2 = variant === 2 ? 1 : 0; idleW[1] = clamp(idleW[1] + (v2 && restW > .5 ? dt / .9 : -dt / .5), 0, 1); if (idleW[1]) { neutral(q2); sample('idleArms', T, q2); overUpper(p, q2, ss(0, 1, idleW[1])); }
   }
   let restW = 1;
+  /* He waits: the weight goes over to the other leg, the free one is set down anew, he breathes and looks about, mostly where the camera looks (state.view = its heading) */
+  const rest = { k: 0, v: 0, to: 0, t: 3, n: 0, look: 0, lookTo: 0, lookT: 2, nod: 0 };
+  function waiting(p, dt, state, yaw) {
+    if ((rest.t -= dt) < 0) { // first he leaves the middle, then he goes from side to side
+      rest.to = (rest.to > 0 || !rest.to && Math.random() < .5 ? -1 : 1) * (.6 + .4 * Math.random()); rest.t = 4.5 + 6 * Math.random();
+      if (++rest.n % 2 === 0) { const f = feet[rest.to > 0 ? 0 : 1]; f.nx = (Math.random() - .5) * .07 + (rest.to > 0 ? -.02 : .02); f.nz = -.05 + Math.random() * .1; f.poke = true; f.wait = .8; } }
+    rest.v += ((rest.to - rest.k) * 7 - rest.v * 5) * dt; rest.k += rest.v * dt;
+    if ((rest.lookT -= dt) < 0) { rest.lookTo = Math.random() < .4 ? 0 : (Math.random() - .5) * 1.1; rest.lookT = 1.6 + 4 * Math.random(); }
+    const d = state.view === undefined ? 0 : wrapA(state.view - yaw), see = Math.abs(d) < 2 ? clamp(d * .55, -.7, .7) : 0; rest.look += (clamp(see + rest.lookTo * .6, -.85, .85) - rest.look) * (1 - Math.exp(-3.4 * dt));
+    const w = ss(0, 1, restW), k = rest.k * w, a = Math.abs(k), br = wave(T, .27);
+    p[F.hips] += .036 * k; p[F.hips + 1] -= .009 * a; p[F.hipsR + 2] += .055 * k; p[F.hipsR + 1] += .05 * k; p[F.spine + 2] -= .075 * k; p[F.spine + 1] -= .03 * k; p[F.head + 2] += .03 * k;
+    p[F.spine] += br * .009 * w; p[F.shrug] += (br * .012 + .01 * Math.max(0, k)) * w; p[F.shrug + 1] += (br * .012 + .01 * Math.max(0, -k)) * w;
+    p[F.head + 1] += rest.look * .8 * w; p[F.spine + 1] += rest.look * .16 * w; p[F.head] += .03 * Math.abs(rest.look) * w;
+  }
 
   /* ---------- the feet: planted in the world, stepping when the body turns or settles ---------- */
-  const feet = [0, 1].map(() => ({ at: V(), off: V(), from: V(), yaw: 0, yawFrom: 0, lock: false, held: false, step: 1, has: false, g: 0, tilt: 0, high: .05, time: .26, up: 0, flat: 1 }));
-  const fw = V(), gInv = new THREE.Matrix4(), gPos = V(), lastPos = V();
+  const feet = [0, 1].map(() => ({ at: V(), off: V(), from: V(), yaw: 0, yawFrom: 0, lock: false, held: false, step: 1, has: false, g: 0, tilt: 0, high: .05, time: .26, up: 0, flat: 1, nx: 0, nz: 0, poke: false, wait: 0, turn: 0, yOff: 0 }));
+  const fw = V(), gPos = V(), lastPos = V();
   let lastYaw = 0, lastY = 0, vyS = 0, yawRate = 0, accS = 0, prevSpeed = 0, groundDrop = 0, reachDrop = 0;
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const BALL = .125, SOLE = .075;                 // the ball of the foot from the ankle: ahead, below
   /** p is in the group's space; mode 'gait' (contact bits), 'stand' (feet stay until a step is needed) or '' (leave them). What stands still is the ball
    *  of the foot: the heel comes up over it, the ankle follows */
+  let spinK = 0, spinQ = 0, stood = false;
+  /** a foot that stands lets itself be turned on its ball when the body has gone too far round */
+  const pivot = (f, yaw, most) => { const d = wrapA(yaw - f.yaw); if (Math.abs(d) > most) f.yaw += d - Math.sign(d) * most; };
+  /** he stands on both feet; and when he has come to that, a take that lifts one again does not count */
+  const stands = state => { const v = Math.hypot(mv.x, mv.z), m = state.move; return stood = contacts === 3 && v < .5 && !(state.speed > .3) || stood && v < .45 && !!m && Math.hypot(m[0], m[1]) < .05; };
   function plant(p, dt, mode, state, groupYaw) {
+    // turning where he stands: the feet leave the take and step round under him, the one on the inside of the turn first
+    const w = state.pace ? state.pace.w : 0, spin = mode && Math.abs(w) > 1.3 && Math.hypot(mv.x, mv.z) < (spinQ > .5 ? .6 : .4) ? 1 : 0; spinQ = clamp(spinQ + (spin ? dt / .1 : -dt / .24), 0, 1); spinK = ss(0, 1, spinQ); if (spin) mode = 'stand';
+    if (mode && spinK > .01) for (const [n, s] of SIDES) { const o = F['foot' + n], r = F['footR' + n]; p[o] = lerp(p[o], s * .13, spinK); p[o + 2] = lerp(p[o + 2], .012, spinK); p[o + 1] = lerp(p[o + 1], ANKLE, spinK); p[r] = lerp(p[r], 0, spinK); p[r + 1] = lerp(p[r + 1], -s * .12, spinK); }
     if (!mode) {
       groundDrop = reachDrop = 0; if (base !== 'dismount' && base !== 'getup' && base !== 'vault' || mode === 0) { for (const f of feet) f.has = false; return; }
       for (let i = 0; i < 2; i++) { // off the bike or up from the ground: what comes next goes on from where the feet really are
@@ -1353,16 +1432,20 @@ function* build(own) {
       let x = bx, z = bz, lift = 0, a = yaw; f.flat += ((mode === 'stand' ? 1 : 0) - f.flat) * (1 - Math.exp(-(mode === 'stand' ? 10 : 30) * dt));
       const sink = (mode === 'stand' ? f.flat : Math.min(f.flat, contacts >> i & 1)) * (wantY - gy - SOLE * Math.cos(th) + BALL * Math.sin(th));      // standing he stands on it, whatever foot the take has in the air
       if (mode === 'stand') {
-        const far = Math.hypot(bx - f.at.x, bz - f.at.z);
-        if (f.step >= 1 && other.step >= 1 && (far > .11 || Math.abs(wrapA(yaw - f.yaw)) > .45)) { f.step = 0; f.from.copy(f.at); f.yawFrom = f.yaw; f.high = .05 + Math.min(.08, far * .3); f.time = .26 + Math.min(.14, far * .3); }
+        const c = Math.cos(groupYaw), s = Math.sin(groupYaw), tx = bx + (f.nx * c + f.nz * s) * restW, tz = bz + (-f.nx * s + f.nz * c) * restW, far = Math.hypot(tx - f.at.x, tz - f.at.z); if (f.poke && (f.wait -= dt) < 0 && f.step >= 1 && other.step >= 1) { f.poke = false; if (far > .03) f.now = true; }
+        const off = Math.abs(wrapA(yaw - f.yaw)), first = !spin || i === (w > 0 ? 0 : 1) || Math.abs(wrapA(groupYaw - other.yaw)) < .45;
+        if (f.step >= 1 && other.step >= 1 && first && (f.now || far > .11 || off > (spin ? .3 : .45))) { f.high = f.now ? .045 : .045 + Math.min(.08, far * .3); f.time = f.now ? .46 : spin ? .23 : .32 + Math.min(.12, far * .3); f.now = false; f.step = 0; f.from.copy(f.at); f.yawFrom = f.yaw; f.turn = wrapA(yaw - f.yaw); }
         if (f.step < 1) {
           // where the body will be when the foot comes down
           f.step = Math.min(1, f.step + dt / f.time); const u = ss(.14, .9, f.step), t = f.time * (1 - f.step);
-          f.at.set(lerp(f.from.x, bx + mv.x * t, u), 0, lerp(f.from.z, bz + mv.z * t, u)); f.yaw = f.yawFrom + wrapA(yaw - f.yawFrom) * u; lift = f.high * Math.sin(Math.PI * Math.pow(f.step, .6));
+          const e = clamp(w * (t + .1) * spinK, -.9, .9), ce = Math.cos(e), se = Math.sin(e), rx = tx - gPos.x, rz = tz - gPos.z;
+          f.at.set(lerp(f.from.x, gPos.x + rx * ce + rz * se + mv.x * t, u), 0, lerp(f.from.z, gPos.z - rx * se + rz * ce + mv.z * t, u)); let d = wrapA(yaw + e - f.yawFrom); d -= 6.2832 * Math.round((d - f.turn) / 6.2832); f.turn = d; f.yaw = f.yawFrom + d * u; lift = f.high * hop(f.step);
         }
-        x = f.at.x; z = f.at.z; a = f.yaw; f.lock = true; f.off.set(0, 0, 0);
+        else pivot(f, yaw, .7);
+        f.up *= Math.exp(-13 * dt); lift = Math.max(lift, f.up);
+        x = f.at.x; z = f.at.z; a = f.yaw; f.lock = true; f.off.set(0, 0, 0); f.yOff = 0;
       } else {
-        if (f.step < 1) { f.up = f.high * Math.sin(Math.PI * Math.pow(f.step, .6)); f.step = 1; f.lock = false; f.held = f.up > .02; f.off.set(f.at.x - bx, 0, f.at.z - bz); }     // he goes off in the middle of a step
+        if (f.step < 1) { f.up = Math.max(f.up, f.high * hop(f.step)); f.step = 1; f.lock = false; f.held = f.up > .02; f.off.set(f.at.x - bx, 0, f.at.z - bz); f.yOff = wrapA(f.yaw - yaw); }     // he goes off in the middle of a step
         const down = (contacts >> i & 1) === 1;
         if (down && !f.lock && !f.held) { f.lock = true; f.at.set(bx + f.off.x, 0, bz + f.off.z); f.yaw = yaw; }
         else if (!down && f.lock) { f.lock = false; f.off.set(f.at.x - bx, 0, f.at.z - bz); }
@@ -1370,9 +1453,9 @@ function* build(own) {
         if (f.lock && Math.hypot(f.at.x - bx, f.at.z - bz) > .3 + .02 * v) { f.lock = false; f.off.set(f.at.x - bx, 0, f.at.z - bz); f.held = true; }
         const behind = f.off.x * f.off.x + f.off.z * f.off.z; if (!down || f.held && behind < .002 && f.up < .025) f.held = false;
         const over = f.lock || !(f.held || !down) ? 0 : Math.min(.09, Math.sqrt(behind) * .4); if (over > f.up) f.up += (over + .02 - f.up) * (1 - Math.exp(-30 * dt));      // it catches up through the air, not along the ground
-        if (f.lock) { x = f.at.x; z = f.at.z; a = f.yaw += clamp(wrapA(yaw - f.yaw), -.5 * dt, .5 * dt); }
+        if (f.lock) { x = f.at.x; z = f.at.z; f.yaw += clamp(wrapA(yaw - f.yaw), -.5 * dt, .5 * dt); pivot(f, yaw, .5); a = f.yaw; f.yOff = wrapA(a - yaw); }
         f.up *= Math.exp(-13 * dt); lift = f.up;
-        if (!f.lock) { f.off.multiplyScalar(Math.exp(-13 * dt)); x += f.off.x; z += f.off.z; f.at.set(x, 0, z); }
+        if (!f.lock) { f.off.multiplyScalar(Math.exp(-13 * dt)); x += f.off.x; z += f.off.z; f.at.set(x, 0, z); f.yOff *= Math.exp(-13 * dt); a = f.yaw = yaw + f.yOff; }
       }
       // the ground under the sole, when the game gives it: slopes tilt it, on the edge of a kerb it lies on the upper side, in the air it looks ahead
       let g = 0, tilt = 0;
@@ -1404,7 +1487,7 @@ function* build(own) {
   }
 
   /* ---------- the body feels the road, the speed and what is going on ---------- */
-  let leanX = 0, leanZ = 0, jolt = 0, joltV = 0, lookW = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, lookK = 1;
+  let pushS = 0, braceS = 0, leadH = 0, leadS = 0, leanX = 0, leanZ = 0, jolt = 0, joltV = 0, lookW = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, lookK = 1;
   const lookP = V(), lookAtV = V();
   /** hero.lookAt([x,y,z]|Vector3|null, weight): eyes, head and chest turn to it (also state.look) */
   function lookAt(point, weight = 1) { if (point) { lookAtV.set(point.x ?? point[0], point.y ?? point[1], point.z ?? point[2]); lookTarget = lookAtV; lookK = weight; } else lookTarget = null; }
@@ -1422,7 +1505,7 @@ function* build(own) {
       // what the frame does under him (kerbs, bumps, landings) reaches the hips late: elbows and knees take it up
       const up = (state.ride?.deck ?? false) || R.stand > .4 || R.wheelie > .1;
       joltV += (-170 * jolt - 17 * joltV - clamp(groupAY, -40, 40) * .55) * dt; jolt = clamp(jolt + joltV * dt, -.075, .06);
-      const push = up ? 0 : ss(.7, 2.4, accS) * (1 - ss(3.5, 6, Math.abs(speed))), brace = ss(1.5, 5, -accS), kerb = sat(Math.abs(jolt) * 22) * (up ? .4 : 1);
+      const e9 = 1 - Math.exp(-11 * dt); pushS += ((up ? 0 : ss(.7, 2.4, accS) * (1 - ss(3.5, 6, Math.abs(speed)))) - pushS) * e9; braceS += (ss(1.5, 5, -accS) - braceS) * e9; const push = pushS, brace = braceS, kerb = sat(Math.abs(jolt) * 22) * (up ? .4 : 1);
       p[F.hips + 1] += jolt + .1 * push + .045 * kerb; p[F.hips + 2] += -.09 * push + .07 * brace; p[F.spine] += -jolt * 1.4 + .14 * push - .12 * brace + .05 * kerb;
       p[F.head] += jolt * .8 - .08 * push;
       // into a corner the rider goes first, the bike follows
@@ -1431,11 +1514,12 @@ function* build(own) {
     } else {
       jolt = joltV = 0;
       // his weight goes where he is pushed: into a start, back into a stop, into the curve. The feet stay behind, the hips and the trunk go, the head stays level
-      const yaw = lastYaw, c = Math.cos(yaw), sn = Math.sin(yaw), side = Math.atan((mv.ax * c - mv.az * sn) / 9.81), fore = Math.atan(-(mv.ax * sn + mv.az * c) / 9.81), k = CLIPS.ready ? .42 : .6;
+      const q = state.pace, ax = q ? q.ax : mv.ax, az = q ? q.az : mv.az, yaw = lastYaw, c = Math.cos(yaw), sn = Math.sin(yaw), side = Math.atan((ax * c - az * sn) / 9.81), fore = Math.atan(-(ax * sn + az * c) / 9.81), k = CLIPS.ready ? .42 : .6;
       leanX += (clamp(side * k, -.24, .24) - leanX) * (1 - Math.exp(-9 * dt)); leanZ += (clamp(fore * k * .6, -.16, .2) - leanZ) * (1 - Math.exp(-9 * dt));
       p[F.hips] += Math.sin(leanX) * .8; p[F.hips + 2] -= Math.sin(leanZ) * .55; p[F.hips + 1] -= (1 - Math.cos(leanX)) * .9 + Math.abs(leanZ) * .06;
       p[F.hipsR + 2] -= leanX * .9; p[F.spine + 2] += leanX * .1; p[F.head + 2] += leanX * .65; p[F.hipsR] += leanZ * .45; p[F.spine] += leanZ * .6; p[F.head] -= leanZ * .7;
-      p[F.head + 1] += clamp(yawRate * .08, -.4, .4); p[F.spine + 1] += clamp(yawRate * .02, -.1, .1);
+      // the head turns first to where he is going, the shoulders come after it, then the hips and the feet
+      const to = q && q.aim != null ? wrapA(q.aim - yaw) : yawRate * .1; leadH += (clamp(to * .8, -1.05, 1.05) - leadH) * (1 - Math.exp(-13 * dt)); leadS += (leadH - leadS) * (1 - Math.exp(-10 * dt)); p[F.spine + 1] += leadS * .24; p[F.head + 1] += leadH - leadS * .24;
     }
     // a blow that does not floor him: the trunk goes with it and springs back, the head comes after, the hips give a little
     if (hit.on) {
@@ -1484,7 +1568,6 @@ function* build(own) {
   }
 
   /* ---------- hand actions, laid over whatever the body does ---------- */
-  const smooth = (a, b, c, d, t) => ss(a, b, t) * (1 - ss(c, d, t));
   const ACT = {
     horn(p, t) { const k = smooth(0, .12, .45, .65, t); p[F.curlR] += .75 * k - .2; p[F.shrug + 1] += .04 * k; p[F.head] -= .06 * k; },
   };
@@ -1510,7 +1593,7 @@ function* build(own) {
 
   /* ---------- per frame ---------- */
   function update(dt, state = {}) {
-    dt = Math.min(dt || 0, .1); T += dt;
+    dt = Math.min(dt || 0, .1); T += dt; dtNow = dt;
     const { mode = 'foot', speed = 0 } = state, v = Math.abs(speed);
     speedS += clamp((v - speedS) * (1 - Math.exp(-10 * dt)), -11 * dt, 11 * dt);   // a body cannot change pace in one frame
     stopK += ((v < .55 ? 1 : 0) - stopK) * (1 - Math.exp(-(v < .55 ? 6 : 7) * dt));
@@ -1528,7 +1611,7 @@ function* build(own) {
       base = want;
     }
     clipT += dt;
-    if (broke) carry();
+    if (broke) { carry(); if (base === 'mount' || base === 'dismount') { onSide = forced?.side < 0 ? -1 : 1; own_ = !!forced?.side; if (base === 'mount') { if (own_ && relP.lengthSq() < 2) { stood_.set(fin0); retell(stood_, relP, relQ); retell(fin1, relP, relQ); inertia.adopt(stood_, fin1); } else besideIt(stood_); } } }
     const groupYaw = track(dt); lastM.copy(group.matrixWorld);
     if (CLIPS.ready && !mm.ready) mm.build();
     feel(dt, state, base === 'ride');
@@ -1538,7 +1621,9 @@ function* build(own) {
     else if (base === 'walk' || base === 'run') moving(cur, dt, speed);
     else if (base === 'ride') { ridingPose(cur, state); rideRoot(cur, state.ride); }
     else if (base === 'vault') vaulting(cur, sat(clipT / ONE_SHOT.vault), forced ? forced.h : .9);
-    else if (base === 'mount' || base === 'dismount') { const u = sat(clipT / ONE_SHOT[base]); mounting(cur, state, base === 'mount' ? u : 1 - u); rideRoot(cur, state.ride); if (base === 'dismount') { stepOff(cur, u); unroot(cur); } }
+    else if (base === 'mount' || base === 'dismount') { const u = sat(clipT / ONE_SHOT[base]); rideRoot(cur, state.ride);
+      if (base === 'dismount') { if (own_) { neutral(stood_); offQ2.copy(rideQ).invert(); offP2.copy(rideP).multiplyScalar(-1).applyQuaternion(offQ2); retell(stood_, offP2, offQ2); } else besideIt(stood_); }
+      mounting(cur, state, ON * (base === 'mount' ? u : 1 - u), stood_); rideRoot(cur, state.ride); if (base === 'dismount') { if (!own_) stepOff(cur, u); unroot(cur); } }
     else if (base === 'fall') {
       const u = clipT / .85; lying(cur, T);
       if (u < 1) { // thrown: arms and legs fly, then he lands on his back
@@ -1591,7 +1676,7 @@ function* build(own) {
     }
     if (broke) inertia.break_(broke);
     inertia.apply(out, dt);
-    state.ride?.park?.(!(base === 'ride' || base === 'mount' || (base === 'dismount' && clipT < .45) || mode === 'ride' || mode === 'ragdoll'));
+    state.ride?.park?.(!(base === 'ride' || base === 'mount' || (base === 'dismount' && clipT < .7) || mode === 'ride' || mode === 'ragdoll'));
 
     // hand actions
     standW += ((base === 'idle' ? 1 : 0) - standW) * (1 - Math.exp(-7 * dt));
@@ -1609,12 +1694,12 @@ function* build(own) {
     }
     const riding = base === 'ride';
     if (riding || base === 'idle' || base === 'walk' || base === 'run') react(out, dt, state, riding);
-    plant(out, dt, state.air > .02 || loco ? (contacts === 3 && Math.hypot(mv.x, mv.z) < .5 && !(state.speed > .3) ? 'stand' : 'gait') : base === 'walk' || base === 'run' || clip ? 'gait' : base === 'idle' ? 'stand' : '', state, groupYaw);
+    plant(out, dt, loco || state.air > .02 && base !== 'ride' && base !== 'mount' ? stands(state) ? 'stand' : 'gait' : base === 'walk' || base === 'run' || clip ? 'gait' : base === 'idle' ? 'stand' : '', state, groupYaw);
     // blinking
     blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5;
     if (blinkT < 0) out[F.blink] = Math.max(out[F.blink], Math.sin(Math.PI * -blinkT / .14));
     out[F.blink] = sat(out[F.blink]) + .02;
-    solve(out, bones);
+    fin1.set(fin0); fin0.set(out); solve(out, bones);
     rag.clip = false;
     if (rag.k > 0) applyRag();
     uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
@@ -1733,6 +1818,8 @@ function* build(own) {
     get base() { return base; }, playing: name => layers.some(l => l.name === name && !l.out) || base === name,
     stats: { tris: geo.index.count / 3, verts: geo.attributes.position.count, ms: Math.round(performance.now() - t0), times },
     ragdoll, joints, lookAt, impulse,
+    /** seconds until the foot in the air comes down: foot.js stops him over it */
+    get footfall() { return mm.ready ? mm.landing() : .2; },
     get contacts() { return contacts; }, get matching() { return mm.ready ? mm.info() : null; }, feet, inertia, get drops() { return [groundDrop, reachDrop, leanZ]; },
     /** the captured clips for play(): name → {dur, hit = moment of the blow}, seconds */
     get clips() { const o = {}; for (const n in CLIPS.by) if (!n.startsWith('mm:')) o[n] = { dur: +CLIPS.by[n].dur.toFixed(2), hit: CLIPS.by[n].hit || 0 }; return o; },
