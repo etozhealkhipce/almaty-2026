@@ -96,7 +96,7 @@ z = −(широта − 43.2588) × 110574
 | предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](tools/props/README.md) |
 | прохожие | `src/people.js`, `src/figure.js` |
 | велосипедист и движения | `src/hero.js`, `src/motion.js` (подбор движений и закон шага `pace`, общий с `src/foot.js`), `src/clips.js`, `src/gait.js`. Проверка без браузера: `node tools/people/motion-lab.mjs measure` (скорость, отклик, скольжение ступней, рывки), `sheet` и `film` дают кадры |
-| велосипед и езда | `src/rides.js`, `src/drive.js`, `src/jolt/` |
+| велосипед и езда | `src/rides.js`, `src/drive.js`, `src/bike.js` (уравнения), `src/bikes.js` (физические числа видов), `src/fit.js` (посадка), `src/jolt/`; проверка: `node tools/people/ride-lab.mjs table`, `ride-city.mjs` |
 | места на карте, тексты, языки | `src/places-list.js`, `src/i18n.js` |
 | запекание города из OpenStreetMap | `tools/city/README.md` |
 
