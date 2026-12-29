@@ -184,7 +184,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   if(hopQ)hopT=.14;hopQ=false;if(hopT>0)hopT-=h;
   const hand=!locked&&(!!inp.hand||(game?skidT:spaceT>TAP)),lean_=!locked&&!!inp.wheelie;
   me.boost=!!inp.boost&&!locked&&brk<.5&&!hand;if(me.boost)thr=1;if(grace>0)grace-=h;
-  // ---- on the back wheel he balances: W only keeps a slow pace with a few light turns, faster than that he rolls and loses speed; over FAST the front wheel comes up only for a moment
+  // ---- on the back wheel he balances. Q with W = wheelie: W only keeps a slow pace with a few light turns, faster than that he rolls and loses speed; Q without W = manual: level cranks, the speed falls slowly. Over FAST_Q the front wheel comes up only for a moment
   const back_=me.wheelie>.12&&me.air<=0;if(back_){me.boost=false;const v=Math.hypot(me.v,me.vl);if(v<PACE_Q-.35)turnQ=true;else if(v>PACE_Q+.15||!thr)turnQ=false;thr=thr&&turnQ?.35:0;if(v>PACE_Q){const k=1-DRAG_Q*h/v;me.v*=k;me.vl*=k}}else turnQ=false;
   if(!lean_)tooFast=0;else if(back_&&Math.hypot(me.v,me.vl)>FAST_Q)tooFast+=h;else if(!back_&&Math.hypot(me.v,me.vl)<FAST_Q*.9)tooFast=0;
   // ---- he has met a kerb wrong and is about to fall: letting go of the gas, the brake or the bars away from it save him
