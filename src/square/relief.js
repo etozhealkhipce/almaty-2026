@@ -25,6 +25,11 @@ export const shift = (j, r) => .5 * (((-(j * 12 + r) - 1) % 2 + 2) % 2);
 /** share of the relief: none at the border of the box, where the plain ground of the park begins */
 export const fade = (x, z) => { const [u, v] = toUV(x, z); return smooth(0, 3.5, min(u - BOX[0], BOX[2] - u, v - BOX[1], BOX[3] - v)); };
 
+/** The west steps of the church stand level on ground that rises 30 cm along them. So the paving in front lies lower: its top at -0.02 in the north and 0.05 in the south (heights of the model, not over the terrain),
+ *  a metre and a half deep, and comes back to its old height within four metres. 0 or less, metres. FOOT = front edge of the lowest step, from src/cathedral.js */
+const FOOT = [-39.46, .47, -38.63, 9.99], SLOPE = [0.003574845145407524, 0.03175190167763893], FL = hypot(FOOT[2] - FOOT[0], FOOT[3] - FOOT[1]), FU = [(FOOT[2] - FOOT[0]) / FL, (FOOT[3] - FOOT[1]) / FL];
+export function sink(x, z) { if (x < -47 || x > -30 || z < -6 || z > 17) return 0; const a = (x - FOOT[0]) * FU[0] + (z - FOOT[1]) * FU[1], o = (z - FOOT[1]) * FU[0] - (x - FOOT[0]) * FU[1] /* metres to the west of the edge */, d = hypot(max(0, -a, a - FL), max(0, o - 1.5, -2.2 - o)); if (d >= 4) return 0; return min(0, -.02 + .07 * max(0, min(1, a / FL)) - SLOPE[0] * x - SLOPE[1] * z - PAVE) * (1 - smooth(0, 4, d)); }
+
 /** trees: [x, z, height, kind], they stand on shoulders of soil. Returns h(x, z), NaN outside the box */
 export function createRelief(trees = TREES) {
   const C = 4, near = new Map(), key = (i, j) => i * 4096 + j, put = (x, z, r, o) => { for (let i = floor((x - r) / C); i <= floor((x + r) / C); i++) for (let j = floor((z - r) / C); j <= floor((z + r) / C); j++) { const k = key(i, j); near.has(k) || near.set(k, []); near.get(k).push(o); } };
@@ -52,11 +57,11 @@ export function createRelief(trees = TREES) {
   }
   /** what a foot or a wheel meets at (x, z) */
   function h(x, z) {
-    if (!inArea(x, z)) return NaN; if (has(CB, x, z) && inside(x, z, CHURCH)) return PAVE;
+    if (!inArea(x, z)) return NaN; if (has(CB, x, z) && inside(x, z, CHURCH)) return PAVE + sink(x, z);
     const l = lawnAt(x, z), f = fade(x, z); let y;
     if (!l) y = paving(x, z); else { const e = edge(l.P, x, z); y = e.d < STONE ? PAVE + KERB /* single stones that have sunk: kerbLift of src/city/index.js */ : soil(l, x, z, e.d); }
-    return PAVE + (y - PAVE) * f;
+    return PAVE + (y - PAVE) * f + sink(x, z);
   }
-  return { h, soil: (l, x, z) => PAVE + (soil(l, x, z, edge(l.P, x, z).d) - PAVE) * fade(x, z), paving: (x, z) => PAVE + (paving(x, z) - PAVE) * fade(x, z) };
+  return { h, soil: (l, x, z) => PAVE + (soil(l, x, z, edge(l.P, x, z).d) - PAVE) * fade(x, z) + sink(x, z), paving: (x, z) => PAVE + (paving(x, z) - PAVE) * fade(x, z) + sink(x, z) };
 }
 export const kindAt = (x, z) => { if (inside(x, z, TERRACE.P)) return 'terrace'; for (const p of PAVERS) if (inside(x, z, p.P)) return p.red ? 'red' : 'pavers'; return 'asphalt'; };
