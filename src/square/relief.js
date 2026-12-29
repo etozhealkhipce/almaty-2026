@@ -1,6 +1,6 @@
 // How high the ground of the square lies over the terrain, at every point: lawns with bumps, hollows and worn corners, kerb stones that have moved, sunk paving, loose slabs.
 // One function for the picture (ground.js, build.js) and for the wheels and the rider on foot (src/jolt/layers.js). No three, no random numbers: the same everywhere, always.
-import { LAWNS, PAVERS, TERRACE, COVERS, WORN, SUNK, TREES, BOX, toUV, inside, inArea } from './plan.js';
+import { LAWNS, PAVERS, TERRACE, COVERS, WORN, SUNK, LOOSE, TREES, BOX, toUV, inside, inArea } from './plan.js';
 import { CHURCH } from './church.js'; import { lump, ss } from '../relief.js';
 const { floor, min, max, hypot, exp, cos } = Math;
 /** paving, kerb over the paving, soil over the paving behind a kerb, width of a kerb stone */
@@ -20,6 +20,11 @@ export const stones = (P, e) => max(1, Math.round(hypot(P[(e + 1) % P.length][0]
 export const stoneLift = (l, e, k) => { const h = hash(l * 64 + e, k, 3); return (h - .5) * .014 + (h > .93 ? .022 : h < .06 ? -.03 : 0); };
 /** a slab of the terrace: its lift and its lean */
 export const slab = (i, j) => { const h = hash(i, j, 11); return { gone: h > .985, y: (h - .5) * .012 + (hash(i, j, 12) > .94 ? .016 : 0) - (hash(i, j, 13) > .92 ? .02 : 0), a: (hash(i, j, 14) - .5) * .05, b: (hash(i, j, 15) - .5) * .05 }; };
+/** the squares of loose pavers: six by twelve pavers on the grid of the mesh (LAY). gone(r, c): that one is missing; r counts to the south, c to the east */
+export const LAY = 1.2, DROP = .042, loose = new Map(LOOSE.map(([x, z, n]) => { const [u, v] = toUV(x, z), i = floor(u / LAY), j = floor(v / LAY), r0 = 3 + floor(hash(i, j, 61) * 6), c0 = 2 + floor(hash(i, j, 62) * 2), off = new Set(); for (let k = 0; k < n; k++) off.add((r0 + (k >> 1)) * 8 + c0 + (k & 1)); return [i * 4096 + j, { i, j, off }]; }));
+/** row and paver at (u, v): every second row is shifted by half a paver */
+const pit = (u, v) => { const i = floor(u / LAY), j = floor(v / LAY), o = loose.get(i * 4096 + j); if (!o || !o.off.size) return false; const r = floor((v - j * LAY) / .1), s = shift(j, r); return o.off.has(r * 8 + floor((u - i * LAY) / .2 + s)); };
+export const shift = (j, r) => .5 * (((-(j * 12 + r) - 1) % 2 + 2) % 2);
 /** share of the relief: none at the border of the box, where the plain ground of the park begins */
 export const fade = (x, z) => { const [u, v] = toUV(x, z); return smooth(0, 3.5, min(u - BOX[0], BOX[2] - u, v - BOX[1], BOX[3] - v)); };
 
@@ -33,18 +38,19 @@ export function createRelief(trees = TREES) {
   const at = (x, z) => near.get(key(floor(x / C), floor(z / C)));
   /** soil of a lawn over the terrain, d = distance to its kerb */
   function soil(l, x, z, d) {
-    const g = l.wood ? 1.25 : 1; let y = PAVE + SOIL + g * ss(0, .6, d) * (.12 * (lump(x / 4.7, z / 4.7) - .5) + .075 * (lump(x / 1.63 + 91, z / 1.63) - .5) + .042 * (lump(x / .61, z / .61 + 37) - .5)); /* the lumps of src/relief.js, so that the lawns of the city and of the square are of one kind */
+    const g = l.wood ? 1.25 : 1; const deep = ss(.4, 2.4, d); let y = PAVE + SOIL + .03 * deep + g * deep * (.2 * (lump(x / 2.3 + 17, z / 2.3) - .5) + .06 * (lump(x / 4.7, z / 4.7) - .5)) + g * ss(0, .6, d) * (.12 * (lump(x / 4.7, z / 4.7) - .5) + .075 * (lump(x / 1.63 + 91, z / 1.63) - .5) + .042 * (lump(x / .61, z / .61 + 37) - .5)); /* the lumps of src/relief.js, so that the lawns of the city and of the square are of one kind */
     // little pits where a bush was or a dog has dug; the earth thrown out lies beside them
     const i = floor(x / 2.6), j = floor(z / 2.6), h = hash(i, j, 23); if (h > .72) { const px = (i + .3 + .4 * hash(i, j, 24)) * 2.6, pz = (j + .3 + .4 * hash(i, j, 25)) * 2.6, q = hypot(x - px, z - pz), r = .45 + .35 * hash(i, j, 26); y += -.075 * exp(-q * q / (r * r * .5)) + .022 * exp(-((q - r * 1.25) ** 2) / .03); }
     // at the kerb the turf has grown up to a lip, half a metre further in it lies lower
     if (!l.wood || d < 2) y += .022 * exp(-((d - .3) ** 2) / .02) - .024 * exp(-((d - .85) ** 2) / .12);
     for (const o of at(x, z) || []) { if (o.t === 2) continue; const q = hypot(x - o.x, z - o.z); if (o.t === 3) { y += (PAVE + SOIL + o.y - y) * (1 - smooth(o.r + .1, o.r + .5, q)); continue; } if (q > o.r) continue; if (o.t) y += o.y * (1 - smooth(0, o.r, q)); else { const an = Math.atan2(z - o.z, x - o.x); y += o.y * (1 - smooth(.2, o.r * (.72 + .28 * cos(an * 5 + o.a)), q)); } }
-    return min(y, PAVE + KERB - .045 + .22 * max(0, d - STONE)); /* never over the stones of the kerb */
+    return max(PAVE - .03, min(y, PAVE + KERB - .045 + .22 * max(0, d - STONE))); /* never over the stones of the kerb */
   }
   function paving(x, z) {
-    let y = PAVE + .008 * noise(x / 2.7, z / 2.7, 31) + .004 * noise(x / .9, z / .9, 32);
+    let y = PAVE + .013 * noise(x / 2.7, z / 2.7, 31) + .006 * noise(x / 1.3, z / 1.3, 32);
     for (const o of at(x, z) || []) { if (o.t < 2) continue; const q = hypot(x - o.x, z - o.z); if (q < o.r) y += o.t === 3 ? o.y : o.y * (1 - smooth(o.r * .25, o.r, q)); }
     if (has(TB, x, z) && inside(x, z, TERRACE.P)) { const [u, v] = toUV(x, z), i = floor(u / TERRACE.size), j = floor(v / TERRACE.size), s = slab(i, j); return PAVE + (s.gone ? -.05 : s.y + s.a * (u - (i + .5) * TERRACE.size) + s.b * (v - (j + .5) * TERRACE.size)); }
+    { const [u, v] = toUV(x, z); if (pit(u, v)) y -= DROP; }
     return y;
   }
   /** what a foot or a wheel meets at (x, z) */
