@@ -1,7 +1,5 @@
-import { crossing, finish, meet, nearCuts, lowered, neighbours, facets, under, lid, heightOn } from './crossings.js';
+import { crossing, finish, meet, nearCuts, lowered, neighbours, facets, under, lid, heightOn, tactile } from './crossings.js';
 import * as seams from './kerb-seams.js';
-
-import { tactile } from './crossings.js';
 import { BAR } from '../kerb.js';
 // Only the parts intersecting a cut need extra vertices. Keep the texture coordinates along the original bar.
 export function centreBar(C, e, ax, az, bx, bz, nx, nz, base, top, w, s) {
@@ -37,7 +35,8 @@ export function centreCuts(W) {
   const C = W.cuts = new Map(), Q = W.crossings = [];
   const add = (x, z, u, v, w) => {
     const n = Math.hypot(u, v);
-    Q.push(crossing(C, x, z, u / n, v / n, w, 2.08, w > 11, true));
+    // world.json lacks highway tags. Use only the wide streets of W.majors.
+    Q.push(crossing(C, x, z, u / n, v / n, w, 2.08, w > 13, true));
   };
   for (const p of W.zebra) add(...p);
   neighbours(add, seams.centre, 0, 0);

@@ -79,7 +79,7 @@ export function crossingHeight(C, x, z, y) {
 // Panels carry the same yellow paint as the stripes. A separate normal component selects the stud pattern.
 export function tactile(Q, emit) {
   for (const q of Q || []) if (q.main) for (const t of [q.left && q.lo, q.right && q.hi]) if (t) {
-    const s = Math.sign(t), R = rectangle(q, 1.94, t + .34*s, t + .74*s);
+    const mid = t + .54 * Math.sign(t), R = rectangle(q, 1.94, mid - .2, mid + .2);
     emit(R, q);
   }
 }

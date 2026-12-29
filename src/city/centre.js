@@ -1,3 +1,4 @@
+import { centreCuts } from './centre-cuts.js';
 // The hand-made centre as one more piece of the city: cut to the rectangle that the tiles leave free.
 import {centreSites} from '../landmarks/sites.js';import {squareGround} from '../square/ground.js';
 import {BufferGeometry,BufferAttribute,Mesh,Sphere,Vector3} from 'three';
@@ -14,7 +15,6 @@ export function cropLines(L,R){const out=[];for(const P of L){let q=[];for(let i
 export function cropCentre(W,R){// the ground reaches a hand's breadth under the tiles: two edges cut separately leave a hairline of sky between them
  const S={x0:R.x0-.12,x1:R.x1+.12,z0:R.z0-.12,z1:R.z1+.12},pt=l=>(l||[]).filter(p=>inR(R,p[0],p[1])),marks=[];for(let i=0;i<W.marks.length;i+=4)if(inR(R,W.marks[i],W.marks[i+1]))marks.push(W.marks[i],W.marks[i+1],W.marks[i+2],W.marks[i+3]);
  return centreCuts(squareGround(centreSites({...W,centre:R,road:cropMesh(W.road,S),pave:cropMesh(W.pave,S),grass:cropMesh(W.grass,S),aryk:cropMesh(W.aryk,S),roadEdge:cropLines(W.roadEdge,R),arykEdge:cropLines(W.arykEdge,R),marks,zebra:pt(W.zebra),trees:pt(W.trees),shrubs:pt(W.shrubs),lamps:pt(W.lamps),signals:pt(W.signals),busStops:pt(W.busStops),shops:pt(W.shops),inter:pt(W.inter),fences:cropLines(W.fences,R),outRoads:[]},R)))}
-import { centreCuts } from './centre-cuts.js';
 /** takes the houses whose middle lies outside out of the meshes of createBuildings */
 export function cropHouses(group,W,R){const n=cutHouses(group,W,R);dropHouses(group,W.drops||[]);return n}
 /** triangles that stand on the ground of a landmark (rings) go, whatever house, sign or pipe they belong to */

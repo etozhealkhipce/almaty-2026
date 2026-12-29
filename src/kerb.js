@@ -66,9 +66,14 @@ export function stonesIn(D, u, v, y, ox, oz) {
         go(s); const a = k * 8, L = Math.hypot(E[a + 2] - E[a], E[a + 3] - E[a + 1]), ex = (E[a + 2] - E[a]) / L, ez = (E[a + 3] - E[a + 1]) / L, w = clamp(s - E[a + 4], 0, L), x = E[a] + ex * w, z = E[a + 1] + ez * w, h = y(x + X, z + Z); let nx = -ez * sg, nz = ex * sg, m = 1;
         // where the edge bends both stones meet on the bisector
         if (w < .002 && k > first) { const p = a - 8, M = Math.hypot(E[p + 2] - E[p], E[p + 3] - E[p + 1]), mx = nx - (E[p + 3] - E[p + 1]) / M * sg, mz = nz + (E[p + 2] - E[p]) / M * sg, r = Math.hypot(mx, mz); if (r > .5) { m = min(1.6, 2 / r); nx = mx / r; nz = mz / r; } }
-        const px = D.absolute ? x + X : x, pz = D.absolute ? z + Z : z, top = D.cuts ? lowered(nearCuts(D.cuts, px, pz), px, pz, y1) : y1;
         section(c, t, d, inset, j, W, y1, y0, o);
-        if (top < y1) for (let g = 4; g < 20; g += 4) { o[g + 1] = g === 16 ? max(y0, top - .07) : top; o[g + 3] *= top / y1; }
+        if (D.cuts) {
+          const px = D.absolute ? x + X : x, pz = D.absolute ? z + Z : z, L = nearCuts(D.cuts, px, pz);
+          if (L) for (let g = 4; g < 20; g += 4) {
+            const r = o[g] * m, top = lowered(L, px + nx * r, pz + nz * r, y1);
+            if (top < y1) { o[g + 1] = g === 16 ? max(y0, top - .07) : top; o[g + 3] *= top / y1; }
+          }
+        }
         let per = 0; for (let g = 0; g < 20; g += 4) { if (g) per += Math.hypot(o[g] - o[g - 4], o[g + 1] - o[g - 3]) || .01; const wi = o[g] * m, wo = o[g + 2] * m; vert(x + nx * wi, h + o[g + 1], z + nz * wi, nx * wo, o[g + 3], nz * wo, (s % 64) * .5, per * .5, (g ? 1 : .72) * S.tone * (g > 0 && g < 12 && d > .0145 && !j ? 1.18 : 1), j, S.green * j, 0); } };
       const T = S.T, cuts = []; let c = k; while (c > first && E[c * 8 + 4] > i * l) c--; for (c++; c * 8 < E.length && E[c * 8 + 6] === first && E[c * 8 + 4] < (i + 1) * l - .002; c++) if (E[c * 8 + 4] > i * l + .002) cuts.push(E[c * 8 + 4] / l - i);
       put(i * l, null, 0, JOINT[1], JOINT[2], i ? 1 : .3); if (!i) idx.push(n - 5, n - 4, n - 3, n - 5, n - 3, n - 2, n - 5, n - 2, n - 1); let p = [0, JOINT[1], JOINT[2], 0]; const row = t => { while (cuts.length && cuts[0] < t[0]) { const f = cuts.shift(), r = (f - p[0]) / (t[0] - p[0] || 1); put((i + f) * l + 1e-4, S, f, p[1] + (t[1] - p[1]) * r, p[2] + (t[2] - p[2]) * r, 0); strip(5); } put((i + t[0]) * l, S, t[0], t[1], t[2], t[3]); strip(5); p = t; };
