@@ -8,7 +8,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
-import build as B
+import build as B, backs
 from kernel import MAT, NAMES
 a = sys.argv[sys.argv.index('--') + 1:]; OUT = a[0]; SPP = int(a[1]) if len(a) > 1 else 12; SIZE = int(a[2]) if len(a) > 2 else 2048; os.makedirs(OUT, exist_ok=True); T0 = time.time(); R = np.random.default_rng(1907)
 LAY = np.array([MAT[n][0] for n in NAMES]); GROUP = {'west': 'W', 'portal': 'W', 'stepsW': 'W', 'front': 'F', 'bodyS': 'S', 'porchS': 'S', 'stepsS': 'S', 'naveS': 'S', 'bodyN': 'N', 'porchN': 'N', 'stepsN': 'N', 'naveN': 'N', 'east': 'E', 'fence': 'E', 'tower': 'T', 'main': 'M', 'dSE': 'A', 'dSW': 'B', 'dNE': 'C', 'dNW': 'D'}
@@ -24,7 +24,7 @@ def axes(d): return (np.array([1., 0, 0]), np.array([0., 0, -1.])) if d[1] > .9 
 
 class Model:
     def __init__(s, D):
-        k = B.build(D); s.k = k; F = k.F; s.P = [f[0] for f in F]; s.mat = np.array([f[1] for f in F]); s.comp = [f[2] for f in F]; s.uv = [f[3] for f in F]; s.nr = [f[4] for f in F]; s.C = np.array([p.mean(0) for p in s.P])
+        k = B.build(D); backs.turn(k); s.k = k; F = k.F; s.P = [f[0] for f in F]; s.mat = np.array([f[1] for f in F]); s.comp = [f[2] for f in F]; s.uv = [f[3] for f in F]; s.nr = [f[4] for f in F]; s.C = np.array([p.mean(0) for p in s.P])
         N = np.zeros((len(F), 3))
         for i, p in enumerate(s.P):
             for j in range(1, len(p) - 1): N[i] += np.cross(p[j] - p[0], p[j + 1] - p[0])
@@ -123,7 +123,7 @@ for c, p0, p1, amp in near.k.drips:
     if not best: continue
     k = (c, max(best)[1]); t = tab[KI[k]]; f = lambda P: (P[0] * t[0] + P[1] * t[1] + P[2] * t[2] + t[3], P[0] * t[4] + P[1] * t[5] + P[2] * t[6] + t[7]); (x0, y0), (x1, _) = f(p0), f(p1); q = px * dens(k); pl = place[k]; a0, a1 = max(pl[0], int(x0)), min(pl[0] + pl[2], int(x1) + 1); n = a1 - a0
     if n < 3: continue
-    u = np.linspace(0, l, n); ends = np.exp(-(np.minimum(u, l - u) / .06) ** 2) if l < 5 else 0; st = R.random(n) ** 5 * .7 + np.convolve(R.random(n), np.ones(5) / 5, 'same') * .16; A = np.clip((st + ends * R.uniform(.2, .8)) * amp * .62, 0, .8); ln = (.25 + 1.5 * R.random(n) ** 2) * amp
+    u = np.linspace(0, l, n); ends = np.exp(-(np.minimum(u, l - u) / .06) ** 2) if l < 5 else 0; st = R.random(n) ** 5 * .7 + np.convolve(R.random(n), np.ones(5) / 5, 'same') * .16; A = np.clip((st + ends * R.uniform(.2, .8)) * amp * .44, 0, .7); ln = (.25 + 1.5 * R.random(n) ** 2) * amp
     H = int(1.9 * q); top = int(y0); lo = max(pl[1], top - H); r = (top - np.arange(lo, top))[:, None] / q
     if top - lo < 2: continue
     v = np.clip(1 - r / ln[None], 0, 1) ** 1.5 * A[None]; dirt[lo:top, a0:a1] = 1 - (1 - dirt[lo:top, a0:a1]) * (1 - v)

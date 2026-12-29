@@ -16,7 +16,9 @@ try:
         pr.compute_device_type = t; pr.get_devices(); g = [d for d in pr.devices if d.type == t]
         if g: S.cycles.device = 'GPU'; [setattr(d, 'use', d.type == t) for d in pr.devices]; print('device', g[0].name); break
 except Exception as e: print('cpu', str(e)[:60])
-t0 = time.time(); k = B.build(D); print('built', len(k.F), round(time.time() - t0, 1))
+t0 = time.time(); k = B.build(D); CULL = os.environ.get('CULL')  # CULL=1: backs are turned as in bake.py and left out as in the game
+if CULL: import backs; backs.turn(k)
+print('built', len(k.F), round(time.time() - t0, 1))
 V, I, L, M, U, Nr = [], [], [], [], [], []; n = 0
 for P, m, c, uv, nr in k.F: V.append(P); I.extend(range(n, n + len(P))); L.append(len(P)); M.append(m); n += len(P); U.append(np.array(uv, float) if uv is not None else np.zeros((len(P), 2))); Nr.append(nr)
 V = np.concatenate(V); V = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1); me = bpy.data.meshes.new('c'); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel()); me.loops.add(len(I)); me.loops.foreach_set('vertex_index', np.array(I, np.int32)); me.polygons.add(len(L)); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(L)[:-1]].astype(np.int32)); me.polygons.foreach_set('material_index', np.array(M, np.int32)); me.update(calc_edges=True)
@@ -33,6 +35,8 @@ for nm in NAMES:
         t = q.nodes.new('ShaderNodeTexImage'); t.image = im; q.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
     if ly == 3 and pl:
         t = q.nodes.new('ShaderNodeTexImage'); t.image = pl; x = q.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = lin(col); q.links.new(t.outputs[0], x.inputs[6]); q.links.new(x.outputs[2], b.inputs['Base Color'])
+    if CULL and ly != -4:
+        g = q.nodes.new('ShaderNodeNewGeometry'); x = q.nodes.new('ShaderNodeMixShader'); y = q.nodes.new('ShaderNodeBsdfTransparent'); z = [n for n in q.nodes if n.type == 'OUTPUT_MATERIAL'][0]; q.links.new(g.outputs['Backfacing'], x.inputs[0]); q.links.new(b.outputs[0], x.inputs[1]); q.links.new(y.outputs[0], x.inputs[2]); q.links.new(x.outputs[0], z.inputs[0])
     me.materials.append(m)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .72, .86, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9
 sl = bpy.data.lights.new('s', 'SUN'); sl.energy = sun[2]; sl.angle = .01; so = bpy.data.objects.new('s', sl); S.collection.objects.link(so); el, az = math.radians(sun[0]), math.radians(sun[1]); d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))); so.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()

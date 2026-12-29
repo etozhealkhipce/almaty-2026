@@ -6,7 +6,7 @@ import numpy as np
 PI = math.pi
 # name: (layer of the sheets, colour sRGB). Layers: 0 painted wood, 1 painted sheet metal, 2 smooth stained wall, 3 plates and ornaments, 4 granite
 MAT = {
-    'yellow': (2, '#e8c383'), 'cream': (2, '#ecd09a'), 'white': (0, '#e9ebec'), 'shade': (0, '#b9bfc8'), 'red': (0, '#c2322f'), 'blue': (0, '#1a78b4'), 'green': (1, '#5fae97'), 'pipe': (1, '#e4e6e7'), 'teal': (1, '#58a8a6'), 'lap': (1, '#4f9a84'),
+    'yellow': (2, '#e8c383'), 'cream': (2, '#ecd09a'), 'white': (0, '#e9ebec'), 'shade': (0, '#b9bfc8'), 'red': (0, '#c2322f'), 'blue': (0, '#1a78b4'), 'green': (1, '#61a095'), 'pipe': (1, '#e4e6e7'), 'teal': (1, '#58a8a6'), 'lap': (1, '#4f8c81'),
     'lime': (1, '#86ba7c'), 'plinth': (0, '#86301f'), 'granite': (4, '#9b9a98'), 'iron': (1, '#24272b'), 'door': (1, '#27333c'), 'ochre': (0, '#c9932f'), 'darkroof': (1, '#4a7f70'), 'grey': (1, '#8f9596'), 'steel': (1, '#94928c'), 'sand': (4, '#cbbba4'), 'brass': (1, '#a97f36'),
     'ribgold': (1, '#c6a052'), 'pw': (3, '#ffffff'), 'pb': (3, '#ffffff'), 'pg': (3, '#ffffff'), 'pr': (3, '#ffffff'), 'cap': (3, '#ffffff'), 'rosette': (0, '#b3202a'), 'dark': (0, '#1a1c1e'),
     'gold': (-1, '#ffffff'), 'glass': (-2, '#12161b'), 'stain': (-2, '#4b2430'), 'stainp': (-2, '#5a3850'), 'staint': (-2, '#6a5e40'), 'stainb': (-2, '#2a3760'), 'lamp': (-3, '#fff2da'), 'lacew': (-4, '#eef0f2'), 'laces': (-4, '#a9aba6'), 'lacei': (-4, '#2a2e33'), 'laceg': (-4, '#d9a441'),
@@ -116,7 +116,8 @@ class K:
                 Q = [cols[k][e] for k in range(len(prof))]
                 if len(pr) > len(prof): # the corner at the wall over the foot
                     a = s.offset(path, prof[0][0] if plan else prof[-1][1], closed)[e]; Q.append((a[0], z + prof[-1][1], a[1]) if plan else (a[0], a[1], z + prof[0][0]))
-                s.add(Q, [t if not rev else t[::-1] for t in T], 'white')
+                v = np.subtract(path[1], path[0]) if e == 0 else np.subtract(path[-2], path[-1]); v = np.array([v[0], 0, v[1]]) if plan else np.array([v[0], v[1], 0]); Z = np.asarray(Q, float); nn = sum(np.cross(Z[t[1]] - Z[t[0]], Z[t[2]] - Z[t[0]]) for t in T)
+                s.add(Q, [t if np.dot(nn, v) < 0 else t[::-1] for t in T], 'white')  # the end looks away from the moulding
     def teeth(s, path, o0, o1, u0, u1, step, w, mat='white', closed=False, plan=False, z=0):
         if s.D < 2: return
         n = len(path)

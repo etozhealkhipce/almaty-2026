@@ -487,7 +487,7 @@ def dormer(k, D, hw):
                     V = O
                     if len(V) < 3: break
                 if len(V) < 3: continue
-                pt = lambda v: (E[0] + (T[0] - E[0]) * v[1] / (2 * n), E[1] + (T[1] - E[1]) * v[1] / (2 * n), o - (o + 1.75) * v[0] / (2 * U)); G = [pt(v) for v in V]; uv = [PUV(c, v[2], v[3]) for v in V]; k.add(G, [tuple(range(len(G)))[::(1 if s < 0 else -1)]], CU[c][0], uv)
+                pt = lambda v: (E[0] + (T[0] - E[0]) * v[1] / (2 * n), E[1] + (T[1] - E[1]) * v[1] / (2 * n), o - (o + 1.75) * v[0] / (2 * U)); G = [pt(v) for v in V]; uv = [PUV(c, v[2], v[3]) for v in V]; k.add(G, [tuple(range(len(G)))[::(-1 if s < 0 else 1)]], CU[c][0], uv)
         k.rod('green', (E[0], E[1], o + .02), (E[0], E[1], -1.2), .04, 4); lace(k, 'dormercrest', 0, 0, 0, 0, 0) if False else None
     g = [(-1.25, e - .30), (-.95, e - .22), (0, ap), (.95, e - .22), (1.25, e - .30)]; k.sweep(g, [(-.9, 0), (.30, 0), (.30, .02), (.34, .02), (.34, .09), (.26, .10)], ['white', 'white', 'white', 'green', 'green'])
     k.poly('white', [(-1.22, e - .62), (-.86, e - .62), (0, ap - .75), (.86, e - .62), (1.22, e - .62), (1.22, e - .30), (.93, e - .2), (0, ap + .01), (-.93, e - .2), (-1.22, e - .30)], .30)
@@ -696,7 +696,8 @@ def front(k, D):
         cols = [[(x, y, z) for x, y in path(u)] for z, u in prof]; n = len(cols[0]); V = [p for c in cols for p in c]
         for i in range(len(prof) - 1):
             if mats[i]: k.add(V, [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for j in range(n - 1)], mats[i])
-        k.teeth(path(.06), .0, .09, 0, .22, .17, .095); k.poly('yellow', [(-7.6, 12.0), (7.6, 12.0)] + [(x, y + .03) for x, y in path(.0)[::-1]], -.1)
+        k.teeth(path(.06), .0, .09, 0, .22, .17, .095); F_ = lambda *q: k.ring3('yellow', [(x, y, -.1) for x, y in q]); F_((-7.6, 12.0), (7.6, 12.0), (7.6, 12.25), (-7.6, 12.25)); F_((-7.6, 12.25), (7.6, 12.25), (2.25, 13.52), (-2.25, 13.52)); F_((-2.25, 13.52), (2.25, 13.52), (2.25, 14.22), (-2.25, 14.22))
+        Y_ = [C + 1.49 * math.sin(t) for t in np.linspace(math.asin((14.20 - C) / 1.49), PI / 2, 14)]; W_ = lambda y: math.sqrt(max(0, 1.49 ** 2 - (y - C) ** 2)); [F_((-W_(a), a), (W_(a), a), (W_(b), b), (-W_(b), b)) for a, b in zip(Y_, Y_[1:])]
         with k.move(0, 15.0, -.1):
             k.annulus('white', .63, .85, 0, .10, 24, PI, -PI); k.annulus('white', .68, .80, 0, .14, 24, PI, -PI); k.annulus('cream', .56, .63, 0, .05, 24, PI, -PI); k.disc('white', .56, .08, 24, PI, -PI); D > 1 and k.annulus('white', .50, .545, .08, .10, 24, PI, -PI)
         keel = [(-3.06, 15.13), (-2.42, 15.14), (-2.27, 15.24), (-2.21, 15.55), (-1.98, 16.10), (-1.66, 16.59), (-1.24, 17.01), (-.80, 17.33), (-.42, 17.66), (-.18, 17.95), (0, 18.13)]; keel += [(-x, y) for x, y in keel[-2::-1]]; T = [p for p in keel if abs(p[0]) < 2.3]
@@ -793,19 +794,21 @@ def portal(k, D):
         with k.move(1.19, FL + .02, -.10):
             m = np.diag([-1., 1, 1, 1]); a = len(k.F); k.push(m); leaf(k, D); k.pop(); k.F[a:] = [(P[::-1], M, C, None if u is None else u[::-1], None if n is None else n[::-1]) for P, M, C, u, n in k.F[a:]]
         # gable
-        G = [(-4.05, 7.46), (-1.87, 7.46), (0, 9.12), (1.87, 7.46), (4.05, 7.46)]; cornice(k, G, 0, 1.05, 1, plan=False, frieze=.3, step=.17, ends=True)
+        G = [(-3.0, 7.46), (-1.87, 7.46), (0, 9.12), (1.87, 7.46), (3.0, 7.46)]; cornice(k, G, 0, 1.05, 1, plan=False, frieze=.3, step=.17); wc = 3.60
+        cornice(k, [(3.0, 0), (wc, 0), (wc, -2.75)], 7.46 + 1.09 * 1.05, 1.05, 1, frieze=.6, step=.17); cornice(k, [(-wc, -2.75), (-wc, 0), (-3.0, 0)], 7.46 + 1.09 * 1.05, 1.05, 1, frieze=.6, step=.17)
+        for s in (-1, 1): Q = [(s * 2.9, 7.47, 0), (s * (wc + .02), 7.47, 0), (s * (wc + .02), 7.47, -2.75), (s * 2.9, 7.47, -2.75)]; k.ring3('white', Q[::-1] if s > 0 else Q)
         # tympanum: white field with a hollow foot; triangles in the corners; white caps under the ends of the cornice (48)
         A = np.linspace(.62, PI - .62, 9); k.poly('white', [(1.14, 8.30)] + [(.0 + 2.05 * math.cos(t) * .55, 6.55 + 1.97 * math.sin(t) + .0) for t in A] + [(-1.14, 8.30), (0, 9.38)], .025) if False else prism(k, 'white', [(-1.14, 8.32), (-.55, 8.47), (0, 8.52), (.55, 8.47), (1.14, 8.32), (0, 9.38)], 0, .03)
         for s in (-1, 1):
             T = [(-2.80, 7.56), (-2.80, 6.90), (-2.32, 7.56)]; loop(k, T if s < 0 else [(-x, y) for x, y in T[::-1]], .045, 0, .035)
-            B = [(2.72, 7.16), (3.02, 7.16), (3.06, 7.36), (3.16, 7.44), (3.16, 7.60), (2.72, 7.60)]; prism(k, 'white', B if s > 0 else [(-x, y) for x, y in B[::-1]], -1.0, .10); a, b = sorted((s * 2.70, s * 3.92)); k.box('white', a, 7.60, -1.2, b, 7.80, .16, ''); k.box('white', a, 7.80, -1.2, b, 7.86, .12, ''); a, b = sorted((s * 2.72, s * 4.05)); k.box('white', a, 7.42, -.3, b, 7.72, .035, '')
-        P = [(-4.12, 8.56), (-2.30, 8.57), (0, 10.62), (2.30, 8.57), (4.12, 8.56)]; q = OV + .04; tp = [8.62, 8.62, 11.02, 8.62, 8.62]
+            B = [(2.72, 7.16), (3.02, 7.16), (3.06, 7.36), (3.16, 7.44), (3.16, 7.60), (2.72, 7.60)]; prism(k, 'white', B if s > 0 else [(-x, y) for x, y in B[::-1]], -1.0, .10); a, b = sorted((s * 2.70, s * 3.92)); k.box('white', a, 7.60, -1.2, b, 7.80, .16, ''); k.box('white', a, 7.80, -1.2, b, 7.86, .12, ''); a, b = sorted((s * 2.72, s * wc)); k.box('white', a, 7.42, -.3, b, 7.60, .035, '')
+        P = [(-4.28, 8.56), (-2.30, 8.57), (0, 10.62), (2.30, 8.57), (4.28, 8.56)]; q = OV + .04; tp = [8.62, 8.62, 11.02, 8.62, 8.62]
         for i, (a, b) in enumerate(zip(P, P[1:])):  # edge of sheet metal in front, then the roof behind it
             k.quad('green', (a[0], a[1] - .06, q), (b[0], b[1] - .06, q), (b[0], b[1] + .10, q), (a[0], a[1] + .10, q)); k.quad('green', (b[0], b[1] - .06, q), (a[0], a[1] - .06, q), (a[0], a[1] - .02, q - .12), (b[0], b[1] - .02, q - .12))
         for s in (-1, 1):
             k.roof([(s * 2.30, 8.67, q), (0, 10.72, q), (0, 10.72, -2.9), (s * 2.30, 8.67, -2.9)], step=.7)
-            f = lambda *V: k.roof([(s * x, y, z) for x, y, z in V], step=.70); f((2.30, 8.66, q), (4.12, 8.66, q), (3.55, 8.80, -1.05), (2.30, 8.80, -1.05)); f((2.30, 8.66, -2.8), (4.12, 8.66, -2.8), (3.55, 8.80, -1.05), (2.30, 8.80, -1.05)); f((4.12, 8.66, q), (4.12, 8.66, -2.8), (3.55, 8.80, -1.05))
-            for (x, z0), (y, z1), t in (((4.10, q), (4.10, -2.8), 0), ((4.12, -2.8), (2.2, -2.8), 1)): Q = [(s * x, 6.9 if t else 7.9, z0), (s * y, 6.9 if t else 7.9, z1), (s * y, 8.67, z1), (s * x, 8.67, z0)]; k.quad('green' if t else 'white', *(Q if (s > 0) else Q[::-1]))
+            f = lambda *V: k.roof([(s * x, y, z) for x, y, z in V], step=.70); f((2.30, 8.66, q), (4.28, 8.66, q), (3.55, 8.80, -1.05), (2.30, 8.80, -1.05)); f((2.30, 8.66, -2.8), (4.28, 8.66, -2.8), (3.55, 8.80, -1.05), (2.30, 8.80, -1.05)); k.quad('green', *[(s * 4.29, 8.50, q), (s * 4.29, 8.50, -2.8), (s * 4.29, 8.67, -2.8), (s * 4.29, 8.67, q)][::s]); f((4.28, 8.66, q), (4.28, 8.66, -2.8), (3.55, 8.80, -1.05))
+            for (x, z0), (y, z1), t in (((4.12, -2.8), (2.2, -2.8), 1),): Q = [(s * x, 6.9 if t else 7.9, z0), (s * y, 6.9 if t else 7.9, z1), (s * y, 8.67, z1), (s * x, 8.67, z0)]; k.quad('green' if t else 'white', *(Q if (s > 0) else Q[::-1]))
             flood(k, s * 3.25, 8.78, -1.0)
         k.add([(-2.30, 8.67, -2.9), (2.30, 8.67, -2.9), (0, 10.72, -2.9)], [(1, 0, 2)], 'green')
         lace(k, 'gcross', -.65, 10.35, .65, 12.85, OV + .06)
