@@ -242,7 +242,7 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
  // heavy clouds: dark blue-grey banks with a torn lower edge, a clear strip under them where the sun is. The sun stands in the strip and lights the banks from below and from the side; away from it all stays cool
  vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.17)*.40,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.004,uT*.0013);
-  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));float b=.62*fb(q)+.38*vn(q*.55+2.),bs=.62*fb(q+sh*.12)+.38*vn((q+sh*.12)*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.35,.63,b+.13*w),rel=clamp((b-bs)*9.+.22*w,-1.,1.);
+  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));float b=.62*fb(q)+.38*vn(q*.55+2.),bs=.62*fb(q+sh*.12)+.38*vn((q+sh*.12)*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.35,.63,b+.17*w),rel=clamp((b-bs)*9.+.22*w,-1.,1.);
   // overhead they are heaviest; near the strip their undersides carry its colour
   vec3 g=uGrey*vec3(.80,.90,1.16)*(.085+.50*t)*(1.+.55*rel)*mix(1.10,.52,smoothstep(.10,.75,h))*mix(vec3(1.),vec3(1.40,1.0,.82),uK.z*near*exp(-h*2.2));g+=uK.z*mix(vec3(.70,.20,.075),vec3(1.05,.36,.085),near)*(max(0.,rel)*.62+.10*t)*(.25*side*side+near)*exp(-h*4.6)*.56;
   float top=mix(.035,.165,near)+.42*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top-.012,top+.045+.05*t,e+.05*w*(.4+near));

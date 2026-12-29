@@ -67,7 +67,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
    if(S.night>.15&&d<12000)decal(0,c.x+c.ux*(l+6.5),g+.03+(wx[28]*c.ux+wx[29]*c.uz)*(l+6.5),c.z+c.uz*(l+6.5),c.ux,c.uz,6.6,2.7,.30*k,.265*k,.20*k)}
   flares.visible=nf>0;decals.visible=nd>0;fg.instanceCount=nf;dg.instanceCount=nd;if(nf)fP.needsUpdate=fC.needsUpdate=true;if(nd)dP.needsUpdate=dQ.needsUpdate=dC.needsUpdate=true}
  // ---------------------------------------------------------------- a few leaves in the air, only where crowns are near (the map of the sky knows it)
- const LEAF=70,uLe={uL:{value:new THREE.Vector3()},uF:uR.uF},leaf=add(quad(LEAF,[['aR',4,rand(LEAF)]]),12,uLe,`attribute vec4 aR;uniform vec3 uL,uF;varying vec2 vU;varying vec4 vC;
+ const LEAF=110,uLe={uL:{value:new THREE.Vector3()},uF:uR.uF},leaf=add(quad(LEAF,[['aR',4,rand(LEAF)]]),12,uLe,`attribute vec4 aR;uniform vec3 uL,uF;varying vec2 vU;varying vec4 vC;
  void main(){const vec3 B=vec3(26.,6.5,26.);vec3 c=cameraPosition+uF*9.+vec3(0.,1.5,0.),p=mod(aR.xyz*B+uL*(.7+.6*aR.w)-c,B)-B*.5+c;float ph=uT*(1.6+2.2*aR.w)+aR.x*60.,yaw=aR.z*40.+uT*(.4+aR.y),tl=1.1*sin(ph);p+=vec3(sin(ph*.7+aR.y*9.),.35*sin(ph*1.3),cos(ph*.6))*.28;
  vec3 u=vec3(cos(yaw),0.,sin(yaw)),v=vec3(-u.z*cos(tl),sin(tl),u.x*cos(tl)),e=p-cameraPosition;float d=length(e),s=.020+.018*aR.y,k=uWx[3].w*smoothstep(.86,.60,textureLod(tWx,(p.xz-uWx[3].xy)*uWx[3].z,0.).a);
  vec3 a=mix(vec3(.30,.30,.09),mix(vec3(.46,.33,.10),vec3(.25,.14,.06),fract(aR.w*7.)),step(.35,aR.w)),n=cross(u,v);float th=pow(max(0.,dot(e/d,uWx[9].xyz)),3.);
@@ -131,7 +131,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   const dust=s.dust>s.rain&&s.dust>s.snowfall,snow=dust||s.snowfall>s.rain,a=dust?s.dust*.8:snow?s.snowfall:s.rain,V=uR.uV.value,w=s.wind*(dust?11:snow?4.5:5.5)*(1+.35*Math.sin(T*.7)*Math.sin(T*.31+1));V.set(w*.8,dust?-.25+.5*Math.sin(T*.9):snow?-1.5:-8.5-2*s.storm,w*.45);uR.uO.value.addScaledVector(V,dt);uR.uSnow.value=dust?2:snow?1:0;
   cam.getWorldDirection(dir);dir.y=0;uR.uF.value.copy(dir);uR.uPx.value=2*Math.tan(cam.fov*Math.PI/360)/Math.max(300,(ctx.renderer?.domElement.height||innerHeight||700));uR.uA.value=dust?.5*s.dust:snow?.95:.40+.18*a;
   const drip=a>.03||snow?0:Math.round(34*ss(.25,.8,s.wet));rain.visible=a>.03||drip>0;rain.geometry.instanceCount=drip||Math.round(DROPS*(snow?.5+.5*a:.18+.82*a));splash.visible=s.rain>.05;splash.geometry.instanceCount=Math.round(SPLASH*Math.min(1,s.rain*1.1));
-  {const n=wx[47]>0&&s.rain<.3&&!snow?Math.round(LEAF*ss(.06,.55,s.wind)*(.7+.5*(s.date||0))):0,g=.6+.4*Math.sin(T*.5)*Math.sin(T*.23+2);leaf.visible=n>0;leaf.geometry.instanceCount=n;uLe.uL.value.x+=dt*s.wind*6.4*g;uLe.uL.value.z+=dt*s.wind*3.6*g;uLe.uL.value.y-=dt*(.45+.3*g)}
+  {const n=wx[47]>0&&s.rain<.3&&!snow?Math.round(LEAF*ss(.05,.42,s.wind)*(.7+.5*(s.date||0))):0,g=.6+.4*Math.sin(T*.5)*Math.sin(T*.23+2);leaf.visible=n>0;leaf.geometry.instanceCount=n;uLe.uL.value.x+=dt*s.wind*6.4*g;uLe.uL.value.z+=dt*s.wind*3.6*g;uLe.uL.value.y-=dt*(.45+.3*g)}
   wheels(dt);if(sDirty){sA.needsUpdate=sB.needsUpdate=true;sDirty=false}spray.visible=T-sLast<1.2;
   lens.visible=s.rain>.35;lens.material.uniforms.uAsp.value=cam.aspect;lens.material.uniforms.uK.value=ss(.35,.8,s.rain);
   const damp=s.wet*(1-ss(0,.3,s.rain));/* after a shower: the air stays moist round the lamps, crowns have kept the ground dry */wx[48]=damp*(1-s.snow);uM.value=clamp(s.fog+s.haze*.6+s.dust*.4+s.rain*.35+s.snowfall*.4+.12*damp);lights(l.el??31);
