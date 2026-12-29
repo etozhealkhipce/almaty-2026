@@ -20,7 +20,7 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
 /** 0 wet, snow, puddles, rain · 1 time, lamps, gain of everything that glows, ice · 2 tint of the sky light, share of lit windows · 3 map x0, z0, 1/size, on ·
  *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  10 is there a mirror for wet ground (grade.js), and the look, 0 = off: how much of the sky matte and hidden places stop mirroring, how much deeper joints are, how much of the sky the shade does not see (setLook)
- *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, -, -, -
+ *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, -, -
  *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
 export const wx=new Float32Array(52);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.75,.45,0],24);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
@@ -36,7 +36,12 @@ if(uWx[10].y+uWx[10].w+uWx[11].w>.001){
  vec3 aA=material.diffuseContribution+.01,aR=reflect(-geometryViewDir,normal);
  float sunny=smoothstep(.0,.30,dot(reflectedLight.directDiffuse/aA,vec3(.3333))),matte=smoothstep(.45,.85,material.roughness)*(1.-material.metalness),bent=1.-clamp(dot(normal,nonPerturbedNormal),0.,1.);
  float joint=1.-uWx[10].z*smoothstep(.015,.30,bent),hz=clamp(1.+1.6*dot(aR,nonPerturbedNormal),0.,1.),aK=uWx[11].w*wxPl.z,open=mix(.30,1.,smoothstep(-.10,.50,dot(aR,viewMatrix[1].xyz)))*mix(mix(.62,1.,sunny),mix(.30,1.,wxPl.x),aK);
- float sp=mix(1.,hz*hz*joint*open*(1.-.9*matte),uWx[10].y*(1.-wxOn));radiance*=sp;
+ float sp=mix(1.,hz*hz*joint*open*(1.-.9*matte),uWx[10].y*(1.-wxOn));if(uWx[12].y>.01){vec3 aw=(vec4(aR,0.)*viewMatrix).xyz;float as=max(0.,dot(aw,uWx[9].xyz));as*=as;as*=as;radiance+=uWx[8].rgb*uWx[12].y*as*as*1.3*smoothstep(-.03,.04,aw.y)*smoothstep(.45,.12,aw.y);
+  #ifdef USE_CLEARCOAT
+   clearcoatRadiance+=uWx[8].rgb*uWx[12].y*as*as*1.3*smoothstep(-.03,.04,aw.y)*smoothstep(.45,.12,aw.y);
+  #endif
+ }
+ radiance*=sp;
  #ifdef USE_CLEARCOAT
   clearcoatRadiance*=mix(1.,open,uWx[10].y);
  #endif
@@ -196,10 +201,10 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const moon=el<-5,E=(moon?47:Math.max(5,el))*RAD,B=(moon?205:az)*RAD;T.dir.set(Math.sin(B)*Math.cos(E),Math.sin(E),-Math.cos(B)*Math.cos(E));
  if(!light.fixed&&T.dir.dot(sunDir)<.9999997){sunDir.copy(T.dir);sun.copy(T.dir);L.position.copy(T.dir)}
  if(moon){L.color.copy(T.moon);L.intensity=.42*ss(-5,-11,el)*(1-.9*thick)*(1-.6*smog)}
- else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*(1-.12*low)*(ss(-2.5,11,el)+.42*rift*ss(-3,2,el))*(1-.96*thin)*(1-.6*Math.min(1,smog))}
+ else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*(1-.12*low)*(ss(-2.5,11,el)+.42*rift*ss(-3,2,el))*(1-.96*thin)*(1-.6*Math.min(1,smog))*(1+.35*rift)}
  // ---- the light of the sky: how much, and its colour
  let k=.105+.895*day*day;k*=1+.22*cloud-.1*rain-.28*storm-.12*Math.min(1,smog);k*=1+(LIFT-1)*day*(1-.75*thick);k+=.085*glow;const t=T.tint.setRGB(1,1,1).lerp(T.dusk,low*.8*(1-cloud*.6)*(1-.8*rift)).lerp(T.night,night*.9);{const g=cloud*(1-.6*night)*(1-rift);t.r*=1+(T.grey.r-1)*g;t.b*=1+(T.grey.b-1)*g}t.lerp(T.brown,Math.min(1,smog)*.75*day);
- t.r*=1-.10*rift;t.b*=1+.12*rift;/* one warm source, everything else is lit by the cool clouds */if(flash){k+=flash*.75;t.lerp(T.moon,flash*.5)}
+ k*=1-.16*rift;t.r*=1-.14*rift;t.b*=1+.14*rift;/* one warm source, everything else is lit by the cool clouds */if(flash){k+=flash*.75;t.lerp(T.moon,flash*.5)}
  scene.environmentIntensity=light.env0*k;wx[8]=t.r;wx[9]=t.g;wx[10]=t.b;
  const ro=light.ro0-(az-light.az0/RAD)*RAD*(s&&!light.fixed?1:0),c=Math.cos(ro),n=Math.sin(ro),A=ambient.uAmb.value,a=light.env0*k;scene.environmentRotation.y=ro;
  // turned by ro about y: x' = x c + z s, z' = z c - x s
@@ -209,6 +214,7 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  // ---- the air
  const f=T.fog.copy(FOG0),bad=Math.max(rain,cloud*.55);f.lerp(T.rainDay,bad*.8).lerp(T.snowDay,snow*.8).lerp(T.smogDay,Math.min(1,smog*.95)).lerp(T.dustDay,dust*.8).lerp(T.fogDay,fog);const dim=day**1.35;/* the sky stays bright longer than the ground does: a street at sunset lies dark under a pale sky */f.multiplyScalar(.02+.98*dim);f.r*=1+(t.r-1)*low;f.g*=1+(t.g-1)*low;f.b*=1+(t.b-1)*low;
  f.r+=T.fogNight.r*night+T.glow.r*glow;f.g+=T.fogNight.g*night+T.glow.g*glow;f.b+=T.fogNight.b*night+T.glow.b*glow;if(flash){f.r+=.2*flash;f.g+=.24*flash;f.b+=.34*flash}
+{const q=1-.48*rift;f.r*=q*(1-.06*rift);f.g*=q;f.b*=q*(1+.06*rift)}
  scene.fog.color.copy(f);look.sky[0]=f.r;look.sky[1]=f.g;look.sky[2]=f.b;scene.fog.density=.00042+.0015*rift+.0005*(s?.wet??0)*(1-rain)+(AIR-.00042)*day+.0115*fog*fog+.0060*(s?.haze??0)+.0042*dust+.0014*rain+.0016*storm+.0042*snow*(.5+.5*(s?.wind??0));
  // ---- the sky and the mountains
  const w=hazeW,K=.018+.982*dim;w[0]=K*t.r*(1-.35*cloud);w[1]=K*t.g*(1-.33*cloud);w[2]=K*t.b*(1-.3*cloud);w[3]=Math.min(1,fog*1.4+smog*1.15+rain*.75+snow*1.1+storm*.3);w[4]=night*power;w[5]=cloud;w[6]=(ro-light.ro0)/(2*Math.PI);
@@ -217,13 +223,13 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  U.uGrey.value.setRGB(.40,.44,.49).lerp(T.snowDay,snow*.5).multiplyScalar((.012+.988*day*day)*(1-.5*storm));if(night>0){U.uGrey.value.r+=.05*glow;U.uGrey.value.g+=.036*glow;U.uGrey.value.b+=.024*glow}
  // ---- the air towards the sun, and the camera
  const hazy=ss(-6,5,el)*(1-ss(18,46,el)),clear=(1-.92*thin)*(1-.5*Math.min(1,smog))*(1-dust*.5);scene.fog.density+=.00042*hazy*(1-thin);
- {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color,u=.2-.13*rift;wx[32]=o.r*a;wx[33]=(o.g*.8+u*o.r)*a;wx[34]=(o.b*.8+u*o.r)*a;wx[35]=1-.74*thick}
+ {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color,u=.2-.19*rift;wx[32]=o.r*a;wx[33]=(o.g*.8+u*o.r)*a;wx[34]=(o.b*.8+u*o.r)*a;wx[35]=1-.74*thick}
  {const e=Math.max(moon?47:-2,el)*RAD,b=(moon?205:az)*RAD;wx[36]=Math.sin(b)*Math.cos(e);wx[37]=Math.sin(e);wx[38]=-Math.cos(b)*Math.cos(e);wx[39]=1/260}
  {const G=LOOKS,g=thick*(1-night),v=i=>{const a=G.day[i]+(G.low[i]-G.day[i])*hazy,b=a+(G.night[i]-a)*night;return b+(G.grey[i]-b)*g};for(let i=0;i<3;i++){look.low[i]=v(i);look.high[i]=v(i+3)}
   look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=1-K.dim*E*d;look.lift=K.lift*(E*(.45+.55*d));look.sat*=1-.10*rift*Math.sign(K.dim)}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec,K.joint,K.hid*(1-.75*night)];look.place=K.place*(1-.35*night);
  // what comes back from ground and walls, as strong as they are lit: about a quarter of what falls on them, in the colour of dust and plaster
  {const e=Math.max(0,T.dir.y),q=L.intensity*(.10*e+.05*Math.sqrt(1-e*e))*(moon?.5:1),v=ambient.uAmb.value[0];wx[44]=1.06*(q*L.color.r+.62*v.x);wx[45]=q*L.color.g+.62*v.y;wx[46]=.90*(q*L.color.b+.62*v.z)}}
- light.night=night;light.day=day;return light}
+ wx[49]=rift*(1-night*.6);light.night=night;light.day=day;return light}
 // ---------------------------------------------------------------- the sky: the photograph, clouds, sunset, stars, moon, haze. One call, drawn last among the solid things, so only where the sky is seen
 function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0},uG:{value:0},uWx:{value:wx}},
@@ -232,6 +238,13 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  ${AIR_GLSL}
  float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
+ // heavy clouds: dark blue-grey banks with a torn lower edge, a clear strip under them where the sun is. The sun stands in the strip and lights the banks from below and from the side; away from it all stays cool
+ vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.15)*.62,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.006,uT*.002);
+  vec2 q=p+.55*vec2(vn(p*1.3+4.),vn(p*1.3+11.));float b=fb(q),bs=fb(q+sh*.10),w=vn(q*17.)*.5+vn(q*37.)*.3+vn(q*71.)*.2-.5,t=smoothstep(.34,.66,b+.26*w),rel=clamp((b-bs)*6.+.5*w,-1.,1.);
+  vec3 g=uGrey*vec3(.80,.90,1.16)*(.13+.50*t)*(1.+.50*rel)*mix(vec3(1.),vec3(1.45,1.0,.80),uK.z*near*exp(-h*2.2));g+=uK.z*vec3(1.,.34,.085)*max(0.,rel)*near*exp(-h*5.)*.50;
+  float top=mix(.035,.165,near)+.42*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top-.012,top+.045+.05*t,e+.05*w*(.4+near));
+  vec3 s=uGrey*vec3(.85,.93,1.10)*1.15;s=mix(s,mix(vec3(.52,.135,.040),vec3(1.12,.40,.085),smoothstep(.80,1.,side)*exp(-h*9.)),uK.z*smoothstep(.45,.93,side))*(.72+.28*exp(-h*7.))*(1.+.22*w);
+  if(uB.x<.5)s+=uB.y*(vec3(1.,.60,.24)*.55*pow(sd,70.)+vec3(1.,.72,.40)*9.*smoothstep(.99985,.99994,sd));return mix(g,s,open);}
  void main(){vec3 d=normalize(vD);float e=d.y;vec3 o=vec3(d.x*uRo.x-d.z*uRo.y,e,d.z*uRo.x+d.x*uRo.y);
  vec3 c=texture2D(tSky,vec2(atan(o.z,o.x)*.15915494+.5,asin(clamp(e,-1.,1.))*.31830989+.5)).rgb;
  // away from the painted hour the photographed sun is taken out and a drawn one stands where the light comes from
@@ -243,18 +256,15 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  if(uK.y>.01){vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x+7.:d.xy/a.z+13.;q*=130.;vec2 i=floor(q),f=fract(q)-.5;float r=h2(i);
   c+=uK.y*clear*(1.-uF.w*.45)*smoothstep(.0,.3,e)*step(.965,r)*smoothstep(.2,.02,length(f-(vec2(h2(i+3.),h2(i+9.))-.5)*.5))*(.12+.7*fract(r*337.))*vec3(.85,.92,1.);
   if(uB.x>.5){float md=dot(d,uSun);c+=uK.y*clear*(vec3(.85,.88,.9)*(.75+.35*vn(d.xy*90.))*smoothstep(.99990,.99993,md)+vec3(.12,.15,.2)*pow(max(0.,md),220.));}}
- if(uK.x>.01){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6*(1.-.75*uG);
-  // heavy clouds: a dark blue-grey ceiling in long banks, torn open over the horizon where the sun is; their undersides catch its light
-  if(uG>.01){float b=fb(vec2(p.x*.55+p.y*.2,p.y*1.5)+3.7),low=exp(-max(e,0.)*3.6);g*=mix(vec3(1.),vec3(.21,.245,.30)*(.35+1.45*b),uG);cv=max(cv,uG*.97*smoothstep(-.02,.15,e));cv*=1.-uG*mix(.30,1.,side*side)*(1.-smoothstep(mix(.02,.09,side*side*side)+.06*b,mix(.12,.27,side*side*side)+.18*b,e));
-   {float o=uG*uK.z*side*side*exp(-max(e,0.)*2.4),k=uG*min(1.,uK.z*1.6);c=mix(c,dot(c,vec3(.25,.6,.15))*vec3(.86,.97,1.16),k*(1.-side*side));c=mix(c,dot(c,vec3(.25,.6,.15))*mix(vec3(1.10,.58,.28),vec3(1.50,.52,.09),side*side),min(1.,1.25*o))*(1.-.68*k*(1.-.35*side*side*side));}
-   g+=uG*uK.z*vec3(1.1,.34,.07)*(.03+.80*pow(side,6.))*low*smoothstep(.38,.72,m*.6+b*.5);}
+ if(uK.x>.01){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6*(1.-uG);
   g+=uF.z*vec3(.55,.65,.95)*(.25+1.5*m*m);c=mix(c,g,clamp(cv,0.,1.));}
  c+=uF.w*vec3(.085,.060,.040)*exp(-max(e,0.)*4.);
+ if(uG>.01)c=mix(c,heavy(d,e,side,sd),uG);
  // over the roofs the sky goes over into the air of the streets, the same rule as on the houses
- vec3 air=airCol(fogColor,d);c=mix(c,max(air,c*.72),.62*exp(-max(e,0.)*13.));gl_FragColor=vec4(c,1.);
+ vec3 air=airCol(fogColor,d);c=mix(c,max(air,c*.72),.62*exp(-max(e,0.)*mix(13.,24.,uG)));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*1.12*exp(-max(e,0.)*uF.y),0.,1.));
- // well under the horizon there is ground everywhere; where two pieces of it from the map do not meet to the millimetre, dry earth shows through and not a row of bright dots. From a hill the edge of the world lies lower
- {float lo=.022+max(0.,cameraPosition.y)/9000.;gl_FragColor.rgb*=mix(vec3(1.),vec3(.34,.32,.19),smoothstep(lo,lo+.008,-e));}}`});
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*(1.-.85*uG)*1.12*exp(-max(e,0.)*uF.y),0.,1.));
+ // well under the horizon there is ground everywhere; where two pieces of it do not meet to the millimetre, or a renderer rounds a long edge in two ways at the border of the picture, something as dark as grass shows through and not a row of pale dots. From a hill the edge of the world lies lower
+ {float lo=.022+max(0.,cameraPosition.y)/9000.;gl_FragColor.rgb*=mix(vec3(1.),vec3(.155,.15,.075),smoothstep(lo,lo+.008,-e));}}`});
  const o=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),m);o.name='sky';o.frustumCulled=false;o.renderOrder=900;return o}
