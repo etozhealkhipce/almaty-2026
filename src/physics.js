@@ -45,16 +45,16 @@ const carParts=ty=>ty>2?[ty===3||ty===5?[HW[ty],1.45,LEN[ty]/2,1.5]:[HW[ty],1.05
 const yawQ=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)});
 function nlerp(a,b,t,o){const s=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0?-1:1;o.x=a.x+(b.x*s-a.x)*t;o.y=a.y+(b.y*s-a.y)*t;o.z=a.z+(b.z*s-a.z)*t;o.w=a.w+(b.w*s-a.w)*t;const l=Math.hypot(o.x,o.y,o.z,o.w)||1;o.x/=l;o.y/=l;o.z/=l;o.w/=l}
 
-export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=[],relief=()=>0}={}){
+export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=[],relief=()=>0,/** (x, z) → what a body rubs on there against dry asphalt: 1, grass more, wet less */rub=null}={}){
  await(ready??=R.init());
  const world=new R.World(V(0,-9.81,0));world.timestep=H;
  const events=new R.EventQueue(true),listeners=new Set(),owner=new Map();// collider handle → record
  const ramps=solids?.ramps||null;
  const flat=(x,z)=>{if(!at)return 0;const s=at(x,z);if(s===4||s===9)return 0;const y=level(s);return y>.1?y+relief(x,z):y},ground=(x,z)=>flat(x,z)+(ramps?ramps.h(x,z):0);
- const bounds=W?.bounds||{x0:-2000,x1:2000,z0:-2000,z1:2000};
  const fixed=d=>world.createCollider(d.setCollisionGroups(groups(STATIC,ALL)).setFriction(.8));
  // ---------- the ground and the walls ----------
- fixed(R.ColliderDesc.cuboid((bounds.x1-bounds.x0)/2+100,2,(bounds.z1-bounds.z0)/2+100).setTranslation((bounds.x0+bounds.x1)/2,-2,(bounds.z0+bounds.z1)/2));
+ // the level ground goes along with the rider: the city is far larger than any one slab, and where there is none a body is only held up (guard) and glides on without end
+ const SLAB=400,slab=fixed(R.ColliderDesc.cuboid(SLAB,2,SLAB).setTranslation(0,-2,0)),under={x:0,z:0},carry=(x,z)=>{if(Math.abs(x-under.x)<SLAB/2&&Math.abs(z-under.z)<SLAB/2)return;under.x=Math.round(x/100)*100;under.z=Math.round(z/100)*100;slab.setTranslation(V(under.x,-2,under.z))};
  const C=8,CELL=.5,N=C/CELL,chunks=new Map(),key=(i,j)=>i*65536+j,cls=new Uint8Array(N*N),used=new Uint8Array(N*N);
  let index=null,indexed=-1,extra=0;
  const objects=()=>solids?.items||parked.map(c=>({x:c.x,z:c.z,ux:c.ux,uz:c.uz,hl:2.2,hw:.95,k:'car'}));
@@ -157,7 +157,7 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   J.head??=add(J.neck,mul(up,.16));
   for(const[m,a,b]of[['elbowL','shoulderL','handL'],['elbowR','shoulderR','handR'],['kneeL','hipL','footL'],['kneeR','hipR','footR']])J[m]??=mid(J[a],J[b]);
   ensure(J.pelvis.x,J.pelvis.z,3);
-  const v=vec(velocity),mask=ALL&~(8<<slot),d={kind,ghost,mask,slot,points:{},world:{},asleep:false,dead:false,age:0,speed:len(v),rest:0,calm:0,hitAt:-9,mass:80,/** how the bones are turned, world space, on the slope he lies on; p = where the hips are */turns:{},p:[0,0,0]};
+  const v=vec(velocity),mask=ALL&~(8<<slot),d={kind,ghost,mask,slot,feel:0,rub:1,points:{},world:{},asleep:false,dead:false,age:0,speed:len(v),rest:0,calm:0,hitAt:-9,mass:80,/** how the bones are turned, world space, on the slope he lies on; p = where the hips are */turns:{},p:[0,0,0]};
   const B=buildDoll({R,world,bones:joints.bones||bonesOf(J),hips:J.pelvis,vel:v,spin:spin?vec(spin):V(),bit:8<<slot,mask:ghost?mask&~BIKE:mask,poses:me_.poses,limp,record:(body,col,r)=>part(body,col,d,r)});
   // lift the pose out of the ground
   let lift=0;for(const n of DOLL){const X=B.X[n];for(const q of PARTS[n].s)for(const e of q.slice(0,-1)){const c=PARTS[n].c,o=rot(B.W[n],V(e.x-c.x,e.y-c.y,e.z-c.z)),x=X.x+o.x,z=X.z+o.z;lift=Math.max(lift,ground(x,z)+q.at(-1)+.005-X.y-o.y)}}if(lift)B.place(lift);
@@ -188,6 +188,7 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
    if(d.roll)for(const n of['hips','belly','chest']){const q=d.bodies[n].body,k=1-Math.exp(-9*H);q.angvel(vel_);const s=d.roll-(vel_.x*(a[0]-b[0])+vel_.y*(a[1]-b[1])+vel_.z*(a[2]-b[2]))/l;q.setAngvel(V(vel_.x+(a[0]-b[0])/l*s*k,vel_.y+(a[1]-b[1])/l*s*k,vel_.z+(a[2]-b[2])/l*s*k),true)}return}
   if(sleeping){d.asleep=true;return}
   if(d.asleep){d.asleep=false;d.rest=d.calm=0}
+  if(rub&&--d.feel<0){d.feel=12;const k=clamp(rub(d.points.pelvis[0],d.points.pelvis[2])||1,.35,1.6);if(Math.abs(k-d.rub)>.02){d.rub=k;for(const c of d.cols)c.setFriction(Math.max(.03,(c.dry??=c.friction())*k+.8*(k-1)))}}/* the engine takes the middle of both, the ground has .8 */
   const low=d.points.pelvis[1]-ground(d.points.pelvis[0],d.points.pelvis[2])<.6;d.calm=clamp(d.calm+(v<1.1&&(low||d.age>2.5)?H/.45:-H/.2),0,1);const c=d.calm*d.calm;
   for(const p of d.parts){p.body.setLinearDamping(.02+3*c);p.body.setAngularDamping(.6+(d.doll.high?0:2.5)*c)}
   d.held=d.doll.high&&low&&v<1.1?(d.held||0)+H:0;/* a limb still up: no sleep yet, unless something holds it there */d.rest=v<.16&&w<.5&&(!d.doll.high||d.held>1.6)?d.rest+H:0;
@@ -224,7 +225,7 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   return{toi:t,x:o.x+u.x*t,y:o.y+u.y*t,z:o.z+u.z*t,nx:h.normal.x,ny:h.normal.y,nz:h.normal.z,kind:!rec?'static':rec.kind==='kinematic'?'kinematic':rec.parts?'ragdoll':'prop'}}
 
  return Object.assign(me_,{step,prop,ragdoll,kinematic,ray,ensure,ground,world,dolls,props,
-  focus(x,z){if(!centre.set){ensure(x,z,8)}centre.x=x;centre.z=z;centre.set=true},
+  focus(x,z){if(!centre.set){ensure(x,z,8)}centre.x=x;centre.z=z;centre.set=true;carry(x,z)},
   onHit(cb){listeners.add(cb);return()=>listeners.delete(cb)},
   stats:()=>({props:props.length,dolls:dolls.length,kinematic:kins.size,chunks:chunks.size,colliders:world.colliders.len()}),
   clear(){for(const d of[...dolls])d.remove();for(const h of[...props])h.remove()}})}

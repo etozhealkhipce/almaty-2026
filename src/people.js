@@ -68,7 +68,10 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  const shy=(p,a)=>{const f=q=>{const c=cell(p.x-Math.sin(a+q)*.5,p.z-Math.cos(a+q)*.5);return c<0||!cost[c]},l=f(.75),r=f(-.75);return l===r?0:l?-.4:.4};
  /** may he step on to this crossing now */
  const mayCross=(p,zn)=>{const z=zs[zn-1],need=(z.w+2)/p.sp;if(z.lit){const T=traffic.phase(),end=z.ew?36:18+0;if(!(z.ew?(T>=18&&T+need<end):T+need<18))return false}
-  if(traffic)for(const c of traffic.cars){if(!c.live||c.v<1.2)continue;const dx=z.x-c.x,dz=z.z-c.z,a=dx*c.ux+dz*c.uz;if(a>-3&&a<10+c.v*3.2&&Math.abs(dx*c.uz-dz*c.ux)<z.w/2+1)return false}return true};
+  // If a queue blocks the zebra, wait before the ramp instead of walking up to a stopped car.
+  if(traffic)for(const c of traffic.cars){if(!c.live)continue;const dx=z.x-c.x,dz=z.z-c.z,a=dx*c.ux+dz*c.uz;
+   if(c.v<1.2){if(Math.abs(a)<(c.ty===5?8:4.7)&&Math.abs(dx*c.uz-dz*c.ux)<z.w/2+1)return false;continue}
+   if(a>-3&&a<10+c.v*3.2&&Math.abs(dx*c.uz-dz*c.ux)<z.w/2+1)return false}return true};
  /** he has come to stand after a stop */
  const stood=p=>{if(p.then){p.then=0;p.plan=0;p.P=[];p.k=0;p.idle=p.long?(p.pal?14:8)+R()*20:1.2+R()*2.5}};
  /** he looks about while he stands: the head is held on one thing, then moves to another */

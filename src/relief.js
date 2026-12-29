@@ -28,7 +28,7 @@ export function createRelief(q, centre = null) {
     const p = a / 8, r = b / 8, pi = Math.min(63, p | 0), ri = Math.min(63, r | 0), pf = p - pi, rf = r - ri, m = ri * 65 + pi, A = R.amp, amp = ((A[m] * (1 - pf) + A[m + 1] * pf) * (1 - rf) + (A[m + 65] * (1 - pf) + A[m + 66] * pf) * rf) / 255;
     // soil: a mound with roots like spokes in it, outside of it the hollow that the watering has left
     soil = up = 0; const D = t.D, c0 = Math.max(0, (a - 2) / 4 | 0), c1 = Math.min(127, (a + 2) / 4 | 0), d0 = Math.max(0, (b - 2) / 4 | 0), d1 = Math.min(127, (b + 2) / 4 | 0);
-    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) { const c = cj * 128 + ci; for (let y = t.cells[c]; y < t.cells[c + 1]; y++) { const w = t.I[y]; if (w >= t.ntree || !R.tr[w]) continue; collar(a - D[w * 8], b - D[w * 8 + 1], R.tr[w], w); } }
+    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) { const c = cj * 128 + ci; for (let y = t.cells[c]; y < t.cells[c + 1]; y++) { const w = t.I[y]; if (w >= t.ntree || !R.tr[w]) continue; collar(a - D[w * 8], b - D[w * 8 + 1], R.tr[w], R.keys ? R.keys[w] : w); } }
     const kp = R.kept; return shape(x, z, o, e, dip, amp, kp ? ((kp[m] * (1 - pf) + kp[m + 1] * pf) * (1 - rf) + (kp[m + 65] * (1 - pf) + kp[m + 66] * pf) * rf) / 255 : 0); }
   let soil = 0, up = 0; const trunks = { reset: () => { soil = up = 0; }, collar: (dx, dz, T, w) => collar(dx, dz, T, w) };
   /** one trunk, dx, dz from it, T thick: a mound with roots like spokes in it, outside of it the hollow that the watering has left */
