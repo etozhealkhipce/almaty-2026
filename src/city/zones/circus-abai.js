@@ -3,7 +3,7 @@
 import {C,frame,rect,vol,pen,OUT} from './tall-kit.js';
 const W=frame([-2024.9,1992.3],[-2049.65,1994.55],25.7),TEAL='#6d9dab',METAL='#8b9099',H=42,{A,B}=W;
 export const houses=[[-2036.1,2006.2,{gone:true}],[-2036.1,2006.2,{gone:true}]];
-export const build=[vol(W,rect(-A,A,-B,B),H,13,12,TEAL,{sd:.3}),vol(W,rect(-A-OUT,-A+1,-1.7,1.7),H-1.4,12,4,'#565b61'),vol(W,rect(-A+.2,-A+9,-5,5),H+3.4,14,4,METAL),
+export const build=[vol(W,rect(-A,A,-B,B),H,13,12,TEAL,{sd:.3,far:{k:12,lv:13,h:H,wall:TEAL}}),vol(W,rect(-A-OUT,-A+1,-1.7,1.7),H-1.4,12,4,'#565b61'),vol(W,rect(-A+.2,-A+9,-5,5),H+3.4,14,4,METAL),
  // the base goes round three sides, with a round corner to the crossing
  {ring:[-2024.8,1991.9,-2017,1991.6,-2018,1979.95,-2053,1982.95,-2057.3,1984.1,-2060.2,1987.4,-2060.6,1991.5,-2056.8,2029.45,-2021.85,2026.5,-2022.4,2018.1],kind:4,lv:3,h:11.4,k:12,sd:.3,wall:METAL,shape:0}];
 const GLASS=[.1,.245,.295],LIGHT=[.17,.335,.38],TIN=C(METAL),DEEP=[.055,.06,.066],BAR=[.17,.21,.225];

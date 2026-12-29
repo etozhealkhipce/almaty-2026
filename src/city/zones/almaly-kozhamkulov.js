@@ -8,7 +8,7 @@ const bend=s=>{const o=.35+1.05*Math.max(0,Math.sin((s-.3)*Math.PI/.7))-.25*Math
 const back=([a,b],q=.3)=>[a-q,b-q],BAY=[[A-.9,B-LEG-.5],back(bend(0),.05),back(bend(.35),.35),back(bend(.7)),back(bend(1),.05),[A-LEG-.5,B-.9]],turn=(P,i,j)=>P.map(([a,b])=>[a*i,b*j]);
 export const houses=[[-3031.95,440.75,{gone:true}]];
 export const build=[// the brick body: on the long sides a middle part that stands out with two windows a storey, a narrow window on each side of it
- vol(W,four([[A,3.6],[A,B-LEG],[A-LEG,B],[3.55,B]]),H,12,0,BRICK,{sd:.2}),
+ vol(W,four([[A,3.6],[A,B-LEG],[A-LEG,B],[3.55,B]]),H,12,0,BRICK,{sd:.2,far:{k:0,lv:12,h:39,wall:BRICK}}),
  vol(W,rect(-A-.4,A+.4,-3.6,3.6),H,12,0,BRICK,{sd:.2}),vol(W,rect(-A-.22,A+.22,-3.42,3.42),H+3.2,12,4,BRICK),vol(W,rect(-A+.1,A-.1,-B+LEG,B-LEG),H+2.3,12,4,BRICK),
  ...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>vol(W,turn(BAY,i,j),H,12,12,WHITE,{sd:.3}))];
 const PALE=C(WHITE),ORANGE=C(BRICK).map(v=>v*.95),ROOM=[.075,.085,.09];

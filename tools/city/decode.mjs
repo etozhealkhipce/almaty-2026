@@ -53,4 +53,6 @@ export function decodeFar(b){const S=sections(b,'ACF1'),r=S[1],L=r.list(()=>[...
  // the looks of the near houses (tools/city/farlook.mjs): box[7] = colour, linear, box[8] = style, box[9] = storeys
  const P=q.list(()=>[q.u8()/255,q.u8()/255,q.u8()/255].map(v=>v*v));for(const o of L){o.push(P[q.u8()],q.u8(),q.u8())}
  // box[10]: foot, top and machine floor of the tall houses (tallByte in src/city/series.js)
- const t=S[3];if(t)for(const o of L)if(o[8]===11&&o[9]>=12)o.push(t.u8());return L}
+ const t=S[3];if(t)for(const o of L)if(o[8]===11&&o[9]>=12)o.push(t.u8());
+ // heights corrected by a zone (`far` in src/city/zones/README.md)
+ const f=S[4];if(f)for(const[n,h]of f.list(()=>[f.v(),f.v()]))L[n][5]=h;return L}

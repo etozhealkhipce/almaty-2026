@@ -6,7 +6,7 @@ const D=[{m:[-2857.28,-430.88],w:frame([-2868.8,-459.6],[-2864.4,-400.75],18.7),
 /** outline of a slab, q metres outside: on each long side two broad parts of six windows with a recess between them and at the ends; the short one has one part */
 const slab=({w},q)=>{const A=w.A+q,B=w.B+q,s=1.1,X=w.A>20?[[-w.A+3.7,-3.4],[3.4,w.A-3.7]]:[[-w.A+3.4,w.A-3.4]],f=[[-A,B-s],...X.flatMap(([a,b],i)=>[[a-q,B-s],[a-q,B],[b+q,B],[b+q,B-s],...i===0&&X.length>1?[[0,B-s]]:[]]),[A,B-s]];return[...f,...f.map(([a,b])=>[-a,-b])]};
 export const houses=D.map(d=>[...d.m,{gone:true}]);
-export const build=D.flatMap(d=>{const{w}=d,e=OUT*2;return[vol(w,slab(d,0),H,13,0,WHITE),vol(w,slab(d,OUT),10*fh+1,10,0,GREY),vol(w,slab(d,e),3*fh+1,3,0,BLUE),
+export const build=D.flatMap(d=>{const{w}=d,e=OUT*2;return[vol(w,slab(d,0),H,13,0,WHITE,{far:{k:0,lv:13,h:H,wall:'#c8c6c2'}}),vol(w,slab(d,OUT),10*fh+1,10,0,GREY),vol(w,slab(d,e),3*fh+1,3,0,BLUE),
  // the ends: a white strip with two windows a storey between blind walls, the blue is one storey higher there
  ...[-1,1].flatMap(g=>{const z=(o)=>g<0?[-w.A-o,-w.A+1]:[w.A-1,w.A+o],b=w.B-1.1;return[vol(w,[[z(.6)[0],3.4],[z(.6)[1],3.4],...(g>0?[[z(.6)[1],.7]]:[]),[z(.6)[1],-2],[z(.6)[0],-2],...(g<0?[[z(.6)[0],.7]]:[])],H+.2,13,0,WHITE),...[[3.4,b],[-b,-2]].flatMap(([b0,b1])=>[vol(w,rect(...z(.14),b0,b1),H-.3,13,4,WHITE),vol(w,rect(...z(.3),b0,b1),10*fh+1,10,4,GREY),vol(w,rect(...z(.46),b0,b1),4*fh+1,4,4,BLUE)])]})]});
 const PALE=C(WHITE),ROOM=[.1,.108,.115],TIN=[.12,.27,.36],BL=C(BLUE);

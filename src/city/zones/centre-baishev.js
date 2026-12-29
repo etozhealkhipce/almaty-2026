@@ -10,7 +10,7 @@ const D=[[frame([379.5,-1046.1],[382.45,-1008.6],17),[[...STREET,...STREET],END,
 const COL={Y:YELLOW,G:GREY},far=(w,i)=>i%2?w.A:w.B,on=(w,i,u0,u1,o)=>{const d=far(w,i);return[rect(u0,u1,d-1,d+o),rect(d-1,d+o,-u1,-u0),rect(-u1,-u0,-d-o,1-d),rect(-d-o,1-d,u0,u1)][i]};
 export const houses=[[389.58,-1027.9,{gone:true}],[386.65,-1063.05,{gone:true}],// the two houses of the yard behind, as the yard picture shows them: the general look of a new house with the same colours
  [433.45,-1026.88,{lv:12,kind:3,k:11,sd:.2,wall:'#f0efeb',h:38.9,shape:0}],[437,-1066,{lv:12,kind:3,k:11,sd:.2,wall:'#f0efeb',h:38.9,shape:0}]];
-export const build=D.flatMap(([w,S])=>[vol(w,plain(-w.A,w.A,-w.B,w.B),T,12,4,WHITE),vol(w,rect(-w.A-.3,w.A+.3,-w.B-.3,w.B+.3),3.8,1,3,DARK,{sd:.4}),
+export const build=D.flatMap(([w,S])=>[vol(w,plain(-w.A,w.A,-w.B,w.B),T,12,4,WHITE,{far:{k:0,lv:12,h:39,wall:'#d6d2ba'}}),vol(w,rect(-w.A-.3,w.A+.3,-w.B-.3,w.B+.3),3.8,1,3,DARK,{sd:.4}),
  ...S.flatMap((P,i)=>lay(P,2*far(w,(i+1)%2)).filter(q=>q[0]!=='B').map(([t,u0,u1])=>t==='L'?vol(w,on(w,i,u0,u1,OUT),H,12,12,LOG,{sd:.3}):vol(w,on(w,i,(u0+u1)/2-1.35,(u0+u1)/2+1.35,OUT),H,12,0,COL[t])))]);
 const PALE=C(WHITE).map(v=>v*.97),IRON=[.05,.052,.058],DEEP=C('#54575e'),SLAB=C('#b9bbbe'),ROOM=[.06,.068,.075];
 export function draw(kit){for(const[w,P]of D){const K=pen(kit,w);if(!K)continue;const{S}=K,fh=(H-1)/12,fl=l=>.7+l*fh;

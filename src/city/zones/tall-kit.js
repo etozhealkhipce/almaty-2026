@@ -24,5 +24,5 @@ export function pen(kit,w){const{S,X,Z,here,hash,bars}=kit;if(!here(...w.c))retu
    G(u0,u1,h0,h1,o,c,frame=true,dim=.5){const q=1-dim/2+dim*hash((u0+i*9)*7+w.c[0],h0*3+w.c[1],97);S.gl.quad(p(...f(u0,h0,o)),p(...f(u1,h0,o)),p(...f(u1,h1,o)),p(...f(u0,h1,o)),n,frame?[0,0,1,0,1,1,0,1]:PANE,c.map(v=>v*q))},
    /** iron railing round a balcony that stands o metres out: front and, with ends, both sides */
    rail(u0,u1,h,o,c,ends=true,H=1.05){const L=u1-u0;bars.quad(p(...f(u0,h,o)),p(...f(u1,h,o)),p(...f(u1,h+H,o)),p(...f(u0,h+H,o)),n,[0,0,L,0,L,1,0,1],c);R(S.met,u0,u1,h+H-.03,h+H+.03,o,c);if(ends)for(const[u,k]of[[u0,l],[u1,r]])bars.quad(p(...f(u,h)),p(...f(u,h,o)),p(...f(u,h+H,o)),p(...f(u,h+H)),k,[0,0,o,0,o,1,0,1],c)}}};
- return{S,H,p,dir,Q,side,hash,/** a box on a roof or in a yard: middle, size, from h0 to h1 */
+ return{S,H,p,dir,Q,quad,side,hash,/** a box on a roof or in a yard: middle, size, from h0 to h1 */
   box(m,a,b,W,D,h0,h1,c){const q=p(a,b,(h0+h1)/2);kit.box(m,q[0],q[1],q[2],w.t[0],w.t[1],W,h1-h0,D,c,true)}}}

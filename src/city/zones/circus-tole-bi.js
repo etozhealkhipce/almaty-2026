@@ -6,7 +6,7 @@ const W=frame([-2122.05,684],[-2194.9,691.15],19.1),WHITE='#e4e6e9',H=38.9,N=24,
 export const houses=[[-2157.53,697.05,{gone:true}],// the red house of three storeys before it, on the same pictures
  [-2187.22,664.73,{lv:3,kind:4,k:0,sd:.5,wall:'#d2623e',h:12.4,shape:0}]];
 // far away white ribs and blue panels melt into a pale blue: that is the wall of the plain volume
-export const build=[vol(W,rect(-A,A,-B,B),H,12,12,'#a4c4d6',{sd:.3}),...[[-A-OUT,-A+1],[A-1,A+OUT]].map(([a,b])=>vol(W,plain(a,b,-B+.3,B-.3),H+.6,12,4,WHITE))];
+export const build=[vol(W,rect(-A,A,-B,B),H,12,12,'#a4c4d6',{sd:.3,far:{k:12,lv:12,h:39,wall:'#a4c4d6'}}),...[[-A-OUT,-A+1],[A-1,A+OUT]].map(([a,b])=>vol(W,plain(a,b,-B+.3,B-.3),H+.6,12,4,WHITE))];
 const PALE=C(WHITE),BLUE=C('#3b8fb8'),HOOD=C('#2f7fa8');
 export function draw(kit){const K=pen(kit,W);if(!K)return;const{S,Q,dir}=K,fh=(H-1)/12,F=K.side(0,B),bw=(2*A-.9)/N,x=k=>-A+.45+k*bw;
  for(let k=0;k<=N;k++)F.B(S.trim,Math.max(-A,x(k)-.48),Math.min(A,x(k)+.48),.6,H,.4,PALE,false);

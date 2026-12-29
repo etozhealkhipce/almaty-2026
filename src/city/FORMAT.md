@@ -89,6 +89,8 @@ Section 2, added by `node tools/city/farlook.mjs` after every bake and after cha
 
 Section 3, by the same tool: one `u8` for every box of style 11 with 12 storeys and more, in the order of section 1 and without a count: `tallByte` of `series.js` (0 = described in a zone, else variant and colour of the two highest storeys, + 128 without a machine floor).
 
+Section 4, by the same tool: list of `v index of the box, v height`: houses whose zone gives them another height than the map (`far` of a `build` volume).
+
 ## index.json
 `{version, tile:512, U:.05, base, slope, bounds:{x0,x1,z0,z1}, centre:{x0,x1,z0,z1}, tiles:[[i,j,bytes,houses],…], classes, houseKinds, shops:[kind,…], wall:['#…'], roof:['#…'], roofs, counts, date, attribution}`
 
