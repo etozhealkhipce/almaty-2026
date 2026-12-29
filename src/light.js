@@ -35,10 +35,10 @@ const ANSWER=`
 if(uWx[10].y+uWx[10].w+uWx[11].w>.001){
  vec3 aA=material.diffuseContribution+.01,aR=reflect(-geometryViewDir,normal);
  float sunny=smoothstep(.0,.30,dot(reflectedLight.directDiffuse/aA,vec3(.3333))),matte=smoothstep(.45,.85,material.roughness)*(1.-material.metalness),bent=1.-clamp(dot(normal,nonPerturbedNormal),0.,1.);
- float joint=1.-uWx[10].z*smoothstep(.015,.30,bent),hz=clamp(1.+1.6*dot(aR,nonPerturbedNormal),0.,1.),aK=uWx[11].w*wxPl.z,open=mix(.30,1.,smoothstep(-.10,.50,dot(aR,viewMatrix[1].xyz)))*mix(mix(.62,1.,sunny),mix(.30,1.,wxPl.x),aK);
- float sp=mix(1.,hz*hz*joint*open*(1.-.9*matte),uWx[10].y*(1.-wxOn));if(uWx[12].y>.01){vec3 aw=(vec4(aR,0.)*viewMatrix).xyz;float as=max(0.,dot(aw,uWx[9].xyz));as*=as;as*=as;radiance+=uWx[8].rgb*uWx[12].y*as*as*1.3*smoothstep(-.03,.04,aw.y)*smoothstep(.45,.12,aw.y);
+ float upR=dot(aR,viewMatrix[1].xyz),joint=1.-uWx[10].z*smoothstep(.015,.30,bent),hz=clamp(1.+1.6*dot(aR,nonPerturbedNormal),0.,1.),aK=uWx[11].w*wxPl.z,open=mix(.30,1.,smoothstep(-.10,.50,upR))*mix(mix(.62,1.,sunny),mix(.30,1.,wxPl.x),aK);
+ float sp=mix(1.,hz*hz*joint*open*(1.-.9*matte),uWx[10].y*(1.-wxOn));if(uWx[12].y>.01&&matte<.97){float as=max(0.,dot((vec4(aR,0.)*viewMatrix).xyz,uWx[9].xyz));as*=as;as*=as;vec3 wm=uWx[8].rgb*(uWx[12].y*as*as*1.3*(1.-matte)*smoothstep(-.03,.04,upR)*smoothstep(.45,.12,upR));radiance+=wm;
   #ifdef USE_CLEARCOAT
-   clearcoatRadiance+=uWx[8].rgb*uWx[12].y*as*as*1.3*smoothstep(-.03,.04,aw.y)*smoothstep(.45,.12,aw.y);
+   clearcoatRadiance+=wm;
   #endif
  }
  radiance*=sp;
@@ -71,19 +71,25 @@ vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod
 // out of it), and bright and warm where one looks towards the sun. Plain exp(-x) at first, so that far houses pale one after another instead of ending in a white
 // wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
 export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*uWx[6].w*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
-float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */float k=exp(-mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens)));
+float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */float k=mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens));
  /* evening haze lies on the ground, a house high: one row of trees after the other pales in it, their crowns less than their feet. It follows the slope of the land, not its bumps */
- if(uWx[13].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*uWx[13].w,-2.,8.);k*=exp(-uWx[13].z*max(0.,length(v)-9.)*(abs(g)<.01?1.:(1.-exp(-g))/g));}return 1.-k;}`;
+ if(uWx[13].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*uWx[13].w,-2.,8.);k+=uWx[13].z*max(0.,length(v)-9.)/(1.+g*(.5+g*.0833));/* near enough to (1-exp(-g))/g */}return 1.-exp(-k);}`;
 {const S=THREE.ShaderChunk;S.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif\n';S.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
  S.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogDensity;varying vec3 vAir;\n'+AIR_GLSL+'\n#endif\n';S.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,airCol(fogColor,normalize(vAir)),airK(fogDensity,vAir));\n#endif\n'}
 const BODY=`
 #ifdef STANDARD
- if(uWx[11].w+uWx[12].x>.001){vec3 p=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,n=(vec4(nonPerturbedNormal,0.)*viewMatrix).xyz;/* a wall sees what the place in front of it sees */vec2 u=(p.xz+n.xz*2.4-uWx[3].xy)*uWx[3].z,e=abs(u-.5);
+ #ifdef USE_FOG
+  #define WXV vAir
+ #else
+  #define WXV (-(vec4(vViewPosition,0.)*viewMatrix).xyz)
+ #endif
+ vec3 wP,wN;bool wxAny=uWx[0].x+uWx[0].y+uWx[1].y+uWx[1].w+uWx[4].w+uWx[5].w>.002,wxAt=uWx[11].w+uWx[12].x>.001;if(wxAny||wxAt){wP=cameraPosition+WXV;wN=(vec4(nonPerturbedNormal,0.)*viewMatrix).xyz;}
+ if(wxAt){vec3 p=wP,n=wN;/* a wall sees what the place in front of it sees */vec2 u=(p.xz+n.xz*2.4-uWx[3].xy)*uWx[3].z,e=abs(u-.5);
   vec4 t=textureLod(tWx,u,0.);float hg=p.y-uWx[7].z-dot(uWx[7].xy,p.xz);wxPl=vec4(mix(t.a,1.,.85*smoothstep(2.,20.,hg)),t.b,uWx[3].w*smoothstep(.5,.44,max(e.x,e.y)),t.a);
   /* the sun is half a degree wide: the shadow of a crown eight metres up has no sharp edge */wxSoft=1.+1.5*min(1.,uWx[11].w)*wxPl.z*smoothstep(.62,.25,t.a)*step(.8,n.y);}
  totalEmissiveRadiance*=uWx[1].z;
- if(uWx[0].x+uWx[0].y+uWx[1].y+uWx[1].w+uWx[4].w+uWx[5].w>.002){
-  vec3 wP=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,wN=(vec4(nonPerturbedNormal,0.)*viewMatrix).xyz,mp=wxMapAt(wP.xz);
+ if(wxAny){
+  vec3 mp=wxMapAt(wP.xz);
   float up=smoothstep(.3,.85,wN.y),dc=length(vViewPosition),hg=wP.y-uWx[7].z-dot(uWx[7].xy,wP.xz),onG=step(.95,wN.y)*step(abs(hg-.02),.3+.012*dc);
   float wet=uWx[0].x*mix(.4,1.,up),n1=0.,n2=0.,pud=0.,sn=0.,ic=0.;if(uWx[0].x+uWx[0].y+uWx[1].w>.002){n1=wxN(wP.xz*.33);n2=wxN(wP.xz*1.9+7.);}
   if(uWx[0].x>.002){
@@ -231,7 +237,7 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color,u=.2-.19*rift;wx[32]=o.r*a;wx[33]=(o.g*.8+u*o.r)*a;wx[34]=(o.b*.8+u*o.r)*a;wx[35]=1-.74*thick}
  {const e=Math.max(moon?47:-2,el)*RAD,b=(moon?205:az)*RAD;wx[36]=Math.sin(b)*Math.cos(e);wx[37]=Math.sin(e);wx[38]=-Math.cos(b)*Math.cos(e);wx[39]=1/260}
  {const G=LOOKS,g=thick*(1-night),v=i=>{const a=G.day[i]+(G.low[i]-G.day[i])*hazy,b=a+(G.night[i]-a)*night;return b+(G.grey[i]-b)*g};for(let i=0;i<3;i++){look.low[i]=v(i);look.high[i]=v(i+3)}
-  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=1-K.dim*(E*d+.35*rift+.55*(1-ss(5,24,el))*(1-night)*(1-d)*(1-rift));look.lift=K.lift*(E*(.45+.55*d));look.sat*=(1-.10*rift*Math.sign(K.dim))*(1-.16*co*grey)*(1-.05*co*low*(1-rift))}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift,.9*grey*day));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec*(1-.3*grey),K.joint,K.hid*(1-.75*night)*(1-.85*grey)];look.place=K.place*(1-.35*night);
+  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=(1+.09*grey*day*co)*(1-K.dim*(E*d+.35*rift+.55*(1-ss(5,24,el))*(1-night)*(1-d)*(1-rift)));look.lift=K.lift*(E*(.45+.55*d));look.sat*=(1-.10*rift*Math.sign(K.dim))*(1-.16*co*grey)*(1-.05*co*low*(1-rift))}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift,.9*grey*day));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec*(1-.3*grey),K.joint,K.hid*(1-.75*night)*(1-.85*grey)];look.place=K.place*(1-.35*night);
  // what comes back from ground and walls, as strong as they are lit: about a quarter of what falls on them, in the colour of dust and plaster
  {const e=Math.max(0,T.dir.y),q=L.intensity*(.10*e+.05*Math.sqrt(1-e*e))*(moon?.5:1),v=ambient.uAmb.value[0];const r=1.06*(q*L.color.r+.62*v.x),g=q*L.color.g+.62*v.y,b=.90*(q*L.color.b+.62*v.z),m=.3*r+.6*g+.1*b,u=1-.72*co;wx[44]=m+(r-m)*u;wx[45]=m+(g-m)*u;wx[46]=m+(b-m)*u}}
  wx[49]=rift*(1-night*.6);light.el=el;light.layer=.0034*rift*(1-.55*night)+.0011*(s?.wet??0)*(1-rain)*(s?.gap??0)+co*(1-rift)*(1-night)*(.0009*ss(-4,3,el)*(1-ss(14,30,el))+.0004*grey);w[7]=rift*(1-.7*night);light.night=night;light.day=day;return light}
@@ -245,7 +251,7 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
  // heavy clouds: dark blue-grey banks with a torn lower edge, a clear strip under them where the sun is. The sun stands in the strip and lights the banks from below and from the side; away from it all stays cool
  vec3 heavy(vec3 d,float e,float side,float sd){float h=max(e,0.),near=side*side*side*side;vec2 p=d.xz/(h+.17)*.40,sh=normalize(uSun.xz+1e-5);p+=vec2(uT*.004,uT*.0013);
-  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));float b=.62*fb(q)+.38*vn(q*.55+2.),bs=.62*fb(q+sh*.12)+.38*vn((q+sh*.12)*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.35,.63,b+.17*w),rel=clamp((b-bs)*9.+.22*w,-1.,1.);
+  vec2 q=p+.75*vec2(vn(p*1.1+4.),vn(p*1.1+11.));vec2 qs=q+sh*.12;float b0=.31*vn(q)+.16*vn(q*2.1+3.)+.38*vn(q*.55+2.),b=b0+.093*vn(q*4.3+9.)+.056*vn(q*8.7+1.),bs=b-b0+.31*vn(qs)+.16*vn(qs*2.1+3.)+.38*vn(qs*.55+2.),w=vn(q*9.)*.6+vn(q*21.)*.4-.5,t=smoothstep(.35,.63,b+.17*w),rel=clamp((b-bs)*9.+.22*w,-1.,1.);
   // overhead they are heaviest; near the strip their undersides carry its colour
   vec3 g=uGrey*vec3(.80,.90,1.16)*(.085+.50*t)*(1.+.55*rel)*mix(1.10,.52,smoothstep(.10,.75,h))*mix(vec3(1.),vec3(1.40,1.0,.82),uK.z*near*exp(-h*2.2));g+=uK.z*mix(vec3(.70,.20,.075),vec3(1.05,.36,.085),near)*(max(0.,rel)*.62+.10*t)*(.25*side*side+near)*exp(-h*4.6)*.56;
   float top=mix(.035,.165,near)+.42*(b-.46)*mix(.35,1.,near),open=1.-smoothstep(top-.012,top+.045+.05*t,e+.05*w*(.4+near));
@@ -262,7 +268,7 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  if(uK.y>.01){vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x+7.:d.xy/a.z+13.;q*=130.;vec2 i=floor(q),f=fract(q)-.5;float r=h2(i);
   c+=uK.y*clear*(1.-uF.w*.45)*smoothstep(.0,.3,e)*step(.965,r)*smoothstep(.2,.02,length(f-(vec2(h2(i+3.),h2(i+9.))-.5)*.5))*(.12+.7*fract(r*337.))*vec3(.85,.92,1.);
   if(uB.x>.5){float md=dot(d,uSun);c+=uK.y*clear*(vec3(.85,.88,.9)*(.75+.35*vn(d.xy*90.))*smoothstep(.99990,.99993,md)+vec3(.12,.15,.2)*pow(max(0.,md),220.));}}
- if(uK.x>.01){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6*(1.-uG);
+ if(uK.x>.01&&uG<.99){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6*(1.-uG);
   g+=uF.z*vec3(.55,.65,.95)*(.25+1.5*m*m);c=mix(c,g,clamp(cv,0.,1.));}
  c+=uF.w*vec3(.085,.060,.040)*exp(-max(e,0.)*4.);
  if(uG>.01)c=mix(c,heavy(d,e,side,sd),uG);
