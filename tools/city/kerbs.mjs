@@ -1,4 +1,4 @@
-// node tools/city/kerbs.mjs [baseline directory] [--quick]. See docs/KERBS.md.
+// node tools/city/kerbs.mjs [baseline directory] [--quick].
 // Route samples are grouped by tile, not clipped at tile boundaries. Measure the actual lay callback including relief and decks.
 import fs from 'node:fs'; import { gunzipSync } from 'node:zlib'; import earcut from 'earcut';
 import { decodeTile, sections } from './decode.mjs'; import { loadCityWorld } from '../city-world.mjs';

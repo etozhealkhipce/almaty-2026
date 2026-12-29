@@ -23,5 +23,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: node tools/check-ready.mjs
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm audit signatures || (sleep 15 && npm audit signatures)
       - run: npm run build

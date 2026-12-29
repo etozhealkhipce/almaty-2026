@@ -69,6 +69,9 @@ export async function createRig({ init } = {}) {
       const base = sup[0].y, d = wrap(s.a - A); if (Math.abs(d) > 1e-9) { const sn = Math.sin(d / 2), cs = Math.cos(d / 2), { x, y: yy, z, w } = q; q.x = cs * x + sn * z; q.y = cs * yy + sn * w; q.z = cs * z - sn * x; q.w = cs * w - sn * yy; const ox = om.x, k = Math.cos(d), t = Math.sin(d); om.x = ox * k + om.z * t; om.z = om.z * k - ox * t; axes(); A = head(); }
       // turning and leaning are given (and what is left between his lean and theirs is taken back), the pitch is Jolt's
       const sa = Math.sin(s.a), ca = Math.cos(s.a), pv = om.x * ca - om.z * sa, ro = -(c.leanV || 0) - 14 * (c.lean - Math.atan2(r.y, u.y)); om.x = ca * pv - sa * ro; om.z = -sa * pv - ca * ro; om.y = c.yr || 0;
+      // c.glue: a lean that comes faster than he could fall takes his weight down with it (and up again), or the wheels would leave the road in every quick bend
+      // (a wheel that is up by a few millimetres while he throws the bicycle over still counts, and is taken back to the road)
+      if (c.glue) { patch(); const near = rig.contacts || Math.abs(ro) > 1.5 && rig.gap[0] < .05 && rig.gap[1] < .05, k = near ? ca * ro * p.x - sa * ro * p.z : 0; if (near) { vel.y += k - (rig.sink || 0); if (Math.abs(ro) > 1.5 && !sup[0].kerb && !sup[1].kerb && rig.vy > c.climb + .03) vel.y -= (rig.vy - c.climb) * .5; } rig.sink = k; }
       // the speed that counts is the one of the rear tyre on the road: from there to the middle of the mass
       const gx = -sa * s.v - ca * s.vl, gz = -ca * s.v + sa * s.vl; patch(); vel.x = gx - (om.y * p.z - om.z * p.y); vel.z = gz - (om.x * p.y - om.y * p.x);
       rv.Set(0, Y - base, 0); qt.Set(q.x, q.y, q.z, q.w); bi.SetPositionAndRotation(M.id, rv, qt, J.EActivation_Activate); v3.Set(vel.x, vel.y, vel.z); bi.SetLinearVelocity(M.id, v3); v3.Set(om.x, om.y, om.z); bi.SetAngularVelocity(M.id, v3);

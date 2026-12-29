@@ -83,13 +83,22 @@ export function packCentre(W) {
 /** ground(x,z): the bare terrain, without decks (hg.y of the city) */
 export function createLayers({ W = null, at = () => 1, q = null, load = null, centre = null, ground = null, relief = null, kerb = null, own = null } = {}) {
   const tiles = new Map(), S = 512; let last = null, lk = NaN;
+  // slabs over ditches and potholes of a tile by cells of 4 m, in their old order: a street has a hundred of each, a wheel meets one or two. Built when somebody first asks there
+  const small = new WeakMap(), NONE = [], place = (M, x, z, r, o) => { for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((z - r) / C); j <= Math.floor((z + r) / C); j++) { const k = i * 4096 + j, l = M.get(k); l ? l.push(o) : M.set(k, [o]); } };
+  let st = null, si = null, sk = NaN, sc = NONE, sh = NONE;
+  /** sc, sh: the slabs and the holes that may lie at (a, b) of tile t */
+  function near(t, a, b) {
+    if (t !== st) { st = t; sk = NaN; si = small.get(t); if (!si || si.a !== t.covers || si.b !== t.holes) { si = { a: t.covers, b: t.holes, c: new Map(), h: new Map() }; for (const c of t.covers || []) place(si.c, c.x, c.z, Math.hypot(c.r, Math.max(Math.abs(c.lo), Math.abs(c.hi))) + .01, c); for (const h of t.holes || []) place(si.h, h[0], h[1], h[2] + .01, h); small.set(t, si); } }
+    const k = Math.floor(a / C) * 4096 + Math.floor(b / C); if (k !== sk) { sk = k; sc = si.c.get(k) || NONE; sh = si.h.get(k) || NONE; }
+  }
   const get = (x, z) => { const i = Math.floor(x / S), j = Math.floor(z / S), k = i * 4096 + j; if (k !== lk) { lk = k; last = tiles.get(k) || null; } return last; };
   /** m metres over the terrain. A tile that is not here yet: the raster, as before */
   function lay(x, z) {
     if (q && !q.inCentre(x, z)) {
       const p = get(x, z)?.p; let y = p ? look(p, x - Math.floor(x / S) * S, z - Math.floor(z / S) * S) : NaN; const hole = y !== y; if (hole) y = level(at(x, z)); const t = q.get(x, z); if (relief && y > .1 && y < .15) y += relief(x, z); /* the bumps of the lawns, src/relief.js; 0 on all that is no lawn */ if (kerb && y > .16 && y < .175) y += kerb(x, z); /* a sunken kerb stone, src/kerb.js */
-      if (t?.covers) for (const c of t.covers) { if (c.y <= y) continue; const dx = x - t.X - c.x, dz = z - t.Z - c.z, u = dx * c.ux + dz * c.uz, v = dz * c.ux - dx * c.uz; if (u < c.r && u > -c.r && v > c.lo && v < c.hi) y = c.from === undefined ? c.y : Math.max(y, c.y + (c.from - c.y) * (v - c.lo) / (c.hi - c.lo)); } /* slabs over the ditches */
-      if (t?.holes && y === 0) for (const h of t.holes) { const dx = x - t.X - h[0], dz = z - t.Z - h[1]; if (dx * dx + dz * dz > h[2] * h[2]) continue; const c = Math.cos(h[4]), s = Math.sin(h[4]), a = (dx * c + dz * s) / h[2], b = (dz * c - dx * s) / h[3], r = a * a + b * b; if (r < 1) y = -h[5] * Math.sqrt(1 - r); } /* potholes */
+      if (t && (t.covers || t.holes)) near(t, x - t.X, z - t.Z); else sc = sh = NONE;
+      for (const c of sc) { if (c.y <= y) continue; const dx = x - t.X - c.x, dz = z - t.Z - c.z, u = dx * c.ux + dz * c.uz, v = dz * c.ux - dx * c.uz; if (u < c.r && u > -c.r && v > c.lo && v < c.hi) y = c.from === undefined ? c.y : Math.max(y, c.y + (c.from - c.y) * (v - c.lo) / (c.hi - c.lo)); } /* slabs over the ditches */
+      if (y === 0) for (const h of sh) { const dx = x - t.X - h[0], dz = z - t.Z - h[1]; if (dx * dx + dz * dz > h[2] * h[2]) continue; const c = Math.cos(h[4]), s = Math.sin(h[4]), a = (dx * c + dz * s) / h[2], b = (dz * c - dx * s) / h[3], r = a * a + b * b; if (r < 1) y = -h[5] * Math.sqrt(1 - r); } /* potholes */
       if (t?.cuts) y = crossingHeight(t.cuts, x - t.X, z - t.Z, y);
       return t?.floors ? deck(t, x, z, y, hole, p) : y;
     }
