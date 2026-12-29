@@ -51,10 +51,10 @@ ${TNOISE}`)
   vec2 lean=vec2(c,s)*l*(.25+.75*fract(bl*7.))+vec2(.35,.1)*l*(.2+.5*vn(w*.4));
   transformed=vec3(w.x+c*.02,F.x-F.w*smoothstep(${FADE.map(v => v.toFixed(1)).join()},dc)-.008,w.y+s*.02)+vec3(-s*wd*position.y,0.,c*wd*position.y)+vec3(lean.x,l,lean.y)*position.z;
   // straw among the green; against the sun it shines through
-  vec3 gr=dryLawn(mix(vec3(.13,.15,.05),vec3(.20,.19,.085),h1),w);gr=mix(gr,vec3(.36,.29,.15),(.25+.5*clump)*step(.55,fract(h1*13.+bl)));
+  vec3 gr=dryLawn(mix(vec3(.13,.15,.05),vec3(.20,.19,.085),h1),w);gr=mix(gr,vec3(.36,.29,.15),(.25+.5*clump)*step(.55,fract(h1*13.+bl)));gr=mix(gr,mix(vec3(.25,.26,.11),vec3(.42,.36,.21),smoothstep(.1,.7,F.z)),.42);/* no darker than the ground they stand on */
   gr*=mix(vec3(1.),F.w<0.?vec3(.66,.80,.64):vec3(1.14,1.08,1.),min(1.,abs(F.w)*11.));
-  float th=max(0.,dot(normalize(w-uEye.xz+1e-4),uWx[9].xz));
-  vB=vec4(gr*mix(.55,1.45+.9*th*th*step(.02,uWx[9].y),position.z*clamp(l/.08,.6,1.)),1.);}`);
+  float th=max(0.,dot(normalize(w-uEye.xz+1e-4),uWx[9].xz)/max(.35,length(uWx[9].xz)))*smoothstep(1.02,.6,uWx[9].y);
+  vB=vec4(gr*mix(.78,1.45+.9*th*th*step(.02,uWx[9].y),position.z*clamp(l/.08,.6,1.)),1.);}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;').replace('#include <map_fragment>', 'diffuseColor.rgb=max(vB.rgb,vec3(0.));/* at the rim of a blade the colour is reckoned on past the tip, below nothing */').replace('#include <normal_fragment_begin>', ONESIDE).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.3;material.specularColorBlended*=.3;material.specularF90=.1;'); };
   const o = new THREE.Mesh(g, m); o.name = 'grass'; o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
