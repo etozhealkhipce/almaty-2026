@@ -8,6 +8,9 @@ import { CLIPS, loadClips, sample } from './clips.js';
 import { createMotion, createInertia, pace } from './motion.js';
 import { fetchBody, bodyWithin } from './hero-body.js';
 import { FIT, fitOf } from './fit.js';
+import { BODY, loadBody, createBody } from './body.js';
+import { gait } from './stride.js';
+import { PARTS } from './doll.js';
 import { lit } from './garage/lamp.js';
 await MeshoptSimplifier.ready;
 
@@ -901,8 +904,10 @@ function arm(p, n, s, k) {
   // the forearm turns half the way with the palm
   _c.copy(P0).applyQuaternion(WQ[fo]); _c.addScaledVector(_b, -_c.dot(_b)).normalize(); hp.copy(P0).applyQuaternion(hQ); hp.addScaledVector(_b, -hp.dot(_b)).normalize();
   if (hp.lengthSq() > .1) { const a = Math.atan2(_d.crossVectors(_c, hp).dot(_b), _c.dot(hp)); WQ[fo].premultiply(_q.setFromAxisAngle(_b, a * .55)); }
-  WP[ha].copy(tg); WQ[ha].copy(hQ);
-  const curl = F['curl' + n];
+  WP[ha].copy(tg); WQ[ha].copy(hQ); fingers(p, n, k);
+}
+function fingers(p, n, k) {
+  const ha = B['hand' + n], curl = F['curl' + n]; hQ.copy(WQ[ha]);
   for (const [f, j] of [['thumb', 0], ['index', 1], ['rest', 2]]) {
     const b1 = B[f + '1' + n], b2 = B[f + '2' + n], a = p[curl + j]; child(b1, ha);
     const ax = j === 0 ? thumbAxis[k] : curlAxis[k];
@@ -1037,10 +1042,10 @@ function prone(p, push) {
 /* ================= the hero ================= */
 /** for tools/bake-clips.mjs: the pose layout and the trunk solver, so that motion capture is baked into the same numbers */
 export const RIG = { F, SIZE: () => SIZE, B, WP, WQ, trunk, neutral, BONES, UA, FA, THIGH, SHIN, HIP, ANKLE, GRIP, HAND: { F: HANDF, P: HANDP, W: HANDW, at: handPt } };
-export function createHero(own = null) { loadClips(F); const g = build(own); let s; do s = g.next(); while (!s.done); return s.value; }
+export function createHero(own = null) { loadClips(F); loadBody(); const g = build(own); let s; do s = g.next(); while (!s.done); return s.value; }
 /** the same hero, built one part per task so that the page can paint in between; onStep(0…1) */
 export async function createHeroAsync(onStep) {
-  const clips = loadClips(F), g = build(await bodyWithin(BONES.length, 10000)); let s, t = performance.now();
+  const clips = Promise.all([loadClips(F), loadBody()]), g = build(await bodyWithin(BONES.length, 10000)); let s, t = performance.now();
   while (!(s = g.next()).done) {
     if (performance.now() - t < 30) continue;               // hand the page back about every 30 ms
     onStep?.(done / 8); await new Promise(r => setTimeout(r, 0)); t = performance.now();
@@ -1099,7 +1104,7 @@ function* build(own) {
 
   /** other clothes that came as files (src/garage/wardrobe.js): body {geo, material} instead of his own, hat and shoes one mesh each on the same bones; null: what he has here */
   function wear({ body: suit = null, hat = null, shoes = null } = {}) {
-    mesh.geometry = suit ? suit.geo : geo; mesh.material = suit ? suit.material : skin; if (extra.hat) extra.hat.visible = !hat;
+    stiff = !own || !!suit || !!shoes; mesh.geometry = suit ? suit.geo : geo; mesh.material = suit ? suit.material : skin; if (extra.hat) extra.hat.visible = !hat;
     for (const [slot, g] of [['lid', hat], ['shoes', shoes]]) { let m = extra[slot]; if (!g) { if (m) m.visible = false; continue; } if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g.geo, g.material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); } m.geometry = g.geo; m.material = g.material; m.visible = true; }
   }
 
@@ -1122,7 +1127,7 @@ function* build(own) {
       front = name === 'getupFront' || (name === 'getup' && _d.set(0, 0, -1).applyQuaternion(WQ[B.chest]).y < -.15);
       name = 'getup';
     }
-    if (ONE_SHOT[name] || ALIAS[name]) { forced = { name, loop: loop || !!ALIAS[name], onDone, dur: ONE_SHOT[name] || 1e9, h: clamp(opts?.h ?? .9, .3, 1.4), side: opts?.side ?? 1 }; base = ''; return; }
+    if (ONE_SHOT[name] || ALIAS[name]) { forced = { name, loop: loop || !!ALIAS[name], onDone, dur: name === 'getup' && rising ? rising.T : ONE_SHOT[name] || 1e9, h: clamp(opts?.h ?? .9, .3, 1.4), side: opts?.side ?? 1 }; base = ''; return; }
     if (!UPPER[name]) { const c = CLIPS.by[name]; return c && !name.startsWith('mm:') ? playClip(name, c, opts || {}) : 0; }
     let l = layers.find(x => x.name === name);
     if (!l) { // one at a time
@@ -1559,6 +1564,10 @@ function* build(own) {
     const l = Math.hypot(dx, dz); if (!(l > 0) || !(power > 0)) return; const c = Math.cos(lastYaw), s = Math.sin(lastYaw), k = Math.min(1.5, power) * 6.5 / l, x = (dx * c - dz * s) * k, z = (dx * s + dz * c) * k;
     hit.on = true; hit.vx = clamp(hit.vx + x, -9, 9); hit.vz = clamp(hit.vz + z, -9, 9); hit.vt = clamp(hit.vt + side * z * .8, -7, 7);
   }
+  function hitStep(dt) {
+    if (!hit.on) return; const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n; for (let i = 0; i < n; i++) { hit.vx += (-150 * hit.x - 11 * hit.vx) * h; hit.vz += (-150 * hit.z - 11 * hit.vz) * h; hit.vt += (-130 * hit.t - 11 * hit.vt) * h; hit.x += hit.vx * h; hit.z += hit.vz * h; hit.t += hit.vt * h; hit.hx += (hit.x - hit.hx) * (1 - Math.exp(-14 * h)); hit.hz += (hit.z - hit.hz) * (1 - Math.exp(-14 * h)); }
+    if (Math.abs(hit.x) + Math.abs(hit.z) + Math.abs(hit.t) + (Math.abs(hit.vx) + Math.abs(hit.vz) + Math.abs(hit.vt)) * .1 < .002) hit.on = false;
+  }
   /** the last word on the kinds with a long reach: what sways and leans him after the pose must not pull a hand off its place. The trunk gives way, the arms keep a soft elbow */
   function reachFor(p) {
     for (let i = 0; i < 8; i++) {
@@ -1592,10 +1601,9 @@ function* build(own) {
       const to = q && q.aim != null ? wrapA(q.aim - yaw) : yawRate * .1; leadH += (clamp(to * .8, -1.05, 1.05) - leadH) * (1 - Math.exp(-13 * dt)); leadS += (leadH - leadS) * (1 - Math.exp(-10 * dt)); p[F.spine + 1] += leadS * .24; p[F.head + 1] += leadH - leadS * .24;
     }
     // a blow that does not floor him: the trunk goes with it and springs back, the head comes after, the hips give a little
-    if (hit.on) {
-      const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n; for (let i = 0; i < n; i++) { hit.vx += (-150 * hit.x - 11 * hit.vx) * h; hit.vz += (-150 * hit.z - 11 * hit.vz) * h; hit.vt += (-130 * hit.t - 11 * hit.vt) * h; hit.x += hit.vx * h; hit.z += hit.vz * h; hit.t += hit.vt * h; hit.hx += (hit.x - hit.hx) * (1 - Math.exp(-14 * h)); hit.hz += (hit.z - hit.hz) * (1 - Math.exp(-14 * h)); }
+    hitStep(dt); if (hit.on) {
       const k = riding ? .7 : 1; p[F.spine + 2] -= hit.x * k; p[F.spine] -= hit.z * k; p[F.spine + 1] += hit.t * k; p[F.hips] += hit.x * .13 * k; p[F.hips + 2] += hit.z * .13 * k; p[F.hips + 1] -= .05 * Math.min(1, Math.abs(hit.x) + Math.abs(hit.z)) * k;
-      p[F.head + 2] += (hit.x - hit.hx) * 1.1; p[F.head] += (hit.z - hit.hz) * 1.1; p[F.head + 1] -= hit.t * .6; if (Math.abs(hit.x) + Math.abs(hit.z) + Math.abs(hit.t) + (Math.abs(hit.vx) + Math.abs(hit.vz) + Math.abs(hit.vt)) * .1 < .002) hit.on = false;
+      p[F.head + 2] += (hit.x - hit.hx) * 1.1; p[F.head] += (hit.z - hit.hz) * 1.1; p[F.head + 1] -= hit.t * .6;
     }
     // looking at what matters
     const t = state.look ? lookP.set(state.look.x ?? state.look[0], state.look.y ?? state.look[1], state.look.z ?? state.look[2]) : lookTarget;
@@ -1661,6 +1669,85 @@ function* build(own) {
   /** the face moves k of the way to: left brow, right brow, frown, smile */
   function mood(p, k, l, r, frown, smile) { p[F.brow] = lerp(p[F.brow], l, k); p[F.brow + 1] = lerp(p[F.brow + 1], r, k); p[F.frown] = lerp(p[F.frown], frown, k); p[F.smile] = lerp(p[F.smile], smile, k); }
 
+  /* ---------- on foot, thrown and getting up: his bones as they were recorded (body.js), or as the engine has them (doll.js) ---------- */
+  let man = null, rising = null, stiff = !own; const alone = { vx: 0, vz: 0, ax: 0, az: 0, a: 0, w: 0, aim: null, mv: null, ph: 0, go: false, id: 0 }, cg = { i: 0, u: 0, T: 1, k: 1 }, cycleAt = v => 1 / gait(v, cg).T, opts = { air: 0, stiff: false, view: undefined, look: null, hit: null }, seen_ = [0, 0, 0], bq = new THREE.Quaternion(), bp = V();
+  /** what no recording has: box, jaw, lids, fingers; then the turns against the parents go to the bones */
+  function wearBones(p) {
+    child(B.pack, B.chest); WQ[B.pack].copy(WQ[B.chest]); for (const [n, a] of [['jaw', -p[F.jaw]], ['lids', -p[F.blink] * .5]]) WQ[B[n]].copy(WQ[B.head]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), a)); fingers(p, 'L', 0); fingers(p, 'R', 1); WQ[0].identity();
+    for (let i = 1; i < BONES.length; i++) bones[i].quaternion.copy(_q.copy(WQ[B[BONES[i].parent]]).invert().multiply(WQ[i])); bones[B.hips].quaternion.copy(WQ[B.hips]); bones[B.hips].position.copy(WP[B.hips]); bones[0].position.set(0, 0, 0); bones[0].quaternion.identity();
+  }
+  /** the present bones told as pose numbers: what getting on the bicycle and lifting it go on from */
+  function tell(p) {
+    const angles = (q, n) => { _e.setFromQuaternion(q, 'YXZ'); set(p, n, -_e.x, _e.y, _e.z); }; neutral(p); const h = WP[B.hips]; set(p, 'hips', h.x, h.y, h.z); angles(WQ[B.hips], 'hipsR'); angles(_q2.copy(WQ[B.hips]).invert().multiply(WQ[B.chest]), 'spine'); angles(_q2.copy(WQ[B.chest]).invert().multiply(WQ[B.head]), 'head'); _q2.copy(WQ[B.chest]).invert();
+    for (const [n, s] of SIDES) { const ha = B['hand' + n], ft = B['foot' + n], q = WQ[ha]; hf.copy(HANDF(s)).applyQuaternion(q); hp.copy(HANDP(s)).applyQuaternion(q); const w = WP[ha]; set(p, 'hand' + n, w.x + hf.x * GRIP[0] + hp.x * GRIP[1], w.y + hf.y * GRIP[0] + hp.y * GRIP[1], w.z + hf.z * GRIP[0] + hp.z * GRIP[1]); set(p, 'handF' + n, hf.x, hf.y, hf.z); set(p, 'handP' + n, hp.x, hp.y, hp.z);
+      v0.addVectors(WP[B['arm' + n]], w).multiplyScalar(-.5).add(WP[B['fore' + n]]).applyQuaternion(_q2).normalize(); set(p, 'elbow' + n, v0.x, v0.y, v0.z); set(p, 'curl' + n, .3, .38, .45);
+      const a = WP[ft]; set(p, 'foot' + n, a.x, a.y, a.z); _e.setFromQuaternion(WQ[ft], 'YXZ'); set(p, 'footR' + n, _e.x, _e.y); v0.addVectors(WP[B['thigh' + n]], a).multiplyScalar(-.5).add(WP[B['shin' + n]]); v0.z -= .02; v0.normalize(); set(p, 'knee' + n, v0.x, v0.y, v0.z); }
+  }
+  const fromMan = () => { const { P, Q, names } = man; for (let i = 0; i < names.length; i++) { const b = B[names[i]]; WQ[b].fromArray(Q, i * 4); WP[b].fromArray(P, i * 3); } };
+  /** the thrown body: every bone turned as the solid it belongs to, set together from the hips */
+  function asDoll(d) {
+    group.updateWorldMatrix(true, false); gInv.copy(group.matrixWorld).invert(); bq.setFromRotationMatrix(group.matrixWorld).invert(); WP[B.hips].fromArray(d.p).applyMatrix4(gInv);
+    for (const n of man.names) { const i = B[n], q = d.turns[n] || d.turns.chest, u = BONES[i].parent; WQ[i].set(q.x, q.y, q.z, q.w).premultiply(bq); if (u !== 'root') child(i, B[u]); }
+  }
+  /** a frame of him on foot, thrown or getting up. false: the pose numbers have to do it */
+  function bodily(dt, state, yaw) {
+    if (!man) { if (!BODY.ready) return false; man = createBody(n => BONES[B[n]].pos); } const d = state.doll, foot = base === 'idle' || base === 'walk' || base === 'run', up = base === 'getup' && rising; if (!d && !foot && !up) return false;
+    let k = d ? 'doll' : up ? 'rise' : 'foot'; if (d) { asDoll(d); man.forget(); } else if (up) { man.play(rising.name, Math.min(clipT, rising.T) * 30, rising.m); fromMan(); }
+    else {
+      rising = null; let s = state.pace; if (!s) { s = alone; const v = Math.abs(state.speed || 0); s.vx = mv.x; s.vz = mv.z; s.ax = mv.ax; s.az = mv.az; s.a = yaw; s.w = yawRate; s.go = v > .1; if (s.go) s.ph = (s.ph + dt * cycleAt(v)) % 1; }
+      hitStep(dt); const t = state.look || lookTarget; if (t) { lookP.set(t.x ?? t[0], t.y ?? t[1], t.z ?? t[2]).applyMatrix4(gInv.copy(group.matrixWorld).invert()); seen_[0] = lookP.x; seen_[1] = lookP.y; seen_[2] = -lookP.z; }
+      opts.air = state.air || 0; opts.stiff = stiff; opts.view = state.view; opts.look = t ? seen_ : null; opts.hit = hit; man.step(dt, s, Math.abs(state.speed || 0), gPos.x, gPos.y, gPos.z, yaw, mv, state.ground, opts); contacts = man.bits; fromMan();
+    }
+    tell(out); out[F.jaw] = d ? .06 : 0; blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5; if (blinkT < 0) out[F.blink] = Math.sin(Math.PI * -blinkT / .14); out[F.blink] = sat(out[F.blink]) + .02; if (d || up && clipT < 1.2) mood(out, 1, .001, .001, .003, -1);
+    if (foot && (state.lift || bent > .003)) { lifting(out, state, dt); solve(out, bones); k = 'lift'; } else { if (!foot) bent = held = 0; wearBones(out); }
+    fin1.set(fin0); fin0.set(out); inertia.adopt(fin0, fin1); join(k, dt); uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
+    layers.length = 0; state.ride?.park?.(!d && state.mode !== 'ragdoll'); return true;
+  }
+
+  /* Whoever told the bones before (the pose numbers on the bicycle, a recording, the engine): the picture goes on from where it was with the speed it had, and what is left over dies away */
+  const NBN = BONES.length, seam = { k: '', left: 0, half: .1, fresh: 0, off: new Float64Array(NBN * 3 + 3), vel: new Float64Array(NBN * 3 + 3), a: new Float64Array(NBN * 4), b: new Float64Array(NBN * 4), raw: new Float64Array(NBN * 4), ap: V(), bp: V(), rp: V(), dt: 1 / 60, has: false }, HALVES = { doll: .035, rise: .16, foot: .1, lift: .07, pose: .07 };
+  const js = new Float64Array(3), rel = (A, i, B_, j) => { const x = A[i], y = A[i + 1], z = A[i + 2], w = A[i + 3], p = -B_[j], q = -B_[j + 1], r = -B_[j + 2], s = B_[j + 3], W = w * s - x * p - y * q - z * r, k = 1 / (Math.abs(W) < .08 ? (W < 0 ? -.08 : .08) : W); js[0] = (w * p + x * s + y * r - z * q) * k; js[1] = (w * q - x * r + y * s + z * p) * k; js[2] = (w * r + x * q - y * p + z * s) * k; };
+  function join(k, dt) {
+    const S = seam, hb = bones[B.hips], n3 = NBN * 3; if (S.k !== k || S.left > 0) { // the hips told from the group, the root folded in
+      if (bones[0].position.lengthSq() || bones[0].quaternion.w < 1) { hb.position.applyQuaternion(bones[0].quaternion).add(bones[0].position); hb.quaternion.premultiply(bones[0].quaternion); bones[0].position.set(0, 0, 0); bones[0].quaternion.identity(); } }
+    if (dt > 0 && S.has && S.k !== k && S.k) {
+      group.updateWorldMatrix(true, false); gInv.copy(group.matrixWorld).invert(); bq.setFromRotationMatrix(gInv); // what was shown, told from where the group is now
+      for (const [a, p] of [[S.a, S.ap], [S.b, S.bp]]) { const o = B.hips * 4; _q.fromArray(a, o).premultiply(bq).toArray(a, o); p.applyMatrix4(gInv); }
+      if (S.ap.distanceToSquared(hb.position) < 4) { S.left = 1; S.half = HALVES[k] ?? .1; if (S.k === 'doll' && k === 'pose') S.half = .13; S.fresh = 2;
+        for (let i = 1; i < NBN; i++) { const q = bones[i].quaternion.toArray(S.raw, i * 4), r = i * 3; rel(S.a, i * 4, S.raw, i * 4); S.off[r] = js[0]; S.off[r + 1] = js[1]; S.off[r + 2] = js[2]; rel(S.a, i * 4, S.b, i * 4); for (let c = 0; c < 3; c++) S.vel[r + c] = clamp(js[c] / S.dt, -6, 6); }
+        for (const [c, x] of ['x', 'y', 'z'].entries()) { S.off[n3 + c] = S.ap[x] - hb.position[x]; S.vel[n3 + c] = clamp((S.ap[x] - S.bp[x]) / S.dt, -3, 3); } S.rp.copy(hb.position); } else S.left = 0;
+    }
+    if (S.left > 0 && dt > 0) {
+      const y = 1.386 / S.half, e = Math.exp(-y * dt), first = S.fresh === 2; if (S.fresh === 1) { for (let i = 1; i < NBN; i++) { bones[i].quaternion.toArray(S.b, i * 4); rel(S.b, i * 4, S.raw, i * 4); for (let c = 0; c < 3; c++) S.vel[i * 3 + c] -= clamp(js[c] / dt, -6, 6); } for (const [c, x] of ['x', 'y', 'z'].entries()) S.vel[n3 + c] -= clamp((hb.position[x] - S.rp[x]) / dt, -3, 3); }
+      if (S.fresh) S.fresh--; let big = 0; for (let i = 3; i < n3 + 3; i++) { const j = S.vel[i] + S.off[i] * y; S.off[i] = e * (S.off[i] + j * dt); S.vel[i] = e * (S.vel[i] - j * y * dt); big = Math.max(big, Math.abs(S.off[i])); } if (big < 4e-4 && !first) S.left = 0;
+      for (let i = 1; i < NBN; i++) { const r = i * 3, a = S.off[r], b = S.off[r + 1], c = S.off[r + 2], l = 1 / Math.sqrt(1 + a * a + b * b + c * c); bones[i].quaternion.premultiply(_q.set(a * l, b * l, c * l, l)); } hb.position.x += S.off[n3]; hb.position.y += S.off[n3 + 1]; hb.position.z += S.off[n3 + 2];
+    }
+    S.k = k; if (dt <= 0) return; { const t = S.b; S.b = S.a; S.a = t; S.bp.copy(S.ap); } for (let i = 1; i < NBN; i++) bones[i].quaternion.toArray(S.a, i * 4); S.ap.copy(hb.position); _q2.copy(hb.quaternion); if (bones[0].position.lengthSq() || bones[0].quaternion.w < 1) { S.ap.applyQuaternion(bones[0].quaternion).add(bones[0].position); _q2.premultiply(bones[0].quaternion); }
+    bq.setFromRotationMatrix(group.matrixWorld); _q2.premultiply(bq).toArray(S.a, B.hips * 4); S.ap.applyMatrix4(group.matrixWorld); S.dt = dt; S.has = true;
+  }
+
+  /* ---------- how he gets up: the recording that begins most like he lies ---------- */
+  const RISES = ['upBelly', 'upBelly2', 'upBack'], heading = (a, b) => Math.atan2(-(a.x - b.x), -(a.z - b.z)), rise_ = { name: '', m: 1, goal: null, phi: 0, best: 0 }, iq = new THREE.Quaternion(), rollOf = q => { up.set(0, 1, 0).applyQuaternion(iq.copy(q).invert()); return Math.atan2(up.x, up.z); };
+  /** the first frame of a recording into WQ and WP (they are told anew with every frame) */
+  const opening = (name, m) => { man.play(name, 0, m); man.forget(); fromMan(); };
+  /** d: the body of physics.js that lies there; free(x, z): can he stand there. Told again and again while he gathers himself; choose: which recording it will be */
+  function gather(d, free, choose) {
+    if (!man || !d.turns) return false; const T = d.turns, tq = n => _q.set(T[n].x, T[n].y, T[n].z, T[n].w);
+    if (choose) { rise_.best = 1e9; for (const name of RISES) for (const m of [1, -1]) { opening(name, m); let c = 0; for (const [b, w] of [['hips', 1], ['chest', 1.4]]) { const a = up.set(0, 1, 0).applyQuaternion(iq.copy(WQ[B[b]]).invert()), e = right.set(0, 1, 0).applyQuaternion(iq.copy(tq(b)).invert()); c += w * a.angleTo(e); }
+        for (const n in PARTS) { const p = PARTS[n]; if (!p.on) continue; const u = PARTS[p.on].bone; iq.copy(WQ[B[u]]).invert().multiply(WQ[B[p.bone]]); _q2.set(T[u].x, T[u].y, T[u].z, T[u].w).invert().multiply(tq(p.bone)); c += .16 * iq.angleTo(_q2); }
+        const w = spot(d); if (!free(w.x, w.z)) c += 3; if (c < rise_.best) { rise_.best = c; rise_.name = name; rise_.m = m; } }
+      opening(rise_.name, rise_.m); rise_.goal = {}; for (const n in PARTS) { const p = PARTS[n]; if (!p.on) continue; const g = iq.copy(WQ[B[PARTS[p.on].bone]]).invert().multiply(WQ[B[p.bone]]); rise_.goal[n] = { x: g.x, y: g.y, z: g.z, w: g.w }; } rise_.phi = rollOf(WQ[B.chest]); }
+    const e = wrapA(rollOf(tq('chest')) - rise_.phi); d.gather(rise_.goal, Math.abs(e) < .12 ? 0 : clamp(e * 3.4, -3.6, 3.6)); return Math.abs(e);
+  }
+  /** where the recording in WP has to stand so that it begins where he lies: {x, z, a} */
+  function spot(d) { const n = d.points.neck, p = d.points.pelvis, a = wrapA(heading({ x: n[0], z: n[2] }, { x: p[0], z: p[2] }) - heading(WP[B.neck], WP[B.hips])), h = WP[B.hips], c = Math.cos(a), s = Math.sin(a); return { x: p[0] - h.x * c - h.z * s, z: p[2] + h.x * s - h.z * c, a }; }
+  /** he gets up now → {x, z, a: where he will stand, T: seconds}; the next play('getup') shows it */
+  function rise(d) { if (!man || !rise_.goal) return null; opening(rise_.name, rise_.m); const w = spot(d); rising = { name: rise_.name, m: rise_.m, T: BODY.by[rise_.name].T }; rise_.goal = null; return { ...w, T: rising.T }; }
+  /** how the bones of PARTS are turned now, world space, into out */
+  function turns(out_ = {}) { group.updateWorldMatrix(true, true); for (const n in PARTS) { const b = PARTS[n].bone, q = out_[b] ??= { x: 0, y: 0, z: 0, w: 1 }; _q.setFromRotationMatrix(bones[B[b]].matrixWorld); q.x = _q.x; q.y = _q.y; q.z = _q.z; q.w = _q.w; } return out_; }
+  /** the recorded poses of falling men, for the muscles of doll.js: {name: {solid: turn against the one it hangs on}} */
+  function fallPoses() { if (!BODY.ready) return null; man ??= createBody(n => BONES[B[n]].pos); const c = BODY.by.fall, o = {}; c.poses.forEach((name, i) => { man.play('fall', i, 1); man.forget(); fromMan(); const p = o[name] = {}; for (const n in PARTS) { const q = PARTS[n]; if (!q.on) continue; const g = iq.copy(WQ[B[PARTS[q.on].bone]]).invert().multiply(WQ[B[q.bone]]); p[n] = { x: g.x, y: g.y, z: g.z, w: g.w }; } }); return o; }
+
   /* ---------- per frame ---------- */
   function update(dt, state = {}) {
     dt = Math.min(dt || 0, .1); T += dt; dtNow = dt;
@@ -1677,14 +1764,13 @@ function* build(own) {
       if (base === '' && forced && forced.name === want) clipT = 0; else if (!forced) clipT = 0;
       // walking, running and standing are one continuous thing
       if (!(onFoot(base) && onFoot(want) && mm.ready)) broke = forced?.half || (want === 'fall' ? .05 : want === 'mount' || base === 'mount' || base === 'dismount' ? .07 : .1);
-      if (want === 'getup' && rag.k > .5) { broke = 0; inertia.reset(); }     // the ragdoll blend does the joining
       base = want;
     }
     clipT += dt;
     if (broke) { carry(); if (base === 'mount' || base === 'dismount') { onSide = forced?.side < 0 ? -1 : 1; own_ = !!forced?.side; if (base === 'mount') { if (own_ && relP.lengthSq() < 2) { stood_.set(fin0); retell(stood_, relP, relQ); retell(fin1, relP, relQ); inertia.adopt(stood_, fin1); } else besideIt(stood_); } } }
     const groupYaw = track(dt); lastM.copy(group.matrixWorld);
     if (CLIPS.ready && !mm.ready) mm.build();
-    feel(dt, state, base === 'ride');
+    feel(dt, state, base === 'ride'); if (bodily(dt, state, groupYaw)) return;
     const loco = mm.ready && (base === 'walk' || base === 'run' || base === 'idle'), clip = forced?.clip && forced.name === base ? forced : null;
     if (loco) locomote(cur, dt, state, groupYaw);
     else if (clip) { neutral(cur); contacts = clipAt(clip, clipT, cur); }
@@ -1771,106 +1857,14 @@ function* build(own) {
     if (blinkT < 0) out[F.blink] = Math.max(out[F.blink], Math.sin(Math.PI * -blinkT / .14));
     out[F.blink] = sat(out[F.blink]) + .02;
     if (riding && fit.low) reachFor(out);
-    fin1.set(fin0); fin0.set(out); solve(out, bones);
-    rag.clip = false;
-    if (rag.k > 0) applyRag();
+    fin1.set(fin0); fin0.set(out); solve(out, bones); join('pose', dt);
     uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
 
   }
-  /* ---------- ragdoll hook and joints ---------- */
+  /* ---------- joints ---------- */
   // the fixed list: world-space points, metres 
   const JOINTS = { head: 'head', neck: 'neck', pelvis: 'hips', shoulderL: 'armL', shoulderR: 'armR', elbowL: 'foreL', elbowR: 'foreR', handL: 'handL', handR: 'handR', hipL: 'thighL', hipR: 'thighR', kneeL: 'shinL', kneeR: 'shinR', footL: 'footL', footR: 'footR' };
-  const rag = { k: 0, clip: false, ground: null, has: {}, p: Object.fromEntries(Object.keys(JOINTS).map(n => [n, V()])) };
-  const cQ = BONES.map(() => new THREE.Quaternion()), cP = BONES.map(() => V()), gQ = BONES.map(() => new THREE.Quaternion()), gP = BONES.map(() => V());
-  const rq = new THREE.Quaternion(), rp = V(), up = V(), right = V(), back = V(), t0q = new THREE.Quaternion(), hipQ = new THREE.Quaternion(), chQ = new THREE.Quaternion(), inv = new THREE.Matrix4(), mA = V(), mB = V(), mC = V(), rm = new THREE.Matrix4();
-  const torsoQ = (u, r, out) => { up.copy(u).normalize(); right.copy(r).addScaledVector(up, -r.dot(up)).normalize(); back.crossVectors(right, up); return out.setFromRotationMatrix(rm.makeBasis(right, up, back)); };
-  const rootQ = new THREE.Quaternion(), rootP = V();
-  let low = 0;
-  const groundAt = v => { rp.copy(v).applyMatrix4(group.matrixWorld); return v.y + rag.ground(rp.x, rp.z) - rp.y; }, lowAt = () => low;
-  /**
-   * Drives the skeleton from a physics body. points: {name: [x,y,z] | {x,y,z}} in world space, or null to keep the last
-   * ones (for blending out). Needs head, shoulderL/R, handL/R, footL/R and pelvis or hipL/R; neck, elbows, knees and
-   * hips are optional. blend 0 = the current clip, 1 = the body. ground(x,z) → world height under the box (optional).
-   * Holds until the next call; ragdoll(null, 0) lets go. No allocations.
-   */
-  function ragdoll(points, blend = 1, ground = rag.ground) {
-    if (points) for (const n in rag.p) { const q = points[n]; rag.has[n] = !!q; if (q) Array.isArray(q) || ArrayBuffer.isView(q) ? rag.p[n].fromArray(q) : rag.p[n].copy(q); }
-    rag.k = sat(blend); rag.ground = ground;
-    if (rag.k > 0 || rag.clip) applyRag();
-  }
-  function applyRag() {
-    if (!rag.clip) { for (let i = 0; i < BONES.length; i++) { cQ[i].copy(WQ[i]); cP[i].copy(WP[i]); } rootQ.copy(bones[0].quaternion); rootP.copy(bones[0].position); rag.clip = true; }
-    group.updateWorldMatrix(true, false); inv.copy(group.matrixWorld).invert();
-    const P = rag.p, has = rag.has, L = rag.loc ??= Object.fromEntries(Object.keys(JOINTS).map(n => [n, V()]));
-    for (const n in L) L[n].copy(P[n]).applyMatrix4(inv);
-    if (!has.pelvis) L.pelvis.addVectors(L.hipL, L.hipR).multiplyScalar(.5);
-    const chestAt = mA.addVectors(L.shoulderL, L.shoulderR).multiplyScalar(.5);
-    if (!has.neck) L.neck.copy(chestAt);
-    torsoQ(mB.copy(chestAt).sub(L.pelvis), mC.copy(L.shoulderR).sub(L.shoulderL), chQ);
-    torsoQ(mB, has.hipL && has.hipR ? mC.copy(L.hipR).sub(L.hipL) : mC, hipQ);
-    // the clip pose in the group's space, for blending
-    const k = rag.k;
-    for (let i = 1; i < BONES.length; i++) gQ[i].copy(rootQ).multiply(cQ[i]);
-    const hipsP = WP[B.hips].copy(cP[B.hips]).applyQuaternion(rootQ).add(rootP).lerp(L.pelvis, k);
-    const put = (i, q) => WQ[i].copy(gQ[i]).slerp(q, k);
-    put(B.hips, hipQ);
-    for (const [n, t] of [['spine', .34], ['mid', .67], ['chest', 1]]) put(B[n], t0q.copy(hipQ).slerp(chQ, t));
-    child(B.spine, B.hips); child(B.mid, B.spine); child(B.chest, B.mid);
-    // neck and head lean the way the head point lies
-    mB.copy(L.head).sub(L.neck).normalize(); up.set(0, 1, 0).applyQuaternion(chQ); rq.setFromUnitVectors(up, mB);
-    put(B.neck, t0q.identity().slerp(rq, .5).multiply(chQ)); put(B.head, t0q.copy(rq).multiply(chQ));
-    child(B.neck, B.chest); child(B.head, B.neck);
-    for (const s of ['L', 'R']) { const c = B['clav' + s]; put(c, chQ); child(c, B.chest); child(B['arm' + s], c); }
-    // the box: if the floor is under it, the trunk is lifted onto it and the limbs still reach their points
-    packOn0();
-    const floorY = rag.ground;
-    low = floorY ? 0 : Math.min(L.footL.y, L.footR.y, L.handL.y, L.handR.y, L.pelvis.y) - .06;
-    const lift = k * Math.max(0, packDepth(floorY ? groundAt : lowAt));
-    if (lift > 0) { hipsP.y += lift; for (const n of ['spine', 'mid', 'chest', 'neck', 'head', 'clavL', 'clavR', 'armL', 'armR']) WP[B[n]].y += lift; packOn0(); }
-    for (const [s, side, n] of [['L', -1, 0], ['R', 1, 1]]) {
-      const sh = WP[B['arm' + s]], fo = B['fore' + s], ha = B['hand' + s], k2 = ss(0, .18, k);
-      reach(mA, sh, cP[ha], cP[B['arm' + s]], L['hand' + s], k);
-      if (has['elbow' + s]) mC.addVectors(sh, mA).multiplyScalar(-.5).add(L['elbow' + s]).addScaledVector(mB.set(0, 0, 1).applyQuaternion(chQ), .02); else mC.set(side * .6, -.3, .7).applyQuaternion(chQ);
-      clipPole(B['arm' + s], fo, ha, mC, k);
-      const el = ik(sh, mA, UA, FA, mC, ARM_MIN); WP[fo].copy(el);
-      _b.copy(el).sub(sh).normalize(); basisQ(_b, _pole, t0q).multiply(restArm[n]); WQ[B['arm' + s]].copy(gQ[B['arm' + s]]).slerp(t0q, k2);
-      _b.copy(mA).sub(el).normalize(); basisQ(_b, _pole, t0q).multiply(restArm[n]); WQ[fo].copy(gQ[fo]).slerp(t0q, k2); WQ[ha].copy(gQ[ha]).slerp(t0q, k2); WP[ha].copy(mA);
-      for (const f of ['thumb', 'index', 'rest']) for (const j of ['1', '2']) { const i = B[f + j + s], par = B[BONES[i].parent]; WQ[i].copy(WQ[par]).multiply(_q.copy(cQ[par]).invert().multiply(cQ[i])); child(i, par); }
-      const th = B['thigh' + s], sn = B['shin' + s], ft = B['foot' + s]; child(th, B.hips);
-      reach(mA, WP[th], cP[ft], cP[th], L['foot' + s], k);
-      if (has['knee' + s]) mC.addVectors(WP[th], mA).multiplyScalar(-.5).add(L['knee' + s]).addScaledVector(mB.set(0, 0, -1).applyQuaternion(hipQ), .07); else mC.set(0, 0, -1).applyQuaternion(hipQ);
-      clipPole(th, sn, ft, mC, k);
-      const kn = ik(WP[th], mA, THIGH, SHIN, mC); WP[sn].copy(kn);
-      _b.copy(kn).sub(WP[th]).normalize(); basisQ(_b, _pole, t0q).multiply(restThigh[n]); WQ[th].copy(gQ[th]).slerp(t0q, k2);
-      _b.copy(mA).sub(kn).normalize(); basisQ(_b, _pole, t0q).multiply(restShin[n]); WQ[sn].copy(gQ[sn]).slerp(t0q, k2); WQ[ft].copy(gQ[ft]).slerp(t0q, k2); WP[ft].copy(mA);
-      // a long shoe would stab the ground: then the ankle stretches and the toe lies along the floor, on past the shin
-      mB.set(0, 0, -1).applyQuaternion(WQ[ft]);
-      if (mB.y < -.2) { mC.copy(mA).sub(kn); mC.y = 0; if (mC.lengthSq() < 1e-4) mC.set(mB.x, 0, mB.z); mC.normalize().setY(-.12).normalize(); WQ[ft].premultiply(t0q.identity().slerp(rq.setFromUnitVectors(mB, mC), k2)); }
-    }
-    for (const n of ['jaw', 'lids']) { WQ[B[n]].copy(WQ[B.head]).multiply(_q.copy(cQ[B.head]).invert().multiply(cQ[B[n]])); }
-    WQ[0].identity(); for (const n of ['L', 'R']) WQ[B['toe' + n]].copy(WQ[B['foot' + n]]);
-    // the root is folded into the bones: the hips are placed in the group's own space
-    bones[0].position.set(0, 0, 0); bones[0].quaternion.identity();
-    for (let i = 1; i < BONES.length; i++) bones[i].quaternion.copy(_q.copy(WQ[B[BONES[i].parent]]).invert().multiply(WQ[i]));
-    bones[B.hips].position.copy(hipsP);
-  }
-  const cm = V(), ra = V(), rb = V();
-  /** where a hand or foot goes between the clip and the body: it swings round its shoulder or hip, never through it */
-  function reach(out, root, clipEnd, clipRoot, ragEnd, k) {
-    ra.copy(clipEnd).sub(clipRoot).applyQuaternion(rootQ); rb.copy(ragEnd).sub(root);
-    const la = ra.length(), lb = rb.length();
-    ra.normalize().lerp(rb.normalize(), k).normalize();
-    out.copy(root).addScaledVector(ra, lerp(la, lb, k));
-    if (k > .999) out.copy(ragEnd);
-  }
-  /** hint (the ragdoll's) → mixed with the way the clip has the same joint bent, by k */
-  function clipPole(a, j, c, hint, k) {
-    if (k > .999) return;
-    cm.addVectors(cP[a], cP[c]).multiplyScalar(-.5).add(cP[j]).applyQuaternion(rootQ);
-    if (cm.lengthSq() < 4e-4) return;
-    hint.normalize().multiplyScalar(k).addScaledVector(cm.normalize(), 1 - k);
-  }
-  function packOn0() { child(B.pack, B.chest); WQ[B.pack].copy(WQ[B.chest]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), 0)); }
+  const up = V(), right = V();
   /** the present pose of the listed joints, world space, as Vector3s in `out` (reused when passed back) */
   function joints(out = {}) {
     group.updateWorldMatrix(true, true);
@@ -1889,7 +1883,7 @@ function* build(own) {
     get look() { return { ...dress }; },
     get base() { return base; }, /** the small thing he does just now, or '' (tests) */get small() { return A.what; }, playing: name => layers.some(l => l.name === name && !l.out) || base === name,
     stats: { tris: geo.index.count / 3, verts: geo.attributes.position.count, ms: Math.round(performance.now() - t0), times },
-    ragdoll, joints, lookAt, impulse,
+    joints, turns, gather, rise, fallPoses, lookAt, impulse,
     /** seconds until the foot in the air comes down: foot.js stops him over it */
     get footfall() { return mm.ready ? mm.landing() : .2; },
     get contacts() { return contacts; }, get matching() { return mm.ready ? mm.info() : null; }, feet, inertia, get drops() { return [groundDrop, reachDrop, leanZ]; },

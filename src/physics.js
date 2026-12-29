@@ -10,16 +10,17 @@
 //   physics.ragdoll(kind, joints, vel, {spin})
 //        joints = {name:[x,y,z] | {x,y,z}} flat: head, neck, pelvis, shoulderL/R, elbowL/R, handL/R, hipL/R, kneeL/R, footL/R
 //                 (elbows, knees, neck, pelvis or hips may be left out);  vel [x,y,z] m/s;  spin [x,y,z] rad/s about the hips
-//        → {points, world, asleep, age, speed, dead, push(x,y,z, at), remove()} or null when 6 are already busy (use the canned fall).
+//        → {points, world, turns, p, asleep, age, speed, dead, push(x,y,z, at), remove()} or null when 6 are already busy (use the canned fall).
+//        turns {bone: {x,y,z,w}} and p [x,y,z] are what hero.js puts on his bones (state.doll); joints.bones = the same turns, flat world, when they are known.
 //        points has the names above as [x,y,z] flat; world is the same with gy added, ready for hero.ragdoll(world).
 //        push: impulse in N·s, at = a joint name or a point [x,y,z]; the chest if left out.
 //        The body is not limp: src/brace.js tells its joints what to do (hands out, chin in, balled up, holding on). limp: true turns that off.
-//        gather('front'|'back') pulls it into the pose a get-up begins with; front: true when it lies on its face; what: what it is doing
+//        gather(goal, roll) pulls it into the pose a get-up begins with; front: true when it lies on its face; what: what it is doing
 //   physics.kinematic({shape, size})         for cars ('car', size = its type, origin on the ground) and the bike → {move(x,y,z, quat?), remove()}; quat {x,y,z,w}, or a number = heading
 //   physics.ray([x,y,z], [dx,dy,dz], max)    → {toi,x,y,z,nx,ny,nz,kind:'static'|'prop'|'kinematic'|'ragdoll'} or null
 //   physics.onHit(cb)                        cb({x,y,z, impulse (N·s), kind:'prop'|'ragdoll', body}) ; returns an unsubscribe function
 import R from '@dimforge/rapier3d-simd-compat';
-import {deck,level} from './solids.js';import {createBrace,limbQuat,fold} from './brace.js';import {LEN,HW} from './traffic.js';
+import {deck,level} from './solids.js';import {buildDoll,PARTS,NAMES as DOLL,REST,qmul,rot,slerp as turnBetween} from './doll.js';import {LEN,HW} from './traffic.js';
 export const H=1/60,MAX_PROPS=80,MAX_DOLLS=6,JOINTS=['head','neck','pelvis','shoulderL','shoulderR','elbowL','elbowR','handL','handR','hipL','hipR','kneeL','kneeR','footL','footR'];
 let ready=null;
 // collision groups: 0 static, 1 props, 2 kinematic, 3…8 one bit per ragdoll (a body does not collide with itself)
@@ -90,7 +91,7 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   for(const[di,dj]of RINGS){const k=key(ci+di,cj+dj);if(chunks.has(k))continue;build(ci+di,cj+dj);if(++built>=3)return}}// by count, not by the clock: the same ride gives the same world
 
  // ---------- bodies ----------
- const props=[],dolls=[],kins=new Set();let clock=0,acc=0;
+ const me_={/** recorded poses of falling men for the muscles (src/doll.js), told by the hero when his motion is there */poses:null},props=[],dolls=[],kins=new Set();let clock=0,acc=0;
  function part(body,col,rec,r){const p={body,col,r,p0:V(),p1:V(),q0:{x:0,y:0,z:0,w:1},q1:{x:0,y:0,z:0,w:1},pos:V(),quat:{x:0,y:0,z:0,w:1}};body.translation(p.p1);body.rotation(p.q1);Object.assign(p.p0,p.p1);Object.assign(p.q0,p.q1);Object.assign(p.pos,p.p1);Object.assign(p.quat,p.q1);if(col)owner.set(col.handle,rec);return p}
  const save=p=>{Object.assign(p.p0,p.p1);Object.assign(p.q0,p.q1)},load=p=>{p.body.translation(p.p1);p.body.rotation(p.q1)};
  const lerp=(p,t)=>{p.pos.x=p.p0.x+(p.p1.x-p.p0.x)*t;p.pos.y=p.p0.y+(p.p1.y-p.p0.y)*t;p.pos.z=p.p0.z+(p.p1.z-p.p0.z)*t;nlerp(p.q0,p.q1,t,p.quat)};
@@ -139,12 +140,13 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
 
  const ray_=new R.Ray(V(),V(0,-1,0));
  // ---------- ragdoll ----------
- // limits of the joints, radians, in the frame of the upper part: x = bending (positive: the far end goes forward), y = twist, z = sideways
- const LIMITS={spine:[[-.6,.3],[-.35,.35],[-.25,.25]],neck:[[-.55,.45],[-.5,.5],[-.35,.35]],
-  shoulderL:[[-.8,2.4],[-.7,.7],[-1.6,.25]],shoulderR:[[-.8,2.4],[-.7,.7],[-.25,1.6]],
-  hipL:[[-.35,1.7],[-.35,.35],[-.6,.2]],hipR:[[-.35,1.7],[-.35,.35],[-.2,.6]],
-  elbow:[.02,2.3],knee:[-2.3,-.02]};
  let slots=0;
+ /** the turns of the bones out of the points of a body, when nobody can tell them (tests, or he is not on screen) */
+ function bonesOf(J){
+  const right=norm(sub(J.shoulderR,J.shoulderL),V(1,0,0)),up=norm(sub(J.neck,J.pelvis)),q={},T=frame(up,norm(sub(J.hipR,J.hipL),right)).q;q.hips=T;q.mid=q.chest=frame(up,right).q;q.head=frame(sub(J.head,J.neck),right).q;
+  for(const n of'LR'){const X=n==='L'?-1:1,un={x:0,y:0,z:-X*Math.sin(Math.PI/12),w:Math.cos(Math.PI/12)};for(const[b,a,m,e,arm]of[['arm','shoulder','elbow','hand',1],['fore','elbow','hand','shoulder',1],['thigh','hip','knee','foot',0],['shin','knee','foot','hip',0]]){
+    const A=J[a+n],B=J[m+n],d=norm(sub(A,B)),bend=cross(sub(J[(arm?'elbow':'knee')+n],J[(arm?'shoulder':'hip')+n]),sub(J[(arm?'hand':'foot')+n],J[(arm?'elbow':'knee')+n])),axis=mul(bend,arm?1:-1),F=frame(d,len(bend)>.012&&dot(axis,right)>0?norm(axis):right).q;q[b+n]=arm?qmul(F,un):F}q['foot'+n]=q['shin'+n]}
+  return q}
  function ragdoll(kind='hero',joints={},velocity=[0,0,0],{spin=null,ghost=0,limp=false}={}){
   if(dolls.length>=MAX_DOLLS){const old=dolls.find(d=>d.asleep&&d.kind!=='hero')||(kind==='hero'?dolls.find(d=>d.kind!=='hero')||dolls[0]:null);if(!old)return null;old.remove()}
   let slot=0;while(slots&(1<<slot))slot++;slots|=1<<slot;
@@ -154,94 +156,42 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   J.hipL??=add(J.pelvis,mul(right,-.1));J.hipR??=add(J.pelvis,mul(right,.1));
   J.head??=add(J.neck,mul(up,.16));
   for(const[m,a,b]of[['elbowL','shoulderL','handL'],['elbowR','shoulderR','handR'],['kneeL','hipL','footL'],['kneeR','hipR','footR']])J[m]??=mid(J[a],J[b]);
-  // lift the pose out of the ground
-  let lift=0;for(const n in J)lift=Math.max(lift,ground(J[n].x,J[n].z)+(n==='head'?.13:.07)-J[n].y);
-  if(lift)for(const n in J)J[n].y+=lift;
   ensure(J.pelvis.x,J.pelvis.z,3);
-  const v=vec(velocity),w=spin?vec(spin):V(),mask=ALL&~(8<<slot),g=groups(8<<slot,ghost?mask&~BIKE:mask),bodies={},list=[],joints_=[];
-  const d={kind,ghost,mask,slot,points:{},world:{},asleep:false,dead:false,age:0,speed:len(v),rest:0,hitAt:-9,bodies,parts:list,joints:joints_,mass:70};
-  for(const n of JOINTS){d.points[n]=[J[n].x,J[n].y,J[n].z];d.world[n]=[J[n].x,J[n].y+gy(J[n].x,J[n].z),J[n].z]}
-  function seg(name,a,b,F,radius,mass){// capsule from a to b, its axis along the local Y
-   const c=mid(a,b),L=len(sub(b,a)),r=sub(c,J.pelvis),lv=add(v,cross(w,r));
-   const body=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(c.x,c.y,c.z).setRotation(F.q).setLinvel(lv.x,lv.y,lv.z).setAngvel(w)
-    .setLinearDamping(.05).setAngularDamping(1).setCcdEnabled(true).setAdditionalSolverIterations(12).setCanSleep(true));
-   const col=world.createCollider(R.ColliderDesc.capsule(Math.max(.01,L/2-radius*.8),radius).setMass(mass).setCollisionGroups(g).setFriction(.75).setRestitution(.05)
-    .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(700),body);
-   const p=part(body,col,d,radius);p.F=F;p.c=c;p.name=name;bodies[name]=p;list.push(p);return p}
-  const local=(p,pt)=>{const r=sub(pt,p.c);return V(dot(r,p.F.X),dot(r,p.F.Y),dot(r,p.F.Z))};
-  const chestR=right,hipsR=norm(sub(J.hipR,J.hipL),right),spineAt=add(J.pelvis,mul(sub(J.neck,J.pelvis),.36));
-  const pelvis=seg('pelvis',add(J.pelvis,mul(up,-.07)),spineAt,frame(up,hipsR),.13,12.4),chest=seg('chest',spineAt,J.neck,frame(up,chestR),.145,21),
-   head=seg('head',J.neck,add(J.head,mul(norm(sub(J.head,J.neck)),.08)),frame(sub(J.head,J.neck),chestR),.11,5);
-  // the engine holds limits well around the reference pose and badly far from it, so a shoulder or a hip is referred to the middle of its range
-  function ball(a,b,pt,lim0){const mx=(lim0[0][0]+lim0[0][1])/2,mz=(lim0[2][0]+lim0[2][1])/2,sx=Math.sin(mx/2),cx=Math.cos(mx/2),sz=Math.sin(mz/2),cz=Math.cos(mz/2),ref={x:cz*sx,y:sz*sx,z:sz*cx,w:cz*cx},
-    lim=[[lim0[0][0]-mx,lim0[0][1]-mx],lim0[1],[lim0[2][0]-mz,lim0[2][1]-mz]];
-   const j=world.createImpulseJoint(R.JointData.spherical(local(a,pt),local(b,pt)),a.body,b.body,true);j.setContactsEnabled(false);j.setLocalFrame1(local(a,pt),ref);
-   const AX=[R.JointAxis.AngX,R.JointAxis.AngY,R.JointAxis.AngZ];
-   for(let k=0;k<3;k++){j.rawSet.jointSetLimits(j.handle,AX[k],lim[k][0],lim[k][1]);j.rawSet.jointConfigureMotorModel(j.handle,AX[k],R.MotorModel.AccelerationBased);j.rawSet.jointConfigureMotorVelocity(j.handle,AX[k],0,4)}
-   const rec={a,b,j,lim,ref,type:'ball'};joints_.push(rec);return rec}
-  function hinge(a,b,pt,lim){const j=world.createImpulseJoint(R.JointData.revolute(local(a,pt),local(b,pt),V(1,0,0)),a.body,b.body,true);j.setContactsEnabled(false);
-   j.setLimits(lim[0],lim[1]);j.configureMotorModel(R.MotorModel.AccelerationBased);j.configureMotorVelocity(0,3);const rec={a,b,j,lim,type:'hinge'};joints_.push(rec);return rec}
-  const M={spine:ball(pelvis,chest,spineAt,LIMITS.spine),neck:ball(chest,head,J.neck,LIMITS.neck)};
-  for(const[side,sh,el,ha,hip,kn,ft]of[['L','shoulderL','elbowL','handL','hipL','kneeL','footL'],['R','shoulderR','elbowR','handR','hipR','kneeR','footR']]){
-   for(const[top,m,end,parent,joint,dir,rad,m1,m2,n1,n2]of[[sh,el,ha,chest,'shoulder'+side,1,.052,2,1.6,'uarm','farm'],[hip,kn,ft,pelvis,'hip'+side,-1,.075,7.8,4.4,'thigh','shin']]){
-    // the hinge axis comes from how the limb is bent now; a limb bent the wrong way is taken as straight
-    const d1=norm(sub(J[m],J[top])),d2=norm(sub(J[end],J[m])),n=mul(cross(d1,d2),dir),ref=parent.F.X;
-    const axis=len(n)>.2&&dot(n,ref)>0?norm(n):ref;
-    const u=seg(n1+side,J[top],J[m],frame(mul(d1,-1),axis),rad,m1),F2=frame(mul(len(n)>.2&&dot(n,ref)<=0?d1:d2,-1),u.F.X),
-     end2=len(n)>.2&&dot(n,ref)<=0?add(J[m],mul(d1,len(sub(J[end],J[m])))):J[end],l=seg(n2+side,J[m],end2,F2,rad*.82,m2);
-    M[n1+side]=ball(parent,u,J[top],LIMITS[joint]);M[n2+side]=hinge(u,l,J[m],LIMITS[dir>0?'elbow':'knee'])}}
-  // where the named points sit on the bodies
-  const at_={};const mark=(n,p,pt)=>at_[n]=[p,local(p,pt)];
-  mark('head',head,J.head);mark('neck',chest,J.neck);mark('pelvis',pelvis,J.pelvis);
-  for(const s of'LR'){mark('shoulder'+s,chest,J['shoulder'+s]);mark('elbow'+s,bodies['uarm'+s],J['elbow'+s]);mark('hand'+s,bodies['farm'+s],J['hand'+s]);
-   mark('hip'+s,pelvis,J['hip'+s]);mark('knee'+s,bodies['thigh'+s],J['knee'+s]);mark('foot'+s,bodies['shin'+s],J['foot'+s])}
-  const tmp=V(),ends=[];
-  for(const s of'LR')for(const[m,end,u,l,lim]of[['elbow'+s,'hand'+s,'uarm'+s,'farm'+s,LIMITS.elbow],['knee'+s,'foot'+s,'thigh'+s,'shin'+s,LIMITS.knee]]){
-   const a=at_[m][1],b=at_[end][1],lp=local(bodies[l],J[m]);ends.push({m,end,u:bodies[u],l:bodies[l],lim,v:V(b.x-lp.x,b.y-lp.y,b.z-lp.z)})}
-  // in the instant of a hard blow the solver lets a joint give: what is drawn never bends a knee or an elbow the wrong way
-  function unbend(){for(const e of ends){const p=e.u.quat,q=e.l.quat,x=p.w*q.x-p.x*q.w-p.y*q.z+p.z*q.y,w=p.w*q.w+p.x*q.x+p.y*q.y+p.z*q.z,k=w<0?-1:1,a=2*Math.atan2(x*k,w*k),c=clamp(a,e.lim[0]-.03,e.lim[1]+.03);
-    const cs=Math.cos(c),sn=Math.sin(c),v=e.v;rotate(p,v.x,v.y*cs-v.z*sn,v.y*sn+v.z*cs,tmp);const j=d.points[e.m],o=d.points[e.end],X=j[0]+tmp.x,Z=j[2]+tmp.z;let Y=j[1]+tmp.y;
-    // the floor holds the hand or foot up: the joint goes up with it, or the limb would fold the wrong way
-    const under=ground(X,Z)+.02-Y;if(under>0){Y+=under;j[1]+=under;d.world[e.m][1]+=under}
-    o[0]=X;o[1]=Y;o[2]=Z;const g=d.world[e.end];g[0]=X;g[1]=Y+gy(X,Z);g[2]=Z}}
-  d.read=()=>{for(const n of JOINTS){const[p,l]=at_[n];rotate(p.quat,l.x,l.y,l.z,tmp);const o=d.points[n],x=tmp.x+p.pos.x,z=tmp.z+p.pos.z,y=Math.max(ground(x,z)+.02,tmp.y+p.pos.y);o[0]=x;o[1]=y;o[2]=z;const k=d.world[n];k[0]=x;k[1]=y+gy(x,z);k[2]=z}unbend()};
-  d.push=(ix,iy,iz,where='neck')=>{if(d.dead)return;d.kinAt=clock;const pt=typeof where==='string'?vec(d.points[where]||d.points.neck):vec(where);let best=chest,bd=1e9;for(const p of list){const k=Math.hypot(p.p1.x-pt.x,p.p1.y-pt.y,p.p1.z-pt.z);if(k<bd){bd=k;best=p}}best.body.applyImpulseAtPoint(V(ix,iy,iz),pt,true);d.asleep=false;d.rest=0};
-  d.remove=()=>{if(d.dead)return;d.dead=true;slots&=~(1<<slot);for(const p of list){owner.delete(p.col.handle);world.removeRigidBody(p.body)}const i=dolls.indexOf(d);if(i>=0)dolls.splice(i,1)};
-  // ---- the muscles: every joint is a motor that pulls towards what brace.js wants, as strongly as it says
-  const AXS=[R.JointAxis.AngX,R.JointAxis.AngY,R.JointAxis.AngZ],E=[0,0,0,1];
-  function pull(m,q,k,w,z=1){const r=m.ref;let x=r.w*q[0]-r.x*q[3]-r.y*q[2]+r.z*q[1],y=r.w*q[1]+r.x*q[2]-r.y*q[3]-r.z*q[0],Z=r.w*q[2]-r.x*q[1]+r.y*q[0]-r.z*q[3];const W=r.w*q[3]+r.x*q[0]+r.y*q[1]+r.z*q[2],s=W<0?-2:2;
-   const st=w*w*k,da=4+(2*z*w-4)*Math.sqrt(k),rs=m.j.rawSet,h=m.j.handle;for(let i=0;i<3;i++){const a=s*Math.asin(clamp(i===0?x:i===1?y:Z,-1,1));rs.jointConfigureMotorPosition(h,AXS[i],clamp(a,m.lim[i][0],m.lim[i][1]),st,da)}}
-  function bendTo(m,a,k,w){m.j.configureMotorPosition(clamp(a,m.lim[0],m.lim[1]),w*w*k,3+(2*w-3)*Math.sqrt(k))}
-  // no joint is stronger than a man's (N·m): without this a leg caught under him throws him metres into the air
-  const MUSCLE={spine:220,neck:45,uarm:75,farm:50,thigh:190,shin:140};for(const n in M){const m=M[n],t=MUSCLE[n.replace(/[LR]$/,'')];for(const a of m.type==='ball'?AXS:[R.JointAxis.AngX])m.j.rawSet.jointSetMotorMaxForce(m.j.handle,a,t)}
-  const small=(x,y,z)=>{const a=Math.sin(x/2),b=Math.cos(x/2),c=Math.sin(y/2),e=Math.cos(y/2),f=Math.sin(z/2),g=Math.cos(z/2);E[0]=a*e*g+b*c*f;E[1]=b*c*g-a*e*f;E[2]=b*e*f+a*c*g;E[3]=b*e*g-a*c*f;return E};
-  const brain=limp?null:createBrace();d.brain=brain;d.what='limp';let look_=0;
-  d.brace=h=>{const T=brain.step(d.points,ground,h);d.what=T.what;
-   pull(M.spine,small(-T.bend,T.twist,T.tilt),T.trunk,20);pull(M.neck,small(-T.nod,T.look,0),T.trunk,22);
-   pull(M.uarmL,limbQuat(T.uL,T.fL,1,E),T.armL,24);bendTo(M.farmL,fold(T.uL,T.fL),T.armL,26);pull(M.uarmR,limbQuat(T.uR,T.fR,1,E),T.armR,24);bendTo(M.farmR,fold(T.uR,T.fR),T.armR,26);
-   pull(M.thighL,limbQuat(T.tL,T.sL,-1,E),T.leg,18);bendTo(M.shinL,-fold(T.tL,T.sL),T.leg,20);pull(M.thighR,limbQuat(T.tR,T.sR,-1,E),T.leg,18);bendTo(M.shinR,-fold(T.tR,T.sR),T.leg,20);
-   // something solid within reach of a hand while he goes down slowly enough: he tries to hold on to it
-   if(d.age<1.2&&T.speed<7&&T.speed>1&&--look_<0){look_=5;for(let i=0;i<2;i++){const sh=d.points[i?'shoulderR':'shoulderL'],o=d.points[i?'shoulderL':'shoulderR'];ray_.origin.x=sh[0];ray_.origin.y=sh[1];ray_.origin.z=sh[2];const x=sh[0]-o[0],z=sh[2]-o[2],l=Math.hypot(x,z)||1;ray_.dir.x=x/l;ray_.dir.y=-.1;ray_.dir.z=z/l;
-     const hit=world.castRay(ray_,.72,true,undefined,groups(ALL,STATIC|KIN));if(hit&&hit.timeOfImpact>.06){const t=hit.timeOfImpact;brain.offer(sh[0]+ray_.dir.x*t,sh[1]+ray_.dir.y*t,sh[2]+ray_.dir.z*t,i?1:-1);break}}}
-   const g=brain.gripping;if(g){const hnd=d.points[g>0?'handR':'handL'],dx=brain.grip[0]-hnd[0],dy=brain.grip[1]-hnd[1],dz=brain.grip[2]-hnd[2],l=Math.hypot(dx,dy,dz);if(l<.24){const p=bodies[g>0?'farmR':'farmL'],q=bodies.chest;q.body.linvel(vel_);const f=Math.min(1,30*h);tmp.x=-vel_.x*21*f*.5+dx*60*h;tmp.y=Math.max(0,-vel_.y)*21*f*.5;tmp.z=-vel_.z*21*f*.5+dz*60*h;const n=Math.hypot(tmp.x,tmp.y,tmp.z),most=620*h;if(n>most){tmp.x*=most/n;tmp.y*=most/n;tmp.z*=most/n}q.body.applyImpulse(tmp,true);d.held=(d.held||0)+h}}};
+  const v=vec(velocity),mask=ALL&~(8<<slot),d={kind,ghost,mask,slot,points:{},world:{},asleep:false,dead:false,age:0,speed:len(v),rest:0,calm:0,hitAt:-9,mass:80,/** how the bones are turned, world space, on the slope he lies on; p = where the hips are */turns:{},p:[0,0,0]};
+  const B=buildDoll({R,world,bones:joints.bones||bonesOf(J),hips:J.pelvis,vel:v,spin:spin?vec(spin):V(),bit:8<<slot,mask:ghost?mask&~BIKE:mask,poses:me_.poses,limp,record:(body,col,r)=>part(body,col,d,r)});
+  // lift the pose out of the ground
+  let lift=0;for(const n of DOLL){const X=B.X[n];for(const q of PARTS[n].s)for(const e of q.slice(0,-1)){const c=PARTS[n].c,o=rot(B.W[n],V(e.x-c.x,e.y-c.y,e.z-c.z)),x=X.x+o.x,z=X.z+o.z;lift=Math.max(lift,ground(x,z)+q.at(-1)+.005-X.y-o.y)}}if(lift)B.place(lift);
+  B.build();for(const c of B.list.cols)owner.set(c.handle,d);Object.assign(d,{parts:B.list,bodies:B.by,cols:B.list.cols,joints:B.joints,brain:limp?null:B,doll:B});
+  for(const n of JOINTS){d.points[n]=[0,0,0];d.world[n]=[0,0,0]}for(const n in REST)d.turns[n]={x:0,y:0,z:0,w:1};
+  // where the named points sit on the solids
+  const marks=[['head','head','head'],['neck','chest','neck'],['pelvis','hips','hips'],...['L','R'].flatMap(n=>[['shoulder'+n,'chest','arm'+n],['elbow'+n,'fore'+n,'fore'+n],['hand'+n,'fore'+n,'hand'+n],['hip'+n,'hips','thigh'+n],['knee'+n,'shin'+n,'shin'+n],['foot'+n,'foot'+n,'foot'+n]])].map(([n,p,b])=>{const c=PARTS[p].c,r=REST[b];return[n,B.by[p],r[0]-c.x,r[1]-c.y,r[2]-c.z]}),tmp=V(),lie={x:0,y:0,z:0,w:1},T=d.turns;
+  d.read=()=>{for(const[n,p,x0,y0,z0]of marks){rotate(p.quat,x0,y0,z0,tmp);const o=d.points[n],x=tmp.x+p.pos.x,z=tmp.z+p.pos.z,y=tmp.y+p.pos.y;o[0]=x;o[1]=y;o[2]=z;const k=d.world[n];k[0]=x;k[1]=y+gy(x,z);k[2]=z}
+   // the engine's world is level, the street is not: near the ground he is turned with it
+   const h=d.points.pelvis,x=h[0],z=h[2],e=.45,k=clamp(1.3-(h[1]-ground(x,z)),0,1),sx=(gy(x+e,z)-gy(x-e,z))/(2*e)*k,sz=(gy(x,z+e)-gy(x,z-e))/(2*e)*k;lie.x=sz/2;lie.y=0;lie.z=-sx/2;lie.w=1;const l=1/Math.hypot(lie.x,lie.z,1);lie.x*=l;lie.z*=l;lie.w=l;d.p[0]=x;d.p[1]=h[1]+gy(x,z);d.p[2]=z;
+   for(const n of DOLL)qmul(lie,B.by[n].quat,T[PARTS[n].bone]);turnBetween(T.hips,T.mid,.5,T.spine);turnBetween(T.chest,T.head,.45,T.neck);for(const n of'LR'){Object.assign(T['hand'+n],T['fore'+n]);Object.assign(T['toe'+n],T['foot'+n])}};
+  d.push=(ix,iy,iz,where='neck')=>{if(d.dead)return;d.kinAt=clock;const pt=typeof where==='string'?vec(d.points[where]||d.points.neck):vec(where);let best=B.by.chest,bd=1e9;for(const p of B.list){const k=Math.hypot(p.p1.x-pt.x,p.p1.y-pt.y,p.p1.z-pt.z);if(k<bd){bd=k;best=p}}best.body.applyImpulseAtPoint(V(ix,iy,iz),pt,true);d.asleep=false;d.rest=d.calm=0};
+  d.remove=()=>{if(d.dead)return;d.dead=true;slots&=~(1<<slot);for(const c of B.list.cols)owner.delete(c.handle);for(const p of B.list)world.removeRigidBody(p.body);const i=dolls.indexOf(d);if(i>=0)dolls.splice(i,1)};
+  d.what='limp';d.brace=h=>{d.what=B.think(d.points,ground,h)};
   Object.defineProperty(d,'front',{get(){const a=d.points.shoulderL,b=d.points.shoulderR,n=d.points.neck,p=d.points.pelvis;return(b[2]-a[2])*(n[0]-p[0])-(b[0]-a[0])*(n[2]-p[2])>0}});// back = right × up: its height says which side is up
-  d.gather=k=>{if(!brain)return;if(!brain.gathered)for(const p of list)p.body.wakeUp();d.asleep=false;brain.gather(k)};
+  /** he brings himself into this pose, {solid: turn against the one it hangs on}, before he gets up; roll: how fast the trunk is helped round its own length, rad/s */
+  d.gather=(goal,roll=0)=>{if(!d.brain)return;if(!B.goal)for(const p of B.list)p.body.wakeUp();d.asleep=false;B.goal=goal;d.roll=roll};
   d.read();dolls.push(d);return d}
 
- /** calm a ragdoll down: more drag as time goes by, then put it to sleep before it starts to tremble */
+ /** a body that has all but stopped is held a little more with every moment and put to sleep before it could tremble. In the air and while it slides nothing brakes it but the ground */
  function settle(d){
-  d.age+=H;let v=0,w=0,sleeping=true;const busy=d.brain?.gathered>0;
+  d.age+=H;let v=0,w=0,sleeping=true;const busy=!!d.doll.goal;
   // thrown off the bike: he starts inside it, so they meet only a moment later
-  if(d.ghost&&d.age>=d.ghost){d.ghost=0;for(const p of d.parts)p.col.setCollisionGroups(groups(8<<d.slot,d.mask))}
+  if(d.ghost&&d.age>=d.ghost){d.ghost=0;for(const c of d.cols){const g=c.collisionGroups();c.setCollisionGroups((g|BIKE)>>>0)}}
   for(const p of d.parts){if(!p.body.isSleeping())sleeping=false;p.body.linvel(vel_);v=Math.max(v,Math.hypot(vel_.x,vel_.y,vel_.z));p.body.angvel(vel_);w=Math.max(w,Math.hypot(vel_.x,vel_.y,vel_.z))}
   d.speed=v;
-  if(busy){for(const p of d.parts){p.body.setLinearDamping(1.2);p.body.setAngularDamping(3)}return}
+  if(busy){const a=d.points.neck,b=d.points.pelvis,l=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])||1;for(const p of d.parts){p.body.setLinearDamping(1);p.body.setAngularDamping(3)}
+   if(d.roll)for(const n of['hips','belly','chest']){const q=d.bodies[n].body,k=1-Math.exp(-9*H);q.angvel(vel_);const s=d.roll-(vel_.x*(a[0]-b[0])+vel_.y*(a[1]-b[1])+vel_.z*(a[2]-b[2]))/l;q.setAngvel(V(vel_.x+(a[0]-b[0])/l*s*k,vel_.y+(a[1]-b[1])/l*s*k,vel_.z+(a[2]-b[2])/l*s*k),true)}return}
   if(sleeping){d.asleep=true;return}
-  if(d.asleep){d.asleep=false;d.rest=0;d.woken=d.age-1.2}// nudged again: it calms quickly
-  const t=d.age-(d.woken||0),drag=clamp((t-.9)/1.6,0,1);
-  for(const p of d.parts){p.body.setLinearDamping(.05+drag*drag*2.5);p.body.setAngularDamping(1+drag*6)}
-  d.rest=v<.3&&w<1.6?d.rest+H:0;
-  if(d.rest>.35||t>3.4&&v<1.2||t>3.7&&v<2.5){for(const p of d.parts){p.body.setLinvel(V(),false);p.body.setAngvel(V(),false);p.body.sleep()}d.asleep=true}}
+  if(d.asleep){d.asleep=false;d.rest=d.calm=0}
+  const low=d.points.pelvis[1]-ground(d.points.pelvis[0],d.points.pelvis[2])<.6;d.calm=clamp(d.calm+(v<1.1&&(low||d.age>2.5)?H/.45:-H/.2),0,1);const c=d.calm*d.calm;
+  for(const p of d.parts){p.body.setLinearDamping(.02+3*c);p.body.setAngularDamping(.6+8*c)}
+  d.rest=v<.22&&w<1.3?d.rest+H:0;
+  if(d.rest>.2||d.age>6&&v<.8){for(const p of d.parts){p.body.setLinvel(V(),false);p.body.setAngvel(V(),false);p.body.sleep()}d.asleep=true}}
 
  /** the ground gives back a third at most: a stiff body whose leg is caught under it must not be shot into the air. Cars and shoves may */
  function tame(d){
@@ -255,10 +205,11 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   world.step(events);
   events.drainContactForceEvents(e=>{const a=owner.get(e.collider1()),b=owner.get(e.collider2());
    if(a?.kind==='kinematic'&&b)b.kinAt=clock;else if(b?.kind==='kinematic'&&a)a.kinAt=clock;
-   for(const h of[a,b]){if(!h||h.kind==='kinematic'||clock-h.hitAt<.18)continue;const impulse=e.totalForceMagnitude()*H;h.hitAt=clock;
-    const p=h.parts?h.parts[1]:h.part,out={x:p.p1.x,y:p.p1.y,z:p.p1.z,impulse,kind:h.parts?'ragdoll':'prop',body:h};for(const cb of listeners)cb(out)}});
+   for(const h of[a,b]){if(h?.doll)h.doll.hurt=Math.min(1,h.doll.hurt+e.totalForceMagnitude()*H/420);if(!h||h.kind==='kinematic'||clock-h.hitAt<.18)continue;const impulse=e.totalForceMagnitude()*H;h.hitAt=clock;
+    const p=h.parts?h.bodies.chest:h.part,out={x:p.p1.x,y:p.p1.y,z:p.p1.z,impulse,kind:h.parts?'ragdoll':'prop',body:h};for(const cb of listeners)cb(out)}});
   for(const d of dolls)if(!d.asleep&&d.brain)tame(d);
-  for(const d of dolls)if(!d.asleep||d.parts.some(p=>!p.body.isSleeping())){for(const p of d.parts){load(p);guard(p)}settle(d)}
+  for(const d of dolls)if(!d.asleep||d.parts.some(p=>!p.body.isSleeping())){let up=0;for(const p of d.parts){load(p);const g=ground(p.p1.x,p.p1.z);if(p.p1.y<g-.03)up=Math.max(up,g+p.r-p.p1.y);p.body.linvel(vel_);const hs=Math.hypot(vel_.x,vel_.z);if(vel_.y>8.5||hs>30){vel_.y=Math.min(vel_.y,8.5);if(hs>30){vel_.x*=30/hs;vel_.z*=30/hs}p.body.setLinvel(vel_,true)}}
+   if(up)for(const p of d.parts){p.p1.y+=up;p.body.setTranslation(p.p1,true)}/* out of the ground as a whole */settle(d)}
   for(let i=props.length-1;i>=0;i--){const h=props[i];h.age+=H;if(h.ttl&&h.age>h.ttl){h.remove();continue}
    const s=h.body.isSleeping();if(!s){load(h.part);guard(h.part);h.body.linvel(h.vel)}else if(!h.asleep){load(h.part);h.vel.x=h.vel.y=h.vel.z=0}h.asleep=s}}
  function step(dt){
@@ -272,8 +223,8 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   const h=world.castRayAndGetNormal(ray_,max,true);if(!h)return null;const rec=owner.get(h.collider.handle),t=h.timeOfImpact;
   return{toi:t,x:o.x+u.x*t,y:o.y+u.y*t,z:o.z+u.z*t,nx:h.normal.x,ny:h.normal.y,nz:h.normal.z,kind:!rec?'static':rec.kind==='kinematic'?'kinematic':rec.parts?'ragdoll':'prop'}}
 
- return{step,prop,ragdoll,kinematic,ray,ensure,ground,world,dolls,props,
+ return Object.assign(me_,{step,prop,ragdoll,kinematic,ray,ensure,ground,world,dolls,props,
   focus(x,z){if(!centre.set){ensure(x,z,8)}centre.x=x;centre.z=z;centre.set=true},
   onHit(cb){listeners.add(cb);return()=>listeners.delete(cb)},
   stats:()=>({props:props.length,dolls:dolls.length,kinematic:kins.size,chunks:chunks.size,colliders:world.colliders.len()}),
-  clear(){for(const d of[...dolls])d.remove();for(const h of[...props])h.remove()}}}
+  clear(){for(const d of[...dolls])d.remove();for(const h of[...props])h.remove()}})}
