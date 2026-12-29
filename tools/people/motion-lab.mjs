@@ -2,10 +2,11 @@
 //  node tools/people/motion-lab.mjs measure [scenes]                       numbers: speed curves, first answer to a key, feet that slide, jumps of the pose, NaN, milliseconds
 //  node tools/people/motion-lab.mjs sheet out.jpg <scene> [n cols view from to]   pictures at even times
 //  node tools/people/motion-lab.mjs film folder <scene,scene> [view fps]   numbered pictures for ffmpeg
+// FPS=30: the same at another frame rate
 // view: side | left | front | back | three | game (where the camera of the game is)
 import fs from 'node:fs'; import { THREE, sharp } from './glb.mjs'; import { scene, sheet } from './draw.mjs'; import { hero as rider, ride, draw } from './rider.mjs';
 const { createPlayer, SPEC } = await import('../../src/drive.js'), { createBus } = await import('../../src/bus.js'), { createCamera } = await import('../../src/camera.js'), { createRig } = await import('../../src/jolt/rig.js'), { createHeroAsync } = await import('../../src/hero.js');
-const H = 1 / 60, engine = await createRig(); let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const H = 1 / (+process.env.FPS || 60), engine = await createRig(); let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let hero = rider;
 /** another rider who has done nothing yet, so that two runs of a scene are the same to the last digit */
 export async function fresh() { hero.group.removeFromParent(); seed = 7; hero = await createHeroAsync(); hero.set({ outfit: 'jersey', helmet: 'bike' }); }
@@ -49,16 +50,17 @@ export function play(name, each, quiet) {
 }
 /** feet on the ground that slide, sudden changes of a joint, the first movement a player can see */
 export function meter(still) {
-  const B = Object.fromEntries(hero.bones.map(b => [b.name, b])), was = [null, null], run = [0, 0], steps = [], all = [], curve = [], v = new THREE.Vector3(); let J = null, a = null, b = null, n = 0, first = null, who = '', big = { d: 0 }, bad = 0, far = 0, x0 = null, turned = null, a0 = 0, vm = 0;
+  const B = Object.fromEntries(hero.bones.map(b => [b.name, b])), was = [null, null], run = [0, 0], steps = [], all = [], curve = [], v = new THREE.Vector3(); let J = null, a = null, b = null, n = 0, first = null, who = '', big = { d: 0 }, bad = 0, far = 0, x0 = null, a0 = 0, vm = 0, ca = null, cb = null, cam = 0;
   return { frame(t, s) {
     J = hero.joints(J || undefined); const c = {}, p = s.p; for (const k in J) { c[k] = J[k].toArray(); if (!Number.isFinite(c[k][0] + c[k][1] + c[k][2])) bad++; }
     if (!x0) { x0 = [p.x, p.z]; a0 = p.a; } const z = still?.[n++]; if (z && first === null) for (const k in c) if (Math.hypot(...c[k].map((q, i) => q - z[k][i])) > .01) { first = t + H; who = k; break; }
     for (let i = 0; i < 2; i++) { v.set(0, -.075, -.125).applyMatrix4(B[i ? 'footR' : 'footL'].matrixWorld); const w = was[i], down = v.y - s.floor(v.x, v.z) < .03; if (down && w) run[i] += Math.hypot(v.x - w[0], v.z - w[1]) * 100; else if (!down && w) { steps.push(run[i]); run[i] = 0; } was[i] = down ? [v.x, v.z] : null; }
     if (a) { let m = 0, wm = ''; for (const k in c) { const d = Math.hypot(...[0, 1, 2].map(q => c[k][q] - 2 * b[k][q] + a[k][q])) * 100; if (d > m) { m = d; wm = k; } } all.push(m); if (m > big.d) big = { d: m, t, k: wm }; }
+    { const q = s.lens.position.toArray(); if (ca) cam = Math.max(cam, Math.hypot(...q.map((v, i) => v - 2 * cb[i] + ca[i])) * 100); ca = cb; cb = q; }
     a = b; b = c; vm = Math.max(vm, p.v); curve.push([t, p.v, p.a - a0, c.pelvis, c.head]); far = Math.hypot(p.x - x0[0], p.z - x0[1]);
   }, result() {
     for (const r of run) if (r) steps.push(r); steps.sort((x, y) => x - y); all.sort((x, y) => x - y); const q = (l, k) => l.length ? l[Math.min(l.length - 1, l.length * k | 0)] : 0, v1 = curve.at(-1)[1], v0 = curve[0][1], top = v1 > v0 ? v1 : v0, to = f => { const c = curve.find(x => f(x[1])); return c ? c[0].toFixed(2) : '-'; };
-    return { curve: Array.from({ length: 12 }, (_, i) => curve[Math.round(i * 6)]?.[1].toFixed(2)).join(' '), t90: v1 > v0 ? to(x => x > .9 * v1) : to(x => x < .1 * v0), far: far.toFixed(2), first: first?.toFixed(3), who, steps: steps.length, slide: (steps.reduce((x, y) => x + y, 0) / (steps.length || 1)).toFixed(1), slideMax: q(steps, 1).toFixed(1), jump: big, p99: q(all, .99).toFixed(2), p50: q(all, .5).toFixed(2), bad, turn: curve.at(-1)[2], curveAll: curve }; } };
+    return { curve: Array.from({ length: 12 }, (_, i) => curve[Math.round(i * .1 / H)]?.[1].toFixed(2)).join(' '), t90: v1 > v0 ? to(x => x > .9 * v1) : to(x => x < .1 * v0), far: far.toFixed(2), first: first?.toFixed(3), who, steps: steps.length, slide: (steps.reduce((x, y) => x + y, 0) / (steps.length || 1)).toFixed(1), slideMax: q(steps, 1).toFixed(1), jump: big, p99: q(all, .99).toFixed(2), p50: q(all, .5).toFixed(2), cam: cam.toFixed(2), bad, turn: curve.at(-1)[2], curveAll: curve }; } };
 }
 /** what he would have done without the key: the joints of each frame */
 const still = async n => { const l = []; let J; await fresh(); play(n, () => { J = hero.joints(J); const c = {}; for (const k in J) c[k] = J[k].toArray(); l.push(c); }, .6); await fresh(); return l; };
@@ -72,9 +74,9 @@ async function shot(s, w, h, view, ss) {
 const label = (s, t) => `${t.toFixed(2)} s  ${s.p.v.toFixed(1)} m/s`;
 if (process.argv[1].endsWith('motion-lab.mjs')) {
   const [, , cmd = 'measure', a, b, ...r] = process.argv;
-  if (cmd === 'measure') for (const n of (a ? a.split(',') : Object.keys(SCENES).filter(k => k !== 'whole'))) { const m = meter(await still(n)), s = play(n, m.frame), q = m.result(); console.log(`${n.padEnd(9)} first ${q.first} s (${q.who}) · t90 ${q.t90} s · way ${q.far} m · slide cm mean ${q.slide} max ${q.slideMax} (${q.steps}) · jump cm/frame² max ${q.jump.d.toFixed(1)} (${q.jump.k} ${q.jump.t?.toFixed(2)}) p99 ${q.p99} p50 ${q.p50} · turn ${(q.turn * 57.3).toFixed(0)}° · NaN ${q.bad} · ${(s.ms / s.frames).toFixed(2)} ms\n          v each .1 s: ${q.curve}`); }
+  if (cmd === 'measure') for (const n of (a ? a.split(',') : Object.keys(SCENES).filter(k => k !== 'whole'))) { const m = meter(await still(n)), s = play(n, m.frame), q = m.result(); console.log(`${n.padEnd(9)} first ${q.first} s (${q.who}) · t90 ${q.t90} s · way ${q.far} m · slide cm mean ${q.slide} max ${q.slideMax} (${q.steps}) · jump cm/frame² max ${q.jump.d.toFixed(1)} (${q.jump.k} ${q.jump.t?.toFixed(2)}) p99 ${q.p99} p50 ${q.p50} · lens ${q.cam} · turn ${(q.turn * 57.3).toFixed(0)}° · NaN ${q.bad} · ${(s.ms / s.frames).toFixed(2)} ms\n          v each .1 s: ${q.curve}`); }
   else if (cmd === 'sheet') { const [n = 16, cols = 8, view = 'side', from = 0, to] = r, S = SCENES[b], end = to ? +to : S.way.reduce((x, w) => x + w[0], 0), at = Array.from({ length: +n }, (_, i) => +from + (end - from) * i / (n - 1 || 1)), jobs = []; let k = 0; const w = 210, h = 290; const frames = [];
     play(b, (t, s) => { s.name = b; if (k < at.length && t >= at[k] - 1e-6) { k++; frames.push(label(s, t)); jobs.push(shot(s, w, h, view, 2)); } }); await sheet(a, +cols, w, h, (await Promise.all(jobs)).map((png, i) => ({ png, label: frames[i] }))); }
-  else if (cmd === 'film') { const [view = 'three', fps = 30] = r, W = 640, Hh = 400; fs.mkdirSync(a, { recursive: true }); let f = 0; for (const n of b.split(',')) { let k = 0; const jobs = []; play(n, (t, s) => { s.name = n; if (k++ % Math.round(60 / fps) === 0) jobs.push(shot(s, W, Hh, view, 1).then((i => png => fs.writeFileSync(`${a}/${String(i).padStart(5, '0')}.png`, png))(f++))); }); await Promise.all(jobs); console.log(n, f); } }
+  else if (cmd === 'film') { const [view = 'three', fps = 30] = r, W = 640, Hh = 400; fs.mkdirSync(a, { recursive: true }); let f = 0; for (const n of b.split(',')) { let k = 0; const jobs = []; play(n, (t, s) => { s.name = n; if (k++ % Math.round(1 / H / fps) === 0) jobs.push(shot(s, W, Hh, view, 1).then((i => png => fs.writeFileSync(`${a}/${String(i).padStart(5, '0')}.png`, png))(f++))); }); await Promise.all(jobs); console.log(n, f); } }
   process.exit(0);
 }
