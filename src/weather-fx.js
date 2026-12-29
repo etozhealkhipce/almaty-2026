@@ -124,7 +124,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   rain.visible=a>.03;rain.geometry.instanceCount=Math.round(DROPS*(snow?.5+.5*a:.18+.82*a));splash.visible=s.rain>.05;splash.geometry.instanceCount=Math.round(SPLASH*Math.min(1,s.rain*1.1));
   wheels(dt);if(sDirty){sA.needsUpdate=sB.needsUpdate=true;sDirty=false}spray.visible=T-sLast<1.2;
   lens.visible=s.rain>.35;lens.material.uniforms.uAsp.value=cam.aspect;lens.material.uniforms.uK.value=ss(.35,.8,s.rain);
-  const damp=s.wet*(1-ss(0,.3,s.rain));/* after a shower: the air stays moist round the lamps, crowns have kept the ground dry */wx[48]=damp*(1-s.snow);uM.value=clamp(s.fog+s.haze*.6+s.dust*.4+s.rain*.35+s.snowfall*.4+.30*damp);lights();
+  const damp=s.wet*(1-ss(0,.3,s.rain));/* after a shower: the air stays moist round the lamps, crowns have kept the ground dry */wx[48]=damp*(1-s.snow);uM.value=clamp(s.fog+s.haze*.6+s.dust*.4+s.rain*.35+s.snowfall*.4+.12*damp);lights();
   bolt.visible=s.flash>.28&&s.storm>.2;uB.value=s.flash*(.6+.4*Math.sin(T*70));
   if(water){water.visible=s.ditch>.05;water.position.y=-.41+.36*s.ditch}umbrellas();cost+=(performance.now()-t0-cost)*.05}
  return{group:G,update,map,lowAt,get cost(){return cost},get calls(){let n=water?.visible?1:0;for(const o of G.children)if(o.visible)n++;return n},counts:()=>({lamps:ln,flares:nf,decals:nd,umbrellas:um.count})}}
