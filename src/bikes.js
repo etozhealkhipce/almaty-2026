@@ -16,6 +16,18 @@ export const BIKES = {
     tyre: { R: .34, k: .002, up: .002, t: .019 }, mu: .85, wb: 1.08, com: [.48, 1.02], back: [.1, .04], trail: .06, bars: 45, lean: 40, brake: .88, bump: 1, kerb: 8.95, rub: 6.1, hop: 1.9, crash: 8.5, spring: { travel: .03, freq: 4.3, z: .6 } },
 };
 export const bikeOf = kind => BIKES[kind] || BIKES.bike;
+/** The same kinds as they ride in the GAME (src/bike-game.js, the default): made for fun, not for truth, every kind with its own character.
+ *  speed: km/h on the flat with W, with Shift · pull: m/s² off the mark with W, with Shift · climb: how much a slope takes: speed / (1 + climb · grade), W, Shift · roll: [m/s², per (m/s)²] what rolling costs
+ *  stop: brakes on a dry road, m/s² · turn: [m, m per (m/s)²] the tightest bend = turn[0] + turn[1]·v² · quick, release: how fast a key is answered and let go of, 1/s · lean: at most, degrees
+ *  hop: take-off speed of a tap, of a long press, m/s (3.15 = half a metre, 4.25 = 90 cm) · land: he lands on his wheels up to this speed downwards, m/s (9 = four metres) · crash: nearly head on into something hard above this, m/s (10.3 = 37 km/h: with W alone a classic bicycle never throws him) */
+export const PLAY = {
+  bike: { speed: [36.5, 55.5], pull: [4.9, 4.75], climb: [5.6, 7.2], roll: [.15, .00195], stop: 9.4, turn: [1, .058], quick: 16.5, release: 9.5, lean: 47, hop: [3.15, 4.25], land: 9, crash: 10.3 },
+  road: { speed: [48.5, 65.5], pull: [5.1, 5], climb: [6.5, 7.6], roll: [.1, .0014], stop: 9.6, turn: [1.1, .056], quick: 17, release: 10, lean: 49, hop: [3, 4], land: 9, crash: 10.3 },
+  tt: { speed: [55.5, 75.5], pull: [4.7, 4.6], climb: [8.5, 9.5], roll: [.09, .0011], stop: 9, turn: [1.45, .074], quick: 12.5, release: 8, lean: 43, hop: [2.7, 3.6], land: 8.8, crash: 10.3 },
+};
+const both = new Map();
+/** a row of BIKES with its row of PLAY as .play */
+export const playOf = kind => { let r = both.get(kind); if (!r) both.set(kind, r = { ...bikeOf(kind), play: PLAY[kind] || PLAY.bike }); return r; };
 /** by surface: [share of the grip of dry asphalt, rolling resistance added to that of the tyre, height of the bumps in m]. What rain, snow and ice leave of the grip comes from src/weather.js */
 export const GROUND = { road: [1, 0, .0015], paving: [.92, .003, .004], grass: [.6, .035, .016], ditch: [.55, .09, .022], leaves: [.45, .006, .002] };
 export const CURB = .165;                  // a kerb of the streets here, m; those of the lawns on the cathedral square have 11 cm

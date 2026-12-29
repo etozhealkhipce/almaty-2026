@@ -2,10 +2,10 @@
 //   node tools/people/ride-lab.mjs table [kind]     start, sprint, coasting, slopes, bends, stops, slalom, kerbs, lawn, leaves
 //   node tools/people/ride-lab.mjs trace <scene>    one scene, step by step: bend, slalom, stop, kerb
 const { createPlayer } = await import('../../src/drive.js'), { createRig } = await import('../../src/jolt/rig.js'), { bikeOf, CURB } = await import('../../src/bikes.js'), { powerAt } = await import('../../src/bike.js');
-const [cmd = 'table', arg = ''] = process.argv.slice(2), kind = cmd === 'table' && arg || 'bike', H = 1 / 60, G = 9.81, engine = await createRig(), D = 57.2958, f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : String(x));
+const DRIVE = process.env.DRIVE || 'real', [cmd = 'table', arg = ''] = process.argv.slice(2), kind = cmd === 'table' && arg || 'bike', H = 1 / 60, G = 9.81, engine = await createRig(), D = 57.2958, f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : String(x));
 /** a player on a made-up ground. kerb: z at which the pavement begins (.14 up), slanted by `skew`; at: surface code; mu: what the weather leaves of the grip */
 export function make({ at = () => 1, gy = () => 0, lay = () => 0, leaves = () => false, mu = 1, kmh = 0, rigged = true } = {}) {
-  const log = [], p = createPlayer({ at, hit: () => false, gy, leaves, weather: () => mu, bus: { emit(n, e) { log.push([n, e]); } }, rnd: () => .4 }); p.setKind(kind, {}); p.place(0, 0, 0); if (rigged) p.setRig(engine, lay);
+  const log = [], p = createPlayer({ drive: DRIVE, at, hit: () => false, gy, leaves, weather: () => mu, bus: { emit(n, e) { log.push([n, e]); } }, rnd: () => .4 }); p.setKind(kind, {}); p.place(0, 0, 0); if (rigged) p.setRig(engine, lay);
   p.log = log; p.fell = () => log.some(l => l[0] === 'thrown' || l[0] === 'crash'); p.ride = (t, inp, each) => { for (let i = 0; i < Math.round(t / H); i++) { p.step(H, typeof inp === 'function' ? inp(i * H) : inp); if (each?.(i * H + H) || !Number.isFinite(p.x + p.y + p.z + p.lean)) break; } return p; };
   if (kmh) { const sprint = kmh > 27; let n = 0; while (p.v * 3.6 < kmh && n++ < 3000) p.step(H, { throttle: 1, boost: sprint }); p.v = kmh / 3.6; } log.length = 0; return p; }
 const rows = [], row = (scene, what, here, real) => rows.push([scene, what, here, real]);

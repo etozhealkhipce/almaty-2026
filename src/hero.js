@@ -1168,7 +1168,7 @@ function* build(own) {
      felt from the group's shaking when left out), back (looking back: 1 or true over the left shoulder, -1 over the right one) */
   const R = { drift: 0, side: 0, wheelie: 0, stoppie: 0, air: 0, stand: 0, tuck: 0, back: 0, rough: 0, show: 0, legs: 0, wheelT: 0,
     climb: 0, climbT: 0, spin: 0, a: 0, push: 0, brake: 0,
-    effort: 0, wish: 0, wish0: 0, trunk: 0, low: 0, ahead: 0, trip: 0, tired: 0, breath: 0, upset: 0, ready: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals; effort: how hard;
+    effort: 0, wish: 0, wish0: 0, trunk: 0, low: 0, ahead: 0, trip: 0, tired: 0, breath: 0, upset: 0, ready: 0, crouch: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals; effort: how hard;
   // wish: the bend he wants (state.wish -1 … 1, what the keys say), before the bicycle leans; trunk: the same, later; low: bent down by the speed; ahead: a kerb comes; trip: metres ridden
   const toward = (n, to, rate, dt) => { R[n] += (to - R[n]) * (1 - Math.exp(-rate * dt)); };
   const num = v => (v === true ? 1 : +v || 0);
@@ -1188,7 +1188,7 @@ function* build(own) {
     const hill = clamp((state.pitch || 0) - wheelie + stoppie, -1, 1), hard = on * (airT > .05 ? 0 : 1) * R.push > .4 && v > .7 && hill > (R.climbT > 0 ? .038 : .055); R.climbT = hard ? R.climbT + dt : 0;
     const round = R.climbT % 17, sprint = on * R.push > .4 && v > .7 && airT <= .05 && !!state.boost, punch = on * R.push > .4 && v > .7 && airT <= .05 ? num(state.surge) : 0; toward('climb', !sprint && punch > .3 ? .8 : sprint || hard && (hill > .1 ? R.climbT > .5 : round > 1.2 && round < 11) ? 1 : 0, sprint || punch > .3 ? 5 : 3.2, dt);
     toward('effort', on * R.push * clamp(.28 + .5 * ss(.6, 4, accS) + .6 * ss(.015, .08, hill) + (sprint ? .5 : 0) + .5 * punch, 0, 1), punch > .3 ? 6 : 3, dt);
-    R.tired = on * num(state.tired); R.breath = num(state.breath); toward('upset', on * num(state.upset), state.upset ? 14 : 5, dt);
+    R.tired = on * num(state.tired); R.breath = num(state.breath); toward('upset', on * num(state.upset), state.upset ? 14 : 5, dt); toward('crouch', on * num(state.crouch), 22, dt);
     toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 11, dt); toward('wish', R.wish0, 11, dt); toward('trunk', R.wish, 7, dt);
     toward('low', on * ss(3.5, 9, v), 1.5, dt); toward('ahead', on * (state.ahead ? 1 : 0), state.ahead ? 12 : 5, dt); R.trip = (R.trip + v * dt) % 1000;
     toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
@@ -1240,7 +1240,7 @@ function* build(own) {
     const up = Math.max(R.stand, R.climb) * fit.stand, ped = state.ride?.pedals ? 1 : 0, wh = sat(R.wheelie / .35), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
     // on the saddle, or up on the pegs with the bike moving under him
     const long = ped ? Math.hypot(G.pegL.y - pegY, G.pegL.z - pegZ) : 0, sitY = seat.y + fit.over - (own ? 0 : .024), sitZ = seat.z + fit.back, upY = Math.max(sitY + .03, ped ? pegY - long + fit.rise - .1 * R.air : pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : fit.ahead) + .1 * R.air;
-    const hipY = lerp(sitY, upY, up) + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck;
+    const hipY = lerp(sitY, upY, up) + R.crouch * .02 * (1 - up) - R.crouch * .13 * up + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck;
     set(p, 'hips', seat.x + jit * .0015 * wave(T, 7.3) - steer * .02 * sat(v / 5) + sd * d * .06, hipY, hipZ);
     // which foot pushes: 1 the right one, -1 the left one. Seated the hips stay quiet, out of the saddle the weight goes over that foot
     const foot = -Math.sin(R.a) * R.push * ped, sway = foot * up, E = R.effort, work = foot * (1 - up), twice = R.push * ped * Math.cos(2 * R.a); p[F.hips] += sway * .032 + work * (.004 + .01 * E); p[F.hips + 1] += twice * (up * .012 + (1 - up) * .003 * E);
@@ -1250,7 +1250,7 @@ function* build(own) {
     for (const [n, s, bar] of SIDES) {
       const b = G[bar], outer = d * sat(sd * s);                          // in a slide the outer elbow goes up
       set(p, 'hand' + n, b.x, b.y + .004, b.z); set(p, 'handF' + n, s * fit.fingers[0], fit.fingers[1], fit.fingers[2]); set(p, 'handP' + n, s * fit.palm[0], fit.palm[1], fit.palm[2]);
-      set(p, 'elbow' + n, s * lerp(fit.elbow[0], fit.tight[0], tuck), lerp(fit.elbow[1], fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * R.ahead - .12 * s * foot * E, lerp(fit.elbow[2], fit.tight[2], tuck)); set(p, 'curl' + n, .75, .95, 1.0);
+      set(p, 'elbow' + n, s * lerp(fit.elbow[0], fit.tight[0], tuck), lerp(fit.elbow[1], fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * Math.max(R.ahead, R.crouch) - .12 * s * foot * E, lerp(fit.elbow[2], fit.tight[2], tuck)); set(p, 'curl' + n, .75, .95, 1.0);
     }
     // bend just enough for the arms to reach the bars with soft elbows (straight in a wheelie, folded in a tuck)
     let lo = -.25, hi = 1.05;
@@ -1261,7 +1261,7 @@ function* build(own) {
       const dx = Math.abs(WP[B.armR].x) - Math.abs(G.barR.x);
       if (Math.sqrt(v1.lengthSq() + dx * dx) > want + .06) lo = m; else hi = m;
     }
-    const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + (R.low * .06 + E * .035 * (1 - up) + twice * .01 * E + R.tired * (.07 + .03 * Math.sin(R.breath)) + .12 * R.upset) * (1 - wh);
+    const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + (R.low * .06 + E * .035 * (1 - up) + twice * .01 * E + R.tired * (.07 + .03 * Math.sin(R.breath)) + .12 * R.upset + .2 * R.crouch) * (1 - wh);
     set(p, 'spine', bend, .1 * R.upset * Math.sin(T * 12) + A.s * (.42 * A.back + .1 * A.side) + R.trunk * .1 + steer * .12 * (1 - sat(v / 4)) + R.back * .5 - work * .055 * E, lean * .12 - lean * .4 * d + sway * .05 + work * (.012 + .055 * E));
     p[F.shrug] += Math.max(0, -foot) * .022 * E; p[F.shrug + 1] += Math.max(0, foot) * .022 * E; { const b = R.tired * .016 * Math.sin(R.breath); p[F.shrug] += b; p[F.shrug + 1] += b; }       // the arm on the side of the foot that pushes pulls at the bars
     set(p, 'head', -(bend + pitch) * .82 + R.tired * (.1 - .05 * Math.sin(R.breath)) + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, A.s * (.85 * A.back + .8 * A.side) + steer * (.12 + .78 * d) + R.wish * .44 + clamp(lean * .5, -.28, .28) * (1 - d) * sat(v / 3) - work * .02 * E + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
