@@ -3,7 +3,8 @@
 import { THREE } from './glb.mjs';
 const P_ = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : P_, set: () => true, apply: () => P_ }); globalThis.document ??= { createElement: () => P_, createElementNS: () => P_ };
 export const { RIG } = await import('../../src/hero.js'); const { B, BONES, HAND } = RIG, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HALF = new THREE.Quaternion(0, 1, 0, 0);
-export function bend(body) {
+/** toes: a soft shoe, its front bends with the toes of the hero; a cycling shoe is one piece on the foot */
+export function bend(body, toes = false) {
 const src = n => V().setFromMatrixPosition(body.world[body.bones.indexOf(n)]).applyQuaternion(HALF), dst = n => BONES[B[n]].pos.clone();
 /* ---------- where each bone of the set goes: a turn, a stretch along and across, a shift ---------- */
 const MAP = {};                     // bone of the set → {to: bone of the hero, m: Matrix4, q: turn of the normals}
@@ -29,7 +30,7 @@ for (const [n, s] of [['L', -1], ['R', 1]]) {
   lay(n + ' Finger01', 'thumb2' + n, t1, t2, at(.062, .016, .047), at(.084, .02, .056), palm, P); { const d = t2.clone().sub(t1); lay(n + ' Finger02', 'thumb2' + n, t2, t2.clone().add(d), at(.084, .02, .056), at(.1, .024, .062), palm, P, 1, 1); }
   // the legs: the set has its hip joint 4 cm lower than a body bends
   const hip = src(n + ' Thigh').setY(+(process.env.HIPY || .925)), kn = src(n + ' Calf'), an = src(n + ' Foot'), toe = src(n + ' Toe0'); lay(n + ' Thigh', 'thigh' + n, hip, kn, dst('thigh' + n), dst('shin' + n), f, f); lay(n + ' Calf', 'shin' + n, kn, an, dst('shin' + n), dst('foot' + n), f, f);
-  { const flat = V(toe.x - an.x, 0, toe.z - an.z), a = dst('foot' + n); lay(n + ' Foot', 'foot' + n, an, an.clone().add(V(0, -an.y, 0)), a, a.clone().setY(.015), flat, f); /* the poses count the sole 7.5 cm under the ankle */ MAP[n + ' Toe0'] = MAP[n + ' Foot']; }
+  { const flat = V(toe.x - an.x, 0, toe.z - an.z), a = dst('foot' + n); lay(n + ' Foot', 'foot' + n, an, an.clone().add(V(0, -an.y, 0)), a, a.clone().setY(.015), flat, f); /* the poses count the sole 7.5 cm under the ankle */ MAP[n + ' Toe0'] = toes ? { ...MAP[n + ' Foot'], to: B['toe' + n] } : MAP[n + ' Foot']; }
 }
 MAP.MJaw = { ...MAP.Head, to: B.jaw };
 const target = n => { while (!MAP[n]) n = /Lip$|MouthBottom|Tongue|Caninus$/.test(n) && /Bottom|Tongue/.test(n) ? 'MJaw' : body.bones[body.up[body.bones.indexOf(n)]]; return MAP[n]; };
