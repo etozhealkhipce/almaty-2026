@@ -1189,7 +1189,7 @@ function* build(own) {
     const round = R.climbT % 17, sprint = on * R.push > .4 && v > .7 && airT <= .05 && !!state.boost, punch = on * R.push > .4 && v > .7 && airT <= .05 ? num(state.surge) : 0; toward('climb', !sprint && punch > .3 ? .8 : sprint || hard && (hill > .1 ? R.climbT > .5 : round > 1.2 && round < 11) ? 1 : 0, sprint || punch > .3 ? 5 : 3.2, dt);
     toward('effort', on * R.push * clamp(.28 + .5 * ss(.6, 4, accS) + .6 * ss(.015, .08, hill) + (sprint ? .5 : 0) + .5 * punch, 0, 1), punch > .3 ? 6 : 3, dt);
     R.tired = on * num(state.tired); R.breath = num(state.breath); toward('upset', on * num(state.upset), state.upset ? 14 : 5, dt);
-    toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 16, dt); toward('wish', R.wish0, 16, dt); toward('trunk', R.wish, 7, dt);
+    toward('wish0', on * clamp(state.wish ?? (state.steer || 0) * 2.4, -1, 1) * ss(.8, 3.5, v) * (1 - drift), 11, dt); toward('wish', R.wish0, 11, dt); toward('trunk', R.wish, 7, dt);
     toward('low', on * ss(3.5, 9, v), 1.5, dt); toward('ahead', on * (state.ahead ? 1 : 0), state.ahead ? 12 : 5, dt); R.trip = (R.trip + v * dt) % 1000;
     toward('brake', on * sat(num(state.brake)), 11, dt); toward('tuck', on * (.6 * ss(11, 21, v)) * (1 - Math.max(R.stand, R.climb)) * (1 - R.drift), 5, dt);
     toward('back', state.back === undefined || state.back === null ? 0 : clamp(num(state.back), -1, 1), 7, dt);
