@@ -1,0 +1,17 @@
+// Walls for wheels: the cells of the half-metre raster that the model fills between ankle (.16 m) and handlebar (2 m) -> src/cathedral-solid.js
+// node solid.mjs     run after pack.py; reads public/models/cathedral/mid.bin, world.json only for the grid
+import zlib from 'node:zlib';import fs from 'node:fs';import {stamp} from '../../solids.mjs';
+const R=new URL('../../../',import.meta.url),W=JSON.parse(fs.readFileSync(new URL('public/world.json',R))),K=W.rast,b=zlib.gunzipSync(fs.readFileSync(new URL('public/models/cathedral/mid.bin',R))),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n));
+const A=4.976*Math.PI/180,c=Math.cos(A),s=Math.sin(A),G=(x,z)=>[2.594+x*c+z*s,1.607-x*s+z*c],paving=(X,Z)=>X*W.slope[0]+Z*W.slope[1]-.031+.14,L=[];let at=4+n;
+for(const g of h.groups){const len=b.subarray(at,at+g.faces);at+=g.faces*5;const k=g.verts*3,q=[0,1,2].map(i=>{let v=0;return Array.from({length:g.verts},(_,j)=>{const o=at+i*g.verts+j;v=(v+(b[o]|b[k+o]<<8))<<16>>16;return v*h.q/32767})});at+=k*2+3*(g.vn?g.verts:g.faces)+g.uvs*4;let v=0;
+ for(const l of len){for(let j=2;j<l;j++){let P=[v,v+j-1,v+j].map(i=>{const[X,Z]=G(q[0][i],q[2][i]);return[X,q[1][i]-paving(X,Z),Z]});
+   for(const[t,H]of[[1,.16],[-1,2]]){const r=[];P.forEach((p,i)=>{const e=P[(i+1)%P.length],u=t*(p[1]-H),w=t*(e[1]-H);if(u>0)r.push(p);if(u*w<0){const m=u/(u-w);r.push(p.map((y,d)=>y+(e[d]-y)*m))}});P=r}
+   if(P.length>1)L.push(P.map(p=>[p[0],p[2]]))}v+=l}}
+const a=new Uint8Array(K.w*K.h);stamp(L,{R:K.R,w:K.w,h:K.h,a,x:K.x,z:K.z});
+// what the walls enclose is solid too: everything the outside cannot reach
+const i0=Math.floor((-50-K.x)/K.R),i1=Math.floor((35-K.x)/K.R),j0=Math.floor((-32-K.z)/K.R),j1=Math.floor((32-K.z)/K.R),out=new Uint8Array(K.w*K.h),Q=[[i0,j0]];out[j0*K.w+i0]=1;
+while(Q.length){const[i,j]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=i+u,Z=j+v,k=Z*K.w+X;if(X<i0||X>i1||Z<j0||Z>j1||out[k]||a[k]===4)continue;out[k]=1;Q.push([X,Z])}}
+const rows=[];let cells=0;for(let j=j0;j<=j1;j++){const r=[];for(let i=i0;i<=i1;i++){const w=!out[j*K.w+i];if(w)cells++;if(w!==(r.length%2===1))r.push(i-i0)}if(r.length%2)r.push(i1+1-i0);if(r.length)rows.push([j-j0,...r])}
+const x0=K.x+i0*K.R,z0=K.z+j0*K.R;
+fs.writeFileSync(new URL('src/cathedral-solid.js',R),`// Written by tools/models/cathedral/solid.mjs from the model: where the walls, steps and fences of the cathedral stop a wheel. Laid over the raster when the game starts,\n// because surface.bin was made from the first, wider model. Do not edit by hand.\nconst X=${x0},Z=${z0},R=${K.R};\n/** row, then from, to, from, to ... in cells of half a metre */\nconst ROWS=${JSON.stringify(rows)};\n/** K: grid of the raster, a: its cells. Old walls of the cathedral go (2 = paved, the square paints its lawns afterwards), the real ones come */\nexport function cathedralRaster(K,a){if(K.R!==R)return;const i0=Math.round((X-K.x)/R),j0=Math.round((Z-K.z)/R),c=${c.toFixed(6)},s=${s.toFixed(6)};\n for(let j=0;j<${j1-j0+1};j++)for(let i=0;i<${i1-i0+1};i++){const u=X+(i+.5)*R-2.594,v=Z+(j+.5)*R-1.607,x=u*c-v*s,z=u*s+v*c;\n  if(x<-43.5||x>25||Math.abs(z)>25||x<-24&&z>11.5)continue;/* there stands the shop */const k=(j0+j)*K.w+i0+i;if(a[k]===4)a[k]=2}\n for(const[j,...r]of ROWS)for(let q=0;q<r.length;q+=2)a.fill(4,(j0+j)*K.w+i0+r[q],(j0+j)*K.w+i0+r[q+1])}\n`);
+console.log('solid cells',cells,'rows',rows.length,'bytes',fs.statSync(new URL('src/cathedral-solid.js',R)).size);
