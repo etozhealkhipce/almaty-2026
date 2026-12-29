@@ -48,7 +48,7 @@ const plane = (q, a, b, d) => [a, b, d - q.x * a - q.z * b];
 const box = (q, r, lo, hi, y, a, b) => [plane(q, q.u * a, q.v * a, y - a * r), plane(q, -q.u * a, -q.v * a, y - a * r), plane(q, -q.v * b, q.u * b, y - b * hi), plane(q, q.v * b, -q.u * b, y + b * lo), [0, 0, y]];
 export function finish(Q) {
   for (const q of Q) {
-    q.planes = [box(q, q.r, q.lo - .05, q.hi + .05, .02, .145, .11 / 1.2)];
+    q.planes = [box(q, q.r, q.lo - 1, q.hi + 1, .02, .145, .11 / 1.2)];
     if (q.zebra) q.planes.push(box(q, q.r, -q.l, q.l, .148, .1, .1));
   }
 }
