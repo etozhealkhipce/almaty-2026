@@ -42,12 +42,12 @@ export function build(P, map = null) {
 
 /** the common picture; dust and splashes at the foot, bleached and stained a little differently at every place, so that a row does not look cast from one mould */
 function paint(map) { const m = new THREE.MeshStandardMaterial({ map, roughness: .8, metalness: 0 });
-  m.onBeforeCompile = s => { s.uniforms.uPal = pal; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aM;varying float vM;varying vec2 vS;varying vec3 vOb,vAt;')
+  m.onBeforeCompile = s => { s.uniforms.uPal = pal; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aM;varying float vM;varying vec2 vS;varying vec3 vOb;flat varying vec3 vAt;')
       /* a thing whose near shape is drawn by props-near.js is a little lower here and throws only its shadow */.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vS=uv;vOb=position;vAt=batchingMatrix[3].xyz;if(batchingMatrix[1][1]<.985)transformed=vec3(0.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec2 vS;varying vec3 vOb,vAt;' + PAINT)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pD=0.;{float a=pH(floor(vAt.xz*2.)+.5);if(vM>1.5)diffuseColor.rgb=pCol(vM-2.,a,vAt.xz)*(.3+.7*vS.x);diffuseColor.rgb=pAge(diffuseColor.rgb,a,vOb,pD);}')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec2 vS;varying vec3 vOb;flat varying vec3 vAt;' + PAINT)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pD=0.;{float a=pH(floor(vAt.xz*2.+.002)+.5);if(vM>1.5)diffuseColor.rgb=pCol(vM-2.,a,vAt.xz)*(.3+.7*vS.x);diffuseColor.rgb=pAge(diffuseColor.rgb,a,vOb,pD);}')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vM>1.5?vS.y:clamp(vM,.3,1.),.95,pD);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vM<.05)totalEmissiveRadiance+=vec3(1.,.761,.418)*.25;'); };
-  m.customProgramCacheKey = () => 'props-2'; return m; }
+  m.customProgramCacheKey = () => 'props-3'; return m; }
 function pane(map) { const m = new THREE.MeshStandardMaterial({ map, roughness: .1, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM;varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;').replace('#include <color_fragment>', 'diffuseColor=vec4(mix(diffuseColor.rgb,vM.rgb,.6),vM.a);'); };
   m.customProgramCacheKey = () => 'props-pane-1'; return m; }
