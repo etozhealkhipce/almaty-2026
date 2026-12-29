@@ -41,10 +41,10 @@ export function createWalker(clips) {
   const about = (i, x, z, a) => { const s = Math.sin(a / 2); pre(i, x * s, 0, z * s, Math.cos(a / 2)); };
   /** one bone of somebody who starts: k = how much, (x, z) = away from what frightened him, free = is the right hand empty */
   function flinch(i, k, x, z, free) {
-    if (i === B.Spine1 || i === B.Spine2) about(i, z, -x, .085 * k); else if (i === B.Neck) about(i, 1, 0, -.1 * k);
+    if (i === B.Spine1 || i === B.Spine2) about(i, z, -x, .1 * k); else if (i === B.Neck) about(i, 1, 0, -.1 * k);
     else if (i === B.LClavicle) about(i, 0, 1, -.13 * k); else if (i === B.RClavicle) about(i, 0, 1, .13 * k);
-    else if (i === B.LUpperArm) about(i, 1, 0, .34 * k); else if (i === B.RUpperArm) about(i, 1, 0, .3 * k * free);
-    else if (i === B.LForearm) about(i, 1, 0, .95 * k); else if (i === B.RForearm) about(i, 1, 0, 1.1 * k * free);
+    else if (i === B.LUpperArm) about(i, 1, 0, .16 * k); else if (i === B.RUpperArm) about(i, 1, 0, .1 * k * free);
+    else if (i === B.LForearm) { about(i, 1, 0, 1.6 * k); const y = -.3 * k; pre(i, 0, Math.sin(y), 0, Math.cos(y)); } else if (i === B.RForearm) { about(i, 1, 0, 1.75 * k * free); const y = .24 * k * free; pre(i, 0, Math.sin(y), 0, Math.cos(y)); }
   }
   /** the shortest turn that brings direction a to b, into D */
   const arc = (ax, ay, az, bx, by_, bz) => { const la = Math.sqrt(ax * ax + ay * ay + az * az), lb = Math.sqrt(bx * bx + by_ * by_ + bz * bz), w = la * lb + ax * bx + ay * by_ + az * bz, x = ay * bz - az * by_, y = az * bx - ax * bz, z = ax * by_ - ay * bx, l = 1 / Math.sqrt(x * x + y * y + z * z + w * w); D[0] = x * l; D[1] = y * l; D[2] = z * l; D[3] = w * l; };
