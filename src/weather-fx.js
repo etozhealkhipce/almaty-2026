@@ -106,7 +106,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   else if(job.ph===4){if(sky.work(rows>=MAP?MAP:7)){job.ph=5;job.row=0}}
   else if(job.ph===5){const e=Math.min(MAP,job.row+rows*2);for(let j=job.row;j<e;j++)sky.row(j,MAP,back,j*MAP*4+3);job.row=e;if(e===MAP)job.ph=6}
   else{const d=wxMap.image.data;wxMap.image.data=back;back=d;wxMap.needsUpdate=true;wx[12]=job.x0;wx[13]=job.z0;wx[14]=1/SIZE;wx[15]=1;lp.set(lb);ln=Math.min(lm,LAMPS);has=!!sky&&wx[40]>0;job.on=false}}
- function map(x,z,all=false){if(sky&&!job.on&&wx[47]>0&&(!has||city.version()!==seenV)&&T>again)mx=1e9;if(!job.on&&(Math.abs(x-mx)>64||Math.abs(z-mz)>64)){seenV=city?.version?.();again=T+3;if(sky&&wx[47]>0&&!has)all=true;/* the first one at once */mx=x;mz=z;job.on=true;job.ph=job.row=0;job.x0=Math.round(x-SIZE/2);job.z0=Math.round(z-SIZE/2);if(!wx[15]||Math.abs(x-wx[12]-SIZE/2)>200||Math.abs(z-wx[13]-SIZE/2)>200)all=true}
+ function map(x,z,all=false){if(sky&&!job.on&&wx[47]>0&&(!has||city.version()!==seenV)&&T>again)mx=1e9;if(!job.on&&(Math.abs(x-mx)>64||Math.abs(z-mz)>64)){seenV=city?.version?.();again=T+3;if(sky&&wx[47]>0&&!has)all=true;/* the first one at once */mx=x;mz=z;job.on=true;job.ph=job.row=0;job.x0=Math.round((x-SIZE/2)/6)*6;job.z0=Math.round((z-SIZE/2)/6)*6;/* whole cells of the sky map (2 m) and of the texture (.75 m): a new map lies exactly on the old one and nothing jumps */if(!wx[15]||Math.abs(x-wx[12]-SIZE/2)>200||Math.abs(z-wx[13]-SIZE/2)>200)all=true}
   if(job.on)do mapWork(all?MAP:20);while(all&&job.on)}
  // ---------------------------------------------------------------- frame
  const old=new THREE.Vector3(1e9,0,0),dir=new THREE.Vector3();let lampsOn=0,date=-1;
