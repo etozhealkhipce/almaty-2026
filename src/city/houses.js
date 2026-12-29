@@ -2,6 +2,7 @@
 import './nodoc.js';// the shop signs are painted on the page, here only their places matter
 import {pip,stamp} from '../../tools/solids.mjs';import {createBuildings} from '../buildings.js';import {series,bays} from './series.js';import {bit,BIT} from '../bits.js';import {tapGeo,owner,Soup,Buf,QS,TS,boxAt} from './soup.js';import {TILE,N,RES} from './sim.js';import {plinths,sills,balconies} from './walls.js';import {floorPlane,porch} from './slopes.js';
 tapGeo();
+import {raise,crown} from './tall.js';
 const KMAP=['plain','retail','tower','flat','office','office','plain','plain','office','office'];
 const CONC=[.42,.41,.385],WHITE=[.72,.71,.67],STEEL=[.2,.21,.21];
 class Batch extends Array{static get [Symbol.species](){return Array}forEach(f){for(let i=0;i<this.own;i++){owner.i=this[i].ix;f(this[i],i)}owner.i=-1}}
@@ -22,7 +23,7 @@ export function houseList(T,tab,X,Z){
  return{H,bs,one}}
 /** T decoded tile, tab = index.json tables; raster a (detail only) gets the porches stamped in */
 export function buildHouses(T,tab,hg,X,Z,a=null){
- const{H,bs,one}=houseList(T,tab,X,Z);
+ const{H,bs,one}=houseList(T,tab,X,Z);raise(bs);
  // ---- floors: what touches and looks alike is one building and has one floor, unless the ground falls too much under it; parts stand on the floor of the house they belong to
  const inn=new Map();for(const l of[T.doors,T.fronts])for(const d of l){let q=inn.get(d.house);q||inn.set(d.house,q=[]);q.push([d.x+Math.cos(d.a)*1.2,d.z+Math.sin(d.a)*1.2])}
  const planes=new Array(bs.length),sets=new Map(),fall=l=>{let lo=1e9,hi=-1e9;for(const b of l)for(let i=0;i<b.P.length;i+=2){const v=hg.y(b.P[i]+X,b.P[i+1]+Z);lo=Math.min(lo,v);hi=Math.max(hi,v)}return hi-lo},set=l=>{const e=floorPlane(l.map(b=>b.P),l.flatMap(b=>inn.get(b.ix)||[]),hg,X,Z);for(const b of l)planes[b.ix]={...e}};
@@ -47,6 +48,7 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
    const s=g.soup;if(!s)return;const R=mt.roughness,ck=mt.customProgramCacheKey?.(),to=ck==='roof2'?roof:ck==='bits'?bits:mt.map?(R>.3?sign:pane):R===.9?trim:R===.5?met:R===.6?frame:gl;
    for(const[k,S]of[['q',QS],['t',TS]]){const f=s[k],b=to[k],o=b.need(f.n);b.a.set(f.out,o);b.n+=f.n;for(let i=o+S-1;i<b.n;i+=S)if(b.a[i]<0){// shop fronts are drawn after the houses: nearest wall
      let x=0,z=0;const c=k==='q'?4:3;for(let v=0;v<c;v++){x+=b.a[i-S+1+v*3]/c;z+=b.a[i-S+3+v*3]/c}let bd=1e9,bi=own[0].ix;for(const h of own){if(x<h.x0-3||x>h.x1+3||z<h.z0-3||z>h.z1+3)continue;const d=seg2(x,z,h.P);if(d<bd){bd=d;bi=h.ix}}b.a[i]=bi}}})}
+ crown(F,roof,bs);
  // ---- entrances from the data
  if(a){const byH=new Map();for(const f of F){let l=byH.get(f.h);l||byH.set(f.h,l=[]);l.push(f)}
   for(const d of T.doors){const b=bs[d.house];if(!b||b.m)continue;let be=null,bd=1.5;for(const f of byH.get(d.house)||[]){const ax=f.p[0],az=f.p[2],dx=f.p[3]-ax,dz=f.p[5]-az,L=Math.hypot(dx,dz);if(L<1.6)continue;const x=((d.x-ax)*dx+(d.z-az)*dz)/L,q=Math.abs((d.x-ax)*dz-(d.z-az)*dx)/L+Math.max(0,-x,x-L);if(q<bd){bd=q;be={f,x,L,ax,az,tx:dx/L,tz:dz/L}}}if(!be)continue;
