@@ -23,3 +23,40 @@ for(const [name,[kind]] of Object.entries(SOUNDS)){
 }
 if(errors.length)throw Error(errors.join('\n'));
 console.log(`${Object.keys(SOUNDS).length} sounds at ${sr} Hz: OK`);
+
+// Exercise the real mixer decisions without a browser. This clock counts nodes,
+// including delayed starts and fade-outs; it does not emulate Web Audio DSP.
+import assert from 'node:assert/strict';
+import {createAudio} from '../src/audio.js';
+import {createBus} from '../src/bus.js';
+const active=new Set(),started=[];let max=0;
+const param=()=>({value:1,setTargetAtTime(v){assert.ok(Number.isFinite(v));this.value=v}});
+const node=()=>({connect(to){this.to=to;return to},disconnect(){}});
+globalThis.AudioContext=class {
+ state='running';currentTime=0;destination=node();
+ createGain(){return {...node(),gain:param()}}
+ createStereoPanner(){return {...node(),pan:param()}}
+ createDynamicsCompressor(){return {...node(),threshold:{},knee:{},ratio:{},attack:{},release:{}}}
+ createBuffer(ch,length,hz){return {duration:length/hz,copyToChannel(a){this.samples=a}}}
+ createBufferSource(){return {...node(),playbackRate:param(),stop(t){this.end=t},start(t){
+  this.end=this.loop?Infinity:t+this.buffer.duration/this.playbackRate.value;
+  active.add(this);started.push(this);max=Math.max(max,active.size);
+ }}}
+};
+const bus=createBus(),p={x:0,z:0,v:11,mode:'ride',kind:'tt',surface:'paving',brake:.6};
+const cars=[2,4,6].map(x=>({x,z:0,v:8,fade:1})),ctx={player:p,bus,tr:{sim:{cars}}};
+const audio=createAudio(ctx);audio.setVolume(.5);audio.start();
+for(let i=0;i<200&&!audio.ready;i++)await new Promise(resolve=>setTimeout(resolve,25));
+assert.ok(audio.ready);assert.equal(audio.master.gain.value,.25);
+function advance(dt=.04){const t=audio.ac.currentTime+=dt;
+ for(const v of active)if(v.end<=t){active.delete(v);v.onended()}
+ audio.update(dt)}
+advance();
+for(let i=0;i<30;i++)audio.play('bell',{gap:0,delay:.1});
+assert.equal(max,12);audio.pause(true);assert.equal(audio.master.gain.value,0);
+advance(3);assert.equal(active.size,0);audio.setVolume(1);assert.equal(audio.master.gain.value,0);
+audio.pause(false);assert.equal(audio.master.gain.value,1);
+for(let i=0;i<60;i++){
+ p.surface=i%2?'road':'paving';advance();bus.emit('drive:thud',{speed:7});bus.emit('horn');
+}
+assert.equal(max,12);console.log(`Mixer: peak ${max} sources, volume and pause OK`);
