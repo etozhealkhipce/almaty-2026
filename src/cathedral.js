@@ -1,7 +1,9 @@
 // Вознесенский собор (А. П. Зенков, 1907). Positions from OSM parts 1456470529..545, proportions from photos.
+// This is the model for afar and for a start without its files; close by stands the one measured on photographs (cathedral-near.js), `warp` brings the heights of this one to its.
 // Local frame: x along the nave (west is -x), z south, y up, origin = centre of the main dome.
 import * as THREE from 'three';
 import { NOISE } from './util.js';
+import { createNear } from './cathedral-near.js';
 
 const PAL = { yellow:'#efc062', cream:'#f3d58c', white:'#f2f0e8', shade:'#c9ccce', green:'#2f8a6e', lime:'#4f9f57', red:'#b8262b', blue:'#1d76b6', plinth:'#74201f', stone:'#9a9892', dark:'#23201d', iron:'#1c1d1f', door:'#20302e', cedar:'#e9e6dc' };
 const C = {}; for (const k in PAL) { const c = new THREE.Color(PAL[k]); C[k] = [c.r, c.g, c.b]; }
@@ -393,6 +395,16 @@ function paintMaterial() { // oil paint on boards: slight wear and dirt; standin
   return m;
 }
 
+// heights and towers as measured (tools/models/cathedral/README.md): old → new, per tower
+const TOWERS = [[0, 0, 8.2, 14, [14, 19.2, 24.3, 32, 34.1, 36.4, 39.6], [14, 17.5, 23.1, 31.1, 34.1, 37.2, 41.09], 0, 0], [-21.45, 0, 4.6, 14.5, [14.5, 17.4, 21.3, 23.6, 33.2, 35.4, 38.5, 41.3, 46], [14.5, 16.6, 20.75, 22.9, 33.39, 36.3, 39.6, 43.05, 46.57], .165, 0],
+  ...[[9.3, 9.88, .06, -.55], [-9.4, 9.88, -.22, -.55], [9.3, -9.88, .06, .55], [-9.4, -9.88, -.22, .55]].map(([x, z, a, b]) => [x, z, 4.6, 14.6, [13, 17, 20.9, 26.3, 28.3, 30.5, 34.2], [13, 15.86, 18.95, 24.7, 27, 29.9, 33.37], a, b])];
+function warp(p) {
+  for (let i = 0; i < p.length; i += 3) for (const [x, z, r, y0, A, N, dx, dz] of TOWERS) {
+    if (p[i + 1] < y0 || Math.abs(p[i] - x) > r || Math.abs(p[i + 2] - z) > r) continue;
+    const y = p[i + 1]; let k = 0; while (k < A.length - 2 && y > A[k + 1]) k++; p[i + 1] = N[k] + (y - A[k]) / (A[k + 1] - A[k]) * (N[k + 1] - N[k]); p[i] += dx; p[i + 2] += dz; break;
+  }
+}
+
 export function createCathedral() {
   B = { paint: new Bucket(), gold: new Bucket(), glass: new Bucket(), tile: new Bucket(), atlas: new Bucket() }; M = new THREE.Matrix4(); stack = [];
   // --- main body
@@ -444,11 +456,15 @@ export function createCathedral() {
   mats.tile.side = mats.gold.side = THREE.DoubleSide; // crosses and openwork are seen from both sides
   const group = new THREE.Group(); group.name = 'cathedral';
   for (const k in B) {
-    const b = B[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    const b = B[k], g = new THREE.BufferGeometry(); warp(b.p); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     if (b.c.length === b.p.length) g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); if (b.u.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
-    const m = new THREE.Mesh(g, mats[k]); m.name = 'cathedral-' + k; m.castShadow = k !== 'glass'; m.receiveShadow = true; group.add(m);
+    const m = new THREE.Mesh(g, mats[k]); m.name = 'cathedral-' + k; m.castShadow = k !== 'glass'; m.receiveShadow = true; m.userData.old = 1; group.add(m);
   }
   group.position.set(2.594, 0, 1.607); group.rotation.y = 4.976 * PI / 180;
   group.userData.triangles = Object.values(B).reduce((s, b) => s + b.p.length / 9, 0); B = null;
+  // `?cathedral=old`: only this model, to compare
+  if (typeof location === 'object' && new URLSearchParams(location.search).get('cathedral') === 'old') return group;
+  const near = createNear(group, mats), eye = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  eye.frustumCulled = false; eye.name = 'cathedral-eye'; eye.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera) near.update(cam); }; group.add(near.group, eye); group.userData.near = near; // one empty triangle: asks at every picture which level is due
   return group;
 }

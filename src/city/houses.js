@@ -1,6 +1,6 @@
 // Houses of a tile, made by src/buildings.js itself (worker only): small batches of neighbours, every house on its own tilted plane.
 import './nodoc.js';// the shop signs are painted on the page, here only their places matter
-import {pip,stamp} from '../../tools/solids.mjs';import {createBuildings} from '../buildings.js';import {series,bays} from './series.js';import {bit,BIT} from '../bits.js';import {tapGeo,owner,Soup,Buf,QS,TS,boxAt} from './soup.js';import {TILE,N,RES} from './sim.js';import {plinths,sills} from './walls.js';import {floorPlane,porch} from './slopes.js';
+import {pip,stamp} from '../../tools/solids.mjs';import {createBuildings} from '../buildings.js';import {series,bays} from './series.js';import {bit,BIT} from '../bits.js';import {tapGeo,owner,Soup,Buf,QS,TS,boxAt} from './soup.js';import {TILE,N,RES} from './sim.js';import {plinths,sills,balconies} from './walls.js';import {floorPlane,porch} from './slopes.js';
 tapGeo();
 import {raise,crown} from './tall.js';
 const KMAP=['plain','retail','tower','flat','office','office','plain','plain','office','office'];
@@ -32,7 +32,7 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
  bs.forEach(b=>{b.e=planes[b.ix]});const cells=new Map();{// quarter the tile until a batch has at most 70 houses
   const cut=(l,x,z,s)=>{if(!l.length)return;if(l.length<=70||s<40){cells.set(x+','+z+','+s,l);return}s/=2;const q=[[],[],[],[]];for(const b of l)q[(b.cx>=x+s?1:0)+(b.cz>=z+s?2:0)].push(b);q.forEach((m,i)=>cut(m,x+(i&1)*s,z+(i>>1)*s,s))};cut(bs.filter(b=>!b.gone),0,0,TILE)}
  const at=a?(x,z)=>{const i=x/RES|0,j=z/RES|0;return x<0||z<0||i>=N||j>=N?0:a[j*N+i]}:null;
- const shops=new Map();if(a)for(const f of T.fronts){let l=shops.get(f.house);l||shops.set(f.house,l=[]);l.push([f.x,f.z,Math.cos(f.a),Math.sin(f.a),tab.shops[f.kind]||'_']);if(f.deco)l.at(-1).deco=true}
+ const aprons=[],shops=new Map();if(a)for(const f of T.fronts){let l=shops.get(f.house);l||shops.set(f.house,l=[]);l.push([f.x,f.z,Math.cos(f.a),Math.sin(f.a),tab.shops[f.kind]||'_']);if(f.deco)l.at(-1).deco=true}
  const F=[],roof=new Soup(),trim=new Soup(),met=new Soup(),gl=new Soup(),sign=new Soup(),frame=new Soup(),pane=new Soup(),bits=new Soup(),walls=new Map(),feet=[],/* the ground seen from the floor of a house */ground=(h,x,z)=>{const e=planes[h];return hg.y(x+X,z+Z)-e.a-e.gx*x-e.gz*z};
  const ek=(x,z,u,v)=>Math.fround(x)+','+Math.fround(z)+','+Math.fround(u)+','+Math.fround(v);
  for(const own of cells.values()){const L=new Batch();const W0=Math.min(...own.map(b=>b.x0))-6,W1=Math.max(...own.map(b=>b.x1))+6,V0=Math.min(...own.map(b=>b.z0))-6,V1=Math.max(...own.map(b=>b.z1))+6;for(const b of own)L.push(b);L.own=own.length;for(const b of bs)if(!b.gone&&b.x1>W0&&b.x0<W1&&b.z1>V0&&b.z0<V1&&!own.includes(b))L.push(b);
@@ -40,7 +40,7 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
   // porches stand where the baked doors are (below), so the generator's own guesses are turned down
   const ask=new Proxy({},{get:(o,k)=>/^d\d+,\d+,\d+$/.test(k)?0:o[k],set:(o,k,v)=>{o[k]=v;return true}});
   for(const s of sh)if(s.deco)ask['s'+s[0]+','+s[1]]=1.2;
-  const G=createBuildings({feet,buildings:L,shops:sh,streets:[],pip,at,ask,bounds:null});
+  const G=createBuildings({feet,aprons,buildings:L,shops:sh,streets:[],pip,at,ask,bounds:null});
   G.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,mt=m.material;
    if(g.isBufferGeometry){const q=g.attributes,p=q.position.array,n=p.length/12;for(const b of own){for(const r of[b.P,...b.H])for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;walls.set(ek(r[i],r[i+1],r[j],r[j+1]),b.ix);walls.set(ek(r[j],r[j+1],r[i],r[i+1]),b.ix)}}
     for(let i=0;i<n;i++){const o=i*12,h=walls.get(ek(p[o],p[o+2],p[o+3],p[o+5]));F.push({h:h??own[0].ix,p:p.subarray(o,o+12),n:q.normal.array.subarray(i*12,i*12+3),c:q.color.array.subarray(i*12,i*12+3),F:q.aF.array.subarray(i*16,i*16+16),K:q.aK.array.subarray(i*16,i*16+4),D:Array.from(q.aD.array.subarray(i*16,i*16+4))})}
@@ -59,7 +59,10 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
    else if(b.kind===5||b.lv<=1&&b.a<260){const c=[[.12,.075,.045],[.16,.1,.05],[.1,.14,.12],[.2,.19,.17]][r*4|0];B(trim,0,.09,.55,1.6,.18,1.1,CONC);down(1.6,1.1,.18,true);{const e=be,P=(i,y)=>[e.ax+e.tx*(x+i)+nx*.045,y,e.az+e.tz*(x+i)+nz*.045];trim.quad(P(-.66,.18),P(.66,.18),P(.66,2.46),P(-.66,2.46),[nx,0,nz],null,WHITE)}bit(bits,W,x,.18,1.04,2.12,.055,c,BIT.door,r*7%1,0,.03);B(roof,0,2.62,.5,1.8,.05,1.1,[.17,.1,.08])}
    else if(b.kind===6||b.kind===7&&b.h<=6){bit(bits,W,x,.05,Math.min(3,L-.6),2.4,.08,[[.12,.19,.15],[.17,.17,.18],[.2,.1,.07]][r*3|0],BIT.garage,r)}
    else{if(!down(2.3,1.6,.42))for(let i=0;i<3;i++)B(trim,0,.07+i*.13,.75-i*.17,2.3,.18,1.5-i*.34,CONC);B(trim,0,1.7,.06,1.7,2.55,.12,tr);{/* two leaves of glass: the material draws the white frame at 0, 1 and 2 of uv, a box with uv in metres came out white */const e=be,P=(i,y)=>[e.ax+e.tx*(x+i)+nx*.145,y,e.az+e.tz*(x+i)+nz*.145];gl.quad(P(-.625,.5),P(.625,.5),P(.625,2.7),P(-.625,2.7),[nx,0,nz],[0,0,2,0,2,1,0,1],[.07,.075,.08])}B(trim,0,3.06,.6,2.2,.12,1.2,CONC)}owner.i=-1}}
- plinths(F,bs,T.doors,T.fronts);if(a)sills(trim.late=new Soup(),owner,F,bs,T.fronts,at);
+ // the landing before a shop door lies at the height of the floor: where the ground is lower it gets a body and steps like every porch
+  if(a)for(const[p,q,r]of aprons){const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,w=Math.hypot(q[0]-p[0],q[1]-p[1]),d=Math.hypot(r[0]-q[0],r[1]-q[1]);let bd=1e9,h=-1;for(const b of bs){if(b.gone||x<b.x0-3||x>b.x1+3||z<b.z0-3||z>b.z1+3)continue;const v=seg2(x,z,b.P);if(v<bd){bd=v;h=b.ix}}if(h<0)continue;owner.i=h;
+   porch({trim,met},planes[h],hg,X,Z,a,[x,z],[(q[0]-p[0])/w,(q[1]-p[1])/w],[(r[0]-q[0])/d,(r[1]-q[1])/d],w,d,.155,false,{door:(u,v)=>T.doors.some(o=>Math.hypot(o.x-u,o.z-v)<1.3)});owner.i=-1}
+ plinths(F,bs,T.doors,T.fronts);if(a){sills(trim.late=new Soup(),owner,F,bs,T.fronts,at);balconies(bits,owner,at)}
  return{feet,F,roof,trim,met,gl,sign,frame,pane,bits,planes,bs}}
 /** everything between ankle and handlebar height over the ground becomes solid in the raster; houses = so many of the planes belong to houses, the rest to things that already stand on the lawn */
 export function stampSoups(list,a,planes,houses,hg,X,Z){const out=[];for(const S of list){const A=S.q.a;for(let o=0;o<S.q.n;o+=QS){const w=A[o+26],e=w<houses?planes[w]:null;let y0=1e9,y1=-1e9;for(let k=0;k<12;k+=3){let y=A[o+k+1];if(e){const x=A[o+k],z=A[o+k+2];y+=e.a+e.gx*x+e.gz*z-hg.y(x+X,z+Z)}if(y<y0)y0=y;if(y>y1)y1=y}if(y1<=.19||y0>=2)continue;out.push([[A[o],A[o+2]],[A[o+3],A[o+5]],[A[o+6],A[o+8]],[A[o+9],A[o+11]]])}}
