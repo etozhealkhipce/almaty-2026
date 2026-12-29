@@ -27,6 +27,6 @@ export const houses=[...RZ.houses,...SO.houses,...TI.houses,...SA.houses,...AU.h
 export const wires=[...RZ.wires,...SO.wires,...TI.wires,...SA.wires,...AU.wires,...ZH.wires,...ZK.wires];
 export const masts=[...RZ.masts,...SO.masts,...TI.masts,...SA.masts,...AU.masts,...ZH.masts,...ZK.masts,[-5118,2695,84,8],[-5081,2671,264,8],[-5087,2700,354,7],[-5112,2666,174,7],[-4762,2659,84,9],[-4664,2630,264,8],[-5348,2717,84,8]];
 export const boards=[...RZ.boards,...SO.boards,...TI.boards,...SA.boards,...AU.boards,...ZH.boards,...ZK.boards,[-5318,2721,84,1,1],[-4783,2671,84,3,1],[-5405,2737,84,0,2],[-5126,2705,84,6,3],[-4700,2652,84,4,1]];
-export const inlay=ZH.inlay;
+export const inlay=[...ZH.inlay,...ZK.inlay];
 /** the landmark plants its own trees */
 export const noTrees=[[-5090,2684,-4996,2875]];
