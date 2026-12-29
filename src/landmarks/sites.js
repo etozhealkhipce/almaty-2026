@@ -59,6 +59,8 @@ export const SITES=[
  // the streets along the park, side of the park: src/square/streets-plan.js. own = which of them draws a piece where two meet
  {id:'park-kaz-w',name:'Улица Казыбек би у парка, запад',x:-140,z:192,r:104,near:45,far:220},
  {id:'park-kaz-e',name:'Улица Казыбек би у парка, восток',x:140,z:165,r:135,near:45,far:220},
+ {id:'park-kun-n',name:'Улица Кунаева у парка, север',x:-264,z:-56,r:84,near:45,far:220},
+ {id:'park-kun-s',name:'Улица Кунаева у парка, юг',x:-250,z:104,r:84,near:45,far:220},
  {id:'gogol-gate',name:'Вход в парк с улицы Гоголя',x:-12,z:-180,r:45,near:120,far:420},
  {id:'academy',name:'Академия наук',x:AC[0],z:AC[1],fx:-12,fz:1353,r:112,near:460,drop:[at(...AC,0,[[-83,-56],[-26,-59],[-26,-78],[10,-80],[12,-62],[46,-66],[70,-68],[84,62],[24,70],[25,78],[-9,80],[-12,68],[-48,76],[-70,77]])],solid:[at(...AC,0,ACP)]},
  {id:'univermag',name:'Универмаг на Арбате',x:UN[0],z:UN[1],fx:-1002,fz:-385,r:72,near:440,drop:[at(...UN,AN,[[-50,-39],[50,-39],[50,-25],[65,-25],[65,39],[-50,39]])],solid:[at(...UN,AN,[[-48.6,-37.4],[48.4,-37.4],[48.4,-24],[63.4,-24],[63.4,36.9],[-48.4,36.9]])]},

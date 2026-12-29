@@ -27,8 +27,9 @@ export const PIECES = [], DITCHES = [];
     PIECES.push(strip(kaz, [a, a0, a1], [b, b0, b1], 'pave')); if (Math.min(a0, b0) < 10.4) { end(); PIECES.push(strip(kaz, [a, KERB, a0], [b, KERB, b0], 'soft')); continue; }
     PIECES.push(strip(kaz, [a, KERB, a0 - .8], [b, KERB, b0 - .8], 'soft'), strip(kaz, [a, a0 - .8, a0 - .35], [b, b0 - .8, b0 - .35], 'ditch'), strip(kaz, [a, a0 - .35, a0], [b, b0 - .35, b0], 'soft'));
     run ||= { up: [kaz(a, a0 - .8)], low: [kaz(a, a0 - .35)] }; run.up.push(kaz(b, b0 - .8)); run.low.push(kaz(b, b0 - .35)); } end(); }
+{ const [s0, s1] = KUN.station, [f0, f1] = KUN.foot; PIECES.push(strip(kun, [KUN.z0, f0, f1], [KUN.z1, f0, f1], 'pave')); PIECES.push(strip(kun, [s0, 8, f0], [s1, 8, f0], 'pave')); for (const [a, b] of [[-130, -70], [-70, s0], [47, 181]]) PIECES.push(strip(kun, [a, kunKerb(a) + .02, f0], [b, kunKerb(b) + .02, f0], 'soft')); }
 /** trees by the kerb of Kunaev where the map has none: that they stand there every 6 to 9 m is seen from the road, the single place is not */
-export const NEW_TREES = [];
+export const NEW_TREES = [-126, -117.5, -108, -99.5, -91, -81.5, 107, 115.5, 123, 132, 140.5, 149, 157, 166, 174.5].map((z, i) => [...kun(z, 9.2 + .35 * Math.sin(i * 7.3)), 13.5 + 3.2 * Math.sin(i * 4.1), 0]);
 /** two car parks of the map on Zenkov street: the asphalt goes on without a kerb. edge = the new kerb, asphalt on its left hand looking along it from above */
 export const YARDS = [
   { P: [[250.3, -191.1], [258.8, -84.2], [267.6, -84.6], [260.8, -163.9], [260.2, -171.1], [258.4, -191.6]], edge: [267.2, -84.4, 258.8, -84.2, 250.3, -191.1, 258, -191.6] },
@@ -40,9 +41,9 @@ export const ZEBRA = [{ to: [260, -194.4, .083, .9965, 4.6] }];
 // ---- the iron fence of the park: runs of [x, z] with gaps where a path of the map goes through
 const cut = (a, b, gaps, w0) => { const o = []; let s = a; for (const g of [...gaps].sort((p, q) => p - q)) { const w = g === 124.8 ? 4 : w0/* that path runs in at a slant */; if (g - w > s) o.push([s, g - w]); s = g + w; } if (b > s) o.push([s, b]); return o; };
 const line = (p, a, b, d) => { const n = max(1, Math.round((b - a) / 13)); return Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return p(t, typeof d === 'function' ? d(t) : d); }); };
-export const FENCES = [...[[-239, -139], [-127, -40], [13, 128], [180, 271]].flatMap(([a, b]) => cut(a, b, [-116.3, 42.8, 124.8].filter(g => g > a && g < b), 2).map(r => ({ s: 'kaz', L: line(kaz, ...r, x => kazFoot(x)[1] + .3) })))];
+export const FENCES = [...[[-239, -139], [-127, -40], [13, 128], [180, 271]].flatMap(([a, b]) => cut(a, b, [-116.3, 42.8, 124.8].filter(g => g > a && g < b), 2).map(r => ({ s: 'kaz', L: line(kaz, ...r, x => kazFoot(x)[1] + .3) }))), ...cut(KUN.z0, KUN.z1, [15.9, 32], 2.3).map(r => ({ s: 'kun', L: line(kun, ...r, KUN.fence) }))];
 /** signs [x, z, turn, kind], kind 0 crossing (blue, a white triangle), 1 parking (a blue plate over a small white one). No lettering */
-export const SIGNS = [[...kaz(-127.5, 7.75), 1.48, 0], [...kaz(126.5, 7.9), 1.48, 1]];
+export const SIGNS = [[...kaz(-127.5, 7.75), 1.48, 0], [...kun(46, 8.2), .09, 0], [...kaz(126.5, 7.9), 1.48, 1]];
 /** planters of light stone on the forecourt opposite Dostyk */
 export const TUBS = [...[134, 137, 140].map(x => [...kaz(x, 17.6), .09]), ...[167, 170.3, 173.6, 177].map(x => [...kaz(x, 16.6), .09])];
 /** the bicycle station: ten stands in a row, a blue pillar, three short posts */
@@ -50,7 +51,7 @@ export const BIKES = Array.from({ length: 10 }, (_, i) => kun(22.6 + i * .95, 9.
 /** gratings in the gutter */
 export const GRATES = [kaz(-106, 6.75)];
 const pole = (p, r) => [p[0], p[1], r];
-export const STREET_POSTS = [...SIGNS.map(p => pole(p, .06))];
+export const STREET_POSTS = [...SIGNS.map(p => pole(p, .06)), pole(PILLAR, .2), ...STUBS.map(p => pole(p, .08))];
 const wall = (A, B, hw) => ({ x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, ry: -Math.atan2(B[1] - A[1], B[0] - A[0]), hl: hypot(B[0] - A[0], B[1] - A[1]) / 2, hw });
 /** a tree that would stand in the fence stands half a metre behind it */
 export function clearOfFence(x, z) { for (const f of FENCES) for (let i = 0; i + 1 < f.L.length; i++) { const [A, B] = [f.L[i], f.L[i + 1]], l = hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / l, uz = (B[1] - A[1]) / l, t = (x - A[0]) * ux + (z - A[1]) * uz, d = (x - A[0]) * uz - (z - A[1]) * ux; if (t < -.3 || t > l + .3 || Math.abs(d) > .6) continue; const s = f.s === 'kaz' ? 1 : -1; return [x + uz * (s * .75 - d), z - ux * (s * .75 - d)]; } return null; }
@@ -58,6 +59,6 @@ export function clearOfFence(x, z) { for (const f of FENCES) for (let i = 0; i +
 export function behindFence(x, z) { if (x < -240 && z > KUN.z0 && z < KUN.z1 - 8) return z > KUN.station[0] - 2 && z < KUN.station[1] + 1 ? null : kun(z, KUN.fence + 1.2); const u = 2 * x - kaz(x, 14)[0]; return OPEN.some(o => u > o[0] - 1 && u < o[1] + 1) ? null : kaz(u, kazFoot(u)[1] + 1.3); }
 /** the signal posts at Dostyk are painted yellow (the posts themselves: src/solids.js) */
 export const YELLOW = [[147.51, 169.93], [161.46, 168.7], [148.74, 183.88], [162.69, 182.65]];
-export const STREET_WALLS = [...FENCES.flatMap(f => f.L.slice(1).map((p, i) => wall(f.L[i], p, .06))), ...TUBS.map(([x, z, a]) => ({ x, z, ry: a, hl: .55, hw: .55 }))];
+export const STREET_WALLS = [...FENCES.flatMap(f => f.L.slice(1).map((p, i) => wall(f.L[i], p, .06))), ...TUBS.map(([x, z, a]) => ({ x, z, ry: a, hl: .55, hw: .55 })), wall(BIKES[0], BIKES.at(-1), .85)];
 /** marks on the road: runs [from, to] of short dashes beside the parked cars on Kazybek bi, and the lines of the cycle lane on Kunaev (metres inside the kerb) */
 export const DASHES = [[-238, -141], [-125, -4]], LANE = [.35, 1.3, 1.65];
