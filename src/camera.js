@@ -43,7 +43,7 @@ export function createCamera({cam,view,canopy=()=>false,gy,player,bus}){
    if(base==='ride'){
     if(idle>1.3&&Math.abs(p.v)>.6){const k=ease(3.2,dt);orbit-=orbit*k;pitch-=pitch*k}
     // follows the way he goes with a little delay: in a slide the machine turns across the picture, in the air it whirls in front of a quiet camera
-    slipW+=((p.air>0?1:.62)-slipW)*ease(8,dt);const d=wrap(p.a-p.slip*slipW-yaw);const w=RIDE.turn*(Math.abs(d)>2.2?1.4:p.air>.3?.6:1)*(.25+.75*seated),j=yawV-d*w,e=Math.exp(-w*dt);yaw=wrap(yaw+d+e*(j*dt-d));yawV=e*(yawV-j*w*dt)}
+    slipW+=((p.air>0?1:.62)-slipW)*ease(8,dt);const d=wrap(p.a-p.slip*Math.max(slipW,p.fakie||p.spun?1:0)-yaw);/* a turn in the air or rolling backwards: it keeps looking where he is going */const w=RIDE.turn*(Math.abs(d)>2.2?1.4:p.air>.3?.6:1)*(.25+.75*seated),j=yawV-d*w,e=Math.exp(-w*dt);yaw=wrap(yaw+d+e*(j*dt-d));yawV=e*(yawV-j*w*dt)}
    else{yawV=0;if(orbit){yaw=wrap(yaw+orbit);orbit=0}
     const d=wrap(p.a-yaw);auto+=((base==='foot'&&idle>2.2&&sp>1&&Math.abs(d)<2.4?1:0)-auto)*ease(1.6,dt);if(base==='foot'&&auto>.01&&idle>.3)yaw=wrap(yaw+d*auto*ease(1.1,dt))}
    // a crash is watched from low down and a little from the side

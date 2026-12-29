@@ -93,10 +93,11 @@ z = −(широта − 43.2588) × 110574
 | свет, небо, воздух, тени, погода | `src/light.js` (час и погода одним правилом на весь город, `look` для камеры), `src/weather.js`, `src/weather-fx.js` |
 | выдержка, кривая, цвет, тень в углах; пятна под машинами и людьми | `src/grade.js`, `src/contact.js` |
 | машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](docs/CARS.md) |
-| предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](tools/props/README.md); вблизи `src/props-near.js`, `tools/props/close/`, таблица [docs/THINGS.md](docs/THINGS.md) |
+| предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](tools/props/README.md); вблизи `src/props-near.js`, `tools/props/close/`, таблица [docs/THINGS.md](docs/THINGS.md); закоулки `src/city/corners.js` |
 | прохожие | `src/people.js` (кто куда идёт), `src/people-steps.js` (начал идти, встал, повернул: ведёт запись из `src/crowd-moves.js`), `src/crowd-pose.js` (позы вблизи), `src/figure.js` (вдали). После правок: `node tools/people/slip.mjs` (ступни), `node tools/people/manner.mjs` (рывки, повороты, темп, где ходят), `node tools/people/film.mjs <папка>` (короткий фильм без браузера) |
 | велосипедист и движения | `src/hero.js`, `src/motion.js` (подбор движений и закон шага `pace`, общий с `src/foot.js`), `src/clips.js`, `src/gait.js`. Проверка без браузера: `node tools/people/motion-lab.mjs measure` (скорость, отклик, скольжение ступней, рывки), `sheet` и `film` дают кадры |
-| велосипед и езда | `src/rides.js`, `src/drive.js`, `src/bike.js` (живая езда, по умолчанию), `src/bike-game.js` (аркадная, выбор в меню), `src/bikes.js` (физические числа видов), `src/fit.js` (посадка), `src/jolt/`; проверка: `node tools/people/ride-lab.mjs table`, `ride-game.mjs`, `ride-city.mjs` |
+| велосипед и езда | `src/rides.js`, `src/drive.js`, `src/bike.js` (живая езда, по умолчанию), `src/bike-game.js` (аркадная, выбор в меню), `src/tricks.js` (трюки), `src/bikes.js` (физические числа видов), `src/fit.js` (посадка), `src/jolt/`; проверка: `node tools/people/ride-lab.mjs table`, `ride-game.mjs`, `trick-lab.mjs`, `ride-city.mjs` |
+| тело пешком, падение, вставание | записи людей `public/anim/body.bin` и их путь `src/body-moves.js` делает `tools/people/moves.mjs`. `src/stride.js`: какая запись идёт (старт, стоп, повороты ведут его сами, между ними закон `pace`), `src/body.js`: поза и ступни на земле, `src/doll.js`: тело для Rapier, его части повёрнуты как кости, `src/brace.js`: чего хотят мышцы. Стык любых двух источников позы: `join` в `src/hero.js`. Проверка: `node tools/people/fall-lab.mjs measure` (также `sheet`, `film`; `SEED=3`, `KIND=road`) |
 | велосипеды и форма на выбор | `src/garage/` (список, загрузка, материал), `src/ui/garage.js`; модели лепит `node tools/bikes/bake.mjs road tt`, хват на руле ищет `tools/bikes/grip.mjs`, шлемы и обувь `tools/bikes/gear.mjs`, форму `tools/people/kit.mjs`; проверка: `KIND=tt node tools/people/rider-check.mjs` и `pose-stress.mjs` |
 | места на карте, тексты, языки | `src/places-list.js`, `src/i18n.js` |
 | запекание города из OpenStreetMap | `tools/city/README.md` |
@@ -106,7 +107,7 @@ z = −(широта − 43.2588) × 110574
 - **Своя зона, свой файл.** Город поделён на зоны, см. [docs/PLAN.md](docs/PLAN.md). Работаешь в зоне: меняй только `src/city/zones/<зона>.js` и `<зона>.data.js`.
 - **Общие файлы** (`main.js`, `hero.js`, `drive.js`, `light.js`, `series.js`, `facade.js`, `ground.js`) меняй маленькими правками отдельным PR. Не форматируй их и не переноси строки: строки здесь длинные, и любое форматирование даёт конфликт на весь файл.
 - **Запекать `public/city` может только один человек одновременно**, потому что меняются все плитки разом. Только по задаче с меткой `bake`. Если хватает поправки в коде поверх плитки, делай поправку.
-- То же для `public/cars/*.bin`, `public/props/*` и `public/anim/clips.bin`: один файл, один исполнитель.
+- То же для `public/cars/*.bin`, `public/props/*` и `public/anim/*.bin`: один файл, один исполнитель.
 - Случайность в городе идёт от координат (`hash(x,z)` в `series.js`), не от `Math.random()`: дом должен выглядеть одинаково у всех и всегда.
 
 ## Правила
