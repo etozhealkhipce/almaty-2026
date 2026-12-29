@@ -12,8 +12,8 @@ const hash = (a, b, k) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 
 // ---------------------------------------------------------------- the rules
 const GREEN = { 0: 1, 10: 1, 11: 1 }, LOOSE = { 6: 1, 7: 1, 12: 1 };
 export const green = c => GREEN[c] === 1;
-/** kinds of soil along a line, numbers of ROWS: BED behind a garden kerb, KERB behind the stone of a road, LIP behind that of a ditch, CRUMB the broken edge of yard asphalt, SOFT two kinds of soil, FOOT at a slab or the strip along a wall, BANK down to a road without a kerb */
-export const BED = 1, KERB = 2, LIP = 3, CRUMB = 4, SOFT = 5, FOOT = 6, BANK = 7;
+/** kinds of soil along a line, numbers of ROWS: BED behind a garden kerb, KERB behind the stone of a road, LIP behind that of a ditch, CRUMB the broken edge of yard asphalt, SOFT two kinds of soil, FOOT at a slab or the strip along a wall, BANK down to a road without a kerb, LOW earth over the end of its asphalt */
+export const BED = 1, KERB = 2, LIP = 3, CRUMB = 4, SOFT = 5, FOOT = 6, BANK = 7, LOW = 8;
 const G = { stone: 4, soil: BED };
 /** laid surface → what lies beside it → its edge. `green` lawn, wood, steppe · `loose` gravel, scree, ballast, dirt road · 8 playground */
 export const RULES = {
@@ -22,8 +22,8 @@ export const RULES = {
   sheet:   { green: { soil: CRUMB } },              // asphalt of a yard: crumbled away
   slab:    { green: { soil: FOOT } },               // concrete walk, slab over a ditch, platform of a stop, strip along a wall
   loose:   { green: { soil: SOFT } },               // gravel, scree, ballast: no line at all
-  dirt:    { green: { soil: BANK } },               // dirt road, a hand lower than the grass
-  open:    { green: { soil: BANK } },               // asphalt without a kerb
+  dirt:    { green: { soil: BANK }, 12: { soil: BANK }, 7: { soil: BANK } },            // dirt road, a hand lower than the grass
+  open:    { green: { soil: BANK }, 6: { soil: LOW }, 2: { stone: -1 } }, // asphalt without a kerb; to paving a stone flush with it
   kerb:    { green: { soil: KERB } },               // behind the stones of a road
   lip:     { green: { soil: LIP } } };              // behind the stones of a ditch
 export const ruleOf = (a, b) => { const r = RULES[a]; return r && (r[b] || (GREEN[b] ? r.green : LOOSE[b] ? r.loose : null)) || null; };
@@ -40,12 +40,13 @@ export function runs(ax, az, bx, bz, f, put) {
 // Rows across the line: [metres from the line into the green side, height over the level lawn, how much of the ground it covers (over .5: closed), tone: 0 dark soil … 1 pale dust, 2 crumbs of asphalt]
 const lawn = b => [[b - .015, .028, 1.55, 0], [b + .07, .024, 1.35, .15], [b + .19, .012, .84, .35], [b + .40, .003, .1, .5]];
 const ROWS = { [BED]: [[-.11, .003, .05, 1], [-.035, .005, .72, .9], [.002, .009, 1.2, .5], ...lawn(GARDEN.w)], [KERB]: lawn(.17), [LIP]: lawn(.13),
-  [CRUMB]: [[-.22, .031, .05, 2], [-.07, .033, .80, 2], [.004, .031, 1.35, 1.6], [.05, .013, 1.4, .8], [.20, .012, .95, .6], [.46, .003, .05, .5]],
+  [CRUMB]: [[-.30, .031, .0, 1], [-.10, .033, .64, 1.15], [.004, .031, 1.3, 1.4], [.05, .013, 1.4, 1.3], [.20, .012, .95, .7], [.46, .003, .05, .5]],
   [SOFT]: [[-.42, .003, .0, 1], [-.18, .009, .78, .9], [0, .011, 1.35, .8], [.18, .010, .8, .7], [.42, .003, .0, .5]],
+  [LOW]: [[-.55, -.127, .0, 1], [-.2, -.120, .8, .9], [0, -.108, 1.3, .9], [.2, -.100, .8, .8], [.5, -.108, .0, .8]],
   [FOOT]: [[.003, .015, 1.5, 0], [.08, .016, 1.25, .2], [.21, .009, .8, .4], [.42, .003, .05, .5]],
   [BANK]: [[-.60, -.105, .05, 1], [-.20, -.098, .9, .9], [-.10, -.075, 1.4, .7], [-.01, .016, 1.4, .4], [.16, .012, .9, .5], [.42, .003, .05, .5]] };
 /** tufts to a metre, and where they have their foot: [how many, from, to] metres from the line */
-const BLADES = { [BED]: [9, .10, .26], [KERB]: [8, .19, .36], [LIP]: [8, .15, .32], [CRUMB]: [6, .02, .30], [SOFT]: [3, -.14, .3], [FOOT]: [8, .03, .22], [BANK]: [5, .02, .3] };
+const BLADES = { [BED]: [9, .10, .26], [KERB]: [8, .19, .36], [LIP]: [8, .15, .32], [CRUMB]: [6, .02, .30], [SOFT]: [3, -.14, .3], [FOOT]: [8, .03, .22], [BANK]: [5, .02, .3], [LOW]: [0, 0, 0] };
 const STEP = .55;
 /** V: packEdges() of the lines of soil. kind of a line: bits 2… of its last number, bit 1: the green side is the other one */
 export const soilKind = f => f >> 2, soilBits = k => k * 4;
@@ -67,7 +68,7 @@ export function soilIn(D, u, v, y, ox, oz) {
           put(x, y(x + X, z + Z) + .13 + h, z, vx * vl, vl, vz * vl, (cov + (out ? 0 : (hash(hx, hz, 40 + c) - .5) * .3) + (W - .6) * .25 * (cov < 1.2 ? 1 : 0)) * (tip && cov < 1.3 ? .5 : 1), tone, 0, 0); } }
       // which way round: seen from above
       const [P0, P1, P2] = [o, o + r, o + 1].map(q => q * 3), up = (pos[P1 + 2] - pos[P0 + 2]) * (pos[P2] - pos[P0]) - (pos[P1] - pos[P0]) * (pos[P2 + 2] - pos[P0 + 2]) > 0;
-      for (let c = 0; c + 1 < r; c++) { const p = o + c, s = p + r; if (up) idx.push(p, s, p + 1, p + 1, s, s + 1); else idx.push(p, p + 1, s, p + 1, s + 1, s); } }
+      for (let c = 0; c + 1 < r; c++) { if (c === 2 && kind === BED) continue; /* there is the stone */ const p = o + c, s = p + r; if (up) idx.push(p, s, p + 1, p + 1, s, s + 1); else idx.push(p, p + 1, s, p + 1, s + 1, s); } }
     // ---- grass that no mower reaches: its foot stands in the soil, it leans out over the stone
     const T = BLADES[kind], nx = -dz / L * (f & 2 ? 1 : -1), nz = dx / L * (f & 2 ? 1 : -1), N = floor(L * T[0] + hash(round(ax * 20), round(az * 20), 5));
     for (let i = 0; i < N; i++) { const wx = round((ax + X) * 20) * 31 + i, wz = round((az + Z) * 20), s = (i + hash(wx, wz, 1)) / N, bx = ax + dx * s, bz = az + dz * s; if (bx < x0 || bz < z0 || bx >= x0 + KCELL || bz >= z0 + KCELL) continue;
