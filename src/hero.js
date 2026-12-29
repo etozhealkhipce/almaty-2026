@@ -1696,12 +1696,12 @@ function* build(own) {
   }
   const LIMBS = [['thighL', 'shinL', 'footL', 'toeL'], ['thighR', 'shinR', 'footR', 'toeR'], ['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR']].map(l => l.map(n => B[n])), THICK = { shin: .055, foot: .06, toe: .03, fore: .045, hand: .035 }, lw = V(), l0 = V(), lx = V();
   /** a limb that would go under the ground while the pose is still changing is held up at its shoulder or hip */
-  function above(ground, yaw) {
-    group.updateWorldMatrix(true, true); for (const l of LIMBS) { l0.setFromMatrixPosition(bones[l[0]].matrixWorld); let most = 0;
-      for (let i = 1; i < l.length; i++) { lw.setFromMatrixPosition(bones[l[i]].matrixWorld); const d = ground(lw.x, lw.z) + THICK[BONES[l[i]].name.replace(/[LR]$/, '')] - lw.y; if (d <= 0 || d > .6) continue; const r = Math.hypot(lw.x - l0.x, lw.y - l0.y, lw.z - l0.z), a0 = Math.asin(clamp((lw.y - l0.y) / r, -1, 1)), a = Math.asin(clamp((lw.y + d - l0.y) / r, -1, 1)) - a0; if (a > most) { most = a; lx.set(lw.x - l0.x, 0, lw.z - l0.z); } }
-      if (most <= 0 || lx.lengthSq() < 1e-4) continue; lx.normalize(); lx.set(-lx.z, 0, lx.x); const p = bones[l[0]]; _q.setFromAxisAngle(lx, Math.min(most, .9)); _q2.setFromRotationMatrix(p.parent.matrixWorld); bq.copy(_q2).invert().multiply(_q).multiply(_q2); p.quaternion.premultiply(bq); p.updateMatrixWorld(true); }
-    for (const [n, s] of SIDES) { const p = bones[B['hand' + n]]; l0.setFromMatrixPosition(p.matrixWorld); _q2.setFromRotationMatrix(p.matrixWorld); lx.copy(HANDF(s)).applyQuaternion(_q2); const y = (ground(l0.x, l0.z) + .015 - l0.y) / .17; if (lx.y >= y) continue; // the fingers do not go into it, the hand bends at the wrist
-      const a = Math.asin(clamp(y, -1, 1)) - Math.asin(clamp(lx.y, -1, 1)); lx.y = 0; if (lx.lengthSq() < .02) lx.set(-Math.sin(yaw), 0, -Math.cos(yaw)); lx.normalize(); lx.set(-lx.z, 0, lx.x); _q.setFromAxisAngle(lx, Math.min(a, 1.5)); _q2.setFromRotationMatrix(p.parent.matrixWorld); bq.copy(_q2).invert().multiply(_q).multiply(_q2); p.quaternion.premultiply(bq); }
+  function above(ground, yaw, dt) {
+    const near = 1 - Math.exp(-32 * dt); group.updateWorldMatrix(true, true); for (const l of LIMBS) { const held_ = l.held ??= V(); lx.set(0, 0, 0); l0.setFromMatrixPosition(bones[l[0]].matrixWorld); let most = 0;
+      for (let i = 1; i < l.length; i++) { lw.setFromMatrixPosition(bones[l[i]].matrixWorld); const d = ground(lw.x, lw.z) + THICK[BONES[l[i]].name.replace(/[LR]$/, '')] - lw.y; if (d <= 0 || d > .6) continue; const r = Math.hypot(lw.x - l0.x, lw.y - l0.y, lw.z - l0.z), a0 = Math.asin(clamp((lw.y - l0.y) / r, -1, 1)), a = Math.asin(clamp((lw.y + d - l0.y) / r, -1, 1)) - a0; if (a > 0) { most = Math.max(most, a); lx.x -= (lw.z - l0.z) * a; lx.z += (lw.x - l0.x) * a; } }
+      const n = lx.length(); lx.multiplyScalar(n > 1e-4 ? Math.min(most, .9) * Math.min(1, n / (.12 * most + 1e-6)) / n : 0); held_.lerp(lx, near); const turn = held_.length(); if (turn < .002) continue; const p = bones[l[0]]; _q.setFromAxisAngle(lx.copy(held_).divideScalar(turn), turn); _q2.setFromRotationMatrix(p.parent.matrixWorld); bq.copy(_q2).invert().multiply(_q).multiply(_q2); p.quaternion.premultiply(bq); p.updateMatrixWorld(true); }
+    for (const [n, s] of SIDES) { const p = bones[B['hand' + n]]; l0.setFromMatrixPosition(p.matrixWorld); _q2.setFromRotationMatrix(p.matrixWorld); lx.copy(HANDF(s)).applyQuaternion(_q2); const y = (ground(l0.x, l0.z) + .015 - l0.y) / .17, held_ = p.userData.held ??= V(); // the fingers do not go into it, the hand bends at the wrist
+      const a = clamp(Math.asin(clamp(y, -1, 1)) - Math.asin(clamp(lx.y, -1, 1)), 0, 1.5); lx.y = 0; lx.x -= Math.sin(yaw) * .35; lx.z -= Math.cos(yaw) * .35; const r = lx.length() || 1; lx.set(-lx.z / r * a, 0, lx.x / r * a); held_.lerp(lx, near); const turn = held_.length(); if (turn < .002) continue; _q.setFromAxisAngle(lx.copy(held_).divideScalar(turn), turn); _q2.setFromRotationMatrix(p.parent.matrixWorld); bq.copy(_q2).invert().multiply(_q).multiply(_q2); p.quaternion.premultiply(bq); }
   }
   /** a frame of him on foot, thrown or getting up. false: the pose numbers have to do it */
   function bodily(dt, state, yaw) {
@@ -1714,7 +1714,7 @@ function* build(own) {
     }
     tell(out); out[F.jaw] = d ? .06 : 0; blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5; if (blinkT < 0) out[F.blink] = Math.sin(Math.PI * -blinkT / .14); out[F.blink] = sat(out[F.blink]) + .02; if (d || up && clipT < 1.2) mood(out, 1, .001, .001, .003, -1);
     if (foot && (state.lift || bent > .003)) { lifting(out, state, dt); solve(out, bones); k = 'lift'; } else { if (!foot) bent = held = 0; wearBones(out); }
-    fin1.set(fin0); fin0.set(out); inertia.adopt(fin0, fin1); join(k, dt); if (up && state.ground) above(state.ground, yaw); uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
+    fin1.set(fin0); fin0.set(out); inertia.adopt(fin0, fin1); join(k, dt); if (up && state.ground) above(state.ground, yaw, dt); uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
     layers.length = 0; state.ride?.park?.(!d && state.mode !== 'ragdoll'); return true;
   }
 

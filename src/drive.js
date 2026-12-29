@@ -141,7 +141,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const x=rag.x,z=rag.z;doll?.remove();doll=null;rag.points=rag.flat=rag.doll=null;emit('up',{x,z,quick:true});if(base!=='ragdoll')return;
   const p=freePose(x,z,wayOut(x,z,me.a));me.rise=1;dropBike();base='ride';calm();me.x=p.x;me.z=p.z;me.a=p.a;settle();cold=true;mounting=.12;grace=1.6;spaceOld=true;stuck=overlapT=back=0;Object.assign(bike,{x:p.x,z:p.z,a:p.a,y:me.y,lean:0,down:false});emit('mount',{x:p.x,z:p.z,quick:true})}
  function ragStep(h){
-  if(rag.up>0){rag.up-=h;if(skipT>0&&rag.up<rag.T-.7)rag.up=0;if(rag.up<=0){base='foot';me.a=rag.heading;me.v=0;
+  if(rag.up>0){rag.up-=h;if(rag.at?.to){const u=Math.min(1,Math.max(0,(1-rag.up/rag.T-.2)/.6)),k=u*u*(3-2*u);rag.at.x=rag.at.from.x+(rag.at.to.x-rag.at.from.x)*k;rag.at.z=rag.at.from.z+(rag.at.to.z-rag.at.from.z)*k}if(skipT>0&&rag.up<rag.T-.7)rag.up=0;if(rag.up<=0){base='foot';me.a=rag.heading;me.v=0;
      let x=rag.at?rag.at.x:rag.x-Math.sin(rag.heading)*.33,z=rag.at?rag.at.z:rag.z-Math.cos(rag.heading)*.33;if(!foot.free(x,z)){x=rag.x;z=rag.z;if(!foot.free(x,z)){const n=foot.nearest(x,z);x=n.x;z=n.z}}
      me.x=x;me.z=z;me.air=0;me.y=ground(x,z);emit('up',{x,z})}return}
   rag.t+=h;
@@ -155,7 +155,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    // first he gathers himself where he lies, rolling over when he lies on his side: into the first moment of the recording he gets up by (rise: src/hero.js)
    if(doll&&rise&&skipT<=0){const far=rise.gather(doll,foot.free,!gatherT);if(far!==false){gatherT+=h;if(gatherT<.3||far>.25&&gatherT<.9)return}}gatherT=0;const at=doll&&rise?.go(doll);
    if(doll){const q=doll.points,dx=rag.x-q.head[0],dz=rag.z-q.head[2];rag.heading=at?at.a:Math.hypot(dx,dz)>.1?Math.atan2(-dx,-dz):me.a;doll.remove();doll=rag.doll=null}
-   rag.at=at||null;rag.T=at?at.T:GETUP;   rag.up=rag.T;me.air=0;emit('drive:getup',{x:rag.x,z:rag.z})}}
+   if(at&&!foot.free(at.x,at.z)){at.from={x:at.x,z:at.z};at.to=foot.nearest(at.x,at.z)}/* no room to stand there: he works his way to where there is */rag.at=at||null;rag.T=at?at.T:GETUP;   rag.up=rag.T;me.air=0;emit('drive:getup',{x:rag.x,z:rag.z})}}
 
  /** the riderless bike is a physics body: read where it is */
  function bikeStep(h){
