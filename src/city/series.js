@@ -57,5 +57,5 @@ export const STONE=[[.13,.127,.122],[.44,.395,.32],[.21,.135,.1]],INSET=[[.62,.2
 export const inset=sd=>{const s=Math.round(sd*1024)/1024,h=(s*37+.13)%1;return Math.abs((s*100+.5)%1-.5)>.06?h<.2?0:h<.4?1:h<.6?2:h<.75?3:4:s<.25?5:s<.5?6:s<.75?7:8};
 /** the machine floor by variant: share of the length and of the width of the house, height in metres */
 export const MACHINE=[null,[.42,.42,3.6],[.62,.36,3.2],[.3,.6,4.2]];
-/** one byte for the box on the horizon (far.bin, section 3) */
-export const tallByte=b=>{const t=tall(b);return t&&t+8*inset(b.sr.sd)};
+/** one byte for the box on the horizon (far.bin, section 3); + 128 = no machine floor, after raise() of tall.js has looked for a place */
+export const tallByte=b=>{const t=tall(b);return t&&t+8*inset(b.sr.sd)+(b.mf?0:128)};

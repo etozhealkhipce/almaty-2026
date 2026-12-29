@@ -87,7 +87,7 @@ Unit 1 m, one pen. Section 1: list of `s dx, s dz, v half length, v half width, 
 
 Section 2, added by `node tools/city/farlook.mjs` after every bake and after changes of `series.js` or of the zones: list of up to 256 colours (3 x u8, square root of the linear value), then for every box of section 1 `u8 colour, u8 style, u8 storeys`, as the near house has them. Without it the boxes take the wall colour of section 1.
 
-Section 3, by the same tool: one `u8` for every box of style 11 with 12 storeys and more, in the order of section 1 and without a count: `tallByte` of `series.js` (0 = described in a zone, else variant and colour of the two highest storeys).
+Section 3, by the same tool: one `u8` for every box of style 11 with 12 storeys and more, in the order of section 1 and without a count: `tallByte` of `series.js` (0 = described in a zone, else variant and colour of the two highest storeys, + 128 without a machine floor).
 
 ## index.json
 `{version, tile:512, U:.05, base, slope, bounds:{x0,x1,z0,z1}, centre:{x0,x1,z0,z1}, tiles:[[i,j,bytes,houses],…], classes, houseKinds, shops:[kind,…], wall:['#…'], roof:['#…'], roofs, counts, date, attribution}`

@@ -33,11 +33,11 @@ else diffuseColor.rgb=vec3(.2,.195,.185);}`).replace('#include <emissivemap_frag
  /** width and height of a window as a share of its bay and storey, by style, as in src/facade.js; [0,0] = none is drawn there */
  const WIN=(k,fh)=>{const b=BAY[k]||3,w={0:1.55,1:1.3,2:1.7,3:b-.7,5:b-.02,6:.95,7:b-.42,8:1.35,9:b-1.1,10:1.85,11:1.8,12:b,13:1.2}[k],h={1:Math.min(1.95,fh-1.15),3:fh-1,5:fh-.85,6:1.55,7:1.7,9:fh-1.3,10:1.55,12:Math.min(1.75,fh-1.3),13:1.45}[k]??1.5;return w?[Math.min(1,w/b),Math.max(.2,Math.min(.9,h/fh))]:[0,0]};
  // tall houses of the rules: the machine floor is a box of its own, from the ground up inside the house (no draw call more)
- boxes=boxes.concat(boxes.filter(b=>b[10]&&b[7]).map(b=>{const[l,w,h]=MACHINE[b[10]%4];return[b[0],b[1],Math.max(1.6,Math.min(14,b[2]*l)),Math.max(1.6,Math.min(8,b[3]*w)),b[4],b[5]+h,b[6],b[7].map(v=>v*.85),4,1]}));
+ boxes=boxes.concat(boxes.filter(b=>b[10]&&b[10]<128&&b[7]).map(b=>{const[l,w,h]=MACHINE[b[10]%4];return[b[0],b[1],Math.max(1.6,Math.min(14,b[2]*l)),Math.max(1.6,Math.min(8,b[3]*w)),b[4],b[5]+h,b[6],b[7].map(v=>v*.85),4,1]}));
  const byTile=new Map();for(const b of boxes){if(replaced([b[0],b[1]],0,0))continue;const k=Math.floor(b[0]/TILE)+'_'+Math.floor(b[1]/TILE);let l=byTile.get(k);l||byTile.set(k,l=[]);l.push(b)}
  // without the looks of the near houses in far.bin (an older bake): the plain colour of the map, darkened
  const cols=wall.map(h=>{const c=new THREE.Color(h);return[c.r*.6,c.g*.6,c.b*.6]});
- /** a wall has streaks, joints, ledges: the mean of the shader is a little darker than its colour */const TONE=.93;for(const b of boxes){const k=b[8]??0,lv=Math.max(1,b[9]||Math.round(b[5]/3)),fh=Math.max(2.4,Math.min(5,(b[5]-1)/lv));b[7]=(k===5?[.2,.24,.27]:b[7]||cols[b[6]]||cols[0]).map(v=>v*TONE);b.win=[(BAY[k]||3)+10*(b[10]||0)/* the byte of a tall house rides on the width of the bay */,fh,...WIN(k,fh)]}
+ /** a wall has streaks, joints, ledges: the mean of the shader is a little darker than its colour */const TONE=.93;for(const b of boxes){const k=b[8]??0,lv=Math.max(1,b[9]||Math.round(b[5]/3)),fh=Math.max(2.4,Math.min(5,(b[5]-1)/lv));b[7]=(k===5?[.2,.24,.27]:b[7]||cols[b[6]]||cols[0]).map(v=>v*TONE);b.win=[(BAY[k]||3)+10*((b[10]||0)&127)/* the byte of a tall house rides on the width of the bay */,fh,...WIN(k,fh)]}
  const W4=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),P=new THREE.Vector3(),S=new THREE.Vector3();
  let at=null,job=null,dirty=true,mdirty=false;
  const shown=new Set();
