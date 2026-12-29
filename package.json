@@ -6,18 +6,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 5300",
-    "look": "node tools/city-look.cjs dist shots tools/scenes/smoke.json"
+    "look": "node tools/city-look.cjs dist shots tools/scenes/smoke.json",
+    "check-ready": "node tools/check-ready.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@dimforge/rapier3d-simd-compat": "^0.21.0",
-    "earcut": "^3.2.5",
-    "meshoptimizer": "^1.3.0",
-    "polygon-clipping": "^0.15.7",
-    "three": "^0.188.0",
-    "vite": "^8.4.5"
+    "@dimforge/rapier3d-simd-compat": "0.21.0",
+    "earcut": "3.2.5",
+    "meshoptimizer": "1.3.0",
+    "polygon-clipping": "0.15.7",
+    "three": "0.188.0",
+    "vite": "8.4.5"
   },
   "type": "module",
   "private": true
