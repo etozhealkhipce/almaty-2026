@@ -1,6 +1,7 @@
 // The bicycle, built from code: one material (colour, roughness, metal, glow and wear per vertex), one mesh per moving part:
 // frame, steering, two wheels, stand, cranks, pedals. update(dt, {speed, steer, brake, lights, crank}).
 import * as THREE from 'three';
+import { lit } from './garage/lamp.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P = a => V(a[0], a[1], a[2]);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -56,7 +57,7 @@ float sR,sM; vec3 sE;`)
  diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=sR;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sM;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sE;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sE;'); lit(sh);
   };
   return { material: m, glow, dirt };
 }
@@ -298,9 +299,10 @@ function pedal(bag) {
   for (const x of [-.04, .04]) bag.add(rbox(.004, .016, .074, .0015, [x, 0, 0]), 'chrome'); bag.add(rod([-.042, 0, 0], [.042, 0, 0], .0075), 'steel');
 }
 
-export function createRideModel(kind = 'bike', upgrades = {}) {
-  if (!Object.hasOwn(SPEC, kind)) kind = 'bike';
-  const S = SPEC[kind], { material, glow, dirt } = makeMaterial();
+/** pack: a bicycle that came as a file (src/garage): {spec, geo, make}; upgrades.paint = which of its paints. Without a pack the classic one is built here */
+export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
+  if (!pack && !Object.hasOwn(SPEC, kind)) kind = 'bike';
+  const S = pack ? { pedals: true, wheelR: { sprocket: .0344 }, ...pack.spec } : SPEC[kind], { material, glow, dirt, paint } = pack ? pack.make() : makeMaterial();
   const group = new THREE.Group(); group.name = 'ride-' + kind;
   const tilt = new THREE.Group(), body = new THREE.Group(), pivot = new THREE.Group(), turn = new THREE.Group(), back = new THREE.Group();
   const mesh = parent => { const m = new THREE.Mesh(new THREE.BufferGeometry(), material); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
@@ -317,7 +319,7 @@ export function createRideModel(kind = 'bike', upgrades = {}) {
   loadM.visible = false; if (swayM) { swayM.visible = false; swayM.position.fromArray(S.sway.at); }
   let built = '', packed = null;            // the load is only built when he first carries something
   function set(up = {}) {
-    up ??= {}; const key = JSON.stringify(up); if (key === built) return; built = key;
+    up ??= {}; if (pack) { paint(up.paint | 0); if (!built) { built = kind; const g = pack.geo; for (const [m, n] of [[frameM, 'frame'], [steerM, 'steer'], [standM, 'stand'], [wheelR, 'wr'], [wheelF, 'wf'], [crankM, 'crank'], [pedM[0], 'pedal'], [pedM[1], 'pedal']]) { m.geometry.dispose(); m.geometry = g[n]; } } return; } const key = JSON.stringify(up); if (key === built) return; built = key;
     const horns = { bell: 0 }, u = { ...up, horn: typeof up.horn === 'string' ? horns[up.horn] ?? 0 : Math.min(3, up.horn | 0) };
     const bags = { body: new Bag(), steer: new Bag(), stand: new Bag(), crank: new Bag(), wr: new Bag(), wf: new Bag(), fork: new Bag(), swing: new Bag(), shock: new Bag(), load: new Bag(), perch: new Bag(), sway: new Bag(), pedal: new Bag() };
     LITE = !!S.lite; try { fill(bags, u); } finally { LITE = false; }
@@ -338,7 +340,7 @@ export function createRideModel(kind = 'bike', upgrades = {}) {
   function unpack() { if (packed) { loadM.geometry.dispose(); loadM.geometry = packed.geo(); packed = null; } }
   set(upgrades);
 
-  const grips = { seat: [...S.seat], barL: [0, 0, 0], barR: [0, 0, 0], pegL: [-S.peg[0], S.peg[1], S.peg[2]], pegR: [...S.peg] }, footL = S.pegL || [-S.peg[0], S.peg[1], S.peg[2]]; grips.pegL[0] = footL[0];
+  const grips = { seat: [...S.seat], barL: [0, 0, 0], barR: [0, 0, 0], pegL: [-S.peg[0], S.peg[1], S.peg[2]], pegR: [...S.peg] }, footL = S.pegL || [-S.peg[0], S.peg[1], S.peg[2]]; grips.pegL[0] = footL[0]; if (S.low) { grips.lowL = [0, 0, 0]; grips.lowR = [0, 0, 0]; } if (S.pad) { grips.padL = [0, 0, 0]; grips.padR = [0, 0, 0]; }
   // the stand's foot swings about its mounting
   const standAt = P(S.standAt);
   let spin = 0, steerNow = 0, T = 0, parked = 0, park = false, lastSpeed = 0, crankA = 0, lastCrank = null, long = 0, mudNow = 0, links = 0;
@@ -370,7 +372,7 @@ export function createRideModel(kind = 'bike', upgrades = {}) {
   const place = (out, x, y, z) => { p.set(x, y, z).sub(P0).applyQuaternion(q).add(P0); out[0] = p.x; frameTo(out, p.y, p.z); };
   function refresh() {
     q.setFromAxisAngle(axis, steerNow);
-    place(grips.barL, -S.bar[2], S.bar[0], S.bar[1]); place(grips.barR, S.bar[2], S.bar[0], S.bar[1]);
+    place(grips.barL, -S.bar[2], S.bar[0], S.bar[1]); place(grips.barR, S.bar[2], S.bar[0], S.bar[1]); if (S.low) { place(grips.lowL, -S.low[2], S.low[0], S.low[1]); place(grips.lowR, S.low[2], S.low[0], S.low[1]); } if (S.pad) { place(grips.padL, -S.pad[2], S.pad[0], S.pad[1]); place(grips.padR, S.pad[2], S.pad[0], S.pad[1]); }
     if (S.perch) { p.set(0, S.seat[1] * perchM.scale.y, S.seat[2]).applyQuaternion(perchM.quaternion).add(perchM.position); grips.seat[0] = p.x; frameTo(grips.seat, p.y, p.z); } else frameTo(grips.seat, S.seat[1], S.seat[2]);
     if (S.pedals) { const dy = S.crank * Math.cos(crankA), dz = -S.crank * Math.sin(crankA)/* forwards */; frameTo(grips.pegL, S.bb[1] + dy + .012, S.bb[2] + dz); frameTo(grips.pegR, S.bb[1] - dy + .012, S.bb[2] - dz); }
     else { frameTo(grips.pegL, footL[1], footL[2]); frameTo(grips.pegR, S.peg[1], S.peg[2]); }
@@ -413,6 +415,7 @@ export function createRideModel(kind = 'bike', upgrades = {}) {
     if (crankM) crankM.rotation.x = -crankA;
     if (pedM.length) for (const s of [-1, 1]) pedM[s < 0 ? 0 : 1].position.set(s * S.peg[0], S.bb[1] - s * S.crank * Math.cos(crankA), S.bb[2] + s * S.crank * Math.sin(crankA));
     parked += ((park && v < .05 ? 1 : 0) - parked) * (1 - Math.exp(-9 * dt));
+    if (pack) standM.visible = parked > .02;
     tilt.rotation.z = (S.lean ?? .085) * parked;                                   // leans on its stand
     // the stand folds back and up along the frame
     standM.quaternion.setFromAxisAngle(XAXIS, -(1 - parked) * 1.4); standM.position.copy(standAt).applyQuaternion(standM.quaternion).negate().add(standAt);
