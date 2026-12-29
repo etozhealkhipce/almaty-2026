@@ -45,7 +45,9 @@ const LIT=`uniform sampler2D tDirt,tLit,tLitM,tDen;uniform vec4 uDen;
   float g=vn(p*2.7)*.5+vn(p*6.1+4.)*.5;float f=clamp(cov*(.35+1.9*g*smoothstep(.25,.7,g))*1.25,0.,.8);vec3 fc=mix(vec3(.27,.17,.055),vec3(.40,.29,.085),vn(p*1.3+2.));return mix(c,mix(base,fc,f),far);}`;
 // Relief that is too small for geometry: the material collects a height in metres (rH); reliefN tilts the normal by it, and edges throw the short shadow a real step would.
 // toSun: how far the shadow of 1 m of height reaches over level ground, never longer than 7 m
-const RELIEF=`float rH=0.,rS=1.;
+const RELIEF=`
+#define WX_RELIEF
+float rH=0.,rS=1.;
  vec2 toSun(){return uWx[9].xz/max(.14,uWx[9].y);}
  float boxD(vec2 q,vec2 h){q=abs(q)-h;return max(q.x,q.y);}
  /* a sheet with a straight edge: h metres over (or under) what lies round it; d: distance to its edge here, e: the same a shadow's length towards the sun */

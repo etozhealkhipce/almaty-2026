@@ -13,16 +13,17 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
   `);c=head+c;
  cut('vec4 shadowWorldPosition = vec4( vSunShadowWorldPosition','float viewDepth = vSunShadowWorldPosition.w','');
  c=c.replace('sunShadowMatrix[ cascadeOffset + i ] * shadowWorldPosition','sunShadowMatrix[ cascadeOffset + i ] * vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * cascade.w * sunLightShadow.shadowNormalBias, 1.0 )');
- THREE.ShaderChunk[K]=c}
+ c=c.replace('sunLightShadow.shadowRadius,','sunLightShadow.shadowRadius*wxSoft,');THREE.ShaderChunk[K]=c}
 // ---- the weather in every standard material: wet, puddles, ripples, snow, ice, lamp light, the headlight. One block of shader for all, so no
 // module has to know about it. It costs one comparison while it is dry and light. The uniforms are shared by reference (a typed array, and a
 // texture that hides its type): three copies vectors and textures for every material, and then nobody could change them all at once.
 /** 0 wet, snow, puddles, rain · 1 time, lamps, gain of everything that glows, ice · 2 tint of the sky light, share of lit windows · 3 map x0, z0, 1/size, on ·
  *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  10 is there a mirror for wet ground (grade.js), and the look, 0 = off: how much of the sky matte and hidden places stop mirroring, how much deeper joints are, how much of the sky the shade does not see (setLook)
+ *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, -, -, -
  *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
-export const wx=new Float32Array(44);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.75,.45,0],24);
-/** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0 */
+export const wx=new Float32Array(52);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.75,.45,0],24);
+/** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
 export const MAP=512,wxMap=new THREE.DataTexture(new Uint8Array(MAP*MAP*4),MAP,MAP);wxMap.minFilter=wxMap.magFilter=THREE.LinearFilter;wxMap.needsUpdate=true;
 export const wxTex=Object.create(wxMap,{isTexture:{value:false}});
 /** The look (setLook): light and material answer each other. Three things that a painted sky round everything gets wrong, put right without a texture or a pass:
@@ -31,27 +32,29 @@ export const wxTex=Object.create(wxMap,{isTexture:{value:false}});
  *  Glass, metal, tiles, paint and polished stone (roughness under .5) keep their highlight. The shade is known already: it is what the sun has given so far */
 const ANSWER=`
 #if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-if(uWx[10].y+uWx[10].w>.001){
+if(uWx[10].y+uWx[10].w+uWx[11].w>.001){
  vec3 aA=material.diffuseContribution+.01,aR=reflect(-geometryViewDir,normal);
  float sunny=smoothstep(.0,.30,dot(reflectedLight.directDiffuse/aA,vec3(.3333))),matte=smoothstep(.45,.85,material.roughness)*(1.-material.metalness),bent=1.-clamp(dot(normal,nonPerturbedNormal),0.,1.);
- float joint=1.-uWx[10].z*smoothstep(.015,.30,bent),hz=clamp(1.+1.6*dot(aR,nonPerturbedNormal),0.,1.),open=mix(.30,1.,smoothstep(-.10,.50,dot(aR,viewMatrix[1].xyz)))*mix(.62,1.,sunny);
+ float joint=1.-uWx[10].z*smoothstep(.015,.30,bent),hz=clamp(1.+1.6*dot(aR,nonPerturbedNormal),0.,1.),aK=uWx[11].w*wxPl.z,open=mix(.30,1.,smoothstep(-.10,.50,dot(aR,viewMatrix[1].xyz)))*mix(mix(.62,1.,sunny),mix(.30,1.,wxPl.x),aK);
  float sp=mix(1.,hz*hz*joint*open*(1.-.9*matte),uWx[10].y*(1.-wxOn));radiance*=sp;
  #ifdef USE_CLEARCOAT
   clearcoatRadiance*=mix(1.,open,uWx[10].y);
  #endif
  reflectedLight.directSpecular*=1.-.55*matte*uWx[10].y*(1.-wxOn);
  // what is missing of the sky comes back a little from the ground and the walls: the shade is darker, and no bluer than the street
- float hid=uWx[10].w*(1.-sunny);irradiance*=joint*(1.-hid*vec3(.94,1.,1.06));}
+ float hid=uWx[10].w*(1.-sunny)*(1.-.8*aK),miss=aK*(1.-wxPl.x);
+ // where the map knows the place: less sky, and instead of it what the sun and the sky leave on ground and walls, green over a lawn, so that a yard is dark but never black
+ irradiance*=joint*(1.-hid*vec3(.94,1.,1.06))*(1.-miss*vec3(.94,1.,1.05));irradiance+=miss*joint*uWx[11].rgb*mix(vec3(.92,1.,.74),vec3(1.),wxPl.y);}
 #endif
 `;
 /** colour of the light that comes back from walls in a low sun */
 const BOUNCE=[1,.61,.34];
-const UNI='\nuniform vec4 uWx[11];\n';
+const UNI='\nuniform vec4 uWx[13];float wxSoft=1.;vec4 wxPl=vec4(0.);\n';
 /** leaves by the date: what the tint calls turned (more red than green) stays green until the tree's own day comes; k 0..1 = how late this tree is */
 const SEASON=`vec3 wxSeason(vec3 c,float k){float y=smoothstep(.66,.86,c.r/max(c.g,1e-3)),on=smoothstep(k*.7,k*.7+.3,uWx[7].w),l=dot(c,vec3(.3,.6,.1));vec3 g=mix(vec3(.105,.15,.06),vec3(.19,.225,.1),fract(k*7.3));
  vec3 s=mix(c,g*clamp(l/.2,.55,1.15),y);s=mix(s,vec3(dot(s,vec3(.3,.6,.1)))*vec3(1.04,1.,.84),.2);return mix(s,c,on);}
 `;
-export const WX_PARS=`uniform vec4 uWx[11];`+PARS();
+export const WX_PARS=`uniform vec4 uWx[13];`+PARS();
 function PARS(){return`uniform sampler2D tWx;float wxOn=0.,wxMir=0.;
 vec2 wxH2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float wxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wxH2(i).x,wxH2(i+vec2(1,0)).x,f.x),mix(wxH2(i+vec2(0,1)).x,wxH2(i+vec2(1,1)).x,f.x),f.y);}
@@ -68,13 +71,23 @@ float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v
  S.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogDensity;varying vec3 vAir;\n'+AIR_GLSL+'\n#endif\n';S.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,airCol(fogColor,normalize(vAir)),airK(fogDensity,vAir));\n#endif\n'}
 const BODY=`
 #ifdef STANDARD
+ if(uWx[11].w+uWx[12].x>.001){vec3 p=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,n=(vec4(nonPerturbedNormal,0.)*viewMatrix).xyz;/* a wall sees what the place in front of it sees */vec2 u=(p.xz+n.xz*2.4-uWx[3].xy)*uWx[3].z,e=abs(u-.5);
+  vec4 t=textureLod(tWx,u,0.);float hg=p.y-uWx[7].z-dot(uWx[7].xy,p.xz);wxPl=vec4(mix(t.a,1.,.85*smoothstep(2.,20.,hg)),t.b,uWx[3].w*smoothstep(.5,.44,max(e.x,e.y)),t.a);
+  /* the sun is half a degree wide: the shadow of a crown eight metres up has no sharp edge */wxSoft=1.+1.5*min(1.,uWx[11].w)*wxPl.z*smoothstep(.62,.25,t.a)*step(.8,n.y);}
  totalEmissiveRadiance*=uWx[1].z;
  if(uWx[0].x+uWx[0].y+uWx[1].y+uWx[1].w+uWx[4].w+uWx[5].w>.002){
   vec3 wP=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,wN=(vec4(nonPerturbedNormal,0.)*viewMatrix).xyz,mp=wxMapAt(wP.xz);
   float up=smoothstep(.3,.85,wN.y),dc=length(vViewPosition),hg=wP.y-uWx[7].z-dot(uWx[7].xy,wP.xz),onG=step(.95,wN.y)*step(abs(hg-.02),.3+.012*dc);
   float wet=uWx[0].x*mix(.4,1.,up),n1=0.,n2=0.,pud=0.,sn=0.,ic=0.;if(uWx[0].x+uWx[0].y+uWx[1].w>.002){n1=wxN(wP.xz*.33);n2=wxN(wP.xz*1.9+7.);}
   if(uWx[0].x>.002){
-   pud=uWx[0].z*onG*step(.2,mp.b)*smoothstep(0.,.13,(n1*.8+n2*.2)*.62+mp.r*.62-mix(.95,.36,uWx[0].z));
+   if(uWx[12].x>.01)wet*=1.-uWx[12].x*onG*wxPl.z*smoothstep(.46,.26,wxPl.w)*smoothstep(.30,.62,n1*.55+n2*.45);
+   #ifdef WX_RELIEF
+    wet*=1.-uWx[12].x*.55*onG*smoothstep(.004,.022,rH);
+    #define HOLLOW clamp(-rH*7.,-.22,.26)
+   #else
+    #define HOLLOW 0.
+   #endif
+   pud=uWx[0].z*onG*step(.2,mp.b)*smoothstep(0.,.13,(n1*.8+n2*.2)*.62+mp.r*.62+HOLLOW-mix(.95,.36,uWx[0].z))*smoothstep(.05,.35,wet);
    float por=smoothstep(.2,.7,material.roughness),dk=mix(1.,mix(.64,.5,step(.7,mp.b)*onG),wet*por)*mix(1.,.55,pud);material.diffuseColor*=dk;material.diffuseContribution*=dk;
    float film=wet*up*por;material.roughness=mix(material.roughness,mix(.42+.16*n2,.24,film),film);material.roughness=mix(material.roughness,.05,pud);
    vec3 f0=mix(material.specularColorBlended,vec3(.028),film*.8);material.specularColorBlended=f0;material.specularColor=mix(material.specularColor,vec3(.028),film*.8);material.specularF90=mix(material.specularF90,1.,max(pud,film*.8));
@@ -163,13 +176,13 @@ export function createLight(scene,hdr,W,q){
 export const hazeW=new Float32Array([1,1,1,0, 0,0,0,0]);
 const light={},C=(r,g,b)=>new THREE.Color(r,g,b),FOG0=C(.62,.74,.90)/* the air between the houses: darker than the sky behind them, or the city ends in a white wall */,RAD=Math.PI/180,ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
 /** the camera, for grade.js: exposure, colour (saturation, tint of the shade, tint of the light), strength of the contact shade and of the glow. By the hour and the weather only, never by the place */
-export const look={exposure:1.5,sat:1,low:[1,1,1],high:[1,1,1],shade:.85,glow:.045,sky:[0,0,0],toe:1.5,mid:.24,quiet:1,clean:1,soft:0,grain:1,answer:[0,0,0]};
+export const look={exposure:1.5,sat:1,low:[1,1,1],high:[1,1,1],shade:.85,glow:.045,sky:[0,0,0],toe:1.5,mid:.24,quiet:1,clean:1,soft:0,grain:1,answer:[0,0,0],place:0};
 const LOOKS={/* tint of the shade, of the light */day:[.965,1,1.05,1.02,1,.965],low:[1.015,1,.985,1.075,.995,.875],night:[.93,.985,1.11,1.03,1,.95],grey:[.98,1,1.02,1,1,.99]};
-/** 0 as ever · 1 restrained · 2 clear · 3 strongest. spec: matte and hidden places mirror less · joint: joints and reveals deeper · hid: part of the sky the shade does not see · toe, mid: how steep the curve is in the shade, and up to where · sat: of the quiet colours, clean: of the pure ones · key: exposure by day, eve: at dusk and at night · ao: contact shade · soft, grain: half a pixel of softness, noise of a film in 1/255 */
-export const LOOK=[{spec:0,joint:0,hid:0,toe:1.5,mid:.24,sat:1,clean:1,key:1,eve:1,ao:.85,soft:0,grain:1},
- {spec:.7,joint:.25,hid:.18,toe:1.7,mid:.25,sat:.97,clean:1.02,key:1.02,eve:.98,ao:.95,soft:.2,grain:1.4},
- {spec:1,joint:.4,hid:.32,toe:1.95,mid:.26,sat:.92,clean:1.05,key:1.05,eve:.96,ao:1.05,soft:.3,grain:1.9},
- {spec:1,joint:.55,hid:.46,toe:2.25,mid:.27,sat:.86,clean:1.08,key:1.08,eve:.93,ao:1.15,soft:.4,grain:2.4}];
+/** 0 as ever · 1 restrained · 2 clear · 3 strongest. spec: matte and hidden places mirror less · joint: joints and reveals deeper · hid: part of the sky the shade does not see, where no map tells it · place: how far the map of the sky counts (place.js) · toe, mid: how steep the curve is in the shade, and up to where · sat: of the quiet colours, clean: of the pure ones · key: exposure by day, eve: at dusk and at night · ao: contact shade · soft, grain: half a pixel of softness, noise of a film in 1/255 */
+export const LOOK=[{spec:0,joint:0,hid:0,place:0,toe:1.5,mid:.24,sat:1,clean:1,key:1,eve:1,ao:.85,soft:0,grain:1},
+ {spec:.7,joint:.25,hid:.18,place:.55,toe:1.7,mid:.25,sat:.97,clean:1.02,key:1.02,eve:.98,ao:.95,soft:.2,grain:1.4},
+ {spec:1,joint:.4,hid:.32,place:.85,toe:1.95,mid:.26,sat:.92,clean:1.05,key:1.05,eve:.96,ao:1.05,soft:.3,grain:1.9},
+ {spec:1,joint:.55,hid:.46,place:1,toe:2.25,mid:.27,sat:.86,clean:1.08,key:1.08,eve:.93,ao:1.15,soft:.4,grain:2.4}];
 let lookN=0;export const setLook=n=>{lookN=Math.max(0,Math.min(3,n|0));return lookN},lookNow=()=>LOOK[lookN];
 const T={sunLow:C(1,.44,.17),sunHigh:C(1,.89,.76),moon:C(.62,.75,1),dusk:C(1.08,.97,.80),night:C(.60,.72,1),grey:C(1.13,1,.87),brown:C(1,.92,.78),tint:C(1,1,1),fog:C(),f2:C(),dir:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0),fogDay:C(.56,.59,.62),rainDay:C(.33,.37,.41),smogDay:C(.47,.42,.345),dustDay:C(.50,.385,.25),snowDay:C(.6,.63,.68),fogNight:C(.013,.016,.024),glow:C(.040,.028,.017)};
 /** s: state of the weather (weather.js) or null for the painted afternoon. Changes numbers only: no program is built again, nothing is allocated */
@@ -204,13 +217,15 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color;wx[32]=o.r*a;wx[33]=(o.g*.8+.2*o.r)*a;wx[34]=(o.b*.8+.2*o.r)*a;wx[35]=1-.74*thick}
  {const e=Math.max(moon?47:-2,el)*RAD,b=(moon?205:az)*RAD;wx[36]=Math.sin(b)*Math.cos(e);wx[37]=Math.sin(e);wx[38]=-Math.cos(b)*Math.cos(e);wx[39]=1/260}
  {const G=LOOKS,g=thick*(1-night),v=i=>{const a=G.day[i]+(G.low[i]-G.day[i])*hazy,b=a+(G.night[i]-a)*night;return b+(G.grey[i]-b)*g};for(let i=0;i<3;i++){look.low[i]=v(i);look.high[i]=v(i+3)}
-  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));look.toe=1.5+(K.toe-1.5)*(1-.7*night);/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec,K.joint,K.hid*(1-.75*night)]}
+  look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));look.toe=1.5+(K.toe-1.5)*(1-.7*night);/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec,K.joint,K.hid*(1-.75*night)];look.place=K.place*(1-.35*night);
+ // what comes back from ground and walls, as strong as they are lit: about a quarter of what falls on them, in the colour of dust and plaster
+ {const e=Math.max(0,T.dir.y),q=L.intensity*(.10*e+.05*Math.sqrt(1-e*e))*(moon?.5:1),v=ambient.uAmb.value[0];wx[44]=1.06*(q*L.color.r+.62*v.x);wx[45]=q*L.color.g+.62*v.y;wx[46]=.90*(q*L.color.b+.62*v.z)}}
  light.night=night;light.day=day;return light}
 // ---------------------------------------------------------------- the sky: the photograph, clouds, sunset, stars, moon, haze. One call, drawn last among the solid things, so only where the sky is seen
 function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0},uWx:{value:wx}},
  vertexShader:`varying vec3 vD;varying float vFogDepth;void main(){vD=position;vFogDepth=0.;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
- fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[11];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT;varying vec3 vD;
+ fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[13];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT;varying vec3 vD;
  ${AIR_GLSL}
  float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
