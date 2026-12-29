@@ -5,6 +5,8 @@ function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f
  for(let y=0,o=0;y<S;y++)for(let x=0;x<S;x++){let s=0,g=0;for(let k=0;k<4;k++){const l=L[k],v=smp(l,x/S*l.n,y/S*l.n);if(!k)g=v;s+=v*W[k]}d[o++]=h(s);d[o++]=h(g)}
  const t=new THREE.DataTexture(d,S,S,THREE.RGFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 /** the noise picture of the ground, for whoever has to match it */
+/** the scanned leaves strewn over a tile of 2 m, and the threshold of each: also for the edges (edges-view.js) */
+export const GROUND_LEAF={value:null},GROUND_LEAFM={value:null};
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
 export const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 /* numbers of stones run into ten thousands far from the centre, and there the hash gives stripes: they are wrapped first */
@@ -70,7 +72,7 @@ function tiles(m,T=480){const g=m.geometry,p=g.attributes.position.array,ix=g.in
 export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>shrubs.push({x:b[0],z:b[1],h:b[2],tone:b[3],kind:'shrub',seed:50000+i}));
  const G=new THREE.Group(),den=densityMap(W);
  const tc=new THREE.Texture(),tm=new THREE.Texture();for(const t of[tc,tm]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8}tc.colorSpace=THREE.SRGBColorSpace;bakeLitter(tc,tm);
- GROUND_DEN.tex=den.tex;GROUND_DEN.box=den.box;den.noise=GROUND_NOISE;den.noise.value??=noiseTile();const leaf={tNo:den.noise,tDirt:{value:tex('Ground037_Color')},tLit:{value:tc},tLitM:{value:tm},tDen:{value:den.tex},uDen:{value:den.box}};
+ GROUND_DEN.tex=den.tex;GROUND_DEN.box=den.box;den.noise=GROUND_NOISE;den.noise.value??=noiseTile();GROUND_LEAF.value=tc;GROUND_LEAFM.value=tm;const leaf={tNo:den.noise,tDirt:{value:tex('Ground037_Color')},tLit:{value:tc},tLitM:{value:tm},tDen:{value:den.tex},uDen:{value:den.box}};
  G.add(flat(W.road,0,surf('Asphalt031',3.1,{tint:0xb9b7b4,rough:.95,dull:.62,/* the picture is half glossy: towards the sun the road went white */extra:leaf,frag:`{float a=fbm(vG*.08),b=fbm(vG*.9),px=max(length(dFdx(vG)),length(dFdy(vG))),fi=1.-smoothstep(.012,.08,px);float lu=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.05,1.02,.90),.88)*1.2;/* old asphalt bleached by the sun: grey, a little warm */diffuseColor.rgb*=.74+.4*a+.12*b;vec4 lane=texture2D(tDen,(vG-uDen.xy)*uDen.zw);float dust=1.-lane.a,worn=wornBy(lane.g),oil=max(0.,mix((lane.g-.078)*3.,(lane.g-.392)*1.64,smoothstep(.29,.38,lane.g)));
   // light grit in dark tar, dusty where nobody drives
   float g1=vn(vG*83.),g2=vn(vG*37.+9.);diffuseColor.rgb*=1.+fi*(.5*step(.74,g1)-.16*step(g2,.3));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.2,.16),.3*smoothstep(.5,.8,fbm(vG*.31+20.)));

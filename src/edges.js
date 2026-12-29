@@ -22,8 +22,8 @@ export const RULES = {
   sheet:   { green: { soil: CRUMB } },              // asphalt of a yard: crumbled away
   slab:    { green: { soil: FOOT } },               // concrete walk, slab over a ditch, platform of a stop, strip along a wall
   loose:   { green: { soil: SOFT } },               // gravel, scree, ballast: no line at all
-  dirt:    { green: { soil: BANK }, 12: { soil: BANK }, 7: { soil: BANK } },            // dirt road, a hand lower than the grass
-  open:    { green: { soil: BANK }, 6: { soil: LOW }, 2: { stone: -1 } }, // asphalt without a kerb; to paving a stone flush with it
+  dirt:    { green: { soil: BANK }, 12: { soil: BANK }, 7: { soil: BANK }, 8: { soil: BANK } },            // dirt road, a hand lower than the grass
+  open:    { green: { soil: BANK }, loose: { soil: BANK }, 6: { soil: LOW }, 2: { stone: -1 }, 8: { stone: -1 } }, // asphalt without a kerb; to paving a stone flush with it
   kerb:    { green: { soil: KERB } },               // behind the stones of a road
   lip:     { green: { soil: LIP } } };              // behind the stones of a ditch
 export const ruleOf = (a, b) => { const r = RULES[a]; return r && (r[b] || (GREEN[b] ? r.green : LOOSE[b] ? r.loose : null)) || null; };

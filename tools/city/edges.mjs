@@ -1,13 +1,13 @@
-// node tools/city/edges.mjs [step=1] [list]: are there places left where two surfaces of the ground meet without an edge? No browser; every tile about half a second, step 7 looks at every seventh.
+// [PART=0/4] node tools/city/edges.mjs [step=1] [list]: are there places left where two surfaces of the ground meet without an edge? No browser; every tile about half a second, step 7 looks at every seventh.
 // The question is put to the raster of the tile, the answer to the lines that src/city/seams.js has laid (garden kerbs, soil) and to the kerbs and ditches: wherever two cells of different ground lie side by side,
 // such a line has to run within a metre. Bare stretches are listed with their city coordinates, the ones within 12 m of a way first; the exit code is 1 when one of those is longer than two metres.
 // Marked exceptions (docs/EDGES.md): crossings (their paving is lowered), the ground of landmarks (their models bring their own), decks and pits, the border of the tile.
 // It also rides a wheel's point over every kind of edge: drawn stone against topAt(), the one height for picture, wheels and feet.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { decodeTile, decodeHeight } from './decode.mjs'; import { createHeights } from '../../src/city/height.js'; import * as J from '../../src/city/jobs.js'; import { applySites, SITES } from '../../src/landmarks/sites.js'; import { zonesFor } from '../../src/city/zones/index.js'; import { topAt } from '../../src/edges.js'; import { stonesIn, GARDEN } from '../../src/kerb.js'; import { readPlaces } from '../../src/city/furniture.js';
 const D = new URL('../../public/', import.meta.url), rd = f => new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(f, D)))), index = JSON.parse(fs.readFileSync(new URL('city/index.json', D))), hg = createHeights(decodeHeight(rd('city/height.bin'))), env = { index, tab: index, hg, models: true }, places = readPlaces(rd('props/places.bin'));
-const step = +(process.argv[2] || 1), all = process.argv.includes('list'), CL = { 0: 'g', 10: 'g', 11: 'g', 2: 'p', 1: 'a', 3: 'd', 8: 'y', 7: 'l', 12: 'l', 6: 'e' }, NAME = { g: 'lawn', p: 'paving', a: 'asphalt', d: 'ditch', y: 'playground', l: 'gravel', e: 'dirt road' };
+const [part, of] = (process.env.PART || '0/1').split('/').map(Number), step = +(process.argv[2] || 1), all = process.argv.includes('list'), CL = { 0: 'g', 10: 'g', 11: 'g', 2: 'p', 1: 'a', 3: 'd', 8: 'y', 7: 'l', 12: 'l', 6: 'e' }, NAME = { g: 'lawn', p: 'paving', a: 'asphalt', d: 'ditch', y: 'playground', l: 'gravel', e: 'dirt road' };
 const bare = [], sum = {}; let tiles = 0, off = 0, worst = 0, looked = 0;
-for (const [i, j] of index.tiles.filter((_, k) => k % step === 0)) {
+for (const [i, j] of index.tiles.filter((_, k) => k % step === 0).filter((_, k) => k % of === part)) {
   const X = i * 512, Z = j * 512, T = { ...applySites(decodeTile(rd(`city/t/${i}_${j}.bin`)), i, j), zones: await zonesFor(X, Z), osm: places.get(i + '_' + j), models: true }, r = J.detail(T, env, X, Z), a = T.ras, N = 1024; tiles++;
   // where an edge runs: every cell within a metre of a line
   const has = new Uint8Array(N * N), mark = (x, z, R) => { for (let v = Math.max(0, z - R) * 2 | 0; v <= Math.min(511.9, z + R) * 2; v++) for (let u = Math.max(0, x - R) * 2 | 0; u <= Math.min(511.9, x + R) * 2; u++) has[v * N + u] = 1; };
