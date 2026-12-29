@@ -122,16 +122,17 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   phase:()=>sim.T%PHASE,go:ew=>{const p=sim.T%PHASE;return ew?p<GO:p>=18&&p<18+GO},left:ew=>{const p=sim.T%PHASE;return ew?GO-p:18+GO-p}};
  const since=ew=>{const p=sim.T%PHASE;return ew?p-GO:(p+PHASE-32)%PHASE};// seconds since that side turned red
  /** the last word: the step from (x0,z0) has brought it closer to a car it now stands in. Merging lanes and full crossings get this far */
- const touches=(c,x0,z0)=>{for(const o of cars){if(o===c||!o.live)continue;const ex=o.x-c.x,ez=o.z-c.z;if(ex>13||ex<-13||ez>13||ez<-13)continue;if(ex*ex+ez*ez<(o.x-x0)**2+(o.z-z0)**2-1e-9&&overlap(c,o,.03))return true}return false};
+ const touches=(c,x0,z0)=>{for(const o of cars){if(o===c||!o.live)continue;const ex=o.x-c.x,ez=o.z-c.z;if(ex>13||ex<-13||ez>13||ez<-13)continue;if(ex*ex+ez*ez<(o.x-x0)**2+(o.z-z0)**2-1e-9&&overlap(c,o,.03)&&!(src.apart&&src.apart(o,c)))return true}return false};
 
  function drive(c,dt,far){
+  c.lv=src.level?src.level(c):null;/* height of its street where streets lie over each other, else null */
   if(c.flee>0)c.flee-=dt;const tp=TEMPER[c.tp],half=LEN[c.ty]/2,look=Math.min(46,c.v*c.v/6.5+half+7),own=HW[c.ty]+.16;let gap=1e9,red=false,lead=null;
   if(!c.end&&c.P.length-c.d<130){extend(c,170);if(BUS[c.ty])c.bs=stops(c)}if(c.d>300)trim(c);
   // ---- what is in the way, along the line it is about to take
   const P=c.P,n=P.length-1;
   scan:for(let s=half*.6;s<look;s+=1.1){const e=c.d+s;let x,z,px,pz;if(e>=n){const p=P[n];x=p[0]+p[2]*(e-n);z=p[1]+p[3]*(e-n);px=p[2];pz=p[3]}else{const i=e|0,f=e-i,a=P[i],b=P[i+1];x=a[0]+(b[0]-a[0])*f;z=a[1]+(b[1]-a[1])*f;px=a[2];pz=a[3]}
    const m=s*.3,o=c.off+Math.max(-m,Math.min(m,c.want-c.off));if(o){x-=pz*o;z+=px*o}
-   const i1=Math.floor((x+2.6)/12),j1=Math.floor((z+2.6)/12);for(let i=Math.floor((x-2.6)/12);i<=i1;i++)for(let j=Math.floor((z-2.6)/12);j<=j1;j++){const a=O.get(ck(i,j));if(a)for(let k=0;k<a.length;k+=4){if(a[k+3]===c)continue;const dx=a[k]-x,dz=a[k+1]-z,r=a[k+2]+own;if(dx*dx+dz*dz<r*r){// what is already behind the nose does not count
+   const i1=Math.floor((x+2.6)/12),j1=Math.floor((z+2.6)/12);for(let i=Math.floor((x-2.6)/12);i<=i1;i++)for(let j=Math.floor((z-2.6)/12);j<=j1;j++){const a=O.get(ck(i,j));if(a)for(let k=0;k<a.length;k+=4){if(a[k+3]===c)continue;const dx=a[k]-x,dz=a[k+1]-z,r=a[k+2]+own;if(dx*dx+dz*dz<r*r){if(src.apart&&src.apart(a[k+3],c,a[k+3]===ME))continue;// what is already behind the nose does not count
       if((a[k]-c.x)*c.ux+(a[k+1]-c.z)*c.uz<half*.3)continue;gap=s-half-.4;lead=a[k+3];break scan}}}}
   // ---- lights
   while(c.si<c.S.length&&c.S[c.si].d<c.d+half-.8)c.si++;const q=c.S[c.si];if(q&&!(c.flee>0)){const dd=q.d-c.d-half;if(dd<45){const go=sim.go(q.ew);let hold=!go||(sim.left(q.ew)<1.6&&dd>c.v*c.v/9);
@@ -156,7 +157,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   if(hard&&v0>7&&dv<-3){if(!c.skid){c.skid=1;sim.on.screech(c)}}else if(c.v<2)c.skid=0;
   c.bt=dv<-.35||c.v<.25?.35:Math.max(0,c.bt-dt);c.brake=c.bt>0;
   // ---- never on into the rider: it stops against him, whatever he did
-  let mv=c.v*dt;if(ME.on&&Math.abs(ME.x-c.x)<9&&Math.abs(ME.z-c.z)<9)for(let k=-1;k<2;k+=2){const dx=ME.x+ME.fx*.6*k-c.x,dz=ME.z+ME.fz*.6*k-c.z,al=dx*c.ux+dz*c.uz,lat=Math.abs(-dx*c.uz+dz*c.ux);
+  let mv=c.v*dt;if(ME.on&&Math.abs(ME.x-c.x)<9&&Math.abs(ME.z-c.z)<9&&!(src.apart&&src.apart(ME,c,true)))for(let k=-1;k<2;k+=2){const dx=ME.x+ME.fx*.6*k-c.x,dz=ME.z+ME.fz*.6*k-c.z,al=dx*c.ux+dz*c.uz,lat=Math.abs(-dx*c.uz+dz*c.ux);
    if(lat<HW[c.ty]+.32&&al>half-.5&&al-mv<half+.34&&ME.v*(ME.fx*c.ux+ME.fz*c.uz)<c.v+1/* he is not leaving it behind */){if(c.v>.8)sim.on.bump(c,c.v);mv=Math.min(mv,Math.max(0,al-half-.34));c.v=0;c.fear=Math.max(c.fear,1)}}
   c.stuck=c.v<.3&&!red&&c.dw<=0&&!c.hold?c.stuck+dt:0;c.d+=mv;c.wheel=(c.wheel+mv/TYRE[c.ty])%6.283185;
   // ---- patience

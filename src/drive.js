@@ -476,7 +476,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   me.draft=Math.max(0,me.draft-1.6*.0167);if(!riding)return;
   const lists=cars();
   for(const list of lists)for(const c of list){
-   if(c.live===false)continue;const rx=c.x-me.x,rz=c.z-me.z;if(rx>15||rx<-15||rz>15||rz<-15)continue;
+   if(c.live===false)continue;const rx=c.x-me.x,rz=c.z-me.z;if(rx>15||rx<-15||rz>15||rz<-15)continue;if(c.lv!=null&&gy&&Math.abs(c.lv-gy(me.x,me.z))>2.5)continue;/* on another level */
    // in the wake of a car: air to breathe and a tow
    if((c.v||0)>4&&me.v>5){const al=rx*c.ux+rz*c.uz,lt=Math.abs(-rx*c.uz+rz*c.ux);if(al>LEN[c.ty]/2+WB&&al<14&&lt<1.5&&fx*c.ux+fz*c.uz>.9){me.draft=Math.min(1,me.draft+.05)}}
    if(rx>9||rx<-9||rz>9||rz<-9||lift>1.25)continue;
