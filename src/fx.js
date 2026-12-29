@@ -67,8 +67,8 @@ export function createFx({r,scene,cam,player,bus,floor,spec}){
   marks.lay(0,p.x,at(p.x,p.z,.012),p.z,ground&&hard&&p.skid>.34&&S>1.5&&p.stoppie<.2?Math.min(1,p.skid):0,.026,T);
   marks.lay(1,fxx,at(fxx,fzz,.012),fzz,ground&&hard&&p.stoppie>.25&&S>1.5?.9:0,.05,T);marks.flush();
   if(!ride)return;const c=COL[p.surface]||COL.road,vx=fx*p.v-Math.cos(a)*p.vl,vz=fz*p.v+Math.sin(a)*p.vl;
-  // smoke off the tyre, dirt off the grass, leaves
-  const rate=ground?(p.skid>.3&&S>2?10+p.skid*34:0)+(p.surface==='grass'&&S>5?S*.9:0):0;smokeT+=dt*rate;
+  // dirt off the grass, leaves; on asphalt nothing: a bicycle tyre does not smoke
+  const rate=ground?(!hard&&p.skid>.3&&S>2?10+p.skid*34:0)+(p.surface==='grass'&&S>5?S*.9:0):0;smokeT+=dt*rate;
   while(smokeT>1){smokeT--;const loose=!hard;puff(p.x+R(.08),at(p.x,p.z,.1),p.z+R(.08),vx*.22+R(.5),.35+Math.random()*(loose?1.6:.7),vz*.22+R(.5),.16,.55+S*.05+Math.random()*.4,.55+Math.random()*.7,c[0]*(1.1+Math.random()*.5),c[1]*(1.1+Math.random()*.5),c[2]*(1.1+Math.random()*.5),loose?.46:.3+p.skid*.24,1.6,loose?1.2:-.35)}
   // wind: from about 40 km/h, denser with speed and the wake of a car. In front of the camera, never through the middle of the picture
   const k=Math.max(0,S-10.5)*.9+0+p.draft*10+(p.air>1?6:0);if(k>0&&S>5){windT+=dt*Math.min(46,k);
