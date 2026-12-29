@@ -12,9 +12,9 @@ float wW=0.,wH0=0.,rSun=1.;vec2 rTilt=vec2(0.),wSh=vec2(0.);vec3 rSide=vec3(0.),
 float wav(vec2 p){return .55*sin(p.x*1.9+1.7*sin(p.y*1.3+.7))+.45*sin(p.y*4.3-p.x*1.1+1.9*sin(p.x*2.7));}
 vec2 brk(vec2 p){vec2 q=p/vec2(.26,.077);q.x+=.5*mod(floor(q.y),2.);return q;}
 /* how deep inside fallen plaster, in metres along the wall, and how much brick shows; below 0 = the coat is still there. One large patch in 15 m of wall at most, the others small and mostly low */
-vec2 wFall(vec2 p,float hp,float s){float f=-1.,big=0.,a=.3;vec2 k=vec2(2.9,1.05),o=vec2(s*29.,hp-.15),i=floor((p-o)/k);float r=h21(i+s*83.);
- if(i.y>-.5&&r<wW*(i.y<.5?.36:i.y<1.5?.13:.035)){float t=fract(r*913.);vec2 q=p-o-(i+vec2(.28+.44*fract(r*377.),.3+.36*fract(r*571.)))*k;a=.07+.17*t*t;f=a-length(q*vec2(.55+.5*fract(t*7.),1.1));}
- float I=floor(p.x/15.+s),b=h21(vec2(I,s*31.));if(b<.8*wW){vec2 q=p-vec2((I-s+.2+.6*fract(b*71.))*15.,hp+.2+.75*fract(b*47.));float n=.3+.24*fract(b*29.),g=n-length(q*vec2(.55,1.));if(g>f){f=g;a=n;big=1.;}}
+vec2 wFall(vec2 p,float hp,float s,vec2 cq,float row,float r){if(p.y>3.2)return vec2(-1.,0.);float f=-1.,big=0.,a=.3;
+ if(row>-.5&&r<wW*(row<.5?.36:.13)){float t=fract(r*913.);vec2 q=cq-vec2(1.28*fract(r*377.)-.64,.38*fract(r*571.)-.21);a=.07+.17*t*t;f=a-length(q*vec2(.55+.5*fract(t*7.),1.1));}
+ float I=floor(p.x/15.+s),b=p.y<hp+1.7?h21(vec2(I,s*31.)):1.;if(b<.8*wW){vec2 q=p-vec2((I-s+.2+.6*fract(b*71.))*15.,hp+.2+.75*fract(b*47.));float n=.3+.24*fract(b*29.),g=n-length(q*vec2(.55,1.));if(g>f){f=g;a=n;big=1.;}}
  if(f>-.6*a-.02)f+=.34*a*wav(p*min(1.7/a,9.)+s*40.)+.014*abs(sin(p.x*21.+p.y*8.+s*9.))-.012*abs(sin(p.y*33.-p.x*12.));
  return vec2(f,big*smoothstep(.17,.19,f+.03*wav(p*5.)));}
 `;
@@ -27,8 +27,10 @@ export const WEAR_MAIN=`
  /* nothing falls out of a window, its frame or its sill */if(ok>0.&&p.y>hp)nr*=smoothstep(edge,edge+.03,opn)*(1.-sl);
  int wM=k==0?(sd<.34?1:sd<.67?0:2):k==1&&st0>2.5?4:k==2?2:k==10?3:k==13&&sd<.3?1:0;
  if(nr>0.){
+  /* one cell and one number for what happened to the plaster here: fallen (small numbers), made new (large ones), nothing */
+  vec2 ck=vec2(2.9,1.05),cn=floor((p-vec2(sd*29.,hp-.15))/ck),cq=p-vec2(sd*29.,hp-.15)-(cn+.5)*ck;float cr=p.y<3.2&&wM!=1&&wM!=3?h21(cn+sd*83.):.5;
   float h=.007*sin(p.x*2.1+sd*90.+1.8*sin(p.y*2.3+p.x*.4)),fell=0.;
-  if(rule&&old>.25&&(wM==0||wM==4)&&(k==0||k==1||k==8||k==13)){vec2 F=wFall(p,hp,sd);float e=min(p.x,L-p.x);
+  if(rule&&old>.25&&(wM==0||wM==4)&&(k==0||k==1||k==8||k==13)){vec2 F=wFall(p,hp,sd,cq,cn.y,cr);float e=min(p.x,L-p.x);
    /* the corner: only height and the number of the corner decide, so the chip goes round it */
    if(e<.16){float s=p.x<L*.5?vC.x:vC.y;F.x=max(F.x,wW*.13*smoothstep(.45,.95,wav(vec2(p.y*.9,s*57.)))*smoothstep(3.4,1.6,p.y)+.006*wW*(1.+sin(p.y*41.+s*9.))-e);}
    if(F.x>-.004){float f=F.x;fell=smoothstep(0.,.007,f);
@@ -45,7 +47,7 @@ export const WEAR_MAIN=`
      else{/* edges of the slabs are broken off in places */float w=(wM==2?.021:.012)+.05*wW*smoothstep(.55,.95,sin(g*2.7+t*60.)*sin(g*1.1+t*31.))*(.8+.2*sin(g*37.)),e=w-d,dp=wM==2?.03:.012;h-=dp*smoothstep(0.,.012,e);if(e>0.){wE=vec3(e,dp,2.*w);wall*=1.-(wM==2?.4:.2)*nr*smoothstep(0.,.02,e);}}}
     /* every slab hangs a little askew and takes the light in its own way */if(wM==2){float t=h21(floor(u-.5)+sd*3.);rTilt=(vec2(t,fract(t*37.))-.5)*.045*nr;}}
   }
-  if(p.y<3.2&&fell<.5){/* new plaster on old, a tone apart */if(wM!=1&&wM!=3){vec2 k2=vec2(3.1,1.6),i=floor(p/k2);float t=h21(i+sd*61.);if(t<.3*wW){float r=fract(t*331.);vec2 q=p-(i+.5)*k2;float d=max(abs(q.x+(r-.5)*.8)-.22-.45*fract(r*9.),abs(q.y)-.16-.28*fract(r*23.))+.022*wav(p*3.7),m=1.-smoothstep(0.,.018,d);h=mix(h,.002,m);if(m>.5)wE.x=-1.;wall=mix(wall,r<.65?mix(wall,base*(p.y<hp?.5:.9),.7)*(.8+.14*r):base+.03,m*nr*.93);}}
+  if(p.y<3.2&&fell<.5){/* new plaster on old, a tone apart */if(cr>1.-.2*wW){float r=fract(cr*331.),d=max(abs(cq.x+(r-.5)*.8)-.22-.45*fract(r*9.),abs(cq.y)-.15-.24*fract(r*23.))+.022*wav(p*3.7),m=1.-smoothstep(0.,.018,d);h=mix(h,.002,m);if(m>.5)wE.x=-1.;wall=mix(wall,p.y<hp?wall*(r<.65?.8:1.17):r<.65?mix(wall,base*.9,.7)*(.8+.14*r):base*.97+.02,m*nr*.93);}
    /* hands, bumpers, handlebars */
    if(p.y<1.7){vec2 g=vec2(1.1,.42),j=floor(p/g);float t=h21(j+sd*41.);if(t<.55*wW){float a=fract(t*197.),b=fract(t*431.);vec2 u=p-(j+vec2(.3+.4*a,.5))*g;
      float sc=(1.-smoothstep(.002,.0045,abs(u.y-u.x*(b-.5)*.5-.02*sin(u.x*9.+a*6.))))*step(abs(u.x),.06+.22*b)*smoothstep(-.2,.3,sin(u.x*61.)*sin(u.x*23.+a*9.));h-=.003*sc;wall=mix(wall,wall*1.16+.025,sc*.6*nr);
@@ -53,7 +55,7 @@ export const WEAR_MAIN=`
   if(vC.z>.4&&L>6.&&p.y<2.9&&(k<3||k==8||k==10||k==13)){float z=abs(p.x-.45-bw*floor(1.+(nb-1.)*fract(vC.z*9.)));if(z<.0244){h+=sqrt(.0006-z*z);wall=mix(wall,fract(sd*19.)<.5?vec3(.09,.09,.095):base*.8,nr);}}
   wH0=h*nr;/* hollows are darker */wall*=1.-.35*nr*smoothstep(-.004,-.026,h);
  }
- if(wW>.07&&k!=11&&p.y<hp+.3+.76*wW&&aa<.2){/* the line the damp has climbed to, with a rim of salt */float dy=p.y-hp-.12-.38*wW*(1.+wav(vec2(p.x*.31+sd*13.,sd*7.)))-.03*sin(p.x*9.+sd*50.);if(dy<.12){wall*=1.-.3*wW*smoothstep(.12,-.1,dy)*fade;if(dy>-.09)wall=mix(wall,wall*1.12+.05,wW*.45*smoothstep(.09,.0,abs(dy-.03))*fade*vn(p*9.));}}
+ if(wW>.07&&k!=11&&p.y<hp+.3+.76*wW&&aa<.2){/* the line the damp has climbed to, with a rim of salt */float dy=p.y-hp-.12-.38*wW*(1.+sin(p.x*.8+sd*50.+1.5*sin(p.x*2.3)));if(dy<.12){wall*=1.-.3*wW*smoothstep(.12,-.1,dy)*fade;if(dy>-.06)wall=mix(wall,wall*1.12+.05,wW*.45*smoothstep(.09,.0,abs(dy-.03))*fade*vn(p*9.));}}
  /* a plinth that lies back under the coat of the wall */
  if(rec&&p.y<hp){float y=hp-p.y;if(lit)rSun*=smoothstep(-.012,.012+aa,y-wSh.y*.055);wall*=1.-.4*smoothstep(.12,0.,y);}
  if(ok>0.&&k!=12&&fade>0.){
@@ -63,7 +65,7 @@ export const WEAR_MAIN=`
   else{float y=-(c.y+hs.y+.09),x=abs(c.x)-hs.x;
    /* under the sill: its shadow, and dirt that runs from its ends */
    if(y>-.1&&y<1.1&&x<.2&&k!=11&&k!=3){if(lit)rSun*=1.-smoothstep(aa+.012,-aa,BX(c+wSh*.055+vec2(0.,hs.y+.05),vec2(hs.x+.09,.045)))*(1.-sl)*fade;
-    if(y>0.&&x>-.12)wall*=1.-.3*wW*smoothstep(.09,.0,abs(x-.05+.03*vn(p*vec2(5.,2.))))*smoothstep(1.1,0.,y)*fade;}
+    if(y>0.&&x>-.12)wall*=1.-.3*wW*smoothstep(.09,.0,abs(x-.035+.015*sin(p.y*6.+p.x*3.)))*smoothstep(1.1,0.,y)*fade;}
    /* cracks run from the corners of the windows */
    if(x>0.&&x<.75&&wW>.07&&aa<.03){float qy=abs(c.y)-hs.y;if(qy>0.&&qy<.85){float s=h21(id*3.7+vec2(sign(c.x),sign(c.y))*.31+sd*57.);if(s>1.-.45*wW){float ln=.25+.6*fract(s*77.),g=sin(qy*17.+s*90.)+.6*sin(qy*41.+s*50.)+.35*sin(qy*97.);wall*=1.-.6*(1.-smoothstep(.0012,.0035+aa*.7,abs(x-qy*(.35+.7*fract(s*131.))-.014*g)))*smoothstep(ln,ln*.6,length(vec2(x,qy)))*smoothstep(.03,.012,aa);}}}}
  }}
