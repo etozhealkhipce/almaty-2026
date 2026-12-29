@@ -17,7 +17,8 @@ try:
         if g: S.cycles.device = 'GPU'; [setattr(d, 'use', d.type == t) for d in pr.devices]; print('device', g[0].name); break
 except Exception as e: print('cpu', str(e)[:60])
 t0 = time.time(); k = B.build(D); CULL = os.environ.get('CULL')  # CULL=1: backs are turned as in bake.py and left out as in the game
-if CULL: import backs; backs.turn(k)
+import backs; backs.settle(k)
+if CULL: backs.turn(k)
 print('built', len(k.F), round(time.time() - t0, 1))
 V, I, L, M, U, Nr = [], [], [], [], [], []; n = 0
 for P, m, c, uv, nr in k.F: V.append(P); I.extend(range(n, n + len(P))); L.append(len(P)); M.append(m); n += len(P); U.append(np.array(uv, float) if uv is not None else np.zeros((len(P), 2))); Nr.append(nr)

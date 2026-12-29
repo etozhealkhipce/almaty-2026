@@ -24,7 +24,7 @@ def axes(d): return (np.array([1., 0, 0]), np.array([0., 0, -1.])) if d[1] > .9 
 
 class Model:
     def __init__(s, D):
-        k = B.build(D); backs.turn(k); s.k = k; F = k.F; s.P = [f[0] for f in F]; s.mat = np.array([f[1] for f in F]); s.comp = [f[2] for f in F]; s.uv = [f[3] for f in F]; s.nr = [f[4] for f in F]; s.C = np.array([p.mean(0) for p in s.P])
+        k = B.build(D); backs.settle(k); backs.turn(k); s.k = k; F = k.F; s.P = [f[0] for f in F]; s.mat = np.array([f[1] for f in F]); s.comp = [f[2] for f in F]; s.uv = [f[3] for f in F]; s.nr = [f[4] for f in F]; s.C = np.array([p.mean(0) for p in s.P])
         N = np.zeros((len(F), 3))
         for i, p in enumerate(s.P):
             for j in range(1, len(p) - 1): N[i] += np.cross(p[j] - p[0], p[j + 1] - p[0])

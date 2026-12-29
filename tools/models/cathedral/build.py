@@ -217,7 +217,7 @@ def rays(k, r, deep, kind, D):
             def tongue(g, z, m):
                 c = ro - (ro * tn) + 0; hw = ro * tn * 1.0 - g; P = [pt(ri, -(ri * tn - g * .6)), pt(c, -hw)] + [pt(c + hw * math.sin(t), -hw * math.cos(t)) for t in np.linspace(.35, PI - .35, 6 if D > 1 else 2)] + [pt(c, hw), pt(ri, ri * tn - g * .6)]
                 k.ring3(m, [(p[0], p[1], z) for p in P])
-            tongue(-.004 * r, .05, 'white'); tongue(.024 * r, .075, 'red')
+            tongue(-.004 * r, .05 + .004 * (i % 2), 'white'); tongue(.033 * r, .075, 'red')
             if dots: b = PI * i / q; [k.disc('white', .017 * r, .035, 6, PI, -PI, r * (.79 if big else .735) * math.cos(b), r * (.79 if big else .735) * math.sin(b))] if i else None
         if D > 1: k.teeth([(e * math.cos(a), e * math.sin(a)) for a in np.linspace(PI, 0, 25)], .02, .07, -.05 * r, 0, .12 * r, .035 * r)
         k.annulus('white', ri * (.74 if big else .82), ri * 1.0, .02, .12, n)
@@ -235,7 +235,7 @@ def rays(k, r, deep, kind, D):
 def kokoshnik(k, r, deep, kind, D):
     rays(k, r, deep, kind, D); n = 20 if D > 1 else 12; m = 'lime'
     k.annulus('white', r * .985, r * 1.0, .16, .21, n, outer='none') if D > 1 else None
-    A = [PI - PI * i / n for i in range(n + 1)]; R = r * 1.012; P = [(R * math.cos(a), R * math.sin(a), z) for z in (.22, -deep) for a in A]; k.add(P, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], m); k.annulus(m, r, R, .16, .22, n)
+    A = [PI - PI * i / n for i in range(n + 1)]; R = r * 1.012; P = [(R * math.cos(a), R * math.sin(a), z) for z in (.22, -deep) for a in A]; k.add(P, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], m); k.annulus(m, r, R, .16, .22, n, outer='none')
     if D > 1:  # rows of tiles
         for z in np.arange(.22 - .42, -deep, -.42): q = R + .006; k.add([(q * math.cos(a), q * math.sin(a), z + e) for e in (.011, -.011) for a in A], [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], 'lap')
 
@@ -346,7 +346,7 @@ def small_drum(k, name, x, z, D):
         k.sweep(P, [(-.16, 19.70), (-.16, 20.2)], ['lime'], True, True)
         for a in range(8):
             with k.side(45 * a, f):
-                w = f * math.tan(PI / 8); k.wall('yellow', -w, w, 12.6, 19.1, [(-.575, 15.86, .575, 18.2)]); frame(k, -w + .13, 14.28, w - .13, 14.95, 0, .13, .04)
+                w = f * math.tan(PI / 8); k.wall('yellow', -w, w, 12.6, 19.3, [(-.575, 15.86, .575, 18.2)]); frame(k, -w + .13, 14.28, w - .13, 14.95, 0, .13, .04)
                 with k.move(0, 15.86):
                     grid(k, 1.15, 2.34, [.2, .56, .2], [.17, .13, .33, .13, .20], {(0, 1): 'X', (2, 1): 'X', (0, 3): 'X', (2, 3): 'X'}, fil=.03); reveal(k, 1.15, 2.34); f2 = .38
                     k.box('white', -.575 - f2, -.2, 0, -.575, 2.34, .05, 'bd'); k.box('white', .575, -.2, 0, .575 + f2, 2.34, .05, 'bd')
@@ -368,10 +368,10 @@ def main_drum(k, D):
     k.comp = 'main'; f = 7.0; P = ngon(f); cornice(k, P, 24.2, 1.06, .95, True, cap='lime', frieze=.2, step=.2, blue=True)
     k.sweep(P, [(.05, 15.9), (.05, 16.32), (.17, 16.35), (.17, 16.42), (.02, 16.5)], ['yellow', 'green', 'green', 'green'], True, True)
     k.sweep(P, [(0, 16.82), (.06, 16.82), (.06, 16.98), (.14, 17.0), (.14, 17.12), (.17, 17.12), (.17, 17.18), (.20, 17.18), (.20, 17.28), (.24, 17.3), (.24, 17.36), (0, 17.45)], ['shade', 'shade', 'white', 'red', 'red', 'white', 'white', 'blue', 'blue', 'lime', 'lime'], True, True); k.teeth(P, .06, .12, 16.85, 16.96, .17, .125, closed=True, plan=True)
-    k.sweep(P, [(-.16, 24.15), (-.16, 25.2)], ['lime'], True, True)
+    k.sweep(P, [(-.16, 24.15), (-.16, 25.2)], ['lime'], True, True); k.sweep(P, [(.02, 23.02), (.07, 23.03), (.07, 23.09), (.055, 23.10), (.055, 23.37), (.02, 23.38)], ['lime', 'blue', 'blue', 'white', 'white'], True, True)
     for a in range(8):
         with k.side(45 * a, f):
-            w = f * math.tan(PI / 8); wn = 1.1; hh = 3.28; y = 17.49; k.wall('yellow', -w, w, 14.0, 23.2, [(-1.3, y, -.2, y + hh), (.2, y, 1.3, y + hh)])
+            w = f * math.tan(PI / 8); wn = 1.1; hh = 3.28; y = 17.49; k.wall('yellow', -w, w, 14.0, 23.45, [(-1.3, y, -.2, y + hh), (.2, y, 1.3, y + hh)])
             with k.move(0, y):
                 for s in (-1, 1):
                     with k.move(s * .75): grid(k, wn, hh, [.2, .56, .2], [.07, .17, .07, .32, .07, .17, .07], {(1, 1): 'O', (1, 3): 'O', (1, 5): 'O'}); reveal(k, wn, hh)
@@ -386,7 +386,7 @@ def main_drum(k, D):
                 k.box('yellow', a0 - .02, 21.9, 0, a1 + .02, 22.86, .19, 'b'); frame(k, a0 + .12, 22.02, a1 - .12, 22.72, .19, .09); k.box('red', a0 - .06, 22.86, 0, a1 + .06, 22.97, .25); k.box('lime', a0 - .08, 22.97, 0, a1 + .08, 23.03, .28)
             for s in (-1, 1):  # slanting frames over the window head
                 Q = [(s * 1.86, 21.72), (s * .95, 21.72 + .25), (s * .28, 22.52), (s * 1.86, 22.52)]
-                for i in range(4): k.bar('white', Q[i], Q[(i + 1) % 4], .09, 0, .05, True)
+                loop(k, Q[::-1] if s < 0 else Q, .09, 0, .05) if s > 0 else loop(k, [(-x, y) for x, y in [(-a, b) for a, b in Q]][::-1], .09, 0, .05)
             with k.move(0, 24.22, -.05): kokoshnik(k, 2.73, 2.6, 'ray', D)
             if D > 1: k.box('grey', -1.7, 24.27, .5, 1.7, 24.32, .56, ''); flood(k, w - .3, 17.44, .1)
     q = spline([(6.98, 24.35), (6.70, 25.9), (5.88, 27.7), (5.06, 28.66), (4.23, 29.38), (2.62, 30.66), (2.0, 31.1)], 18 if D > 1 else 10); plates(k, q, 8, 1.0, 0, 1.0, 'bgrbgrbgr', ph=.45); k.ribs('ribgold', q, 8, .22, .07)
@@ -411,14 +411,14 @@ def belfry(k, D):
         cornice(k, P, 23.87, .9, .5, True, cap='lime', frieze=.05, step=.24, blue=True); k.drips.append((k.comp, (-h, 22.85, h), (h, 22.85, h), 1.2)); k.drips.append((k.comp, (-h, 22.85, -h), (-h, 22.85, h), 1.2))
         for a in range(4):
             with k.side(90 * a, h):
-                k.wall('yellow', -h, h, 13.0, 16.1); k.wall('yellow', -h, h, 20.7, 23.0)
+                k.wall('yellow', -h, h, 13.0, 16.1); k.wall('yellow', -h, h, 20.7, 23.35)
                 for x0, x1 in ((-3.60, -2.36), (2.36, 3.60)):  # boxes at the corners of the foot, sloping top
                     k.box('yellow', x0, 13.0, 0, x1, 16.02, .34, 't')
                 for x0, x1 in ((-h, -2.5), (-1.92, -.84), (.84, 1.92), (2.5, h)):
                     d = .75; k.box('yellow', x0, 16.6, -d, x1, 20.45, 0, 't' + ('l' if x0 < -3 else '') + ('r' if x1 > 3 else '')); k.box('yellow', x0 - (.05 if x0 > -3 else 0), 16.6, 0, x1 + (.05 if x1 < 3 else 0), 17.62, .06, 'bd'); m = .16
                     frame(k, x0 + m, 16.72, x1 - m, 17.42, .06, .07); frame(k, x0 + m, 17.78, x1 - m, 19.5, 0, .08); frame(k, x0 + m, 19.66, x1 - m, 20.26, 0, .08); k.box('white', x0 - .02, 20.3, -.02, x1 + .02, 20.45, .06, '')
                 for x0, x1 in ((-2.5, -1.92), (-.84, .84), (1.92, 2.5)):
-                    k.box('white', x0, 16.62, -.36, x1, 16.76, -.12, ''); k.box('white', x0, 17.94, -.38, x1, 18.07, -.1, ''); n = max(2, round((x1 - x0) / .21)); lace(k, 'mesh', x0, 18.07, x1, 20.45, -.4, 'lacei')
+                    k.box('white', x0, 16.62, -.36, x1, 16.76, -.12, ''); k.box('white', x0, 17.94, -.38, x1, 18.07, -.1, ''); n = max(2, round((x1 - x0) / .21)); lace(k, 'mesh', x0, 18.07, x1, 20.45, -.4, 'lacem')
                     for i in range(n):
                         with k.move(x0 + (i + .5) * (x1 - x0) / n, 16.76, -.24): k.revolve('white', [(.06, 0), (.06, .1), (.035, .14), (.075, .42), (.03, .66), (.03, .8), (.055, .84), (.055, 1.0), (.03, 1.04), (.06, 1.08), (.06, 1.18)] if D > 1 else [(.055, 0), (.055, 1.18)], 6 if D > 1 else 4, 0, True, False)
                 for x in (-2.4, 0, 2.4):
@@ -901,7 +901,7 @@ def side_door(k, sg, c, D):
     k.comp = 'fence'; g = gnd(17.4, 12.4 * sg) + .03; n = max(3, round((FL - g) / .17)); h = (FL - g) / n; q = 2.8 / (n - 1)
     k.push(np.linalg.inv(k.M[-1]))
     with k.side(90 * sg, 0):
-        x0, x1 = sorted((16.56 * sg, 18.22 * sg)); tread(k, x0, x1, 6.8, 9.6, FL, D); [tread(k, x0, x1, 9.4, 9.6 + q * i, FL - h * i, D) for i in range(1, n)]
+        x0, x1 = sorted((16.56 * sg, 18.22 * sg)); tread(k, x0, x1, 6.8, 9.6, FL, D); [tread(k, x0, x1, 9.55 + q * (i - 1), 9.6 + q * i, FL - h * i, D) for i in range(1, n)]
     x = 18.12; rail(k, [(x, FL, sg * 7.1), (x, FL, sg * 9.5), (x, g, sg * 12.35)], D); k.pop(); k.comp = 'east'
 
 

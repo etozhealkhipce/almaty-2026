@@ -30,6 +30,30 @@ def look(k, nu=190, nv=150, shift=0.):
     return seen
 
 
+def settle(k):
+    """faces of one plane on top of each other: the smaller one comes 3 mm forward (yellow never in front of trim); twins go"""
+    from kernel import NAMES as NM
+    F = k.F; V, G = [], []; N, A, C = [], [], []
+    for f in F:
+        p = np.asarray(f[0]); n = len(V); V.extend(map(tuple, p)); G.append(tuple(range(n, n + len(p)))); s = sum(np.cross(p[j] - p[0], p[j + 1] - p[0]) for j in range(1, len(p) - 1)); l = np.linalg.norm(s); N.append(s / max(l, 1e-12)); A.append(l / 2); C.append(p.mean(0))
+    t = BVHTree.FromPolygons(V, G, all_triangles=False); up = collections.defaultdict(set); gone = set()
+    for i, f in enumerate(F):
+        if A[i] < 2e-4: continue
+        p = np.asarray(f[0])
+        for q in [C[i]] + [C[i] * .3 + v * .7 for v in p]:
+            for co, no, j, d in t.find_nearest_range(Vector(q), .0005):
+                if j == i or A[j] < 2e-4 or np.dot(N[i], N[j]) < .9995: continue
+                a, b = (i, j) if (NM[F[i][1]] == 'yellow', A[i], i) < (NM[F[j][1]] == 'yellow', A[j], j) else (j, i)  # a lies in front
+                if F[i][1] == F[j][1] and abs(A[i] - A[j]) < 1e-5 and np.linalg.norm(C[i] - C[j]) < 1e-4: gone.add(a)
+                else: up[a].add(b)
+    lift = {}
+    def h(i, deep=0):
+        if i in lift: return lift[i]
+        lift[i] = 0 if deep > 12 or not up.get(i) else 1 + max((h(j, deep + 1) for j in up[i] if j not in gone), default=-1); return lift[i]
+    for i in list(up): F[i] = (np.asarray(F[i][0]) + N[i] * .003 * h(i), *F[i][1:])
+    k.F = [f for i, f in enumerate(F) if i not in gone]; print('settled', len(up), 'twins out', len(gone), flush=True)
+
+
 def turn(k):
     """give a back to everything that is really seen from behind (single rays through cracks do not count)"""
     S = look(k, 300, 230); T = look(k, 300, 230, .19); b = 0; twins = set()
