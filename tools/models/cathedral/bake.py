@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 import build as B, backs
 from kernel import MAT, NAMES
 a = sys.argv[sys.argv.index('--') + 1:]; OUT = a[0]; SPP = int(a[1]) if len(a) > 1 else 12; SIZE = int(a[2]) if len(a) > 2 else 2048; os.makedirs(OUT, exist_ok=True); T0 = time.time(); R = np.random.default_rng(1907)
-LAY = np.array([MAT[n][0] for n in NAMES]); GROUP = {'west': 'W', 'portal': 'W', 'stepsW': 'W', 'front': 'F', 'bodyS': 'S', 'porchS': 'S', 'stepsS': 'S', 'naveS': 'S', 'bodyN': 'N', 'porchN': 'N', 'stepsN': 'N', 'naveN': 'N', 'east': 'E', 'fence': 'E', 'tower': 'T', 'main': 'M', 'dSE': 'A', 'dSW': 'B', 'dNE': 'C', 'dNW': 'D'}
+LAY = np.array([MAT[n][0] for n in NAMES]); GROUP = {'west': 'W', 'portal': 'W', 'stepsW': 'W', 'front': 'W', 'bodyS': 'S', 'porchS': 'S', 'stepsS': 'S', 'naveS': 'S', 'bodyN': 'N', 'porchN': 'N', 'stepsN': 'N', 'naveN': 'N', 'east': 'E', 'fence': 'E', 'tower': 'T', 'main': 'M', 'dSE': 'A', 'dSW': 'B', 'dNE': 'C', 'dNW': 'D'}
 EIGHT = {'main', 'dSE', 'dSW', 'dNE', 'dNW'}; UPS = {'roof', 'ground', 'stepsW', 'stepsS', 'stepsN'}
 
 
@@ -24,7 +24,7 @@ def axes(d): return (np.array([1., 0, 0]), np.array([0., 0, -1.])) if d[1] > .9 
 
 class Model:
     def __init__(s, D):
-        k = B.build(D); backs.turn(k); s.k = k; F = k.F; s.P = [f[0] for f in F]; s.mat = np.array([f[1] for f in F]); s.comp = [f[2] for f in F]; s.uv = [f[3] for f in F]; s.nr = [f[4] for f in F]; s.C = np.array([p.mean(0) for p in s.P])
+        k = B.build(D); backs.settle(k); backs.turn(k); s.k = k; F = k.F; s.P = [f[0] for f in F]; s.mat = np.array([f[1] for f in F]); s.comp = [f[2] for f in F]; s.uv = [f[3] for f in F]; s.nr = [f[4] for f in F]; s.C = np.array([p.mean(0) for p in s.P])
         N = np.zeros((len(F), 3))
         for i, p in enumerate(s.P):
             for j in range(1, len(p) - 1): N[i] += np.cross(p[j] - p[0], p[j + 1] - p[0])
@@ -54,12 +54,13 @@ class Model:
         for i in range(n): z = 1 - (i + .5) / n; r = math.sqrt(1 - z * z) ; H.append((r * math.cos(2 * math.pi * i / g), r * math.sin(2 * math.pi * i / g), z))
         H = np.array(H); w = H[:, 2]; s.ao = np.ones(len(s.P)); e = 1.3
         for i in range(len(s.P)):
-            if s.key[i] or not s.ok[i] or LAY[s.mat[i]] == -4: continue
+            if s.key[i] or not s.ok[i] or LAY[s.mat[i]] < 0: continue
             nn = s.N[i]; u = np.cross(nn, (0, 1, 0) if abs(nn[1]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); v = np.cross(nn, u); D = H @ np.stack([u, v, nn]); o = Vector(s.C[i] + nn * .006); q = 0
             for j in range(n):
                 h = s.all.ray_cast(o, Vector(D[j]), e)
                 if h[0] is not None: q += w[j] * (1 - (h[3] / e) ** .7)
             s.ao[i] = 1 - q / w.sum()
+            if s.comp[i] in EIGHT | {'tower'}: s.ao[i] = max(s.ao[i], .74)  # the fields of the kokoshniks stay as bright as on the photographs
 
 
 near, mid = Model(2), Model(1); near.charts(); mid.charts(); print('charts', round(time.time() - T0, 1), 's', flush=True)
@@ -137,22 +138,24 @@ tone = np.clip(.5 * noise(70, 50) + .3 * noise(17, 40) + .2 * noise(6, 70), 0, 1
 o8 = bpy.data.images.new('house', SIZE, SIZE); o8.colorspace_settings.name = 'Non-Color'; o8.pixels.foreach_set(rgb.ravel()); o8.filepath_raw = os.path.join(OUT, 'house.png'); o8.file_format = 'PNG'; o8.save()
 # ---- files
 near.small(); mid.small(12); print('small parts', round(time.time() - T0, 1), 's', flush=True); Q = 48.
-def write(name, m, special):
+def write(name, m0, special):
+    if not special or m0 is not near:
+        for i in range(len(m0.P)):  # the drains lie in the slabs of src/square, 11 cm over our own ground
+            if m0.comp[i] == 'ground' and NAMES[m0.mat[i]] != 'granite': m0.P[i] = np.asarray(m0.P[i]) + (0, .112, 0)
     G = collections.defaultdict(list)
-    for i in range(len(m.P)):
-        if not m.ok[i]: continue
-        l = LAY[m.mat[i]]
-        if l < 0:
-            if special: G[{-1: 'gold', -2: 'glass', -3: 'lamp', -4: 'lace'}[l]].append(i)
-        else:
-            g = GROUP.get(m.comp[i], 'common')
+    if special: G['trim'] = [i for i in range(len(near.P)) if near.ok[i] and LAY[near.mat[i]] < 0]  # gold, panes, openwork, lamps: one mesh, always in full
+    for i in range(len(m0.P)):
+        if not m0.ok[i] or m0.comp[i] == 'ground' and NAMES[m0.mat[i]] == 'granite' and len(m0.P[i]): continue  # src/square lays the slabs; ours only shade the foot of the walls
+        if LAY[m0.mat[i]] >= 0:
+            g = GROUP.get(m0.comp[i], 'common')
             if g != 'common' or special: G[g].append(i)
     head, blob = {'q': Q, 'groups': []}, []
     for g, I in sorted(G.items()):
+        m = near if g == 'trim' else m0
         # large faces of one component stay together: compresses better, and the picture card likes it
         P = np.concatenate([m.P[i] for i in I]); L = np.array([len(m.P[i]) for i in I], np.uint8); rp = lambda v, t: np.repeat(np.array(v, t), L, axis=0)
         N = np.concatenate([m.nr[i] if m.nr[i] is not None else np.repeat(m.N[i][None], len(m.P[i]), 0) for i in I]); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
-        p = np.round(P / Q * 32767).astype(np.int16); n8 = np.round(N * 127).astype(np.int8); tn = 1 + R.normal(0, .022, len(I)).clip(-.05, .05); tn = np.where(np.isin(m.mat[I], [NAMES.index(x) for x in ('pw', 'pb', 'pg', 'pr')]), tn * 1.0, 1 + (tn - 1) * .5)
+        p = np.round(P / Q * 32767).astype(np.int16); n8 = np.round(N * 127).astype(np.int8); tn = 1 + R.normal(0, .022, len(I)).clip(-.05, .05); tn = np.where(np.isin(m.mat[I], [NAMES.index(x) for x in ('pw', 'pb', 'pg', 'pr')]), tn * 1.0, 1 + (tn - 1) * (1.4 if g == 'trim' else .5))
         A = {'len': L, 'mat': m.mat[I].astype(np.uint8), 'chart': np.array([KI[m.key[i]] + 1 if m.key[i] else 0 for i in I], np.uint8), 'ao': np.round(255 * m.ao[I]).astype(np.uint8), 'tone': np.round(128 * tn).astype(np.uint8), 'pos': np.diff(p, axis=0, prepend=0).astype(np.int16).T, 'nor': n8.T if any(m.nr[i] is not None for i in I) else np.round(m.N[I] * 127).astype(np.int8).T}
         J = [i for i in I if m.uv[i] is not None]
         if J: A['uv'] = np.round(np.concatenate([np.array(m.uv[i]) for i in J]) * 65535).clip(0, 65535).astype(np.uint16).T
