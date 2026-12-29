@@ -1,6 +1,6 @@
 // The little workshop for things that are looked at from one metre (things.mjs): sheet steel with real holes, bent tubes, turned parts, rounded blocks, bolts, film, crumpled things. No three.
 // Metres, y up, front to −z. Every vertex knows its material, its colour, how much sky reaches it (shade()) and how near an edge it is: paint chips and rust begin at edges.
-export const MAT = { paint: 0, rust: 1, concrete: 2, wood: 3, steel: 4, film: 5, soil: 6, paper: 7, plastic: 8, rubber: 9, glass: 10, cloth: 11, leaf: 12 };
+export const MAT = { paint: 0, rust: 1, concrete: 2, wood: 3, steel: 4, film: 5, soil: 6, paper: 7, plastic: 8, rubber: 9, glass: 10, cloth: 11, leaf: 12, brick: 13, slate: 14 };
 /** colours by name; a thing takes one of four by the hash of its place, all things of one street the same where `street` is set. sRGB */
 export const COLOURS = {
   cage: ['#43474b', '#3b3f43', '#4a4e52', '#34383b'], lid: ['#5f6a73', '#7f8d97', '#545d65', '#8896a0'], round: ['#5b3c29', '#643f2a', '#523626', '#5b3c29'], tank: ['#56636f', '#8f918c', '#4c5a66', '#6c767c'], pole: ['#777d80', '#7d6b45', '#3f5548', '#b99a5c'],
@@ -10,7 +10,8 @@ export const COLOURS = {
 const NAMES = Object.keys(COLOURS);
 /** the byte of a colour: 4 x row + column; +64: just this column (pieces of litter), +128: by the street, not by the thing */
 const ONE = { pole: ['pole', 0], mustard: ['pole', 1], door: ['pole', 2], foam: ['pole', 3], dark: ['dark', 0], brick: ['dark', 1], fabric: ['dark', 2], maroon: ['dark', 3], crate: ['odd', 2] };/* rows of single colours */
-export const code = (name, one = -1, street = false) => ONE[name] ? NAMES.indexOf(ONE[name][0]) * 4 + 64 + ONE[name][1] : NAMES.indexOf(name) * 4 + (one >= 0 ? 64 + one : 0) + (street ? 128 : 0);
+/** the colour that the place gives with the thing (src/city/bays.js): own, a little darker, as light plaster, as concrete */const OWN = { own: 255, own2: 254, plaster: 253, ownc: 252 };
+export const code = (name, one = -1, street = false) => OWN[name] ? OWN[name] : ONE[name] ? NAMES.indexOf(ONE[name][0]) * 4 + 64 + ONE[name][1] : NAMES.indexOf(name) * 4 + (one >= 0 ? 64 + one : 0) + (street ? 128 : 0);
 export const rnd = s => { let a = (s * 2654435761 >>> 0) || 1; return () => { a ^= a << 13; a ^= a >>> 17; a ^= a << 5; return (a >>> 0) / 4294967296; }; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const V = { sub, add, cross, dot, len, unit, mix };
