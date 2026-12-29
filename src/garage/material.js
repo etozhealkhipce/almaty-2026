@@ -47,7 +47,8 @@ const BODY = `
  else if(K==10){ float x=vU.x*.1, a=abs(x), ch=smoothstep(.0105,.0075,a)*smoothstep(.12,.2,vU.y)*smoothstep(.93,.85,vU.y); c=mix(c,vec3(.006),ch*.8); float sm=abs(a-mix(.012,.046,smoothstep(.3,.9,vU.y))); c*=1.-.55*(1.-smoothstep(.0005,.0012,sm)); sR=mix(.55,.72,nz(p*1600.)); }
  else if(K==11){ c=uInk[3].a<.0?c:c; float b=smoothstep(.30,.305,vU.y)*(1.-smoothstep(.52,.525,vU.y)); c=mix(c,uInk[2].rgb,b*.92); float s=smoothstep(.335,.34,vU.y)*(1.-smoothstep(.345,.35,vU.y)); c=mix(c,vec3(.9),s); sE=c*.03; }
  else if(K==12||K==19){ c=uInk[2].rgb; }
- else if(K==25||K==29){ float m=0.,cb=0.; c=inkOf(0,m,cb); }
+ else if(K==25){ float m=0.,cb=0.,d=(p.z-.030)*.86+(p.y-1.70)*.55; vec3 a=inkOf(0,m,cb),b=inkOf(1,m,cb),l=inkOf(2,m,cb); c=mix(a,b,edge(d)); c=mix(c,l,edge(d+.009)-edge(d+.0055)+edge(d+.020)-edge(d+.013)); }
+ else if(K==29){ float m=0.,cb=0.; c=inkOf(0,m,cb); vec3 b=inkOf(1,m,cb); float d=vU.x*.1-.19; float heel=edge(d*.9+(vU.y*.1-.06)*.5-.022); c=mix(c,b,heel); vec2 q=vec2(vU.x*.1,vU.y*.1)/.0055; q.x+=.5*mod(floor(q.y),2.); float h=1.-smoothstep(.16,.24,length(fract(q)-.5)); float f=1.-clamp(length(fwidth(q))*1.3-.2,0.,1.); c*=1.-.75*h*f*step(.055,vU.y*.1)*step(vU.x*.1,.12)*step(.05,vU.x*.1); sR=.33; }
  else if(K==13){ sE=c*uGlow.y; c*=.35; float g=fract(p.y/.0042); c*=.7+.5*g; }
  else if(K==14){ sE=c*uGlow.x; }
  else if(K==16){ vec2 u=vU; float n=step(.62,u.y)*step(.18,u.x)*step(u.x,.82)*step(u.y,.9)*step(.35,fract(u.x*6.25)); float r=step(abs(fract(u.y*5.)-.5),.03)*step(u.y,.6); float t=step(u.y,.55)*step(.25,fract(u.y*5.))*step(fract(u.y*5.),.7)*step(.55,fract(u.x*9.+floor(u.y*5.)*.3))*step(.08,u.x)*step(u.x,.92); c=mix(c*.8,vec3(.02,.03,.03),clamp(n+r*.5+t*.8,0.,1.)); float rim=step(.04,u.x)*step(u.x,.96)*step(.03,u.y)*step(u.y,.97); c*=rim; sE=c*uGlow.z*.25; }

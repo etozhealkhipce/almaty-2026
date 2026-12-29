@@ -1094,6 +1094,12 @@ function* build(own) {
     wearHat(); return dress;
   }
 
+  /** other clothes that came as files (src/garage/wardrobe.js): body {geo, material} instead of his own, hat and shoes one mesh each on the same bones; null: what he has here */
+  function wear({ body: suit = null, hat = null, shoes = null } = {}) {
+    mesh.geometry = suit ? suit.geo : geo; mesh.material = suit ? suit.material : skin; if (extra.hat) extra.hat.visible = !hat;
+    for (const [slot, g] of [['lid', hat], ['shoes', shoes]]) { let m = extra[slot]; if (!g) { if (m) m.visible = false; continue; } if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g.geo, g.material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); } m.geometry = g.geo; m.material = g.material; m.visible = true; }
+  }
+
   /* ---------- state ---------- */
   const cur = new Float32Array(SIZE), out = new Float32Array(SIZE), tmp = new Float32Array(SIZE), ridePose = new Float32Array(SIZE), stand = new Float32Array(SIZE);
   neutral(out); const mm = createMotion(F, SIZE), inertia = createInertia(SIZE, F.rootQ);
@@ -1813,7 +1819,7 @@ function* build(own) {
   }
   update(0, {});
   return {
-    group, update, play, stop, hand, bones, mesh, set: setLook,
+    group, update, play, stop, hand, bones, mesh, set: setLook, wear,
     get look() { return { ...dress }; },
     get base() { return base; }, playing: name => layers.some(l => l.name === name && !l.out) || base === name,
     stats: { tris: geo.index.count / 3, verts: geo.attributes.position.count, ms: Math.round(performance.now() - t0), times },

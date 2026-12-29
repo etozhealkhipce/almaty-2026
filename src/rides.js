@@ -298,7 +298,7 @@ function pedal(bag) {
   for (const x of [-.04, .04]) bag.add(rbox(.004, .016, .074, .0015, [x, 0, 0]), 'chrome'); bag.add(rod([-.042, 0, 0], [.042, 0, 0], .0075), 'steel');
 }
 
-/** pack: a bicycle that came as a file (src/bikes): {spec, geo, make}; upgrades.paint = which of its paints. Without a pack the classic one is built here */
+/** pack: a bicycle that came as a file (src/garage): {spec, geo, make}; upgrades.paint = which of its paints. Without a pack the classic one is built here */
 export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   if (!pack && !Object.hasOwn(SPEC, kind)) kind = 'bike';
   const S = pack ? { pedals: true, wheelR: { sprocket: .0344 }, ...pack.spec } : SPEC[kind], { material, glow, dirt, paint } = pack ? pack.make() : makeMaterial();
@@ -429,7 +429,7 @@ export function createRideModel(kind = 'bike', upgrades = {}, pack = null) {
   }
   update(0, NONE);
   return {
-    group, kind, set, update, grips, wheelbase: S.wb, /** he puts his feet on a floor (hero.js: the step-through pose) */ deck: !!S.deck, pedals: !!S.pedals, /** more places to hold than one (src/bikes) */ hold: S.hold || null, park(on) { park = !!on; },
+    group, kind, set, update, grips, wheelbase: S.wb, /** he puts his feet on a floor (hero.js: the step-through pose) */ deck: !!S.deck, pedals: !!S.pedals, /** more places to hold than one (src/garage) */ hold: S.hold || null, park(on) { park = !!on; },
     /** a car wash, or a puddle: 0..1 */
     get mud() { return mudNow; }, set mud(v) { mudNow = clamp(+v || 0, 0, 1); },
     /** compression of the ends in metres, for the sounds: [front, rear] */

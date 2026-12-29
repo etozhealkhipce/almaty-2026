@@ -1,7 +1,7 @@
 // Parts that the road bicycle and the time trial bicycle share: wheels, brakes, gears, chain, pedals, saddle, bottles. Metres, forward = −z, his right = +x.
 // Sizes: tyre 28-622, rim 50 mm deep and 28 mm wide, rotors 160/140 mm, 12 cogs 11-30, rings 52/36, crank 170 mm, chain pitch 12.7 mm.
 import { THREE, blade, ball, box, drum, field, blend, carve, twin, surface, rod, tube, slab, turned, made, plate, mirror, both, Part, lerp, clamp, ss } from './sculpt.mjs';
-/** what a surface is made of: the same numbers stand in the table of src/bikes/material.js */
+/** what a surface is made of: the same numbers stand in the table of src/garage/material.js */
 export const MAT = { frame: 0, carbon: 1, matte: 2, black: 3, silver: 4, steel: 5, tread: 6, wall: 7, tape: 8, hood: 9, saddle: 10, bottle: 11, cap: 12, red: 13, lamp: 14, chain: 15, screen: 16, plastic: 17, rotor: 18, accent: 19, dark: 20, rim: 21, glass: 22, cloth: 23, white: 24, shell: 25, foam: 26, strap: 27, sole: 28, shoe: 29, lens: 30 };
 export const TAU = Math.PI * 2, R = .338, TYRE = .014;
 
