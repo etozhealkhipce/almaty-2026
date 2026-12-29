@@ -21,3 +21,7 @@ Licences: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC0 1.0](h
 | `lamp` | [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) | Josh Dean | CC0 1.0 | Poly Haven |
 | `rack` | [CC0 - Bicycle Stand 4](https://sketchfab.com/3d-models/597656d383f94bca8fa098905a126ee1) | plaggy | CC0 1.0 | Objaverse |
 | `kiosk` | [Simple 90's Kiosk](https://sketchfab.com/3d-models/a04e69a838054f7cb39a635943ab9b0d) | Vagabondare | CC BY 4.0 | Objaverse |
+
+## near.bin, near-c-*.avif, near-d-*.avif
+
+Bins, containers, sacks, benches, the feet of street lamps, gratings and litter are our own models, built by [tools/props/close](../../tools/props/close) (`near.mjs`); photographs of Almaty were only looked at. In the two pictures (`tex.py`) rust, scratched paint, wood and bare steel come from the scans `PaintedMetal004`, `PaintedMetal010`, `Rust007`, `PaintedWood008C` and `Metal041B` of [ambientCG](https://ambientcg.com) (Lennart Demes), [CC0 1.0](https://docs.ambientcg.com/license/), read on 29 December 2026; concrete and soil are those of `public/tex`, film and paper are computed.

@@ -27,7 +27,7 @@ export class Shop {
   pt(p) { const m = this.m; return [0, 1, 2].map(r => m[r] * p[0] + m[3 + r] * p[1] + m[6 + r] * p[2] + m[9 + r]); }
   dir(n) { const m = this.m; return unit([0, 1, 2].map(r => m[r] * n[0] + m[3 + r] * n[1] + m[6 + r] * n[2])); }
   /** v = {p, n, u: [m, m], e: 0…1} */
-  tri(a, b, c) { this.T.push({ v: [a, b, c].map(v => ({ p: this.pt(v.p), n: v.n && this.dir(v.n), u: v.u || [0, 0], e: v.e || 0 })), mat: this.mat, col: this.col, k: this.k ?? 1, part: this.name || 'body' }); }
+  tri(a, b, c) { this.T.push({ v: [a, b, c].map(v => ({ p: this.warp ? this.warp(this.pt(v.p)) : this.pt(v.p), n: v.n && this.dir(v.n), u: v.u || [0, 0], e: v.e || 0 })), mat: this.mat, col: this.col, k: this.k ?? 1, part: this.name || 'body' }); }
   /** four corners, anticlockwise from outside; n: one normal or four; e: one value or four */
   quad(p, { n, u, e = 0 } = {}) { const N = n ? (Array.isArray(n[0]) ? n : [n, n, n, n]) : Array(4).fill(unit(cross(sub(p[1], p[0]), sub(p[2], p[0])))), a = len(sub(p[1], p[0])), h = len(sub(p[3], p[0])), U = u || [[0, 0], [a, 0], [len(sub(p[2], p[3])), h], [0, h]], v = p.map((q, i) => ({ p: q, n: N[i], u: U[i], e: Array.isArray(e) ? e[i] : e })); this.tri(v[0], v[1], v[2]); this.tri(v[0], v[2], v[3]); }
   /** a rounded block in the middle of x, z, its foot at y = 0. r: how round the edges are, band: how far paint is worn in from them; cut: longest piece, for the shade */

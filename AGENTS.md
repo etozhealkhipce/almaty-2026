@@ -93,7 +93,7 @@ z = −(широта − 43.2588) × 110574
 | свет, небо, воздух, тени, погода | `src/light.js` (час и погода одним правилом на весь город, `look` для камеры), `src/weather.js`, `src/weather-fx.js` |
 | выдержка, кривая, цвет, тень в углах; пятна под машинами и людьми | `src/grade.js`, `src/contact.js` |
 | машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](docs/CARS.md) |
-| предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](tools/props/README.md) |
+| предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](tools/props/README.md); вблизи `src/props-near.js`, `tools/props/close/`, таблица [docs/THINGS.md](docs/THINGS.md) |
 | прохожие | `src/people.js`, `src/figure.js` |
 | велосипедист и движения | `src/hero.js`, `src/motion.js`, `src/clips.js`, `src/gait.js` |
 | велосипед и езда | `src/rides.js`, `src/drive.js`, `src/jolt/` |
