@@ -54,14 +54,30 @@ export function createAudio(ctx){
   for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(document.body.classList.contains('go'))start()},true)}
  // ---- events
  const B=ctx.bus,on=(n,f)=>B&&B.on(n,f),at=(e,o={})=>{if(e&&e.x!==undefined&&e.x!==null){o.x=e.x;o.z=e.z}return o},R=(a,b)=>a+Math.random()*(b-a);
- let grindT=0,grindV=0,dogsT=0;
+ let grindT=0,grindV=0,dogsT=0,inhale=false;
+ // Fatigue lingers much longer than the sound should. Don't follow the recovery ticks downhill.
+ on('rider:breath',e=>{const p=ctx.player,k=clamp(e.level??p.tired??0);
+  if(k<.18||p.mode!=='ride'||p.air>0||p.v<.5||!p.throttle||!(p.boost||p.watts>bikeOf(p.kind).power.ride*1.1))return;
+  if(!ac||ac.currentTime-(last.breathing??-Infinity)<1.65)return;
+  inhale=!inhale;play(inhale?'breathIn':'breathOut',{key:'breathing',gain:R(.64,.83)*(.35+.65*k),rate:R(.89,1.12)})});
+ on('rider:spent',()=>{const dt=(ac?.currentTime??0)-(last.breathing??-Infinity);
+  play('spent',{gain:.74,rate:R(.93,1.06),delay:Math.max(0,.48-dt),gap:4});if(ac)last.breathing=ac.currentTime});
+ on('rider:rested',()=>play('rested',{gain:.48,rate:R(.92,1.06),gap:4}));
+ on('drive:warn',e=>play('warn',at(e,{gain:.64,rate:R(.94,1.12),gap:.55})));
+ on('drive:saved',e=>play('saved',at(e,{gain:.65,rate:R(.87,1.05),gap:.32})));
+ on('drive:rub',e=>play('rub',at(e,{gain:clamp((e.speed||2)/9,.28,.8),rate:R(.84,1.1),gap:.24})));
+ on('drive:rail',e=>play('rail',at(e,{gain:e.caught?.84:.55,rate:e.caught?.78:R(.96,1.12),gap:.11})));
+ on('thrown',e=>play('thrown',at(e,{gain:.72,rate:R(.86,1.09),gap:.6})));
+ on('up',e=>play('up',at(e,{gain:e.quick?.32:.56,rate:R(.88,1.07)})));
  on('horn',()=>play('bell',{rate:R(.98,1.03)}));
  on('hitPerson',e=>{play('thud',at(e));play('grunt',at(e,{rate:R(.8,1.3),delay:.08}))});
  on('hitCar',e=>{const c=e.car||{};if(e.mirror)play('glass',{x:c.x,z:c.z,gain:clamp(e.speed/12,.15,.65)});play('carhorn2',{x:c.x,z:c.z,delay:.3,ref:14})});
  on('hitProp',e=>{const t=String(e.type);play(/bin|urn/i.test(t)?'bin':/mirror|glass/i.test(t)?'glass':'thud',at(e,{gain:clamp((e.speed||3)/6,.35,1)}))});
  on('crash',e=>play(e.speed>8?'crash':'thud',{gain:clamp(e.speed/12,.12,.8)}));
- on('drive:hop',e=>play('hop',at(e,{gain:.7,rate:R(.92,1.08)})));on('drive:vault',()=>{play('hop',{rate:.8});play('step',{delay:.35})});
- on('drive:land',e=>play('land',at(e,{gain:clamp((e.speed||2)/6,.2,1),rate:R(.9,1.1)-clamp((e.air||0)/6,0,.25)})));
+ on('drive:hop',e=>play('hop',at(e,{gain:.52,rate:R(.92,1.08)})));on('drive:vault',()=>play('hop',{rate:.8,gain:.45}));
+ on('drive:land',e=>{const p=ctx.player,s=surface(p),force=clamp((e.speed??2)/5),flight=clamp((e.air||0)/.85);
+  if(p.mode==='foot'){play(s==='grass'?'stepgrass':s==='gravel'?'stepgravel':'step',{key:'feet',gap:.16,rate:.82,gain:.8});return}
+  play(s==='grass'?'landSoft':'land',at(e,{gain:.22+.55*force+.17*flight,rate:R(1.05,1.18)-.19*force-.12*flight,gap:.12}))});
  on('drive:scrape',e=>{if(e.what==='wall'||e.what==='memorial'){grindT=.12;grindV=clamp(e.speed/12)}});
  on('drive:thud',e=>play('body',at(e,{gain:clamp((e.speed||3)/8,.3,1)})));on('drive:kerb',e=>play('thud',at(e,{gain:clamp((e.speed||2)/12,.1,.6),rate:1.7})));
  on('nearMiss',e=>{if(e.car&&Math.random()<.35)play('carhorn',{x:e.car.x,z:e.car.z,ref:14,rate:R(.9,1.1)})});

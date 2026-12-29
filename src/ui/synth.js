@@ -74,6 +74,17 @@ const hop=sr=>{const a=buf(sr,.3);add(a,tone(sr,.16,t=>130+520*t,dec(20)),0,.8);
 const land=sr=>{const a=buf(sr,.55);add(a,thud(sr),0,1);add(a,thud(sr),.07,.6,sr);for(let i=0;i<7;i++)add(a,filt(map(noise(sr,.025),sr,dec(160)),sr,'bp',2400+uni()*1800,3),.03+i*.028*(1+uni()*.3),.8*(1-i/9),sr);add(a,ring(sr,.25,[[610,.25,22],[1240,.18,30]]),.02,1,sr);return a};
 const body=sr=>{const a=buf(sr,.6);for(const[t,g]of[[0,1],[.13,.55]]){add(a,tone(sr,.2,x=>48+60*Math.exp(-x*30),dec(19)),t,g,sr);add(a,filt(map(noise(sr,.16),sr,dec(28,.004)),sr,'lp',700),t,g*.9,sr)}return a};
 
+// Unvoiced air through the mouth: the resonances brighten on the intake,
+// then drift down as the lips close. No oscillator or continuous breathing loop.
+function puff(sr,d,f,inward=false){
+ const a=noise(sr,d),b=filt(a,sr,'bp',t=>f*(inward?.78+.42*t/d:1.16-.46*t/d),2.1);
+ add(b,filt(a,sr,'bp',f*2.35,2.7),0,inward?.39:.18);
+ return map(b,sr,t=>Math.sin(Math.PI*(t/d)**(inward?1.45:.66))**1.6*(.91+.09*Math.sin(47*t)))}
+function spent(sr){const a=buf(sr,.64);add(a,puff(sr,.19,1080,true),0,.68);return add(a,puff(sr,.41,600),.22,1,sr)}
+const rub=sr=>{const env=trap(.23,.015,.11);return map(filt(noise(sr,.23),sr,'bp',t=>570+160*Math.sin(71*t)+2200*t,1.3),sr,t=>env(t)*(.76+.18*Math.sin(t*129)+.06*Math.sin(t*283)))};
+const saved=sr=>add(add(dust(sr,.17,315,1.4,28),dust(sr,.08,660,2,57),.048,.55,sr),dust(sr,.03,2300,3,155),.08,.32,sr);
+const rail=sr=>add(ring(sr,.24,[[360,.25,28],[1060,.18,25],[2480,.08,45]]),dust(sr,.045,820,1.3,95));
+const cloth=(sr,d,f)=>map(filt(noise(sr,d),sr,'bp',t=>f*(1+.4*Math.sin(6*t/d)),.9),sr,trap(d,.035,d*.62));
 // ---- the body, the enduro, tricks, jingles
 const grind=sr=>{// a pedal along the kerb: a bright ringing noise that stutters
  const a=noise(sr,1.1),b=add(add(filt(a,sr,'bp',3100,5),filt(a,sr,'bp',4700,8),0,.7),filt(a,sr,'bp',1240,4),0,.6);let g=1;map(b,sr,(t,i)=>{if(!(i%(sr/140|0)))g=.45+.55*uni();return g});return seamless(b,sr,.1)};
@@ -83,7 +94,12 @@ const bark=(sr,f,n)=>{const a=buf(sr,.3*n+.1);for(let i=0;i<n;i++){const s=tone(
 import {WEATHER_SOUNDS} from '../weather.js';
 export const SOUNDS={
  ...WEATHER_SOUNDS,
- hop:['shot',.45,hop],land:['shot',.75,land],body:['shot',.85,body],
+ breathIn:['shot',.17,sr=>puff(sr,.32,1010,true)],breathOut:['shot',.18,sr=>puff(sr,.41,710)],
+ spent:['shot',.22,spent],rested:['shot',.15,sr=>puff(sr,.56,525)],
+ warn:['shot',.20,sr=>puff(sr,.16,1380,true)],saved:['shot',.28,saved],rub:['shot',.25,rub],rail:['shot',.35,rail],
+ thrown:['shot',.27,sr=>add(cloth(sr,.24,1000),dust(sr,.08,370,1.4,65),.03,.82,sr)],
+ up:['shot',.24,sr=>add(cloth(sr,.34,650),step(sr,540),.18,.72,sr)],
+ hop:['shot',.45,hop],land:['shot',.75,land],landSoft:['shot',.46,sr=>add(filt(land(sr),sr,'lp',390),cloth(sr,.2,900),0,.62)],body:['shot',.85,body],
  grind:['loop',.6,grind],
  asphalt:['loop',.6,sr=>roll(sr,570,.55,t=>.88+.08*Math.sin(13*t)+.04*Math.sin(46*t))],
  paving:['loop',.7,paving],gravel:['loop',.65,gravel],

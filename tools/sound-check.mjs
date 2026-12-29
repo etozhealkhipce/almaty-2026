@@ -75,3 +75,32 @@ p.air=.3;settle();assert.ok(!L.gravel&&!L.chain);
 p.air=0;p.mode='foot';p.v=1.5;p.footfall=.03;advance();p.footfall=0;advance();
 const played=name=>started.some(s=>s.buffer.samples===audio.data[name]);
 assert.ok(played('stepgravel'));console.log('Tyres, hubs, disc, chain load, pads and foot contact: OK');
+
+// Compare pre-master levels after both gain stages to a car idling two metres away.
+function level(source){
+ const g=source.to.gain.value*source.to.to.to.gain.value,a=source.buffer.samples;
+ let sum=0,peak=0;for(const x of a){sum+=x*x;peak=Math.max(peak,Math.abs(x))}
+ return {rms:g*Math.sqrt(sum/a.length),peak:g*peak}}
+Object.assign(p,{mode:'ride',v:9,watts:240,throttle:1});cars[0].v=0;settle();
+const traffic=level(L.car0.s);
+let loudest=0;
+function quieter(s,name){const l=level(s);
+ assert.ok(l.peak<traffic.peak&&l.rms<traffic.rms&&l.rms>0,name);loudest=Math.max(loudest,l.rms)}
+function expect(event,name,opts={}){
+ const n=started.length;bus.emit(event,{x:0,z:0,speed:6,...opts});
+ assert.equal(started.length,n+(name?1:0),event);
+ if(name){const s=started.at(-1);assert.ok(s.buffer.samples===audio.data[name],name);quieter(s,name)}}
+expect('rider:breath',null,{level:.9});p.boost=true;p.watts=700;
+expect('rider:breath',null,{level:.1});expect('rider:breath','breathIn',{level:.9});
+advance(1.25);expect('rider:breath',null,{level:.9});advance(1.25);expect('rider:breath','breathOut',{level:.9});
+p.throttle=0;p.boost=false;advance(2);expect('rider:breath',null,{level:1});
+assert.ok([...active].every(s=>s.loop));
+for(const [event,name] of Object.entries({'rider:spent':'spent','rider:rested':'rested','drive:warn':'warn','drive:saved':'saved','drive:rub':'rub','drive:rail':'rail','drive:hop':'hop','drive:land':'land','drive:thud':'body',thrown:'thrown',up:'up',mount:'tick'})){
+ advance(2);expect(event,name);if(event==='drive:rub')expect(event,null)
+}
+ctx.city.code=()=>0;advance(2);expect('drive:land','landSoft');
+for(const kind of ['bike','road','tt'])for(const code of [1,2,6,0])for(const throttle of [0,1]){
+ Object.assign(p,{kind,throttle,v:21,brake:throttle?0:1,crank:Math.PI/2});ctx.city.code=()=>code;settle();
+ for(const [name,v] of Object.entries(L))if(!name.startsWith('car'))quieter(v.s,name)
+}
+assert.equal(max,12);console.log(`Events and ride levels: OK; loudest tested non-car source ${db(loudest)} vs traffic ${db(traffic.rms)} dBFS RMS`);
