@@ -5,7 +5,7 @@
 import {clamp} from './dom.js';
 import {loadOverview} from './overview.js';
 import {PATHS} from './icons.js';
-import {streetName,say3} from '../i18n.js';
+import {streetName,say3,t} from '../i18n.js';
 // raster codes: 0 grass, 1 road, 2 pavement, 3 ditch, 4 building; of the city: 5 water, 6 unpaved, 7 ballast, 8 sports ground, 10 field, 11 wood, 12 rock
 const NAME=['grass','road','pave','water','house','water','dirt','ballast','sport',,'field','wood','rock'];
 // the colours come from tokens.css (--map-*, --mark-*), read once
@@ -77,7 +77,9 @@ export function createMap(ctx){
   arrow(g,half,cy,0,21);
   // north
   {const x=half+Math.sin(p.a)*(half-24),y=half-Math.cos(p.a)*(half-24);g.fillStyle=INK;g.beginPath();g.arc(x,y,20,0,7);g.fill();g.fillStyle='#fff';g.font='800 31px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(say3('С','С','N'),x,y+1)}}
- const short=n=>streetName(n).replace(/ көшесі$/,'').replace(/ даңғылы$/,' д-лы').replace(/ ықшамауданы$/,' ы/а').replace(/ Street$/,'').replace(/ Avenue$/,' Ave').replace(/^улица /,'').replace(/^проспект /,'пр. ').replace(/^микрорайон /,'мкр. ');
+ // The kind precedes a Russian name but follows a Kazakh or English one.
+ const abbr=key=>part=>part.startsWith(' ')?' '+t(key):t(key)+' ',avenue=abbr('пр.'),district=abbr('мкр.');
+ const short=n=>streetName(n).replace(/ көшесі$| Street$|^улица /,'').replace(/^проспект | даңғылы$| Avenue$/,avenue).replace(/^микрорайон | ықшамауданы$| District$/,district);
  function labels(g,w,h,view,s){const o=overview(),x0=view.x-w/2/s,x1=view.x+w/2/s,z0=view.z-h/2/s,z1=view.z+h/2/s,least=view.span>5000?13:view.span>2200?10.5:view.span>900?8:0,put=[],size=17;let n=0;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const seen=new Set();
   if(view.span>1100){g.font='700 19px '+FONT;for(const l_ of o.labels){const l={x:l_.x,z:l_.z,name:streetName(l_.name)},px=(l.x-view.x)*s+w/2,py=(l.z-view.z)*s+h/2,ex=g.measureText(l.name).width/2+8;if(px-ex<0||px+ex>w||py<20||py>h-50||put.some(a=>Math.abs(a[0]-px)<a[2]+ex&&Math.abs(a[1]-py)<30))continue;put.push([px,py,ex,14]);g.strokeStyle=HALO;g.lineWidth=6;g.strokeText(l.name,px,py);g.fillStyle=RED;g.fillText(l.name,px,py)}}
   g.font=`700 ${size}px ${FONT}`;
