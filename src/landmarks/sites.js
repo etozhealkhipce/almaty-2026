@@ -30,6 +30,7 @@ const NU=[-583,3136],nu=(id,x,z,r,...P)=>({id,name:'Стеклянные звё�
 const ES=[-1940,4386],es=(id,name,x,z,r,near,...P)=>({id,name,x:ES[0]+x,z:ES[1]+z,r,near,far:14000,drop:P.map(p=>at(...ES,0,p)),solid:P.map(p=>at(...ES,0,p))});
 const MU=[-198.9,2534.4],AR=-Math.PI/2+.0914,AU=[-2857.35,1948.35];
 const KO=[1873.8,3327.6],KP=[[-27.4,13],[-27.1,-12.2],[-22.6,-18],[-22.6,-33.2],[23,-32.7],[22.9,-17.6],[27.4,-8.3],[60.4,-8.3],[60.4,3.1],[27.5,3.4],[27.6,13.9],[22.7,35],[-22.6,33.9],[-22.6,18.9]];
+const TV=[-1057.78,2218.29],TVP=at(...TV,.0892,[[-10.2,-10.2],[10.2,-10.2],[10.2,10.2],[-10.2,10.2]]);
 const MQ=[-8.9,-1052.1];
 /** Atakent: the bases of the piers (nobody rides through a lattice), and everything low that stops a wheel: hedges, walls, railings, benches */
 const AKB=Array.from({length:6},(_,i)=>at(...AK.AT,AK.RY,((a,b)=>[[a,-AK.DEEP],[b,-AK.DEEP],[b,AK.DEEP],[a,AK.DEEP]])(i?(i-3)*AK.STEP+AK.PASS:-2*AK.STEP-4.1,i<5?(i-2)*AK.STEP-AK.PASS:2*AK.STEP+4.1))),line=(P,w,close=true)=>P.slice(close?0:1).map((p,i)=>close?[...p,...P[(i+1)%P.length],w]:[...P[i],...p,w]);
@@ -68,6 +69,8 @@ export const SITES=[
  {id:'kokup',name:'Кок-Тобе: верхняя станция',x:KS.KU[0],z:KS.KU[1],fx:KS.UPFLOOR[0],fz:KS.UPFLOOR[1],r:85,gn:100,near:420,far:9000,drop:[KS.UPAREA],solid:[KS.UPSTATION,KS.RESTO,KS.TERRACE,KS.WBASE,KS.PAVILION,disc(...KS.DRUM),disc(...KS.CAROUSEL),disc(KS.TURNED[0],KS.TURNED[1],5.5)],clear:[KS.UPAREA,KS.DECK],over:[[2,KS.SQUARE]],plant:[[1833,2781,7,3],[1829,2776,6,3],[1838,2789,8,3],[1824,2771,5.5,3],[1788,2697,7,3],[1784,2712,6,3]]},
  {id:'kokdown',name:'Канатная дорога на Кок-Тобе',x:KS.KD[0],z:KS.KD[1],r:42,near:420,far:8000,drop:[KS.LOWSTATION],solid:[KS.LOWSTATION],clear:[[[428,1778],[446,1766],[466,1792],[500,1816],[486,1846],[444,1832]]]},
  {id:'koktobe',name:'Телебашня на Кок-Тобе',x:KO[0],z:KO[1],r:65,near:1300,far:40000,drop:[at(...KO,0,[[-29,-36],[62,-36],[62,37],[-29,37]])],solid:[at(...KO,0,KP)]},
+ /* a lattice: only its feet stop a wheel. The map holds it as a stack of houses 35 to 160 m high */
+ {id:'oldtv',name:'Старая телебашня',x:TV[0],z:TV[1],r:16,near:450,far:14000,drop:[TVP],posts:at(...TV,.0892,[[-9.25,-9.25],[9.25,-9.25],[9.25,9.25],[-9.25,9.25]]).map(p=>[...p,1.35]),clear:[TVP]},
  {id:'museum',name:'Музей с синими куполами',x:MU[0],z:MU[1],r:75,near:480,drop:[at(...MU,AR,[[-59,-24],[59,-24],[59,26],[-59,26]])],solid:[at(...MU,AR,[[-57.7,-22.7],[57.7,-22.7],[57.7,22.7],[21.4,22.7],[15.9,24.5],[15.9,28],[-15.9,28],[-15.9,24.5],[-21.4,22.7],[-57.7,22.7]])]},
  {id:'theatre',name:'Драматический театр',x:AU[0],z:AU[1],fx:-2857.35,fz:1953,r:115,near:480,drop:[at(...AU,.0867,[[-37,-113],[37,-113],[37,3],[-37,3]])],solid:[at(...AU,.0867,[[-29.6,-109],[29.6,-109],[29.6,1.6],[-29.6,1.6]]),at(...AU,.0867,[[-3.9,11.6],[3.9,11.6],[3.9,16.8],[-3.9,16.8]]),[[-2830.3,1968.8],[-2828.4,1988.4],[-2804.9,1986.1],[-2806.8,1966.5]]]},
  es('esentai','Башня на Аль-Фараби',0,0,95,750,[[-33.9,-2],[2.9,37],[14,26.7],[25,16.4],[10.9,-3.5],[23.1,-18.8],[49,-51.3],[31.8,-65.2],[-11.8,-22.6]]),

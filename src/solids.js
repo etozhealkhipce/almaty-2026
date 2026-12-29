@@ -83,7 +83,7 @@ export function createSolids(W,at,{parked=[],moving=[],props,fences=W.fences,sof
  const wall=(x,z,m)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const s=at(x+i*m,z+j*m);if(s===4||s===9)return true}return false};
  const still=(x,z)=>{const a=grid.get(key(Math.floor(x/C),Math.floor(z/C)));if(a)for(const o of a){if(o.r){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);if(d<o.r){found(o.k,null,o,x,z);return d>1e-3?[dx/d,dz/d]:[1,0]}}else{const h=inBox(o,x,z,o.hl,o.hw);if(h){found(o.k,o.obj,o,x,z);return h}}}
   if(wall(x,z,.28)){found('wall');return true}return false};
- const cars=(x,z)=>{for(const c of moving)if(c.live!==false&&Math.abs(c.x-x)<7&&Math.abs(c.z-z)<7){const h=inBox(c,x,z,LEN[c.ty]/2+.06,HW[c.ty]+.06);if(h){found('car',c,c,x,z);return h}}return false};
+ const cars=(x,z)=>{for(const c of moving)if(c.live!==false&&Math.abs(c.x-x)<7&&Math.abs(c.z-z)<7){if(c.lv!=null&&W.gy&&Math.abs(c.lv-W.gy(x,z))>2.5)continue;/* on the bridge over him, or under it */const h=inBox(c,x,z,LEN[c.ty]/2+.06,HW[c.ty]+.06);if(h){found('car',c,c,x,z);return h}}return false};
  const view=(x,z)=>{const a=grid.get(key(Math.floor(x/C),Math.floor(z/C)));if(a)for(const o of a)if(TALL[o.k]){if(o.r){if(Math.hypot(x-o.x,z-o.z)<o.r)return true}else if(inBox(o,x,z,o.hl,o.hw))return true}return wall(x,z,.3)||!!cars(x,z)};
  // boxes that appear later (kiosks, the workshop: src/places.js), [{x,z,ry,hl,hw}]
  const add=list=>{for(const b of list)box(b.x,b.z,b.ry||0,b.hl,b.hw,'place')};

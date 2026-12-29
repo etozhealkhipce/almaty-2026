@@ -1,0 +1,75 @@
+name: Look
+run-name: Look ${{ inputs.id }}
+
+# Pictures of the game from given places: every view on a machine of its own, drawn by its processor.
+# Started by hand: gh workflow run look.yml --ref <branch> -f id=<any name> -f views='[{"name":"a","cam":[x,1.7,z],"to":[x,3,z],"hour":14}]'
+# The format of a view is described in tools/places/look.cjs. The pictures are kept for one day and everybody can see them. No secrets, no deploy.
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Name of the run
+        required: true
+      views:
+        description: List of views as JSON
+        required: true
+      size:
+        description: Size of the picture
+        default: 1280x720
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    outputs:
+      views: ${{ steps.list.outputs.views }}
+    steps:
+      - id: list
+        env:
+          VIEWS: ${{ inputs.views }}
+        run: echo "views=$(printf '%s' "$VIEWS" | jq -c '[range(length)]')" >> "$GITHUB_OUTPUT"
+
+  shoot:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        view: ${{ fromJSON(needs.plan.outputs.views) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots" && npm init -y > /dev/null
+          npm i --no-audit --no-fund playwright-core@1.66.1
+          npx playwright-core install --with-deps chromium > install.txt 2>&1 || { tail -20 install.txt; exit 1; }
+      - name: Picture
+        shell: bash
+        env:
+          VIEWS: ${{ inputs.views }}
+          SIZE: ${{ inputs.size }}
+          VIEW: ${{ matrix.view }}
+        run: |
+          printf '%s' "$VIEWS" | jq -c --argjson k "$VIEW" '[.[$k]]' > "$RUNNER_TEMP/views.json"
+          NODE_PATH="$RUNNER_TEMP/shots/node_modules" node tools/places/look.cjs dist out "$RUNNER_TEMP/views.json" "$SIZE" | tee "$RUNNER_TEMP/look.txt"
+          cp "$RUNNER_TEMP/look.txt" "out/log-$VIEW.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ matrix.view }}
+          path: out
+          retention-days: 1
+          if-no-files-found: warn

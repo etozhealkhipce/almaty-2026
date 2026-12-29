@@ -52,7 +52,7 @@ const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 
 // ================= the game =================
 const [mHero,mRides,mAudio]=await modules;
-const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});
+const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});city.relief.centre?.things(hand);/* what stands on a lawn stands level */
 function still(x,z){return solids.still(x,z)}const hit=solids.hit;
 const rampModel=createRampModel(solids.ramps.list,(x,z)=>level(at(x,z)),160,W.seat);flat.add(rampModel.mesh);
 // ramps and slippery leaves of the tiles; the leaves are drawn with a second mesh of the same picture
@@ -254,7 +254,7 @@ let man_=q.has('shot');if(man_)document.body.classList.add('go');const cv=q.get(
 let qual=createQuality({max:Math.min(devicePixelRatio,PR)}),gfx='auto';
 // the menu's picture setting: low = lower ceiling, half-size shadow maps, no bloom; high = up to 1.5; both still give way when frames drop
 const GFX={low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:.85,shadow:2048,bloom:true,shade:12},high:{max:1.5,min:1,shadow:2048,bloom:true,shade:20}};
-bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
+bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;city.near_.few=e.gfx==='low';if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
  const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()});
 const G_={ctx,player,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),draw:()=>draw(0),/** milliseconds of the graphics card with and without culling: await __g.gpu() */gpu:n=>watch.start(n),/** what cannot be seen is drawn too: cull(false), and back: cull(true). The same as ?cull=0 */cull:v=>{city.view.cull.on=v;city.trees.redo();return v},cost:0,info:deep=>deep?(o=>{console.table(table(o));return o})(census()):({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
 // an even beat: a 120 Hz screen gets every second refresh instead of a mix of one and two, which looks like trembling
@@ -280,3 +280,4 @@ bus.on('ui:start',start);
 document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot'))start();
 window.__g=G_;
+import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses
