@@ -15,8 +15,8 @@ export function* run(name) {
   if (S.coast) crank = 1; const step = () => { z -= S.v * dt; crank = turnCrank(crank, S.v, dt, !S.coast && S.v > 0 && !(S.coast === 0), S.pitch || 0); st.crank = crank; up.position.set(0, 0, z); if (!S.foot) { rig.rotation.set(S.pitch || 0, 0, (S.lean || 0) - (S.push ? .045 * Math.sin(crank) : 0)); if (S.bump) rig.position.y += Math.sin(z * 9) * .015; ride.update(dt, { speed: S.v, steer: st.steer, crank }); } hero.update(dt, st); };
   for (let i = 0; i < 150; i++) step(); if (S.play) hero.play(S.play); for (let k = 0; k < S.n; k++) { yield { S, z, st }; for (let i = 0; i < Math.round(S.gap / dt); i++) step(); }
 }
-export function draw(s, S) {
-  hero.group.updateWorldMatrix(true, true); const v = new THREE.Vector3(), roots = S.foot ? [hero.group] : [hero.group, ride.group]; (S.foot ? man : rig).updateMatrixWorld(true);
+export function draw(s, S, man_ = hero) {
+  man_.group.updateWorldMatrix(true, true); const v = new THREE.Vector3(), roots = S.foot ? [man_.group] : [man_.group, ride.group]; (S.foot ? man : rig).updateMatrixWorld(true);
   for (const root of roots) root.traverseVisible(m => { if (!m.isMesh || !m.geometry.attributes.position) return; const g = m.geometry, p = g.attributes.position, n = p.count, W = new Float32Array(n * 3), N = new Float32Array(n * 3), c = g.attributes.color, I = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i); if (m.isSkinnedMesh) m.skeleton.update();
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); if (m.isSkinnedMesh) m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld).toArray(W, i * 3); }
     for (let t = 0; t < I.length; t += 3) { const [a, b, d] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = W[b] - W[a], uy = W[b + 1] - W[a + 1], uz = W[b + 2] - W[a + 2], wx = W[d] - W[a], wy = W[d + 1] - W[a + 1], wz = W[d + 2] - W[a + 2], x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx; for (const q of [a, b, d]) { N[q] += x; N[q + 1] += y; N[q + 2] += z; } }
