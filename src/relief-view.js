@@ -20,7 +20,7 @@ export function reliefMaterial(src) {
       // what is bare here lies lower, so it is not up to the noise of the picture alone
       .replace('float th=fbm(vG*.13)*.85+', 'float th=mix(fbm(vG*.13)*.85,.30+.62*vMark,vRise.x)+')
       // hollows see less of the sky and keep the water: darker and greener; humps are dry
-      .replace('/*LOW*/', '{float h=vRise.x*clamp(vRise.y*11.,-1.,1.);diffuseColor.rgb*=mix(vec3(1.),h<0.?vec3(.60,.72,.60):vec3(1.20,1.12,1.),abs(h))*(1.-.6*vRise.z);}')
+      .replace('/*LOW*/', '{float h=vRise.x*clamp(vRise.y*11.,-1.,1.);diffuseColor.rgb*=mix(vec3(1.),h<0.?vec3(.60,.72,.60):vec3(1.20,1.12,1.),abs(h))*(1.-.6*vRise.z);diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.62,.60),vRise.x*smoothstep(.3,.9,vMark));}')
       .replace('#include <normal_fragment_begin>', ONESIDE); };
   return m;
 }
@@ -75,6 +75,7 @@ export function createReliefView({ relief, q, hg, material, group }) {
   m.onBeforeRender = r => { md ??= r.getContext().getExtension('WEBGL_multi_draw'); };
   m.onAfterRender = r => { if (S.n < 2) return; const gl = r.getContext(); if (md) md.multiDrawElementsWEBGL(gl.TRIANGLES, S.c, 1, gl.UNSIGNED_INT, S.b, 1, S.n - 1); else for (let k = 1; k < S.n; k++) gl.drawElements(gl.TRIANGLES, S.c[k], gl.UNSIGNED_INT, S.b[k]); let t = 0; for (let k = 1; k < S.n; k++) t += S.c[k]; r.info.update(t, gl.TRIANGLES, 1); };
   return { mesh: m, grass: blades, stat, have,
+    /** setting 'low': only the dense small square of grass */ set few(v) { blades.geometry.instanceCount = v ? TUFTS[0] : TUFTS[0] + TUFTS[1]; },
     /** once a frame. ms: how long new pieces may take */
     update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = eye.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements; all ||= Math.hypot(e.x - last.x, e.z - last.z) > 12; last.x = e.x; last.z = e.z; Object.assign(cutting.uEye.value, { x: e.x, y: e.y, z: e.z }); if (DEN.city) { const c = q.inCentre(e.x, e.z) && GROUND_DEN.tex; DEN.t.value = c ? GROUND_DEN.tex : DEN.city.t.value; DEN.b.value = c ? GROUND_DEN.box : DEN.city.b.value; } // a jump: all of it at once
       { const l = Math.hypot(E[8], E[10]) || 1, k = Math.min(1, l * 2); cutting.uAhead.value.x = -E[8] / l * k; cutting.uAhead.value.y = -E[10] / l * k; }
