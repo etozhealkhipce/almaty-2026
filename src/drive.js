@@ -176,7 +176,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // (a press that began before he was in the saddle does not count)
   if(!inp.space)spaceOld=false;const space=!!inp.space&&!spaceOld;
   if(game){// a tap hops, a long press gathers and hops higher when he lets go; held in a bend the back wheel comes round
-   if(space&&!locked){spaceT+=h;if(spaceT>TAP&&Math.abs(str)>.2&&me.v>2.5&&!me.air)skidT=true}else{if(spaceT>0&&!locked&&!skidT){hopQ=true;charge=ss(TAP,.5,spaceT)}spaceT=0;skidT=false}me.crouch=skidT?0:ss(0,.3,spaceT)}
+   if(space&&!locked){spaceT+=h;if(spaceT>TAP&&Math.abs(str)>.2&&me.v>2.5&&!me.air)skidT=true}else{if(spaceT>0&&!locked&&!skidT){hopQ=true;charge=ss(TAP,.5,spaceT)}spaceT=0;skidT=false}me.crouch=skidT||!spaceT?0:.3+.7*ss(0,.25,spaceT)}
   else if(space&&!locked){if(!spaceT)spaceSlow=Math.hypot(me.v,me.vl)<1;spaceT+=h}else{if(spaceT>0&&(spaceT<=TAP||spaceSlow&&me.v<2.5)&&!locked)hopQ=true;spaceT=0}
   if(hopQ)hopT=.14;hopQ=false;if(hopT>0)hopT-=h;
   const hand=!locked&&(!!inp.hand||(game?skidT:spaceT>TAP)),lean_=!locked&&!!inp.wheelie;

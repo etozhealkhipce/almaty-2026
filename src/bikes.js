@@ -21,7 +21,7 @@ export const bikeOf = kind => BIKES[kind] || BIKES.bike;
  *  stop: brakes on a dry road, m/s² · turn: [m, m per (m/s)²] the tightest bend = turn[0] + turn[1]·v² · quick, release: how fast a key is answered and let go of, 1/s · lean: at most, degrees
  *  hop: take-off speed of a tap, of a long press, m/s (3.15 = half a metre, 4.25 = 90 cm) · land: he lands on his wheels up to this speed downwards, m/s (9 = four metres) · crash: nearly head on into something hard above this, m/s (10.3 = 37 km/h: with W alone a classic bicycle never throws him) */
 export const PLAY = {
-  bike: { speed: [36.5, 55.5], pull: [4.9, 4.75], climb: [5.6, 7.2], roll: [.15, .00195], stop: 9.4, turn: [1, .058], quick: 16.5, release: 9.5, lean: 47, hop: [3.15, 4.25], land: 9, crash: 10.3 },
+  bike: { speed: [36.5, 55.5], pull: [4.45, 4.25], climb: [5.6, 7.2], roll: [.15, .00195], stop: 9.4, turn: [1, .058], quick: 16.5, release: 9.5, lean: 47, hop: [3.15, 4.25], land: 9, crash: 10.3 },
   road: { speed: [48.5, 65.5], pull: [5.1, 5], climb: [6.5, 7.6], roll: [.1, .0014], stop: 9.6, turn: [1.1, .056], quick: 17, release: 10, lean: 49, hop: [3, 4], land: 9, crash: 10.3 },
   tt: { speed: [55.5, 75.5], pull: [4.7, 4.6], climb: [8.5, 9.5], roll: [.09, .0011], stop: 9, turn: [1.45, .074], quick: 12.5, release: 8, lean: 43, hop: [2.7, 3.6], land: 8.8, crash: 10.3 },
 };
