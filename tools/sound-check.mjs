@@ -60,3 +60,18 @@ for(let i=0;i<60;i++){
  p.surface=i%2?'road':'paving';advance();bus.emit('drive:thud',{speed:7});bus.emit('horn');
 }
 assert.equal(max,12);console.log(`Mixer: peak ${max} sources, volume and pause OK`);
+
+const L=audio.loops,settle=()=>{for(let i=0;i<5;i++)advance()};
+p.surface='paving';advance(3);settle();assert.ok(L.ttHub&&L.disc&&L.pads&&L.paving&&L.car0,Object.keys(L).join(', '));
+const rate=L.ttHub.s.playbackRate.value;p.v/=2;settle();assert.equal(L.ttHub.s.playbackRate.value,rate/2);
+p.brake=0;p.kind='road';settle();assert.ok(L.roadHub&&!L.ttHub&&!L.disc&&!L.pads);
+p.kind='bike';settle();assert.ok(L.freewheel&&!L.roadHub);
+p.throttle=1;p.watts=150;settle();assert.ok(L.chain&&!L.freewheel);
+const light=L.chain.gv;p.watts=650;settle();assert.ok(L.chain.gv>light);
+for(const [code,name] of [[0,'grass'],[1,'asphalt'],[2,'paving'],[6,'gravel']]){
+ ctx.city={code:()=>code};settle();assert.ok(L[name],name);
+}
+p.air=.3;settle();assert.ok(!L.gravel&&!L.chain);
+p.air=0;p.mode='foot';p.v=1.5;p.footfall=.03;advance();p.footfall=0;advance();
+const played=name=>started.some(s=>s.buffer.samples===audio.data[name]);
+assert.ok(played('stepgravel'));console.log('Tyres, hubs, disc, chain load, pads and foot contact: OK');

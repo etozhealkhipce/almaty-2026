@@ -98,6 +98,7 @@ export const SOUNDS={
  carhorn:['shot',.7,sr=>honk(sr,.45,[398,502],3000)],carhorn2:['shot',.7,sr=>{const a=buf(sr,.8),h=honk(sr,.2,[350,440],2600);add(a,h,0,1,sr);add(a,honk(sr,.45,[350,440],2600),.28,1,sr);return a}],
  crash:['shot',.95,crash],bin:['shot',.85,bin],glass:['shot',.7,glass],thud:['shot',.8,thud],box:['shot',.75,box],
  step:['shot',.35,sr=>step(sr,700)],step2:['shot',.35,sr=>step(sr,950)],stepgrass:['shot',.3,sr=>step(sr,2600)],
+ stepgravel:['shot',.34,sr=>{const a=step(sr,540);for(let i=0;i<12;i++)add(a,dust(sr,.03,1100+uni()*2500,2,170),uni()*.08,.42,sr);return a}],
  tick:['shot',.18,tick],
  bark:['shot',.7,sr=>bark(sr,310,2)],bark2:['shot',.75,sr=>bark(sr,190,3)],
  grunt:['shot',.55,sr=>voice(sr,.22,p=>150-60*p,'o','u',.35)],

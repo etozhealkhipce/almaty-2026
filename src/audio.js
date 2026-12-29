@@ -1,6 +1,8 @@
 /* createAudio(ctx) -> {start(), update(dt), play(id,{gain,rate,x,z,delay,ref}), setVolume(0..1), pause(bool), ready, ac, master}
  * Everything is synthesised (src/ui/synth.js), no files. Ride, city and voices share a master volume and limiter. */
 import {SOUNDS,render} from './ui/synth.js';
+import {bikeOf} from './bikes.js';
+import {spinAt,cadence} from './gait.js';
 const SR=32000,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 const MIX={ride:.36,city:.8,voice:.28},MAX=12,LOOPS=9;
 const groupOf=n=>/^(crowd|grunt|breath|spent|rested)/.test(n)?'voice':/^(engine|city|birds|carhorn|truck|glass|bin|bark)/.test(n)?'city':'ride';
@@ -66,19 +68,38 @@ export function createAudio(ctx){
  on('street:honk',e=>play(Math.random()<.35?'carhorn2':'carhorn',at(e,{ref:16,rate:R(.8,1.2),gain:.7,gap:.18})));
  on('mount',()=>play('tick',{gain:2}));on('dismount',()=>play('tick',{gain:2,rate:.7}));on('audio:play',e=>play(e.id,at(e,{gain:e.gain??1,rate:e.rate??1})));
  // ---- every frame: only numbers go to the nodes, about 30 times a second
- let acc=0,walk=0,foot=0,slow=1,park=0,crowd=0;
+ let acc=0,walk=0,foot=0,fall=0,slow=1,park=0,crowd=0;
+ function steps(p,v,dt){
+  if(p.mode!=='foot'||v<.3||p.air>0||p.vault>0){walk=fall=0;return}
+  // main.js copies the animation's time to next foot contact. Use cadence if clips aren't ready.
+  const next=p.footfall,contact=fall>0&&(next===0||next>fall+.05);fall=next;
+  walk+=dt*2*cadence(v);
+  if(!contact&&walk<1)return;
+  walk=0;const s=surface(p);foot^=1;
+  play(s==='grass'?'stepgrass':s==='gravel'?'stepgravel':foot?'step':'step2',{key:'feet',gap:.16,gain:clamp(.24+v*.12),rate:R(.91,1.08)})}
  const inPark=()=>{const W=ctx.W,p=ctx.player;return W?.park&&W.pip&&p?(W.pip([p.x,p.z],PK||(PK=pairs(W.park)))?1:0):0};let PK=null;const pairs=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o};
  function update(dt){if(!ac||ac.state!=='running'||paused||!dt)return;const p=ctx.player;if(!p)return;bend();
   const v=Math.abs(p.v||0),riding=(p.mode||'ride')==='ride';
-  if(p.mode==='foot'&&v>.3){walk+=v*dt;if(walk>.78){walk=0;const s=surface(p);play(s==='grass'?'stepgrass':(foot^=1)?'step':'step2',{gain:clamp(.35+v/5),rate:R(.92,1.08)})}}
+  steps(p,v,dt);
   acc+=dt;if(acc<.033)return;const h=acc;acc=0;
-  const s=surface(p),run=riding&&!paused?clamp(v/1.5):0,sp=clamp(v/18),ground=p.air>0?0:1;
-  set('asphalt',s==='asphalt'?run*ground*(.07+sp*.55):0,.6+sp*.9);set('paving',s==='paving'?run*ground*(.14+sp*.6):0,clamp(v/3.6,.25,2.6));set('grass',s==='grass'?run*ground*(.1+sp*.6):0,.6+sp*.6);
+  const s=surface(p),run=riding?clamp(v/1.5):0,sp=clamp(v/18),ground=p.air>0?0:1;
+  const tyre=bikeOf(p.kind).tyre,wheel=v/(2*Math.PI*(tyre.R+tyre.k));
+  const level=s==='paving'?.30:s==='gravel'?.34:s==='grass'?.27:.24;
+  set(s,run*ground*level*(.35+.65*sp),s==='paving'?clamp(v/7,.32,2.4):.64+.81*sp);
   // The rear brake can lock the wheel without much deceleration. Use the filtered noise of rubber sliding.
   const skid=run&&ground&&p.skid>=.5&&!(p.stoppie>.02)&&v>1.5?clamp(p.skid):0;
   set('skid',s==='grass'?0:skid*clamp((v-1.5)/6)*.32,.62+sp*.16);
-  set('wind',run*clamp((v-3)/16)*.5,.75+clamp(v/26)*.9);set('freewheel',run&&!skid&&!p.throttle&&v>1.5?.2:0,clamp(v/5,.35,2.4));
-  grindT-=h;set('grind',grindT>0&&!paused?grindV*.16:0,.7+grindV*.2);
+  set('pads',run*ground*clamp(p.brake||0)*(.18-.12*skid),.72+.57*sp);
+  set('wind',run*clamp((v-3)/16)*.28,.75+clamp(v/26)*.9);
+  if(run&&p.v>0&&!skid){
+   if(p.kind==='tt')set('disc',.21*clamp((v-2)/11),.68+.08*wheel);
+   if(p.throttle&&Math.abs(p.lean||0)<.42){
+    // Two power strokes per turn, with the same gearing and fatigue as the pedals.
+    const load=clamp((p.watts||0)/700),stroke=.8-.2*Math.cos(2*(p.crank||0));
+    set('chain',run*ground*Math.sqrt(load)*stroke*.33,spinAt(v,p.grade)*(1-.24*(p.tired||0)))
+   }else set(p.kind==='tt'?'ttHub':p.kind==='road'?'roadHub':'freewheel',run*(.12+.09*sp),wheel/4)
+  }
+  grindT-=h;set('grind',grindT>0?grindV*.16:0,.7+grindV*.2);
   // other people's engines: the three nearest moving cars
   const cars=ctx.tr?.sim?.cars;nd[0]=nd[1]=nd[2]=2500;near[0]=near[1]=near[2]=null;
   if(cars)for(const c of cars){if(c.live===false||!c.fade)continue;const dx=c.x-p.x,dz=c.z-p.z,d=dx*dx+dz*dz;for(let i=0;i<3;i++)if(d<nd[i]){for(let j=2;j>i;j--){nd[j]=nd[j-1];near[j]=near[j-1]}nd[i]=d;near[i]=c;break}}
@@ -86,8 +107,14 @@ export function createAudio(ctx){
   // a dog in a far yard in the evening
   if(!paused&&(dogsT-=h)<=0){dogsT=R(12,40);const e=ctx.weather?.state?.hour??12;if(e>19||e<7)play(Math.random()<.5?'bark':'bark2',{x:p.x+R(-60,60),z:p.z+R(-60,60),ref:12,gain:.45,rate:R(.8,1.1)})}
   slow+=h;if(slow>.6){slow=0;park=inPark();let k=0;const L=ctx.tr?.people?.list;if(L)for(const q of L)if(q.live!==false&&(q.x-p.x)**2+(q.z-p.z)**2<400)k++;crowd=clamp((k-3)/14)}
-  ctx.weather?.sound((n,g,r)=>set(n,g*.28,r),play,paused);set('city',park?.1:.18);set('birds',park?.23:.08);set('crowd',crowd*.44);flush()}
- const surface=p=>{const s=p.surface;if(typeof s==='string')return/grass|газ|ground|dirt|ditch|leaves|field|wood|soil/i.test(s)?'grass':/pav|side|tile|плит|walk/i.test(s)?'paving':'asphalt';if(p.onPavement)return'paving';const c=ctx.at?ctx.at(p.x,p.z):2;return c===0||c===6||c>9?'grass':c===2?'paving':'asphalt'};// raster: 0 grass, 1 road, 2 pavement, 6 unpaved, 10.. field, wood, rock
+  ctx.weather?.sound(weatherLevel,play,paused);set('city',park?.1:.18);set('birds',park?.23:.08);set('crowd',crowd*.44);flush()}
+ const weatherLevel=(n,g,r)=>set(n,g*.28,r);
+ // The driving raster folds unpaved roads into asphalt. Read the original tile code at the rear tyre.
+ function surface(p){const c=ctx.city?.code?.(p.x,p.z)??ctx.at?.(p.x,p.z),s=p.surface;
+  if(c===6||c===7||c===12||s==='gravel'||s==='dirt')return'gravel';
+  if(s==='leaves'||s==='ditch')return'grass';
+  if(c!==undefined&&c!==9)return c===1?'asphalt':c===2||c===8?'paving':'grass';
+  return s==='grass'?'grass':s==='paving'||p.onPavement?'paving':'asphalt'}
  return{start,update,play,loops,data,get ac(){return ac},get master(){return master},get ready(){return left<=0},
   setVolume(v){vol=clamp(v);volume()},
   pause(v){paused=!!v;volume();if(paused&&ac){flush();acc=0}}}}
