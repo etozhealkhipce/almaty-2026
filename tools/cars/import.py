@@ -142,7 +142,7 @@ def bridge(P, x0, x1, y0, y1):
     return np.array(T), np.array(N)
 
 def run(kind):
-    K = MODELS[kind]; P, N, U, M, names = load(K); keep = np.ones(len(P), bool); G = np.full(len(P), -1, np.int32); cabinHint = np.zeros(len(P), bool); rules = MODELS['_sets'][K['materials']] if isinstance(K['materials'], str) else K['materials']; boards, gone = [], []; todo = []; plates = np.zeros(len(P), bool)
+    K = MODELS[kind]; P, N, U, M, names = load(K); keep = np.ones(len(P), bool); G = np.full(len(P), -1, np.int32); cabinHint = np.zeros(len(P), bool); rules = [[f'/{n}/', n] for n in NAMES] if K['materials'] == 'labels' else MODELS['_sets'][K['materials']] if isinstance(K['materials'], str) else K['materials']; boards, gone = [], []; todo = []; plates = np.zeros(len(P), bool)
     for i, nm in enumerate(names):
         t = M == i; hit = next((r for r in rules if re.search(r[0], nm)), None)
         if not hit: print('   no rule for', nm, int(t.sum())); keep[t] = False; continue
@@ -205,6 +205,8 @@ def run(kind):
     cab = np.zeros(len(P), bool); cab[ix[~ext]] = True; vis = np.zeros((len(P), 2), np.int32); vis[ix[ext]] = a[ext]; vis[ix[~ext]] = b; use = np.zeros(len(P), bool); use[ix] = vis[ix].sum(1) > 0
     # panes: the outer skin of the glass only, turned outwards
     gi = np.nonzero(isG & keep & ~wh)[0]; ga = seen(P[gi], tree(P[keep & ~wh]), D, .004); use[gi] = ga.max(1) > 0; vis[gi] = ga
+    if K.get('sure'): # a model made for the game: it faces the way it was made, and a triangle that is hidden goes only when nothing it touches can be seen, or else the edges of the parts that lie on others turn into saws
+        t = body & keep & (G >= 0); _, v = np.unique(np.round(P.reshape(-1, 3) * 1e4).astype(np.int64), axis=0, return_inverse=True); v = v.reshape(-1, 3); shown = np.zeros(v.max() + 1, bool); shown[v[use & t]] = True; cab = t & np.array([n.startswith('in') for n in NAMES])[G]; use = t & (cab | shown[v].any(1)); vis[t] = 40, 0
     fl = use & (vis[:, 1] > vis[:, 0]) & (vis[:, 0] <= vis[:, 1] * K.get('flip', .34)); P[fl] = P[fl][:, ::-1]; N[fl] = N[fl][:, ::-1]
     F = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); bad = (np.einsum('nj,nkj->nk', F, N) < 0); N[bad] *= -1
     resolve(use, cab); resolve(wh, np.zeros(len(P), bool)); inlab = np.array([n.startswith('in') for n in NAMES]); back = [ID[n] for n in ('clad', 'clad2', 'grey', 'light', 'white', 'blk', 'paint')]

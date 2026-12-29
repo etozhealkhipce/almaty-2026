@@ -9,7 +9,7 @@ function arrays(base){const mk=(fill,srgb)=>{const d=new Uint8Array(4*4*N*4);for
 // metres covered by one picture of each layer
 const SIZE=[3.2,3,2.05,3,3.2,2.2,1.4,2.4,3,1.1,3,1.9,1.9,2.6,2,2.6];
 export function materials(base){const T=arrays(base),grass=tex('Grass004_Color');
- const m=new THREE.MeshStandardMaterial({roughness:.9});m.customProgramCacheKey=()=>'landmark8';
+ const m=new THREE.MeshStandardMaterial({roughness:.9});m.customProgramCacheKey=()=>'landmark9';
  m.onBeforeCompile=s=>{s.uniforms.tC={value:T.c};s.uniforms.tN={value:T.n};s.uniforms.uSz={value:SIZE};s.uniforms.uT=uT;s.uniforms.tGr={value:grass};
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 aCol,aX;attribute vec2 aUv;varying vec3 lC;varying float lD;varying vec2 lU;varying vec3 lW,lV;flat varying vec4 lX;`).replace('#include <project_vertex>',`#include <project_vertex>
@@ -34,12 +34,18 @@ precision highp sampler2DArray;uniform sampler2DArray tC,tN;uniform sampler2D tG
  else{int mk=int(lX.z+.5);bool sl=l==13;if(sl){l=4;p=lU/uSz[4];}vec3 c=texture(tC,vec3(p,float(l))).rgb*2.;vec3 n=texture(tN,vec3(p,float(l))).rgb;float dist=length(vViewPosition);
   /* the same picture turned and larger breaks the repetition */vec3 c2=texture(tC,vec3(p.yx*.27+.31,float(l))).rgb*2.;c*=mix(vec3(1.),c2,l==2||l==9||l==11||l==12||l==13?.18:.45);
   /* paving: square slabs of 60 cm, each a little different, dark joints that fade with the distance */if(sl){vec2 g=lU/.6,f=abs(fract(g)-.5);float jw=.012+fwidth(g.x+g.y)*.5,j=smoothstep(.5-jw,.5,max(f.x,f.y));q*=.88+.22*h21(floor(g));q*=1.-.4*j*smoothstep(70.,14.,dist);}
-  float st=fbm(vec2(lU.x*.35,lU.y*.09)),big=fbm(lW.xz*.06+lW.y*.05);q*=c*(.86+.26*st)*(.9+.2*big);
-  if(abs(vNormal.y)<2.&&l<6){float dr=vn(vec2(lU.x*3.1,lU.y*.12))*vn(vec2(lU.x*.7+9.,lU.y*.05));q*=1.-.22*smoothstep(.3,.75,dr);}
+  /* streaks run down walls; what lies flat is only blotched */float lie=step(.95,abs((vec4(normalize(vNormal),0.)*viewMatrix).y));float st=mix(fbm(vec2(lU.x*.35,lU.y*.09)),fbm(lU*.31+7.),lie),big=fbm(lW.xz*.06+lW.y*.05);q*=c*(.86+.26*st)*(.9+.2*big);
+  if(abs(vNormal.y)<2.&&l<6){float dr=vn(vec2(lU.x*3.1,lU.y*.12))*vn(vec2(lU.x*.7+9.,lU.y*.05));q*=1.-.22*(1.-lie)*smoothstep(.3,.75,dr);}
   lNm=vec3((n.rg*2.-1.)*mix(.9,.0,smoothstep(20.,90.,dist)),1.);lRough=clamp(mix(n.b*1.05,.12,lX.w),.05,1.);
   if(l==6||l==7||l==5)lRough=clamp(mix(.5,.1,lX.w)+.2*st,.08,1.);if(l==0||l==1||l==3||l==4)lRough=max(lRough,.72-.6*lX.w);
   float nr=smoothstep(60.,18.,dist);
   if(mk==1){/* cladding of stone slabs */vec2 g=lU/vec2(.6,.3);g.x+=.5*mod(floor(g.y),2.);vec2 f=abs(fract(g)-.5);float a=h21(floor(g)),jw=fwidth(g.x)+fwidth(g.y),j=max(smoothstep(.49-jw*.6,.497,f.x),smoothstep(.48-jw*.6,.494,f.y));q*=.965+.07*a;q*=mix(vec3(1.),vec3(1.025,1.,.965),step(.6,fract(a*7.)));q*=.93+.14*vn(lU*vec2(26.,31.));q*=1.-.17*j*smoothstep(75.,20.,dist);}
+  if(mk==8){/* small pavers of 20 x 10 cm as in the streets (ground.js): each its own tone, height and lean, sand in the joints, the odd one cracked or chipped */vec2 pv=lU/vec2(.2,.1);float row=floor(pv.y);pv.x+=.5*mod(row,2.);vec2 id=vec2(floor(pv.x),row),f=fract(pv)*vec2(.2,.1);float px=max(length(dFdx(lU)),length(dFdy(lU))),fi=1.-smoothstep(.012,.06,px),ne=1.-smoothstep(.006,.02,px),jo=min(min(f.x,.2-f.x),min(f.y,.1-f.y)),tn=h21(id*.37),old=smoothstep(.38,.72,fbm(lU*.09+60.)),sand=smoothstep(.42,.66,vn(lU*1.7+30.)),gr=vn(mod(lU,32.)*41.);
+   q=lC*mix(1.,.76+.48*tn,fi)*mix(1.,.84+.32*gr,ne)*(.955+.09*h21(floor(id/vec2(6.,12.))+3.))/* a pallet of them at a time: what is left of it from afar */*(.8+.4*fbm(lU*.21+4.));
+   q=mix(q,mix(q*.42,vec3(.30,.26,.19),sand*(.35+.5*old)),(1.-smoothstep(.002,.0065+px*.6,jo))*mix(.0,1.,fi));
+   if(ne>0.){vec3 sw=uWx[9].xyz;vec2 ts=vec2(sw.x*.9962-sw.z*.0867,-(sw.x*.0867+sw.z*.9962))/max(.14,sw.y);float lv=(tn-.5)*.012*(.5+old);vec2 po=(lU+ts*.012)/vec2(.2,.1);float ro=floor(po.y);po.x+=.5*mod(ro,2.);float lo=(h21(vec2(floor(po.x),ro)*.37)-.5)*.012*(.5+old);/* the neighbour towards the sun stands higher: its shadow lies here */q*=1.-.5*ne*smoothstep(.0015,.006,lo-lv)*step(.02,sw.y);
+    float br=h21(id+77.);if(br>.98-.05*old){float x=f.x-.1+(br-.96)*1.5+(f.y-.05)*(fract(br*71.)-.5)*1.6;q*=1.-.55*ne*(1.-smoothstep(.001,.003+px*.6,abs(x)));}float ch=min(f.x,.2-f.x)+min(f.y,.1-f.y);q*=1.-.35*ne*step(.74,h21(id+floor(f/vec2(.1,.05))*3.+51.))*(1.-smoothstep(.012,.016+px,ch));}
+   q=mix(q,vec3(.23,.2,.16),.3*smoothstep(.55,.8,fbm(lU*.45+12.)));vec2 e=vec2(1.-smoothstep(0.,.012,f.x),1.-smoothstep(0.,.012,f.y))-vec2(1.-smoothstep(0.,.012,.2-f.x),1.-smoothstep(0.,.012,.1-f.y)),ti=(vec2(h21(id),h21(id+7.))-.5)*(.12+.13*old);lNm=vec3((-e*.5+ti)*(1.-smoothstep(.01,.03,px)),1.);lRough=.94;}
   if(mk==2){/* asphalt: grit, worn lanes, filled cuttings, cracks, drops of oil */vec2 p2=lW.xz,gp=mod(p2,32.);/* at 41 x 4500 m the hash has no digits left and the grit was one flat grey */float gr=vn(gp*41.)*.6+vn(gp*97.)*.4,px=max(length(dFdx(p2)),length(dFdy(p2)));vec2 cg=mat2(.9954,.0958,-.0958,.9954)*p2;q=lC*(.82+.3*vn(p2*.23)+.16*vn(p2*1.4))*mix(1.,(.66+.68*gr)*mix(1.,dot(c,vec3(.333)),.6),nr);vec2 cell=floor(cg/vec2(4.3,3.1)),fc=abs(fract(cg/vec2(4.3,3.1))-.5);float pt=step(h21(cell),.09)*step(max(fc.x,fc.y),.34);q*=1.-.24*pt;
    /* thin angular cracks, a net where the ground gave way, straight tar over some: the same as in the streets (util.js) */float z=vn(p2*.21+5.),tar=tarLine(cg,.6);cg=kink(cg);bool nt=z>.86;float cr=nt?crackNet(cg):min(crack(cg,vec2(2.9,1.3),.38,3.,.16),crack(cg.yx,vec2(8.3,1.1),.1,17.,.2));
    q*=1.-(nt?.4:.5)*(nt?smoothstep(.86,.9,z):smoothstep(.42,.54,z)*smoothstep(.86,.82,z))*nr*(1.-smoothstep(.003,.007+px*.7,cr))*min(1.,.2+.012/max(px,.001));q*=1.-.5*nr*(1.-smoothstep(.018,.03+px*.7,tar))*min(1.,.25+.04/max(px,.001));float oil=smoothstep(.8,.95,vn(p2*1.7+19.))*vn(gp*5.);q*=1.-.5*oil;lRough=.93-.25*oil;lNm=vec3((gr-.5)*.5*nr,(vn(gp*41.+7.)-.5)*.5*nr,1.);}

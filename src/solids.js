@@ -11,6 +11,7 @@ export const carTop=(c,x,z)=>c.kind&&c.ty<3?c.kind.topY(-((x-c.x)*c.ux+(z-c.z)*c
 export function placeProps(W,at,extra=[]){
  const bench=[],bin=[],light=[];
  W.lamps.forEach((l,i)=>{if(l[3])return;const f=l[2],x=l[0]+Math.cos(f)*2.2,z=l[1]-Math.sin(f)*2.2;if(at(x,z)===0)(i%5===4?bin:bench).push([x,z,f])});
+ if(W.square){bench.push(...W.square.benches);bin.push(...W.square.bins)}/* where they really stand: src/square/plan.js */
  for(const p of W.signals)for(let k=0;k<4;k++){const a=-.088+k*Math.PI/2+Math.PI/4;for(let d=5;d<22;d+=.7){const x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d,s=at(x,z);if(s!==1&&s!==4){if(!light.some(o=>Math.hypot(o[0]-x,o[1]-z)<6))light.push([x,z,-.088+k*Math.PI/2]);break}}}
  // the same rule as in life.js for junctions that the map has no lights for
  const post=[];for(const p of extra)for(let k=0;k<4;k++){const a=-.088+k*Math.PI/2+Math.PI/4;for(let d=5;d<22;d+=.7){const x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d,s=at(x,z);if(s!==1&&s!==4){post.push([x,z]);break}}}
@@ -67,7 +68,7 @@ export function createSolids(W,at,{parked=[],moving=[],props,fences=W.fences,sof
  for(const t of W.trees){if(!(t[2]>0))continue;const R=Math.min(7,t[2]*.36)+.5;for(let i=Math.floor((t[0]-R)/C);i<=Math.floor((t[0]+R)/C);i++)for(let j=Math.floor((t[1]-R)/C);j<=Math.floor((t[1]+R)/C);j++){const k=key(i,j);let a=crowns.get(k);a||crowns.set(k,a=[]);a.push(t)}}
  const canopy=(x,y,z)=>{const a=crowns.get(key(Math.floor(x/C),Math.floor(z/C)));if(a)for(const t of a){const r=CR[t[3]|0](y,t[2]);if(r){const dx=x-t[0],dz=z-t[1];if(dx*dx+dz*dz<r*r)return true}}return false};
  const circle=(x,z,r,k)=>put({x,z,r,k},r),box=(x,z,ry,hl,hw,k,obj)=>put({x,z,ux:Math.cos(ry),uz:-Math.sin(ry),hl,hw,k,obj},Math.hypot(hl,hw));
- for(const t of W.trees)circle(t[0],t[1],.48,'tree');for(const l of W.lamps)circle(l[0],l[1],.26,'lamp');
+ for(const t of W.trees)circle(t[0],t[1],.48,'tree');for(const l of W.lamps)circle(l[0],l[1],.26,'lamp');for(const p of W.posts||[])circle(p[0],p[1],p[2],'lamp');
  for(const c of parked)put({x:c.x,z:c.z,ux:c.ux,uz:c.uz,hl:LEN[c.ty]/2+.06,hw:HW[c.ty]+.06,k:'car',obj:c},LEN[c.ty]/2+1);
  for(const b of W.busStops||[]){const ry=Math.atan2(-b[3],b[2]);box(b[0],b[1],ry,1.95,.85,'stop')}
  if(props){for(const b of props.bench)box(b[0],b[1],b[2],.98,.42,'bench');if(!softBins)for(const b of props.bin)circle(b[0],b[1],.27,'bin');for(const l of[...props.light,...props.post])circle(l[0],l[1],.2,'post')}

@@ -206,5 +206,7 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  vec3 air=airCol(fogColor,d);c=mix(c,max(air,c*.72),.62*exp(-max(e,0.)*13.));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*1.12*exp(-max(e,0.)*uF.y),0.,1.));}`});
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,air,clamp(uF.x*1.12*exp(-max(e,0.)*uF.y),0.,1.));
+ // well under the horizon there is ground everywhere; where two pieces of it from the map do not meet to the millimetre, dry earth shows through and not a row of bright dots. From a hill the edge of the world lies lower
+ {float lo=.022+max(0.,cameraPosition.y)/9000.;gl_FragColor.rgb*=mix(vec3(1.),vec3(.34,.32,.19),smoothstep(lo,lo+.008,-e));}}`});
  const o=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),m);o.name='sky';o.frustumCulled=false;o.renderOrder=900;return o}

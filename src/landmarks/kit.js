@@ -7,7 +7,7 @@ export const L={plaster:0,worn:1,brick:2,panel:3,concrete:4,travertine:5,granite
 export const KIND={solid:0,glass:1,bronze:2,water:3,lamp:4,leaf:5,screen:6};
 const hex=h=>{const v=parseInt(h.slice(1),16);return[v>>16&255,v>>8&255,v&255]};
 /** a material: layer of the texture arrays, colour '#rrggbb' (what the wall looks like on average), kind, gloss 0…1 (0 = as in the texture), rep = size of the texture, 1 = as it is */
-/** mark s of a solid (material.js): 1 slabs 60 x 30 cm, 2 asphalt, 3 light falls on it, 4 plate with a cut pattern, 5 plaster with light grooves every metre, 6 facade panels 1.2 x 1.57 m; of a leaf: 7 dry lawn */
+/** mark s of a solid (material.js): 1 slabs 60 x 30 cm, 2 asphalt, 3 light falls on it, 4 plate with a cut pattern, 5 plaster with light grooves every metre, 6 facade panels 1.2 x 1.57 m, 8 small pavers 20 x 10 cm (uv in metres, along the rows); of a leaf: 7 dry lawn */
 export const mat=(layer,color='#cccccc',kind='solid',gloss=0,rep=1,s=0)=>({s,l:L[layer]??0,c:hex(color),k:KIND[kind]??0,g:Math.round(gloss*255),rep});
 export const rnd=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 const{PI,sin,cos,hypot,max,min,abs,floor,round}=Math;

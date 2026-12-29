@@ -85,7 +85,7 @@ export function createWorldSource(W,at,{seed=31,yards=110,window=0}={}){
  const lanes=(x,z,r,out=[])=>{out.length=0;for(const L of all){const b=L.box;if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)out.push(L)}return out};
 
  // ---- pavement: one window over the whole map, or (window = its width in metres) a moving one, the way the city will do it
- const g=W.glory,data={majors:W.majors||[],streets:W.streets,zebra:W.zebra,lit,posts:[...W.trees.map(t=>[t[0],t[1],.85]),...W.lamps.map(l=>[l[0],l[1],.75]),...(W.busStops||[]).flatMap(s=>[-1.6,-.5,.5,1.6].map(o=>[s[0]+s[2]*o,s[1]+s[3]*o,1.2])),...parked.flatMap(p=>[-1.7,0,1.7].map(o=>[p.x+p.ux*o,p.z+p.uz*o,1.4])),[W.flame[0],W.flame[1],2]],
+ const g=W.glory,data={majors:W.majors||[],streets:W.streets,zebra:W.zebra,lit,posts:[...W.trees.map(t=>[t[0],t[1],.85]),...W.lamps.map(l=>[l[0],l[1],.75]),...(W.posts||[]).map(l=>[l[0],l[1],.6]),...(W.busStops||[]).flatMap(s=>[-1.6,-.5,.5,1.6].map(o=>[s[0]+s[2]*o,s[1]+s[3]*o,1.2])),...parked.flatMap(p=>[-1.7,0,1.7].map(o=>[p.x+p.ux*o,p.z+p.uz*o,1.4])),[W.flame[0],W.flame[1],2]],
   closed:[[W.flame[0],W.flame[1],7,7],[(g[0]+g[4])/2,(g[1]+g[5])/2,4,11]]};
  let win=null;const X0=B.x0+4,Z0=B.z0+4,WW=Math.floor(B.x1-B.x0-8),HH=Math.floor(B.z1-B.z0-8);
  const pavement=(x,z)=>{if(!window)return win??=rasterPavement(data,at,X0,Z0,WW,HH);
