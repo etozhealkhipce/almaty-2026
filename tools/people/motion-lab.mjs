@@ -14,6 +14,8 @@ export async function fresh() { hero.group.removeFromParent(); seed = 7; hero = 
 /** o: {slope [dy/dx, dy/dz], at(x, z), hit(x, z)} */
 /** what he does by himself in the saddle now: side, back, hand, stretch, thigh or '' */
 export const small = () => hero.small;
+/** how far hands are from the bars and the balls of the feet from the pedals, cm; the bicycle as it is drawn */
+export function held(s) { const g = s.ride?.group || ride.group, G = ride.grips, v = new THREE.Vector3(), o = {}; for (const [n, bar, peg] of [['L', 'barL', 'pegL'], ['R', 'barR', 'pegR']]) { o['hand' + n] = 100 * Math.min(...[bar, bar.replace('bar', 'low')].map(b => (G[b] ? hero.hand(n).distanceTo(v.fromArray(G[b]).applyMatrix4(g.matrixWorld)) : 9))); const b = hero.bones[hero.bones.findIndex(q => q.name === 'foot' + n)]; o['foot' + n] = b ? 100 * b.getWorldPosition(new THREE.Vector3()).distanceTo(v.fromArray(G[peg]).applyMatrix4(g.matrixWorld)) : NaN; } return o; }
 /** where his joints are now, world space, m */
 export const joints = () => { const J = hero.joints(), c = {}; for (const k in J) c[k] = J[k].toArray(); return c; };
 export function stage(o = {}) {

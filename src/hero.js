@@ -1254,7 +1254,8 @@ function* build(own) {
     const long = ped ? Math.hypot(G.pegL.y - pegY, G.pegL.z - pegZ) : 0, sitY = seat.y + seatOf('over') - (own ? 0 : .024), sitZ = seat.z + seatOf('back'), upY = Math.max(sitY + .03, ped ? pegY - long + fit.rise - .1 * R.air : pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : fit.ahead) + .1 * R.air;
     let hipY = lerp(sitY, upY, up) + R.crouch * .02 * (1 - up) - R.crouch * .13 * up - (.75 * K.tuck + .13 * K.soft + .1 * K.pull) * up + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck + (.25 * K.pull + .35 * K.tuck + .05 * K.soft) * up;
     if (K.rise > .002) { // the push: straight up over the pedals, whatever the frame under him does, the bars come to his hips
-      const tilt = clamp(state.pitch || 0, 0, 1) * .5; hipY = lerp(hipY, pegY + .9 * Math.cos(tilt), ss(0, 1, K.rise)); hipZ = lerp(hipZ, pegZ + .05 - .9 * Math.sin(tilt), ss(0, 1, K.rise)); }
+      const tilt = clamp(state.pitch || 0, 0, 1) * .5; hipY = lerp(hipY, pegY + .9 * Math.cos(tilt), ss(0, 1, K.rise)); hipZ = lerp(hipZ, pegZ + .05 - .9 * Math.sin(tilt), ss(0, 1, K.rise));
+      for (const g of [G.pegL, G.pegR]) { const dy = hipY - g.y, dz = hipZ - g.z, l = Math.hypot(dy, dz); if (l > .925) { hipY -= dy * (1 - .925 / l); hipZ -= dz * (1 - .925 / l); } } /* no leg is longer than that */ }
     set(p, 'hips', seat.x + jit * .0015 * wave(T, 7.3) - steer * .02 * sat(v / 5) + sd * d * .06, hipY, hipZ);
     // which foot pushes: 1 the right one, -1 the left one. Seated the hips stay quiet, out of the saddle the weight goes over that foot
     const foot = -Math.sin(R.a) * R.push * ped, sway = foot * up, E = R.effort, work = foot * (1 - up), twice = R.push * ped * Math.cos(2 * R.a); p[F.hips] += sway * .032 + work * (.004 + .01 * E); p[F.hips + 1] += twice * (up * .012 + (1 - up) * .003 * E);
@@ -1282,10 +1283,10 @@ function* build(own) {
     p[F.shrug] += Math.max(0, -foot) * .022 * E; p[F.shrug + 1] += Math.max(0, foot) * .022 * E; { const b = R.tired * .016 * Math.sin(R.breath); p[F.shrug] += b; p[F.shrug + 1] += b; }       // the arm on the side of the foot that pushes pulls at the bars
     set(p, 'head', -(bend + pitch) * .82 + R.tired * (.1 - .05 * Math.sin(R.breath)) + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, A.s * (.85 * A.back + .8 * A.side) + K.look * (.95 + .4 * K.over) + steer * (.12 + .78 * d) + R.wish * .44 * (1 - Math.min(1, Math.abs(K.look))) + clamp(lean * .5, -.28, .28) * (1 - d) * sat(v / 3) - work * .02 * E + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
     // turned or leaning over, one arm may fall short of its grip: more bend, less twist
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (Math.abs(K.twist) > .05 || K.over > .05 ? 24 : 9); i++) {
       trunk(p); const a = WP[B.armL].distanceTo(v0.copy(G.barL).add(wristL)), b = WP[B.armR].distanceTo(v0.copy(G.barR).add(wristR)), over = Math.max(A.hand > .3 && A.s > 0 ? 0 : a, A.hand > .3 && A.s < 0 ? 0 : b) - .546;
       if (over <= .002) break;
-      p[F.spine] += over * 1.1; p[F.head] -= over * .7; p[F.spine + 1] *= .88; p[F.spine + 2] *= .85; p[F.hipsR + 2] *= .9; p[F.hips + 2] -= over * .35;
+      p[F.spine] += over * 1.1; p[F.head] -= over * .7; p[F.spine + 1] *= .88; p[F.spine + 2] *= .85; p[F.hipsR + 2] *= .9; if (i > 3) { p[F.hipsR + 1] *= .85; p[F.hips + 2] -= over * .3; p[F.hips + 1] -= over * .25; } p[F.hips + 2] -= over * .35;
     }
     if (pads && under) { trunk(p); _q2.copy(WQ[B.chest]).invert(); for (const [n, s] of SIDES) { const k = under2[n], e = F['elbow' + n]; v0.copy(G['pad' + n]).sub(WP[B['arm' + n]]).normalize().applyQuaternion(_q2); v1.set(p[e], p[e + 1], p[e + 2]).normalize().lerp(v0, k); v1.x += s * .5 * Math.sin(Math.PI * k); /* round the outside, not through the line of the arm */ p[e] = v1.x; p[e + 1] = v1.y; p[e + 2] = v1.z; } }
     for (const [n, s, , peg] of SIDES) {
@@ -1580,7 +1581,7 @@ function* build(own) {
       p[F.hips + 1] += Math.max(up ? -1 : -.012, jolt + .1 * push + .045 * kerb) + hum; p[F.hips + 2] += -.09 * push + .07 * brace; p[F.spine] += -jolt * 1.4 + .14 * push - .12 * brace + .05 * kerb;
       p[F.head] += jolt * .8 - .08 * push + hum * .8; p[F.spine] -= hum * 1.5;
       // into a corner the rider goes first, the bike follows
-      const lead = clamp((R.wish * Math.min(Math.abs(speed), 9) * .08 - (state.lean || 0)) * .6, -.2, .2) * ss(1, 3, Math.abs(speed)) * (1 - R.drift);
+      const lead = clamp((R.wish * Math.min(Math.abs(speed), 9) * .08 - (state.lean || 0)) * .6, -.2, .2) * ss(1, 3, Math.abs(speed)) * (1 - R.drift) * (1 - Math.max(R.air, sat(Math.abs(K.twist) * 3), K.over)); // not for a trick: there the arms are at their full length
       p[F.hips] -= lead * .2; p[F.hipsR + 2] += lead * .4; p[F.spine + 2] += lead * .7; p[F.head + 2] -= lead * .8;
     } else {
       jolt = joltV = 0;
