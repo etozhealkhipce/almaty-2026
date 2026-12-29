@@ -1,14 +1,16 @@
 // The stones of kerbs, ditches, steps and wall caps near the eye (kerb.js): one mesh, one draw. Cells of 8 m are made one after the other, kept, and put together when one comes or goes.
 // The bars that are drawn from afar leave room only as far as every cell round the eye is really there (kerbing.uKerb), and beyond KFADE the stones lie exactly on the bars.
 import * as THREE from 'three'; import { KCELL, KNEAR, KEND, KFADE, OFF, kerbing, stonesIn } from './kerb.js';
+const NORMALS = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale*mix(1.,.10,step(.02,vT.w));'); // steps are cast in smooth boards
 const MEAN = [.482, .482, .482];                                                       // the picture Concrete034 on the whole, linear
 /** conc: the material of the bars */
 export function kerbMaterial(conc) {
   const m = new THREE.MeshStandardMaterial({ map: conc.map, normalMap: conc.normalMap, color: conc.color, roughness: conc.roughness, side: THREE.DoubleSide, flatShading: true }); m.normalScale.copy(conc.normalScale); m.customProgramCacheKey = () => 'kerb-stones';
   m.onBeforeCompile = s => { s.uniforms.uKerb = kerbing.uKerb;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aOff,aTint;uniform vec3 uKerb;varying vec4 vT;varying float vK;').replace('#include <begin_vertex>', `vec3 transformed=position;vK=1.-smoothstep(${KFADE.map(v => v.toFixed(1)).join()},distance(position.xz+modelMatrix[3].xz,uKerb.xy));transformed+=aOff.xyz*${OFF}*vK;vT=aTint;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', NORMALS);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT;varying float vK;').replace('#include <color_fragment>', `#include <color_fragment>
- {vec3 q=diffuseColor.rgb;/* steps are of the paler concrete of the houses, the picture gives them only its grain */q=mix(q,vec3(1.024,1.,.94)*vT.w*mix(vec3(1.),q/(diffuse*vec3(${MEAN.join()})),.55*vK),step(.02,vT.w));
+ {vec3 q=diffuseColor.rgb;/* steps are of the paler concrete of the houses, the picture gives them only its grain */q=mix(q,vec3(1.024,1.,.94)*vT.w*mix(vec3(1.),q/(diffuse*vec3(${MEAN.join()})),.16*vK),step(.02,vT.w));
  q*=mix(1.,vT.x*1.594,vK);/* a gap of a centimetre lies in its own shade, no shadow map sees that */float j=smoothstep(.04,.38,vT.y)*vK;diffuseColor.rgb=mix(q,mix(vec3(.066,.055,.038),vec3(.042,.05,.018),vT.z/max(vT.y,.01)),j*.92);}`); };
   return m; }
 /** fieldAt(x, z) → what packEdges() made for that place, or null; hg: heights of the terrain; centreHg: those of the old centre */
