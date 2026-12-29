@@ -167,6 +167,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // nobody is holding it: it cannot stay on its wheels
   if(Math.abs(rt_.y)<.75&&bikeT>.35){const s=(rt_.y>.02?1:rt_.y<-.02?-1:bike.side)*h*TIP;bikeBody.body.applyTorqueImpulse({x:-fw_.x*s,y:0,z:-fw_.z*s},true)}}
 
+ // the front wheel up (Q), m/s and m/s²: the pace W keeps there (11 km/h), what balancing costs, and the speed (25 km/h) over which it is only shown for SHOW_Q seconds
+ const PACE_Q=3,DRAG_Q=.28,FAST_Q=6.95,SHOW_Q=.7;let turnQ=false,tooFast=0;
  // ---------- riding ----------
  function ride(h,inp){
   const locked=locks.size>0||mounting>0,K=spec();WB=K.wb;
@@ -182,6 +184,9 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   if(hopQ)hopT=.14;hopQ=false;if(hopT>0)hopT-=h;
   const hand=!locked&&(!!inp.hand||(game?skidT:spaceT>TAP)),lean_=!locked&&!!inp.wheelie;
   me.boost=!!inp.boost&&!locked&&brk<.5&&!hand;if(me.boost)thr=1;if(grace>0)grace-=h;
+  // ---- on the back wheel he balances: W only keeps a slow pace with a few light turns, faster than that he rolls and loses speed; over FAST the front wheel comes up only for a moment
+  const back_=me.wheelie>.12&&me.air<=0;if(back_){me.boost=false;const v=Math.hypot(me.v,me.vl);if(v<PACE_Q-.35)turnQ=true;else if(v>PACE_Q+.15||!thr)turnQ=false;thr=thr&&turnQ?.35:0;if(v>PACE_Q){const k=1-DRAG_Q*h/v;me.v*=k;me.vl*=k}}else turnQ=false;
+  if(!lean_)tooFast=0;else if(back_&&Math.hypot(me.v,me.vl)>FAST_Q)tooFast+=h;else if(!back_&&Math.hypot(me.v,me.vl)<FAST_Q*.9)tooFast=0;
   // ---- he has met a kerb wrong and is about to fall: letting go of the gas, the brake or the bars away from it save him
   if(upset.t>0){upset.t-=h;me.wobble=Math.max(me.wobble,.7);if(!thr&&(upset.gas||upset.sev<1.35)||brk>.3||hand||upset.away&&str*upset.away>.3)upset.ok+=h;if(Math.hypot(me.v,me.vl)<SLOW)upset.ok=1;/* too slow by now to be thrown */
    if(locks.size)upset.t=0;else if(upset.ok>HOLD_ON){upset.t=0;me.v*=.88;me.vl*=.88;me.wobble=.5;emit('drive:saved',{x:me.x,z:me.z,speed:me.v,what:upset.what})}
@@ -339,12 +344,12 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  function picture(h,acc,S,str,brk,lean_,locked,K,rough){
   const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),air=me.air>0,v=Math.abs(me.v);
   // the bars as drawn: what the wheels do, small corrections at walking pace, and when he stands what the key asks
-  const hunt=air?0:.075*(.06/K.trail)**.5*clamp((v-.25)/.5,0,1)*clamp(1-v/2.8,0,1)*(1-.7*Math.abs(str))*(.6*Math.sin(T*2.9)+.4*Math.sin(T*4.7+1)),shake=(me.wobble*.12+me.warn*.035)*Math.sin(T*13),bar=hunt+shake+(air?0:v<.5?str*.45:bk.bars);
+  const hunt=air?0:.05*Math.min(1,me.wheelie*3)*(.6*Math.sin(T*2.3)+.4*Math.sin(T*3.9+1))+.075*(.06/K.trail)**.5*clamp((v-.25)/.5,0,1)*clamp(1-v/2.8,0,1)*(1-.7*Math.abs(str))*(.6*Math.sin(T*2.9)+.4*Math.sin(T*4.7+1)),shake=(me.wobble*.12+me.warn*.035)*Math.sin(T*13),bar=hunt+shake+(air?0:v<.5?str*.45:bk.bars);
   me.steer+=(clamp(bar,-.75,.75)-me.steer)*ease(22,h);
   const L=bk.lean+me.rock+me.wobble*.16*Math.sin(T*11+1)+(!me.throttle&&!air&&v<.3?.07*(1-v/.3):0)/* he stands on his left foot and lets it lean there */;me.leanV=bk.leanV;me.bank=bk.lean;me.lean+=(clamp(L,-1.1,1.1)-me.lean)*ease(v<.5?9:60,h);
   const D=clamp(acc,-9,6)*.007,wd=13;me.diveV+=(wd*wd*(D-me.dive)-1.5*wd*me.diveV)*h;me.dive+=me.diveV*h;me.stoppie=air?0:bk.lift;
   // ---- the front wheel up: Q held, he pulls it up and keeps it there for as long as his arms can
-  if(!air){const up=lean_&&brk<.5&&S>1.5&&!locked&&(game||bk.res>.02),w=me.wheelie,rate=up?clamp((.5+.03*Math.sin(T*2.1)-w)*6,-1.5,2.4):brk>.3?-3.2:-(.4+1.7*Math.max(0,.82-w));if(up&&!game)bk.res=Math.max(0,bk.res-.12*h);
+  if(!air){const up=lean_&&tooFast<SHOW_Q&&brk<.5&&S>1.5&&!locked&&(game||bk.res>.02),w=me.wheelie,rate=up?clamp((.5+.03*Math.sin(T*2.1)-w)*6,-1.5,2.4):brk>.3?-3.2:-(.4+1.7*Math.max(0,.82-w));if(up&&!game)bk.res=Math.max(0,bk.res-.12*h);
    if(!up&&w<=0)wheelUp=0;else wheelUp+=(rate-wheelUp)*ease(rate<wheelUp&&up?12:9,h);me.wheelie=Math.max(0,w+wheelUp*h);
    if(me.wheelie>.25)high=true;else if(high&&me.wheelie<.05){high=false;me.bump=Math.max(me.bump,.5);me.diveV-=.5;me.wheelie=0;emit('drive:land',{x:me.x,z:me.z,speed:1.5})}}
   // ---- the front wheel over kerbs, and each wheel on its own spring

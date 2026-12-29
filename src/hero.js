@@ -1275,8 +1275,8 @@ function* build(own) {
       if (pads && under) { v1.set(Math.abs(WP[B.armR].x) - G.padR.x, v0.y - (G.padL.y + G.padR.y) / 2, v0.z - (G.padL.z + G.padR.z) / 2); miss = lerp(miss, v1.length() - UA, under); } // the elbows lie on the pads
       if (miss > 0) lo = m; else hi = m;
     }
-    const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + (R.low * .06 + E * .035 * (1 - up) + twice * .01 * E + R.tired * (.07 + .03 * Math.sin(R.breath)) + .12 * R.upset + .2 * R.crouch) * (1 - wh);
-    set(p, 'spine', bend, .1 * R.upset * Math.sin(T * 12) + A.s * (.42 * A.back + .1 * A.side) + R.trunk * .1 + steer * .12 * (1 - sat(v / 4)) + R.back * .5 - work * .055 * E, lean * .12 - lean * .4 * d + sway * .05 + work * (.012 + .055 * E));
+    const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + (R.low * .06 + E * .035 * (1 - up) + twice * .01 * E + R.tired * (.07 + .03 * Math.sin(R.breath)) + .12 * R.upset + .2 * R.crouch) * (1 - wh) + wh * (.035 * Math.sin(T * 2.1 + 2.6) + .016 * Math.sin(T * 3.7)); // on the back wheel the trunk goes against it, slowly
+    set(p, 'spine', bend, wh * .04 * Math.sin(T * 2.3 + .5) + .1 * R.upset * Math.sin(T * 12) + A.s * (.42 * A.back + .1 * A.side) + R.trunk * .1 + steer * .12 * (1 - sat(v / 4)) + R.back * .5 - work * .055 * E, lean * .12 - lean * .4 * d + sway * .05 + work * (.012 + .055 * E));
     p[F.shrug] += Math.max(0, -foot) * .022 * E; p[F.shrug + 1] += Math.max(0, foot) * .022 * E; { const b = R.tired * .016 * Math.sin(R.breath); p[F.shrug] += b; p[F.shrug + 1] += b; }       // the arm on the side of the foot that pushes pulls at the bars
     set(p, 'head', -(bend + pitch) * .82 + R.tired * (.1 - .05 * Math.sin(R.breath)) + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, A.s * (.85 * A.back + .8 * A.side) + steer * (.12 + .78 * d) + R.wish * .44 + clamp(lean * .5, -.28, .28) * (1 - d) * sat(v / 3) - work * .02 * E + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
     // turned or leaning over, one arm may fall short of its grip: more bend, less twist
