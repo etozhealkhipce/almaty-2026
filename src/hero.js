@@ -45,6 +45,7 @@ for (const [n, s] of [['L', -1], ['R', 1]]) {
   bone('rest1' + n, 'hand' + n, handPt(s, .09, 0, -.012)); bone('rest2' + n, 'rest1' + n, handPt(s, .128, 0, -.014));
   bone('thigh' + n, 'hips', V(s * .092, HIP, .005)); bone('shin' + n, 'thigh' + n, V(s * .104, HIP - THIGH, 0)); bone('foot' + n, 'shin' + n, V(s * .112, ANKLE, .012));
 }
+for (const [n, s] of [['L', -1], ['R', 1]]) bone('toe' + n, 'foot' + n, V(s * .112, .017, -.126));   // last, so that what was weighted to the 36 before stays right: a cycling shoe does not bend
 
 /* ================= signed distance sculpting ================= */
 // cone: a round segment from a (radius ra) to b (radius rb); ell: ellipsoid. k: blend radius; sub: carve; bone: which bone owns it
@@ -924,7 +925,7 @@ function solve(p, bones) {
   WQ[B.jaw].copy(WQ[B.head]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), -p[F.jaw]));
   WQ[B.lids].copy(WQ[B.head]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), -p[F.blink] * .5));
   // the box hangs on its straps: when he bends, its bottom stays on his back
-  packOn(p);
+  packOn(p); for (const n of ['L', 'R']) WQ[B['toe' + n]].copy(WQ[B['foot' + n]]);
   for (let i = 1; i < BONES.length; i++) bones[i].quaternion.copy(_q.copy(WQ[B[BONES[i].parent]]).invert().multiply(WQ[i]));
   WQ[0].identity(); bones[B.hips].quaternion.copy(WQ[B.hips]); get(p, 'hips', bones[B.hips].position);
   get(p, 'root', bones[0].position); bones[0].quaternion.set(p[F.rootQ], p[F.rootQ + 1], p[F.rootQ + 2], p[F.rootQ + 3]).normalize();
@@ -1847,7 +1848,7 @@ function* build(own) {
       if (mB.y < -.2) { mC.copy(mA).sub(kn); mC.y = 0; if (mC.lengthSq() < 1e-4) mC.set(mB.x, 0, mB.z); mC.normalize().setY(-.12).normalize(); WQ[ft].premultiply(t0q.identity().slerp(rq.setFromUnitVectors(mB, mC), k2)); }
     }
     for (const n of ['jaw', 'lids']) { WQ[B[n]].copy(WQ[B.head]).multiply(_q.copy(cQ[B.head]).invert().multiply(cQ[B[n]])); }
-    WQ[0].identity();
+    WQ[0].identity(); for (const n of ['L', 'R']) WQ[B['toe' + n]].copy(WQ[B['foot' + n]]);
     // the root is folded into the bones: the hips are placed in the group's own space
     bones[0].position.set(0, 0, 0); bones[0].quaternion.identity();
     for (let i = 1; i < BONES.length; i++) bones[i].quaternion.copy(_q.copy(WQ[B[BONES[i].parent]]).invert().multiply(WQ[i]));
