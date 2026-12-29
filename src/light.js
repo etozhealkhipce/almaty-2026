@@ -132,11 +132,14 @@ function countCascades(){const S=this;if(!S.pass)return 2;S.pass=false;if(!S.vie
 function fitCascades(light,view){const S=this,ix=3/S.mapSize.x,D=fitCascades,e=(S.view=view).matrixWorld.elements,ty=Math.tan(view.fov*Math.PI/360),k2=ty*ty*(1+view.aspect*view.aspect);
  D.dir.setFromMatrixPosition(light.matrixWorld).normalize();D.rot.lookAt(D.dir,D.o.set(0,0,0),D.up.set(0,1,0));D.inv.copy(D.rot).transpose();
  if(S.map){S.map.scissorTest=S.nearOnly;S.map.scissor.set(0,0,S.mapSize.x,S.mapSize.y)}if(!S.nearOnly)S.seen.set(e);
- for(let i=0;i<(S.nearOnly?1:2);i++){const[n,f,fade]=CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),R=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
+ for(let i=0;i<(S.nearOnly?1:2);i++){const[n,f,fade]=CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*1.18:G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
+  // the texels keep their place: the size follows the speed of the ride (it opens the view) in two or three steps, not in every frame, and when the sun has moved the grid turns about the rider
+  if(R!==G.R||tx!==G.tx||!G.dir.equals(D.dir)){D.q.set(e[12],e[13],e[14]);if(G.tx){D.a.copy(D.q).applyMatrix4(G.inv);D.p.copy(G.at).applyMatrix4(G.inv);const u=(D.a.x-D.p.x)/G.tx+G.u,v=(D.a.y-D.p.y)/G.tx+G.v;G.u=u-Math.floor(u);G.v=v-Math.floor(v)}G.at.copy(D.q);G.R=R;G.tx=tx;G.dir.copy(D.dir);G.inv.copy(D.inv)}
+  D.a.copy(G.at).applyMatrix4(D.inv);const gx=D.a.x-G.u*tx,gy=D.a.y-G.v*tx;
   S._viewports[i].set(i+ix,ix,1-2*ix,1-2*ix);S._cascadeData[i].set(i?n:-1e10,f,fade,tx);
-  const p=D.p.set(e[12]-e[8]*c,e[13]-e[9]*c,e[14]-e[10]*c).applyMatrix4(D.inv);p.x=Math.round(p.x/tx)*tx;p.y=Math.round(p.y/tx)*tx;p.z=Math.round(p.z)+up;p.applyMatrix4(D.rot);
+  const p=D.p.set(e[12]-e[8]*c,e[13]-e[9]*c,e[14]-e[10]*c).applyMatrix4(D.inv);p.x=gx+Math.round((p.x-gx)/tx)*tx;p.y=gy+Math.round((p.y-gy)/tx)*tx;p.z=Math.round(p.z)+up;p.applyMatrix4(D.rot);
   const C=S._cameras[i];C.position.copy(p);C.quaternion.setFromRotationMatrix(D.rot);C.left=C.bottom=-R;C.right=C.top=R;C.near=S.camera.near;C.far=up+R+4;C.coordinateSystem=S.camera.coordinateSystem;C._reversedDepth=S.camera.reversedDepth;C.updateProjectionMatrix();C.updateMatrixWorld();S._updateMatrix(C,S._matrices[i],S._frustums[i],S._viewports[i])}}
-Object.assign(fitCascades,{dir:new THREE.Vector3(),o:new THREE.Vector3(),up:new THREE.Vector3(),p:new THREE.Vector3(),rot:new THREE.Matrix4(),inv:new THREE.Matrix4()});
+Object.assign(fitCascades,{grid:[0,1].map(()=>({R:0,tx:0,u:0,v:0,at:new THREE.Vector3(),dir:new THREE.Vector3(),inv:new THREE.Matrix4()})),q:new THREE.Vector3(),a:new THREE.Vector3(),dir:new THREE.Vector3(),o:new THREE.Vector3(),up:new THREE.Vector3(),p:new THREE.Vector3(),rot:new THREE.Matrix4(),inv:new THREE.Matrix4()});
 /** Sky light as mean radiance plus a slope along the world axes: enough for leaves, at no texture cost. */
 export const ambient={uAmb:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]}};
 export const AMBIENT=`
@@ -189,9 +192,9 @@ const T={sunLow:C(1,.44,.17),sunHigh:C(1,.89,.76),moon:C(.62,.75,1),dusk:C(1.08,
 export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;const U=sky.material.uniforms;let el=31,az=light.az0/RAD,cloud=0,fog=0,smog=0,dust=0,rain=0,snow=0,storm=0,flash=0,power=1;
  if(s&&!light.fixed){const p=sunAt(s.hour,s.day);el=p.el;az=p.az}else if(light.fixed)el=Math.asin(light.sun.y)/RAD;if(s){cloud=s.cloud;fog=s.fog;dust=s.dust;smog=Math.max(s.haze??s.smog,dust*.7);rain=s.rain;snow=s.snowfall;storm=s.storm*s.rain;flash=s.flash>0?s.flash*(.7+.3*Math.sin(s.flash*61)):0;power=s.power}
  const lit=ss(-9,17,el),day=lit**.8,night=1-ss(-8,4,el),low=ss(-9,1,el)*(1-ss(7,24,el)),thick=Math.min(1,cloud*.92+fog),glow=night*power*(.35+.65*Math.min(1,cloud*.6+smog+fog)),rift=(s?.gap??0)*ss(-8,-1,el)*(1-ss(9,20,el)),thin=thick*(1-.9*rift);/* rift: the sun stands in the strip under the clouds */
- // ---- the sun, and after it the moon. The direction moves in steps of half a degree: between them the shadows stand still
+ // ---- the sun, and after it the moon. The direction moves in steps of a twentieth of a degree, less than a texel at the foot of a tree: larger ones are seen as a jerk of all shadows
  const moon=el<-5,E=(moon?47:Math.max(5,el))*RAD,B=(moon?205:az)*RAD;T.dir.set(Math.sin(B)*Math.cos(E),Math.sin(E),-Math.cos(B)*Math.cos(E));
- if(!light.fixed&&T.dir.dot(sunDir)<.99996){sunDir.copy(T.dir);sun.copy(T.dir);L.position.copy(T.dir)}
+ if(!light.fixed&&T.dir.dot(sunDir)<.9999997){sunDir.copy(T.dir);sun.copy(T.dir);L.position.copy(T.dir)}
  if(moon){L.color.copy(T.moon);L.intensity=.42*ss(-5,-11,el)*(1-.9*thick)*(1-.6*smog)}
  else{L.color.copy(light.sunCol);if(el<31)L.color.lerp(T.sunLow,(1-ss(1,27,el))*.85);else L.color.lerp(T.sunHigh,ss(31,46,el)*.6);L.intensity=light.sun0*(1-.12*low)*(ss(-2.5,11,el)+.42*rift*ss(-3,2,el))*(1-.96*thin)*(1-.6*Math.min(1,smog))}
  // ---- the light of the sky: how much, and its colour

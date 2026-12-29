@@ -1,9 +1,7 @@
 // Cycle lanes in the last row beside the kerb: the posts between them and the cars, their marks, and where both break off. Which street has one says `cycle` in the small file of its zone
 // (zones/README.md); street.js leaves the row to the bicycles. Everything is counted in metres along the lane from its first point, so the tiles agree with each other without asking.
-import {CYCLE} from './zones/index.js';import {TILE} from './sim.js';
+import {CYCLE,rows} from './zones/index.js';import {TILE} from './sim.js';
 const STEP=7;// metres between the posts
-/** all rows of a street of this width, the rule of scheme() in street.js */
-const rows=l=>l.flags&1?Math.max(1,Math.round(l.w/3.35)):2*Math.max(1,Math.round(l.w/6.7));
 /** adds T.cycle = {posts:[[x,z]], marks:[arguments of mark() in ground.js]} or null, and the posts to the things one runs into */
 export function cycle(T,X,Z){if(T.cycle!==undefined)return;T.cycle=null;const posts=[],marks=[];
  for(const C of CYCLE){const to=(a,b)=>{const p=a+X-C.x,q=b+Z-C.z;return[p*C.ux+q*C.uz,q*C.ux-p*C.uz]},own=T.lines.filter(l=>l.cls<4&&C.has(l.P,X,Z));if(!own.length)continue;const wide=Math.max(...own.map(l=>l.w))/2,cut=[],stops=[],bars=[];
@@ -17,7 +15,7 @@ export function cycle(T,X,Z){if(T.cycle!==undefined)return;T.cycle=null;const po
   const askew=s=>cut.some(c=>c[2]&&s>=c[1]&&s<c[1]+10);
   // green patches a metre and a half before and behind the streets and drives, where nothing else interrupts the lane
   const signs=cut.filter(c=>c[2]).flatMap(c=>[c[0]-2.8,c[1]+2.8]).filter(s=>![-1.3,0,1.3].some(d=>open(s+d)));
-  for(const l of own){l.lanes=rows(l);/* the marks of the cars follow the cars */const edge=l.w/2-l.w/l.lanes,post=edge+.2,mid=(post+.22+l.w/2)/2,P=l.P;
+  for(const l of own){l.lanes=rows(l.w,l.flags&1);/* the marks of the cars follow the cars */const edge=l.w/2-l.w/l.lanes,post=edge+.2,mid=(post+.22+l.w/2)/2,P=l.P;
    for(let i=0;i+3<P.length;i+=2){const a=to(P[i],P[i+1]),b=to(P[i+2],P[i+3]),lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0]);if(hi-lo<.05)continue;const g=b[0]>a[0]?1:-1,d=Math.hypot(P[i+2]-P[i],P[i+3]-P[i+1]),ux=(P[i+2]-P[i])/d*g,uz=(P[i+3]-P[i+1])/d*g;
     /* s metres along the lane, o to the right of the middle of the street */const at=(s,o)=>{const t=(s-a[0])/(b[0]-a[0]);return[P[i]+(P[i+2]-P[i])*t-uz*o,P[i+1]+(P[i+3]-P[i+1])*t+ux*o]},put=(s,o,l,w,c=0)=>marks.push([...at(s,o),ux,uz,l,w,c]);
     for(let k=Math.ceil(lo/STEP);k*STEP<hi;k++){if(open(k*STEP)||askew(k*STEP))continue;const p=at(k*STEP,post);if(p[0]>=0&&p[1]>=0&&p[0]<TILE&&p[1]<TILE)posts.push(p)}
