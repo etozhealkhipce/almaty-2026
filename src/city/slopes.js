@@ -14,8 +14,8 @@ export function floorPlane(L,E,hg,X,Z){let lo=1e9,hi=-1e9,cx=0,cz=0,n=0,r=6;cons
  // no entrance lies under the ground
  let a=E.length?hi-DUG:lo+(hi-lo)*.6;for(const e of E)a=Math.max(a,y(e[0],e[1])-gx*(e[0]-cx)-gz*(e[1]-cz));a=Math.max(a,hi-DUG);return{a:a-gx*cx-gz*cz,gx,gz,drop:Math.max(0,a-lo)+.35}}
 const LV=(e,x,z)=>e.a+e.gx*x+e.gz*z;
-/** a porch in the air gets its foundation and steps down to the ground. A = point of the wall, t along it, n out of it; w wide, d deep, top = height of the porch over the floor; a = raster. Returns the number of steps */
-export function porch({trim,met},e,hg,X,Z,a,A,t,n,w,d,top,small){
+/** a porch in the air gets its foundation and steps down to the ground. A = point of the wall, t along it, n out of it; w wide, d deep, top = height of the porch over the floor; a = raster. Returns the number of steps. shop = {door:(x,z)=>true where another door has to stay free}: the steps keep off the pavement when they can, and more than three run along the wall */
+export function porch({trim,met},e,hg,X,Z,a,A,t,n,w,d,top,small,shop=null){
  const g=(x,z)=>hg.y(x+X,z+Z)+.14-LV(e,x,z),P=(u,v)=>[A[0]+t[0]*u+n[0]*v,A[1]+t[1]*u+n[1]*v],G=(u,v)=>g(...P(u,v)),B=(S,u,y,v,l,h,q,c)=>{const p=P(u,v);boxAt(S,p[0],y,p[1],t[0],t[1],l,h,q,c)};
  if(top-G(0,d)<.2&&top-G(w/2,d)<.2&&top-G(-w/2,d)<.2)return 0;
  const code=(u,v)=>{const p=P(u,v),i=p[0]/RES|0,j=p[1]/RES|0;return p[0]<0||p[1]<0||i>=N||j>=N?0:a[j*N+i]},bad=c=>c===1||c===3||c===4||c===9;
@@ -24,7 +24,7 @@ export function porch({trim,met},e,hg,X,Z,a,A,t,n,w,d,top,small){
  const col=small?OLD:CONC,low=Math.min(G(-w/2,d),G(w/2,d),G(-w/2,0),G(w/2,0));B(trim,0,(top+low-.3)/2-.004,d/2,w,top-low+.3,d,col);
  /** steps from the edge of the porch: along = +-1 beside the wall, 0 straight out */
  const run=side=>{const o=[];let y=top,s=0;for(;o.length<18;){const u=side?side*(w/2+s+TREAD/2):0,v=side?Math.min(d,1.5)/2+.1:d+s+TREAD/2,q=G(u,v);if(y-q<.2)break;y-=RISE;s+=TREAD;if(y-q<.03)y=q+.03;o.push([u,v,y,q,code(u,v),code(side?u:-w/2+.1,side?.4:v),code(side?u:w/2-.1,side?1.3:v)])}return o};
- let best=null,side=0;for(const s of[0,1,-1]){const o=run(s);if(o.every(q=>!bad(q[4])&&!bad(q[5])&&!bad(q[6]))){best=o;side=s;break}}
+ let best=null,side=0,cost=1e9;for(const s of[0,1,-1]){const o=run(s);if(!o.every(q=>!bad(q[4])&&!bad(q[5])&&!bad(q[6])))continue;const c=shop?(o.some(q=>shop.door(...P(q[0],q[1])))?50:0)+o.filter(q=>q[4]===2).length+(s?.5:o.length>3?1:0):0;if(c<cost){cost=c;best=o;side=s}}
  if(!best){best=run(0);const k=best.findIndex(q=>bad(q[4]));if(k>=0)best.length=k}
  const sw=side?Math.min(d,1.5)-.2:Math.min(w,small?1.6:2.2);
  for(const[u,v,y,q]of best)if(side)B(trim,u,(y+q-.35)/2,v,TREAD,y-q+.35,sw,col);else B(trim,u,(y+q-.35)/2,v,sw,y-q+.35,TREAD,col);
