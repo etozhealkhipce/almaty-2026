@@ -6,14 +6,8 @@ Licences: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC0 1.0](h
 
 | in the game | original | author | licence | taken from |
 |---|---|---|---|---|
-| `bench` | [Park bench (Game ready)](https://sketchfab.com/3d-models/fd4d821a9e5f46cab786d4530133fc30) | PT34 | CC BY 4.0 | Objaverse |
-| `bench_cast` | [Classic Park Bench (Low Poly)](https://sketchfab.com/3d-models/01a5b64427984632bb44242da3813bb1) | Berk Gedik | CC BY 4.0 | Objaverse |
 | `bench_iron` | [Bench](https://sketchfab.com/3d-models/43dfa2813779487b9d1bb36b7c1a321c) | Andrew_Fox | CC BY 4.0 | Objaverse |
 | `bench_slab` | [Bench -  street furniture](https://sketchfab.com/3d-models/2eec0b2d47f94db38ea31e8c3d2aab07) | YouniqueĪdeaStudio | CC BY 4.0 | Objaverse |
-| `bin` | [Public Trash Bin 1](https://sketchfab.com/3d-models/3057e7f5b6c441fcb67c44e68d77dd38) | Elasta Kristya (luca3d) | CC BY 4.0 | [sand3d-objaverse](https://huggingface.co/datasets/Sandflow/sand3d-objaverse), Sandflow, CC BY 4.0 |
-| `bin_stone` | [street trash can](https://sketchfab.com/3d-models/0debf0ba50304951b32b44c7578468dd) | YouniqueĪdeaStudio | CC BY 4.0 | Objaverse |
-| `container` | [Garbage Contained Full](https://sketchfab.com/3d-models/e6eb5b2c6d2846b4be80a737cc5f75c8) | Reshca | CC BY 4.0 | Objaverse |
-| `container_dark` | [Dumpster](https://sketchfab.com/3d-models/317db7ebeda147b2b99424a95c8385b8) | erik.sw.19 | CC BY 4.0 | Objaverse |
 | `stop` | [Bus stop](https://sketchfab.com/3d-models/1ff7401eb178451b94257d1f8f15fd62) | Víctor Hernández | CC BY 4.0 | Objaverse |
 | `stop_blue` | [Bus Stop](https://sketchfab.com/3d-models/001e4438fc2742ad81356aae14c94d4a) | Raid | CC BY 4.0 | Objaverse |
 | `swing` | [Abandoned Playground](https://sketchfab.com/3d-models/fee40d7bf3e24de5b694d7aa3486066a) | sergeilihandristov | CC BY 4.0 | Objaverse |
@@ -27,3 +21,7 @@ Licences: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC0 1.0](h
 | `lamp` | [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) | Josh Dean | CC0 1.0 | Poly Haven |
 | `rack` | [CC0 - Bicycle Stand 4](https://sketchfab.com/3d-models/597656d383f94bca8fa098905a126ee1) | plaggy | CC0 1.0 | Objaverse |
 | `kiosk` | [Simple 90's Kiosk](https://sketchfab.com/3d-models/a04e69a838054f7cb39a635943ab9b0d) | Vagabondare | CC BY 4.0 | Objaverse |
+
+## near.bin, near-c-*.avif, near-d-*.avif
+
+Bins, containers, sacks, benches, the feet of street lamps, gratings and litter are our own models, built by [tools/props/close](../../tools/props/close) (`near.mjs`); photographs of Almaty were only looked at. In the two pictures (`tex.py`) rust, scratched paint, wood and bare steel come from the scans `PaintedMetal004`, `PaintedMetal010`, `Rust007`, `PaintedWood008C` and `Metal041B` of [ambientCG](https://ambientcg.com) (Lennart Demes), [CC0 1.0](https://docs.ambientcg.com/license/), read on 29 December 2026; concrete and soil are those of `public/tex`, film and paper are computed.
