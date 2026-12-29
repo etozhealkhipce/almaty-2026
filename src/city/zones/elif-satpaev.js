@@ -6,7 +6,7 @@ import {F,B,P,S,L,M,O,SHOP} from './kit.js';
 const O3=(wall,o)=>P(3,wall,.45,{h:10.9,shape:1,roof:'#7d7a75',...o}),O2=(wall,o)=>O(wall,{h:7.8,roof:'#85827c',...o});
 export const houses=[
  // ---- the north side from west to east: the stone block with shops, the long panel house, four towers with turquoise glass, the tavern, the tyre shop and the filling station (its canopy is in draw)
- [-4656,2603,{lv:3,kind:4,k:12,sd:.4,wall:'#b9b1a2',h:11.6,shape:0,shops:1}],[-4579,2599,L(5,'#aaa395',.8,{h:16.6,shape:0,shops:2})],[-4477,2585,M(16,'#ddd3bf',.7)],[-4444,2586,M(14,'#b9b0a2',.7,{shops:1})],[-4488,2556,M(14,'#ddd3bf',.7)],[-4399,2561,M(14,'#e3d7bd',.7)],[-4373,2545,M(16,'#8f8a84',.7)],
+ [-4656,2603,{lv:3,kind:4,k:12,sd:.4,wall:'#b9b1a2',h:11.6,shape:0,shops:1}],[-4579,2599,L(5,'#aaa395',.8,{h:16.6,shape:0,shops:2})],[-4477,2585,M(16,'#ddd3bf',.7)],[-4444,2586,M(14,'#b9b0a2',.7,{shops:1})],[-4488,2556,M(14,'#ddd3bf',.7)],[-4399,2561,M(14,'#e3d7bd',.7)],[-4373,2545,M(16,'#d3c3a8',.7)],
  [-4402,2588,{lv:2,kind:4,k:8,sd:.5,wall:'#ad3f20',h:7.2,shape:1,roof:'#64301f',shops:2}],[-4379,2586,SHOP(1,'#b3ab9b',{h:5.2,shape:0})],[-4361,2579,SHOP(1,'#a9a69f',{h:4.4,shape:0})],[-4356,2581,{gone:true,pass:true}],[-4351,2581,{gone:true}],
  // east of Zharokov: shell stone behind old elms, the low shop between the houses, the house with a red roof behind its fence, slabs of nine storeys at Auezov
  [-4285,2576,S(4,'#ada392',{h:13.8,shape:1,roof:'#85827c',shops:1})],[-4251,2572,SHOP(1,'#b3a288',{h:5.6,shape:0})],[-4184,2566,S(5,'#a39484',{h:16.4,shape:1,roof:'#7b7874',shops:2})],[-4093,2533,{lv:3,kind:4,k:8,sd:.5,wall:'#d9d0c2',h:10.8,shape:1,roof:'#8f2b30'}],
