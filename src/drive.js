@@ -44,7 +44,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    *  seconds of quiet riding or waiting · a moving car or a walker is close */wish:0,rock:0,rough:0,ahead:0,calm:0,near:false,
   /** the whole pitch of the machine as drawn, nose up + */pitch:0,drift:0,slip:0,airT:0,
   /** 1: he is about to fall and can still save it (let go of the gas, brake or steer away) · 0..1 how spent he is · his breath, rad, 0 = breathing in */upset:0,tired:0,breath:0,/** 0..1: the push off the mark */surge:0,/** 0..1: how near the tyres are to letting go, over the edge at 1 · what is left of his strength for a sprint · watts he puts in now · metres per second that a hill has given him */warn:0,reserve:1,watts:0,hill:0,/** 1 → 0 while he springs back onto the bike after a fall */rise:0,
-  vault:0,/** false: after a fall he gets up on foot, as when somebody shoves him while walking */quick:true,
+  vault:0,/** false: after a fall he gets up on foot, R (reset) puts him back on the bicycle. true: he is in the saddle again by himself */quick:false,
   /** below 1 for a moment after a wipe-out: main.js slows the whole world by it */
   get timeScale(){return slowT<=0?1:slowT>.12?slowK:1-(1-slowK)*slowT/.12},
   get mode(){return base==='ragdoll'?'ragdoll':locks.size?'busy':base},get base(){return base},get mounting(){return mounting>0}};
@@ -419,6 +419,9 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  me.canMount=()=>{if(base!=='foot'||locks.size)return false;const m=WB*.5,x=bike.x-Math.sin(bike.a)*m,z=bike.z-Math.cos(bike.a)*m;const d=Math.hypot(me.x-x,me.z-z);if(d<3)return true;
   if(d>26||!bike.down)return false;for(let k=.6;k<d-.6;k+=.25)if(hit(me.x+(x-me.x)*k/d,me.z+(z-me.z)*k/d))return true;return false}; // thrown over a fence: the bike behind it stays within reach
  /** F on foot: he walks to the nearer side of the bicycle and gets on; F once more on the way there: he thinks better of it. A bicycle that lies there, or stands where he cannot get beside it, is under him at once */
+ /** R: on the bicycle again at the place where he is, lying, walking or stuck; false while somebody holds him */
+ me.reset=()=>{if(locks.size)return false;const x=me.x,z=me.z,fell=base==='ragdoll',near=Math.hypot(bike.x-x,bike.z-z)<6;doll?.remove();doll=null;rag.points=rag.flat=null;rag.up=rag.t=0;rag.riding=false;if(fell)emit('up',{x,z,quick:true});
+  me.place(x,z,base==='ride'?me.a:wayOut(x,z,me.a));me.rise=near&&fell?1:0;grace=1.6;spaceOld=true;emit('mount',{x:me.x,z:me.z,quick:true});return true};
  me.mount=()=>{if(walkTo){walkTo=null;return false}if(!me.canMount())return false;
   if(!bike.down){const near=(me.x-bike.x)*-Math.cos(bike.a)+(me.z-bike.z)*Math.sin(bike.a)>=0?1:-1;
    for(const s of[near,-near]){const b=beside(s);if(!foot.free(b.x,b.z))continue;
