@@ -60,7 +60,7 @@ node tools/places/look.cjs dist shots views.json 1280x720                 # св
 node tools/cars/look.mjs shots/car.png tucson+vaz 34,side                 # машины без игры и без браузера, нужен Blender, см. docs/CARS.md
 ```
 
-`views.json`: `[{"name":"abaya","cam":[x,метры_над_землёй,z],"to":[x,метры,z],"hour":17,"fov":58}]`. Если есть видеокарта, добавь `GPU=1`: без неё один вид рисуется минуту и дольше. Папка `shots/` в git не попадает. Свет, дымку и цвет суди только с полной картинкой: `"query":"?lite&post&shadow&nolock"` в первом виде. Ещё в виде можно задать `"weather":"rain"` и `"shade":true` (одна тень в углах).
+`views.json`: `[{"name":"abaya","cam":[x,метры_над_землёй,z],"to":[x,метры,z],"hour":17,"fov":58}]`. Если есть видеокарта, добавь `GPU=1`: без неё один вид рисуется минуту и дольше. Папка `shots/` в git не попадает. Поле `"look":0…3` в любом виде выбирает вариант света и материалов (`src/light.js`, `LOOK`), в адресе это `?look=2`. Свет, дымку и цвет суди только с полной картинкой: `"query":"?lite&post&shadow&nolock"` в первом виде. Ещё в виде можно задать `"weather":"rain"` и `"shade":true` (одна тень в углах).
 
 ## Координаты
 

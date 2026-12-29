@@ -10,7 +10,7 @@ await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
 export const LOOKS = [
   [['sedan', 62], ['tucson', 14], ['duster', 7], ['prius', 12], ['tesla', 5]],
-  [['tucson', 46], ['duster', 18], ['patrol', 20], ['q7', 16]],
+  [['tucson', 36], ['santafe', 20], ['duster', 14], ['patrol', 16], ['q7', 14]],
   [['vaz', 58], ['duster', 24], ['micra', 18]],
   [['rosa', 1]],
   [['gazelle', 57], ['ducato', 22], ['sprinter', 21]],

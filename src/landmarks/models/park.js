@@ -1,4 +1,4 @@
-// The park of the 28 guardsmen: the Memorial of Glory (1975) and the square round the wooden cathedral (the cathedral itself is src/cathedral.js).
+// The park of the 28 guardsmen: the Memorial of Glory (1975). The square of the cathedral is in src/square, the cathedral itself is src/cathedral.js.
 // Outlines of walls, lawns and paths: © OpenStreetMap contributors, ODbL. Everything else after photographs. No gags here.
 import {mat,ring,grow,rnd} from '../kit.js';import {sculpt,man,horse,move} from '../sculpt.js';import {letters,LEAF,SPR,tub} from '../parts.js';
 const{PI,sin,cos,hypot,atan2,max,min,round,floor}=Math;
@@ -55,14 +55,3 @@ export function glory(K,site){const q=K.q,g=(x,z)=>K.gnd(x,z),W=P=>K.w([P])[0],R
   }
  // ---- junipers by the plinth, tubs
  if(q)for(const[x,z,r]of[[168.6,-21.3,1.1],[169.2,-3.8,1.2],[167.2,-23,.9],[167.6,-2.4,.9]]){const[a,b]=W([x,z]);K.ball(SPR,a,g(a,b)+r*.75,b,r,9,.95)}for(const[x,z]of[[172,-21.6],[173.2,-4.6]]){const[a,b]=W([x,z]);tub(K,a,g(a,b)+.17,b,.75,'#d9d6cc')}void LEAF}
-/** the square of the cathedral: slabs all round it, lawns with kerbs, roses in front of the porch, turquoise benches, lamps */
-export function sobor(K){const g=(x,z)=>K.gnd(x,z),W=P=>ring(K.w(P)),lay=(m,P,u,holes=[])=>K.flat(m,W(P),0,{holes:holes.map(h=>W(h).reverse()),dy:(x,z)=>g(x,z)+u});
- const EAST=[[9.8,15.1],[12.1,19.7],[29.6,18],[25.1,-21.8],[7.6,-20.3],[8.1,-12.9],[15.3,-13.5],[17.5,-13.7],[17.9,-8.5],[19.7,-8.6],[21.1,8.6],[19.5,8.7],[19.7,11.1],[19.9,14.3],[17.6,14.5]],NW=[[-35,-2.7],[-29.5,-16.7],[-9.9,-18.4],[-9.5,-11.4],[-12.6,-11.2],[-12.1,-4.6],[-27.1,-3.4]],SO=[[-36.1,29.3],[-35.3,42.5],[27.5,35.2],[31,30.3],[29.6,22.7],[20,23.3],[12.2,28.7],[-2.7,30.3],[-11.1,27]],SH=[[-23.5,15.7],[-14.7,14.9],[-14.2,22.4],[-22.8,23.1]],BED=[[-51.8,16.6],[-52.1,19.4],[-80.7,12.7],[-81.1,4.8],[-54,-3.9],[-53.1,-1.9],[-56.5,2.2],[-57.3,4.3],[-57.8,7.3],[-57.1,10.5],[-55.4,13.1]],
-  OUT=[[-42.7,-13],[-30,-23],[1,-25],[27,-27],[29.2,-26],[35.8,38.6],[-39,48.5],[-45,48],[-43,30],[-51,22],[-51.6,16],[-56.6,11],[-57.4,6],[-55,0]];
- lay(PV,OUT,.19,[EAST,NW,SO,SH]);const kerb=P=>{const Q=W(P);K.sweep;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];K.on(a,b,0,l=>{const n=max(1,round(l/8));for(let k=0;k<n;k++){const y=x=>g(b[0]+(a[0]-b[0])*x/l,b[1]+(a[1]-b[1])*x/l),x0=l*k/n,x1=l*(k+1)/n,p=y(x0),r=y(x1);K.quad(ST,[x0,p,.0],[x1,r,.0],[x1,r+.32,.0],[x0,p+.32,.0]);K.quad(ST,[x0,p+.32,0],[x1,r+.32,0],[x1,r+.32,-.16],[x0,p+.32,-.16]);K.quad(ST,[x1,r,-.16],[x0,p,-.16],[x0,p+.32,-.16],[x1,r+.32,-.16])}})}};for(const P of[EAST,NW,SO,SH,BED])kerb(P);
- // roses: a wide bed west of the porch, a strip along the southern lawn
- const Q=W(BED),inside=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c},RO=['#a83040','#c9606a','#e0d4c0'].map(c=>mat('plaster',c,'leaf')),R=K.R;K.flat(SOIL,Q,0,{dy:(x,z)=>g(x,z)+.2});if(K.q)for(let x=Q.reduce((a,p)=>min(a,p[0]),1e9)+.5;x<Q.reduce((a,p)=>max(a,p[0]),-1e9);x+=.8)for(let z=Q.reduce((a,p)=>min(a,p[1]),1e9)+.5;z<Q.reduce((a,p)=>max(a,p[1]),-1e9);z+=.95){if(!inside(x,z,grow(Q,-.6)))continue;const u=x+(R()-.5)*.3,v=z+(R()-.5)*.3,y=g(u,v)+.2;K.ball(LEAF,u,y+.18,v,.3,5,.8);for(let k=0;k<2;k++)K.ball(RO[((floor(u*.14+v*.1)%3)+3)%3],u+(R()-.5)*.36,y+.4+R()*.08,v+(R()-.5)*.36,.065,4)}
- bed(K,...K.w([[-35.4,31.2],[-11.5,28.8]]),1.3,FLR,(x,z)=>g(x,z)+.13);bed(K,...K.w([[-11,28.8],[12,30.6]]),1.3,RO[1],(x,z)=>g(x,z)+.13);
- // benches face the church, lamps with globes between them
- if(K.q){for(const[x,z,a]of[[-44,24,2.3],[-41,30,1.9],[-38.7,-13.5,.9],[-34,-18.5,.6],[-24,-21.8,.05],[-14,-22.6,.05],[4,-23.6,.05],[14,-24.4,.05],[30.6,-14,-1.5],[31.6,-4,-1.5],[32.6,6,-1.5],[33.4,14,-1.5],[-30,26.3,3.05],[-23,25.6,3.05],[-3,27.8,3.14],[5,27.2,3.14]]){const[u,v]=K.w([[x,z]])[0];bench(K,u,g(u,v)+.19,v,a)}
-  for(const[x,z]of[[-46,-9],[-48,16.5],[-38,27.4],[-19,24.6],[9,25.6],[31,20],[30.8,-20],[9,-24],[-19,-22.4]]){const[u,v]=K.w([[x,z]])[0];K.globe(u,g(u,v)+.1,v,3.9,3)}}}
