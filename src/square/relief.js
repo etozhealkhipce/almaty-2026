@@ -1,10 +1,10 @@
-// How high the ground of the square lies over the terrain, at every point: lawns with bumps, hollows and worn corners, kerb stones that have moved, sunk paving, loose slabs.
+// How high the ground of the square lies over the terrain, at every point: lawns with bumps, hollows and worn corners, sunk paving, loose slabs.
 // One function for the picture (ground.js, build.js) and for the wheels and the rider on foot (src/jolt/layers.js). No three, no random numbers: the same everywhere, always.
 import { LAWNS, PAVERS, TERRACE, COVERS, WORN, SUNK, LOOSE, TREES, BOX, toUV, inside, inArea } from './plan.js';
 import { CHURCH } from './church.js'; import { lump, ss } from '../relief.js';
 const { floor, min, max, hypot, exp, cos } = Math;
 /** paving, kerb over the paving, soil over the paving behind a kerb, width of a kerb stone */
-export const PAVE = .14, KERB = .11, SOIL = .075, STONE = .16;
+export const PAVE = .14, KERB = .11, SOIL = .075, STONE = .17;
 export const hash = (a, b, k = 0) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(k, 974634777); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** value noise, -1…1 */
@@ -15,9 +15,6 @@ const has = (b, x, z) => x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3];
 export const edge = (P, x, z) => { let d = 1e9, e = 0, t = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], az = P[j][1], dx = P[i][0] - ax, dz = P[i][1] - az, u = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), q = hypot(x - ax - dx * u, z - az - dz * u); if (q < d) { d = q; e = j; t = u; } } return { d, e, t }; };
 const L = LAWNS.map((l, i) => ({ ...l, i, b: box(l.P) })), TB = box(TERRACE.P), CB = box(CHURCH);
 export const lawnAt = (x, z) => { for (const l of L) if (has(l.b, x, z) && inside(x, z, l.P)) return l; return null; };
-/** stones of a kerb are about a metre long; each has its own height (the odd one has sunk or lifted) */
-export const stones = (P, e) => max(1, Math.round(hypot(P[(e + 1) % P.length][0] - P[e][0], P[(e + 1) % P.length][1] - P[e][1])));
-export const stoneLift = (l, e, k) => { const h = hash(l * 64 + e, k, 3); return (h - .5) * .014 + (h > .93 ? .022 : h < .06 ? -.03 : 0); };
 /** a slab of the terrace: its lift and its lean */
 export const slab = (i, j) => { const h = hash(i, j, 11); return { gone: h > .985, y: (h - .5) * .012 + (hash(i, j, 12) > .94 ? .016 : 0) - (hash(i, j, 13) > .92 ? .02 : 0), a: (hash(i, j, 14) - .5) * .05, b: (hash(i, j, 15) - .5) * .05 }; };
 /** the squares of loose pavers: six by twelve pavers on the grid of the mesh (LAY). gone(r, c): that one is missing; r counts to the south, c to the east */
@@ -57,7 +54,7 @@ export function createRelief(trees = TREES) {
   function h(x, z) {
     if (!inArea(x, z)) return NaN; if (has(CB, x, z) && inside(x, z, CHURCH)) return PAVE;
     const l = lawnAt(x, z), f = fade(x, z); let y;
-    if (!l) y = paving(x, z); else { const e = edge(l.P, x, z); y = e.d < STONE ? PAVE + KERB + stoneLift(l.i, e.e, min(stones(l.P, e.e) - 1, floor(e.t * stones(l.P, e.e)))) : soil(l, x, z, e.d); }
+    if (!l) y = paving(x, z); else { const e = edge(l.P, x, z); y = e.d < STONE ? PAVE + KERB /* single stones that have sunk: kerbLift of src/city/index.js */ : soil(l, x, z, e.d); }
     return PAVE + (y - PAVE) * f;
   }
   return { h, soil: (l, x, z) => PAVE + (soil(l, x, z, edge(l.P, x, z).d) - PAVE) * fade(x, z), paving: (x, z) => PAVE + (paving(x, z) - PAVE) * fade(x, z) };

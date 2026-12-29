@@ -1,4 +1,4 @@
-import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';
+import {barMaterial,BAR} from './kerb.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
 function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
@@ -110,10 +110,10 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
   float gp=max(length(dFdx(vG)),length(dFdy(vG)));if(gp<.02){vec2 to=uWx[9].xz/max(.25,uWx[9].y);to*=min(1.,2.2/max(length(to),.01));float hi=dot(texture2D(map,vMapUv+vec2(to.x,-to.y)*.0028).rgb,vec3(.3,.6,.1));diffuseColor.rgb*=1.-clamp((hi-lum)*1.1,-.06,.2)*(1.-smoothstep(.006,.02,gp));}
   diffuseColor.rgb=litter(diffuseColor.rgb,vG,1.45);}`,norm:'normal=reliefN(normal,vG,1.);'})));
  G.add(looseLeaves(den));
- const conc=new THREE.MeshStandardMaterial({map:tex('Concrete034_Color',true,.5),normalMap:tex('Concrete034_NormalGL',false,.5),color:0xc4c0b8,roughness:.95,side:2});
+ const conc=new THREE.MeshStandardMaterial({map:tex('Concrete034_Color',true,.5),normalMap:tex('Concrete034_NormalGL',false,.5),color:0xc4c0b8,roughness:.95,side:2});conc.onBeforeCompile=barMaterial;
  const ar=flat(W.aryk,-.42,new THREE.MeshStandardMaterial({color:0x4a4436,roughness:.35,map:tex('Ground037_Color',true,.5)}));G.add(ar);
- const e=new Geo(),strip=(r,y0,y1,w)=>{const n=r.length/2;let s=0;for(let i=0;i<n-1;i++){const ax=r[2*i],az=r[2*i+1],bx=r[2*i+2],bz=r[2*i+3],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const nx=-(bz-az)/L,nz=(bx-ax)/L;e.quad([ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az],[nx,0,nz],[s,0,s+L,0,s+L,y1-y0,s,y1-y0]);if(w)for(const g of[1]){const ox=-nx*w*g,oz=-nz*w*g;e.quad([ax,y1,az],[bx,y1,bz],[bx+ox,y1,bz+oz],[ax+ox,y1,az+oz],[0,1,0],[s,0,s+L,0,s+L,w,s,w])}s+=L}};
- for(const r of W.roadEdge)strip(r,0,.165,.17);for(const r of W.arykEdge)strip(r,-.42,.17,-.13);
+ const e=new Geo(),strip=(r,y0,y1,w,up)=>{const n=r.length/2;let s=0;for(let i=0;i<n-1;i++){const ax=r[2*i],az=r[2*i+1],bx=r[2*i+2],bz=r[2*i+3],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const nx=-(bz-az)/L,nz=(bx-ax)/L,ya=y1+(up?up(ax,az):0),yb=y1+(up?up(bx,bz):0);e.quad([ax,y0,az],[bx,y0,bz],[bx,yb,bz],[ax,ya,az],[nx*BAR,0,nz*BAR],[s,0,s+L,0,s+L,y1-y0,s,y1-y0]);if(w)for(const g of[1]){const ox=-nx*w*g,oz=-nz*w*g;e.quad([ax,ya,az],[bx,yb,bz],[bx+ox,yb,bz+oz],[ax+ox,ya,az+oz],[0,BAR,0],[s,0,s+L,0,s+L,w,s,w])}s+=L}};
+ for(const r of W.roadEdge)strip(r,0,.165,.17);for(const r of W.arykEdge)strip(r,-.42,.17,-.13);for(const r of W.square?.kerbs||[])strip(r,0,.165,.17,W.square.up);/* src/square/ground.js */
  const em=new THREE.Mesh(e.build(),conc);em.receiveShadow=true;G.add(em);
  // markings
  const mk=new Geo(),paint=new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,transparent:true,depthWrite:false});

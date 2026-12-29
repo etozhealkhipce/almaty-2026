@@ -1,7 +1,9 @@
 // The lawns of the old centre for relief.js: there are no tiles, the ground is the mesh of world.json on a sheared plane. Edges come from that mesh, trunks from the list of trees, and
 // what stands there (benches, lamps, posts, walls) from solids.js, when it is ready. The square of the cathedral brings its own ground: there only the grass is ours. It asks
 // W.square.h(x, z)     height over the terrain, NaN outside of the square
+// W.square.kerbs      lines of its kerbs, the side of the paving as in W.roadEdge; W.square.up(x, z): how much higher than kerbs of a road they lie
 // W.square.lawn(x, z)  metres to the kerb of the lawn, below 0 where no grass grows (optional; without it the raster decides)
+import { Edges, packEdges } from './kerb.js';
 import { FAR } from './relief.js';
 const B = 4, key = (x, z) => Math.floor(x / B) * 8192 + Math.floor(z / B);
 /** W: world.json as it is drawn; at(x, z): raster of the centre */
@@ -22,8 +24,13 @@ export function createCentre(W, at) {
     for (let r = 1; r < 3; r++) for (let k = 0; k < 4; k++) { const e = r * .4, s = at(x + (k === 0 ? e : k === 1 ? -e : 0), z + (k === 2 ? e : k === 3 ? -e : 0)); if (s === 4) return Math.min(d, e - .35); }
     if (still && d > .1) for (let k = 0; k < 9; k++) { const e = k === 0 ? 0 : k < 5 ? .35 : .7, a = k * 1.5708 + (k > 4 ? .785 : 0), h = still(x + Math.cos(a) * e, z + Math.sin(a) * e); if (h && info.what !== 'tree') { d = Math.min(d, k === 0 ? .1 : e); break; } } // it stands on level ground
     return d; }
+  // kerbs and lips of ditches as ground.js draws them, worn by the kind of street beside them (wider than 11 m .3, small .65, none 1)
+  const rings = [[W.roadEdge, 0], [W.arykEdge, 1], [W.square?.kerbs, 0]]; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [L] of rings) for (const r of L || []) for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); z0 = Math.min(z0, r[k + 1]); z1 = Math.max(z1, r[k + 1]); } x0 = Math.floor(x0 / 8) * 8; z0 = Math.floor(z0 / 8) * 8;
+  const K = new Edges(), wide = new Map(); for (const [L, kind] of rings) for (const r of L || []) for (let k = 0; k + 3 < r.length; k += 2) K.add(r[k] - x0, r[k + 1] - z0, r[k + 2] - x0, r[k + 3] - z0, kind, kind === 1);
+  for (const s of W.streets || []) { const w = s.w > 11 ? .3 : .65, h = s.w / 2 + 5; for (let k = 0; k + 3 < s.P.length; k += 2) { const dx = s.P[k + 2] - s.P[k], dz = s.P[k + 3] - s.P[k + 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 6)); for (let t = 0; t <= n; t++) { const x = s.P[k] + dx * t / n, z = s.P[k + 1] + dz * t / n; for (let a = Math.floor((x - h) / 8); a <= (x + h) / 8; a++) for (let b = Math.floor((z - h) / 8); b <= (z + h) / 8; b++) { const q = a * 8192 + b; if (!(wide.get(q) <= w)) wide.set(q, w); } } } }
+  const kerb = packEdges(K, x0, z0, x1 - x0 + 1, z1 - z0 + 1, (x, z) => wide.get(Math.floor((x + x0) / 8) * 8192 + Math.floor((z + z0) / 8)) ?? 1);
   return {
-    hg: { y: (x, z) => gx * x + gz * z, slope: (x, z, o) => { o[0] = gx; o[1] = gz; return o; } }, piece() {},
+    kerb, hg: { y: (x, z) => gx * x + gz * z, slope: (x, z, o) => { o[0] = gx; o[1] = gz; return o; } }, piece() {},
     /** solids.js, as soon as it is there */ things(s) { still = s.still; info = s.info; },
     look(x, z, o, shape, R) {
       if (own) { const h = own(x, z); if (h === h) { const l = W.square.lawn ? W.square.lawn(x, z) : at(x, z) === 0 ? 1 : -1; o[0] = h - .13; o[1] = 0; o[2] = l; o[3] = 1; return o; } }

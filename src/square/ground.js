@@ -2,13 +2,16 @@
 // trees, bushes and things to run into at their measured places, the raster behind at(x, z). The paving itself is drawn by build.js when somebody comes near; until then, or if its
 // file does not come, the plain paving of the map lies there, five centimetres lower.
 import { AREA, BOX, LAWNS, TREES, BUSHES, BEDS, LAMPS, POLES, EYES, BENCHES, PLANKS, BINS, HEDGES, FLOWERS, STANDS, BOOTHS, SHOP, WORN, inArea, inside } from './plan.js';
-import { CHURCH } from './church.js'; import { FORE, POSTS, WALLS } from './gate-plan.js'; import { createRelief, lawnAt, edge, hash, STONE } from './relief.js'; import { cells, normals } from './mesh.js';
+import { CHURCH } from './church.js'; import { FORE, POSTS, WALLS } from './gate-plan.js'; import { createRelief, lawnAt, edge, hash, fade, PAVE, KERB, STONE } from './relief.js'; import { cells, normals } from './mesh.js';
 export { AREA };
 const { hypot, floor, max, min } = Math;
 /** hedges and flower beds in the form of a tile of src/plants.js: leaves round the dark boxes of build.js. y(x, z): height of the soil in the world */
 const green = (h, W) => { const cut = H => { const [ht, w, ...P] = H, o = [ht + .02]; for (let i = 0; i + 3 < P.length; i += 2) { const n = max(1, Math.round(hypot(P[i + 2] - P[i], P[i + 3] - P[i + 1]) / 2.4)); for (let k = 0; k < n; k++) o.push(P[i] + (P[i + 2] - P[i]) * k / n, P[i + 1] + (P[i + 3] - P[i + 1]) * k / n); } o.push(P.at(-2), P.at(-1)); o.w = w + .1; return o; };
   return { k: 'square', X: 0, Z: 0, y: (x, z) => W.slope[0] * x + W.slope[1] * z + h(x, z) - .05, sim: { hedges: HEDGES.map(cut), beds: FLOWERS } }; };
-/** metres to the kerb of the lawn, below 0 where no grass grows: paving, beds, trodden corners, the foot of a trunk. src/relief-centre.js sets the blades by it */
+/** the kerbs as lines, in pieces of at most two metres, the paving on the side that src/ground.js expects. None where a lawn meets the church, another lawn or the border of the box */
+function kerbLines() { const out = []; for (const l of LAWNS) { let P = l.P; if (P.reduce((s, p, i) => { const n = P[(i + 1) % P.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0) > 0) P = [...P].reverse(); let run = null; const end = () => { if (run?.length > 2) out.push(run); run = null; };
+  for (let e = 0; e < P.length; e++) { const A = P[e], B = P[(e + 1) % P.length], L = hypot(B[0] - A[0], B[1] - A[1]); if (L < .02) continue; const n = max(1, Math.ceil(L / 2)), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L; for (let i = 0; i < n; i++) { const t = L * (i + .5) / n, x = A[0] + ux * t, z = A[1] + uz * t, ok = inArea(x, z, .6) && !inside(x - uz * .3, z + ux * .3, CHURCH) && !lawnAt(x - uz * .25, z + ux * .25); if (!ok) { end(); continue; } run ||= [A[0] + ux * L * i / n, A[1] + uz * L * i / n]; run.push(A[0] + ux * L * (i + 1) / n, A[1] + uz * L * (i + 1) / n); } } end(); } return out; }
+/** metres to the kerb of the lawn, below 0where no grass grows: paving, beds, trodden corners, the foot of a trunk. src/relief-centre.js sets the blades by it */
 const lawnOf = trees => { const bins = new Map(), key = (i, j) => i * 4096 + j, put = (x, z, r, o) => { for (let i = floor((x - r) / 4); i <= floor((x + r) / 4); i++) for (let j = floor((z - r) / 4); j <= floor((z + r) / 4); j++) { const k = key(i, j); bins.has(k) || bins.set(k, []); bins.get(k).push(o); } };
   for (const w of WORN) put(w[0], w[1], w[2], [w[0], w[1], w[2] * .62]); for (const t of trees) if (inArea(t[0], t[1])) put(t[0], t[1], 1, [t[0], t[1], .2 + t[2] * .02]);
   const P = [...BEDS.map(b => b.P), ...FLOWERS.map(b => [0, 2, 4, 6].map(k => [b[k], b[k + 1]]))].map(p => [min(...p.map(q => q[0])), min(...p.map(q => q[1])), max(...p.map(q => q[0])), max(...p.map(q => q[1])), p]);
@@ -47,7 +50,7 @@ export function squareGround(W) {
   add(pave, { v: AREA.flat(), y: [.09, .09, .09, .09], i: [0, 1, 2, 0, 2, 3] });
   const seen = drawn(), h = (x, z) => { const l = lawnAt(x, z); if (l && inArea(x, z) && !inside(x, z, CHURCH) && edge(l.P, x, z).d >= STONE) { const y = seen.at(x, z); if (y === y) return y; } return R.h(x, z); };
   for (const l of LAWNS) { const g = cells(l.P, l.fine ? .8 : 2, (x, z) => R.soil(l, x, z), { box: BOX }); add(grass, g); seen.add(g); }
-  const out = { ...W, square: { ...R, h, lawn: lawnOf(trees), green: green(h, W), benches: BENCHES, bins: BINS.map(b => [b[0], b[1], hash(b[0] * 9, b[1] * 9, 7) * 6.28]) }, pave, grass: { ...grass, n: normals(grass) }, aryk: W.aryk, trees, shrubs: (W.shrubs || []).filter(b => !inArea(b[0], b[1]) || lawnAt(b[0], b[1])?.wood).concat(bushes().map(b => b.slice(0, 4))), lamps: W.lamps.filter(l => !inside(l[0], l[1], FORE) && !inArea(l[0], l[1]) || lawnAt(l[0], l[1])?.wood && !POLES.some(p => hypot(p[0] - l[0], p[1] - l[1]) < 12)), walls: (W.walls || []).concat(walls), posts,
+  const out = { ...W, square: { ...R, h, lawn: lawnOf(trees), kerbs: kerbLines(), up: (x, z) => KERB * fade(x, z) + PAVE - .165, green: green(h, W), benches: BENCHES, bins: BINS.map(b => [b[0], b[1], hash(b[0] * 9, b[1] * 9, 7) * 6.28]) }, pave, grass: { ...grass, n: normals(grass) }, aryk: W.aryk, trees, shrubs: (W.shrubs || []).filter(b => !inArea(b[0], b[1]) || lawnAt(b[0], b[1])?.wood).concat(bushes().map(b => b.slice(0, 4))), lamps: W.lamps.filter(l => !inside(l[0], l[1], FORE) && !inArea(l[0], l[1]) || lawnAt(l[0], l[1])?.wood && !POLES.some(p => hypot(p[0] - l[0], p[1] - l[1]) < 12)), walls: (W.walls || []).concat(walls), posts,
   };
   return out;
 }
