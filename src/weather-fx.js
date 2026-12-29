@@ -1,7 +1,7 @@
 // What the weather looks like: rain and snow round the lens, splashes, spray, drops on the glass, lamps and headlights at night with their streaks on the wet road,
 // a bolt, water in the ditches, umbrellas. At most 10 draw calls, and only in bad weather or at night; fixed pools, no allocations per frame. Real world heights (gy added).
 // Wet ground, puddles, snow, ice and lamp light are not here: they are in every material through light.js. This module fills its uniforms (wx) and its map (wxMap).
-import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';
+import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';import {moves} from './still.js';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
 const DROPS=3400,SPLASH=420,SPRAY=240,FLARE=460,DECAL=460,LAMPS=220,BROLLY=36,SIZE=384;
 const COMMON=WX_PARS+'uniform float uT;uniform vec3 uCol;',OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -85,7 +85,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(ix,1));
   const m=new THREE.MeshStandardMaterial({color:0x3d3423,roughness:.08});m.customProgramCacheKey=()=>'weather-ditch';m.onBeforeCompile=s=>{s.uniforms.uT=uT;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   {vec3 w=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;vec2 q=w.xz*2.3+vec2(uT*.2,-uT*1.7);vec2 g=vec2(wxN(q+vec2(.3,0.))-wxN(q-vec2(.3,0.)),wxN(q+vec2(0.,.3))-wxN(q-vec2(0.,.3)))+.5*vec2(wxN(q*3.+.4)-wxN(q*3.-.4));normal=normalize((viewMatrix*vec4(g.x*.5,1.,g.y*.5,0.)).xyz);}`)};
-  water=new THREE.Mesh(g,m);water.receiveShadow=true;water.visible=false;(ctx.centre||world).add(water)}/* the ditches of the centre stand in its own sheared group */
+  water=moves(new THREE.Mesh(g,m));water.receiveShadow=true;water.visible=false;(ctx.centre||world).add(water)}/* the ditches of the centre stand in its own sheared group */
  // ---------------------------------------------------------------- umbrellas
  const um=(()=>{const p=[],n=[],c=[],ix=[],K=9,rim=.52,h=.2,v=(x,y,z,nx,ny,nz,s)=>{p.push(x,y,z);n.push(nx,ny,nz);c.push(s,s,s)};v(0,h,0,0,1,0,1);for(let i=0;i<=K*2;i++){const a=i/K/2*Math.PI*2,r=i%2?rim*.94:rim;v(Math.cos(a)*r*.62,h*.68,Math.sin(a)*r*.62,Math.cos(a)*.35,.93,Math.sin(a)*.35,i%2?.86:1);v(Math.cos(a)*r,0,Math.sin(a)*r,Math.cos(a)*.7,.7,Math.sin(a)*.7,i%2?.8:1)}
   for(let i=0;i<K*2;i++){const a=1+i*2;ix.push(0,a+2,a,a,a+2,a+1,a+1,a+2,a+3)}const o=p.length/3;for(let i=0;i<4;i++){const a=i*Math.PI/2;v(Math.cos(a)*.011,h,Math.sin(a)*.011,Math.cos(a),0,Math.sin(a),.25);v(Math.cos(a)*.011,-.78,Math.sin(a)*.011,Math.cos(a),0,Math.sin(a),.25)}for(let i=0;i<4;i++){const a=o+i*2,b=o+(i+1)%4*2;ix.push(a,b,a+1,b,b+1,a+1)}
