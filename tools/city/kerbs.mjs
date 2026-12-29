@@ -1,4 +1,5 @@
-// node tools/city/kerbs.mjs [baseline directory] [--quick].
+// node tools/city/kerbs.mjs [baseline directory] [--quick] [--part=1/3].
+// Everything in one go takes over ten minutes. In parallel: --quick --part=1/3, 2/3, 3/3 (every crossing), --yards (the other tiles), <baseline> --sample (99 tiles against the old code).
 // Route samples are grouped by tile, not clipped at tile boundaries. Measure the actual lay callback including relief and decks.
 import fs from 'node:fs'; import { gunzipSync } from 'node:zlib'; import earcut from 'earcut';
 import { decodeTile, sections } from './decode.mjs'; import { loadCityWorld } from '../city-world.mjs';
@@ -26,13 +27,15 @@ function route(x,z,u,v,w) {
   }
   routes.push({x,z,lines});
 }
-for (const p of W.zebra) route(...p);
+const all = W.zebra.map(p=>[...p]), [part,parts] = (process.argv.find(a=>a.startsWith('--part='))?.slice(7)||'1/1').split('/').map(Number);
+if(!(part>=1&&part<=parts))throw Error('--part=1/3');
 for (const [i,j] of index.tiles) {
   const id = key(i,j), r = sections(read(id),'ACT1'), s = r[11];
-  if (s) for (const [x,z,a,w] of s.list(()=>[...s.pt(.05),s.v()*Math.PI/512,s.v()/10])) route(x+i*512,z+j*512,Math.cos(a),Math.sin(a),w);
+  if (s) for (const [x,z,a,w] of s.list(()=>[...s.pt(.05),s.v()*Math.PI/512,s.v()/10])) all.push([x+i*512,z+j*512,Math.cos(a),Math.sin(a),w]);
   tiles.push([i,j]);
 }
-if (routes.length!==index.counts.zebras+W.zebra.length) throw Error('missing zebras');
+if (all.length!==index.counts.zebras+W.zebra.length) throw Error('missing zebras');
+all.sort((a,b)=>a[0]-b[0]).slice(Math.floor(all.length*(part-1)/parts),Math.floor(all.length*part/parts)).forEach(p=>route(...p));
 async function world(B, baseline=false) {
   const {createLayers,packCentre}=await import(baseline?new URL('jolt/layers.js',old):'../../src/jolt/layers.js');
   const {createRelief}=await import(baseline?new URL('relief.js',old):'../../src/relief.js');
