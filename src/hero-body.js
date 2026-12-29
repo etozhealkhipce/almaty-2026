@@ -24,7 +24,7 @@ export function fetchKit(name, bones, base = './people/') {
     material.userData.extra = [mask]; material.customProgramCacheKey = () => 'kit'; material.onBeforeCompile = s => { s.uniforms.uMask = { value: mask }; s.uniforms.uInk = { value: ink }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
       // dyed cloth: the picture holds its light and shade. Close by one sees the knit
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMask; uniform vec3 uInk[3]; varying vec3 vRest; float cloth;').replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 m=smoothstep(.10,.42,texture2D(uMask,vMapUv).rgb); float k=max(m.r,max(m.g,m.b)); vec3 dye=(uInk[0]*m.r+uInk[1]*m.g+uInk[2]*m.b)/max(.001,m.r+m.g+m.b); float sh=min(1.15,diffuseColor.g/.72); vec3 t=diffuseColor.rgb;
+{ vec3 m=smoothstep(.18,.55,texture2D(uMask,vMapUv).rgb); float k=max(m.r,max(m.g,m.b)); vec3 dye=(uInk[0]*m.r+uInk[1]*m.g+uInk[2]*m.b)/max(.001,m.r+m.g+m.b); float sh=min(1.15,diffuseColor.g/.72); vec3 t=diffuseColor.rgb;
  float dark=1.-smoothstep(.05,.09,max(t.r,max(t.g,t.b))); cloth=max(k,dark); vec3 q=vRest*vec3(1150.,900.,1150.); float f=(1.-clamp(length(fwidth(q))*.55-.25,0.,1.))*cloth; float knit=sin(q.x+q.z)*sin(q.y);
  diffuseColor.rgb=mix(t,dye*sh,k)*(1.+.10*f*knit); }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.62,.56,cloth);'); lit(s); };
     return { geo: k.geo, material, dye(c) { c.forEach((h, i) => ink[i].set(h)); } }; }); p.catch(() => kits.delete(name)); kits.set(name, p); } return kits.get(name); }
