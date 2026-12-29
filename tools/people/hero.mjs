@@ -8,7 +8,7 @@ await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 import { bend, RIG } from './bend.mjs'; const { B, BONES, HAND } = RIG;
 const DIR = process.argv[2], OUT = new URL('../../public/people/', import.meta.url).pathname, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const body = await readAvatar(`${DIR}/glb/male-adult-06.glb`), other = await readAvatar(`${DIR}/glb/sports-male-04.glb`);
-const { target } = bend(body);
+const { target } = bend(body, true);
 
 /* ---------- the picture: 2048 x 1536, the body large, the head beside it ---------- */
 const AW = 2048, AH = 1536, PLACE = { body: [0, 0, 1536, 1536], head: [1536, 0, 512, 512] }, prims = [body.prims.find(p => p.kind === 'body'), other.prims.find(p => p.kind === 'head')];
