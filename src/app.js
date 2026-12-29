@@ -1,5 +1,5 @@
 // What the ride remembers: the hour, the weather he has chosen, where he stands, which places he has seen, the way to a point on the map.
-//   const app=createApp(ctx)   state {clock (minutes), flow, sky, day, seen[], km, set{gfx,volume}}, update(dt), go(place), jump(x,z), way(to|null), route {pts,dist}, save()
+//   const app=createApp(ctx)   state {clock (minutes), flow, sky, day, seen[], km, set{gfx,volume,drive}}, update(dt), go(place), jump(x,z), way(to|null), route {pts,dist}, save()
 // Bus out: game:place {x,z,a} (main.js moves him there) · app:seen {place} · app:note {text}
 import {PLACES,landing} from './places-list.js';
 const KEY='almaty2026',SPEED=.6;// minutes of the day in a second
@@ -7,7 +7,7 @@ export const SKIES=[['clear','Ясно'],['cloudy','Облачно'],['rain','Д
 export function createApp(ctx){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch{}
  const num=(v,d)=>Number.isFinite(v)?v:d;
- const state={clock:num(old.clock,9*60+30),flow:old.flow!==false,sky:SKIES.some(s=>s[0]===old.sky)?old.sky:'clear',day:14,seen:Array.isArray(old.seen)?old.seen.filter(i=>PLACES.some(p=>p.id===i)):[],km:num(old.km,0),set:{gfx:'auto',volume:.7,...old.set},wx:{seed:2026}};
+ const state={clock:num(old.clock,9*60+30),flow:old.flow!==false,sky:SKIES.some(s=>s[0]===old.sky)?old.sky:'clear',day:14,seen:Array.isArray(old.seen)?old.seen.filter(i=>PLACES.some(p=>p.id===i)):[],km:num(old.km,0),set:{gfx:'auto',volume:.7,/** how he rides: 'real' or 'game' */drive:'real',...old.set},wx:{seed:2026}};
  const route={pts:[],dist:0,to:null};let job=null,look=0,saveT=0,seeT=0,lx=null,lz=null,skyOn='';
  const P=()=>ctx.player,emit=(n,p)=>ctx.bus.emit(n,p);
  function save(){const p=P();if(!p||!document.body.classList.contains('ready'))return;const b=p.base==='foot'&&p.bike&&Math.hypot(p.bike.x-p.x,p.bike.z-p.z)<300?p.bike:p,r=v=>Math.round(v*10)/10;
