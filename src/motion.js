@@ -11,8 +11,25 @@ import { CLIPS } from './clips.js';
 const NF = 27, AHEAD = [10, 20, 30], TAIL = 8, SMALL = 16;           // features; frames ahead; last frames of a take nobody enters; box size
 const WEIGHT = { pos: 1.15, dir: 1.35, foot: .75, footV: 1, hipV: 1.1 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-/** how the wanted velocity is approached, shared with foot.js so that the promise and the motion agree */
-export const PACE = { k: 9, start: 13, stop: 16, turn: 17 };
+/** how eagerly he takes on another speed or heading, 1/s: walking, running, coming to a stand from either, turning; spin = the most he turns, rad/s */
+export const PACE = { walk: 7, run: 3.9, stop: 7.5, halt: 4.6, face: 9, spin: 4.7 };
+const ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+/**
+ * One law for the way he goes, used by the game (foot.js) and by the promise the takes are chosen by (hero.js), so that both agree.
+ * s = {vx, vz, ax, az: speed and its change; a, w: heading and turning speed; k: how he stops this time; face: a heading that is asked for, or null; aim: the one he is turning to, or null}.
+ * Speed and heading are critically damped springs: a start begins with the weight, not with a jerk, and nothing overshoots. Whoever has to turn far first turns on the spot.
+ */
+export function pace(s, wx, wz, h) {
+  const v = Math.hypot(s.vx, s.vz); let sp = Math.hypot(wx, wz), y = sp < .05 ? s.k || (v > 2.4 ? PACE.halt : PACE.stop) : PACE.walk + (PACE.run - PACE.walk) * ss(1.7, 4, Math.max(sp, v));
+  if (s.face != null) s.aim = s.face;
+  else if (sp > .05) { const f = .6 + .8 * Math.max(0, 1 - v / 3), tx = s.vx * ss(.5, 2.5, v) + wx * f, tz = s.vz * ss(.5, 2.5, v) + wz * f; if (tx * tx + tz * tz > .01) s.aim = Math.atan2(-tx, -tz); }
+  else if (v > 1) s.aim = null;                                      // let go at speed: he stops the way he is facing; let go on the spot: he ends the turn
+  if (sp > .05 && s.face == null) { const d = Math.abs(wrap(Math.atan2(-wx, -wz) - s.a)), lo = .7 + .8 * ss(1, 3, v), g = 1 - .9 * ss(lo, lo + 1.2, d); wx *= g; wz *= g; }
+  let e = Math.exp(-y * h), x = s.vx - wx, j = s.ax + x * y; s.vx = wx + e * (x + j * h); s.ax = e * (s.ax - j * y * h);
+  x = s.vz - wz; j = s.az + x * y; s.vz = wz + e * (x + j * h); s.az = e * (s.az - j * y * h);
+  y = PACE.face; e = Math.exp(-y * h); const d = s.aim == null ? 0 : wrap(s.a - s.aim); j = s.w + d * y; const to = e * (d + j * h), most = PACE.spin * h; s.a += clamp(to - d, -most, most); s.w = clamp(e * (s.w - j * y * h), -PACE.spin, PACE.spin);
+  if (sp < .05 && v < .02 && Math.hypot(s.vx, s.vz) < .02 && Math.hypot(s.ax, s.az) < .2) s.vx = s.vz = s.ax = s.az = 0;
+}
 
 export function createMotion(F, SIZE) {
   let N = 0, X = null, lo = null, hi = null, mean = null, scale = null, ok = null, end = null, start = null, base = null, vel = null, speed = null, foot = null;
@@ -97,7 +114,7 @@ export function createMotion(F, SIZE) {
   function step(dt, want, v, urgent, p) {
     me.jumped = false; me.since += dt;
     const i0 = me.t | 0, atEnd = i0 >= end[me.frame] - 1;
-    if (me.since > .1 && (urgent || me.since > .16) || atEnd) {
+    if (urgent && me.since > .03 || me.since > .16 || atEnd) {
       me.since = 0; const cur = Math.min(end[me.frame], Math.max(start[me.frame], Math.round(me.t))) + me.mir * N, o = cur * NF;
       // a man who is faster than anybody in the takes is asked for as fast as they go: the rest is stride and pace
       // and a brisk walk is a walk, not the crouch between walking and running
@@ -124,9 +141,14 @@ export function createMotion(F, SIZE) {
     const s = me.stride - 1, x = data[a + R0] * CLIPS.rootK * (me.mir ? -1 : 1), z = data[a + R0 + 1] * CLIPS.rootK, l = Math.hypot(x, z);
     if (l > .3 && Math.abs(s) > .01) for (const o of [F.footL, F.footR]) { const d = ((p[o] - p[F.hips]) * x + (p[o + 2] - p[F.hips + 2]) * z) / l * s; p[o] += d * x / l; p[o + 2] += d * z / l; }
   }
+  /** seconds until a foot that is in the air comes down, 0 when both are on the ground */
+  function landing() {
+    const e = end[me.frame], i = Math.min(e, me.t | 0), c = foot[i]; if (c === 3) return 0;
+    for (let j = i + 1; j <= e; j++) if (foot[j] & ~c & 3) return (j - me.t) / 30 / me.rate; return .2;
+  }
   /** what was played last and how fast it went over the ground */
   const info = () => ({ take: CLIPS.list.find(c => c.set === 'move' && base[me.frame] >= c.at && base[me.frame] < c.at + c.n * W)?.name, frame: me.frame - start[me.frame], mir: me.mir, rate: +me.rate.toFixed(2), stride: +me.stride.toFixed(2), cost: +me.cost.toFixed(2), speed: +speed[Math.min(end[me.frame], me.t | 0)].toFixed(2) });
-  return Object.assign(me, { build, step, info });
+  return Object.assign(me, { build, step, info, landing });
 }
 
 /**
@@ -140,6 +162,8 @@ export function createInertia(SIZE, Q0) {
     get active() { return on; }, last: out,
     break_(h = .1) { asked = true; half = h; },
     reset() { on = asked = has = false; },
+    /** what was on the screen in the last two frames, when more was laid over the motion than this one knows of */
+    adopt(a, b) { out.set(a); was.set(b); has = true; },
     /** cur: the new motion, changed in place */
     apply(cur, dt) {
       if (dt <= 0) return;

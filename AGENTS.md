@@ -95,7 +95,7 @@ z = −(широта − 43.2588) × 110574
 | машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](docs/CARS.md) |
 | предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](tools/props/README.md) |
 | прохожие | `src/people.js`, `src/figure.js` |
-| велосипедист и движения | `src/hero.js`, `src/motion.js`, `src/clips.js`, `src/gait.js` |
+| велосипедист и движения | `src/hero.js`, `src/motion.js` (подбор движений и закон шага `pace`, общий с `src/foot.js`), `src/clips.js`, `src/gait.js`. Проверка без браузера: `node tools/people/motion-lab.mjs measure` (скорость, отклик, скольжение ступней, рывки), `sheet` и `film` дают кадры |
 | велосипед и езда | `src/rides.js`, `src/drive.js`, `src/jolt/` |
 | места на карте, тексты, языки | `src/places-list.js`, `src/i18n.js` |
 | запекание города из OpenStreetMap | `tools/city/README.md` |
