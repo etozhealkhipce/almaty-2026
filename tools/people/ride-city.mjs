@@ -1,12 +1,12 @@
 // Rides through the real city by itself, on the real ground, walls and engine: does he fall without a cause, does he get stuck?
 //   node tools/people/ride-city.mjs scenes          fixed places: the edge of the cathedral square, a path of the park, Zhandosov street, a yard; and every small edge there: slabs, gratings, potholes, pavers
 //   node tools/people/ride-city.mjs [minutes=5] [grip of the weather 0…1 = 1] [seed] [react] [empty]
-// by default the riding of the game with Shift held, among its cars and walkers (empty: none of them); DRIVE=real node …: true forces, as before
+// DRIVE=game node …: the arcade riding with Shift held, among the cars and walkers of the game (empty: none of them); without it the real riding
 // react: seconds after the warning at a kerb at which he lets go of the gas, 0 = he never does. Every hit is told with its cause: does the way itself run through the thing, or did he leave it?
 import { realGround } from './real-ground.mjs';
 const { createPlayer } = await import('../../src/drive.js'), { createRig } = await import('../../src/jolt/rig.js');
 const MIN = +(process.argv[2] || 5), MU = +(process.argv[3] || 1), H = 1 / 60, START = { x: -100, z: .5, a: -Math.PI / 2 }; const REACT = +(process.argv[5] ?? .35); let seed = +(process.argv[4] || 5); const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const FIXED = process.argv[2] === 'scenes', DRIVE = process.env.DRIVE || (FIXED ? 'real' : 'game'), moving = [], R = await realGround({ start: START, moving }), { C, W, q } = R, { city, atlas, solids } = C, D = 57.2958;
+const FIXED = process.argv[2] === 'scenes', DRIVE = process.env.DRIVE || 'real', moving = [], R = await realGround({ start: START, moving }), { C, W, q } = R, { city, atlas, solids } = C, D = 57.2958;
 const BLOW = { hitPerson: 0, hitCar: 0 }, count = { n: 0, ms: 0 }, lay = (x, z) => { count.n++; return R.lay(x, z); }, log = [], GAME = DRIVE === 'game', TRAFFIC = GAME && process.argv[6] !== 'empty', street = { tr: null, sim: null }, p = createPlayer({ people: () => street.sim?.list || [], cars: () => (street.tr ? [moving, street.tr.parked] : []), drive: DRIVE, at: q.old, hit: solids.hit, info: solids.info, gy: q.gy, relief: R.bumps, ramps: solids.ramps, bounds: q.bounds, hold: city.hold, weather: () => MU, leaves: C.stuff.on, rnd, bus: { emit(n, e) { if (n in BLOW) BLOW[n]++; if (/^(crash|thrown|drive:kerb|drive:warn|drive:saved|drive:rub)$/.test(n)) log.push([n, e]); } } });
 p.setKind('bike', {}); p.place(START.x, START.z, START.a); p.setRig(await createRig(), lay);
 if (FIXED) await scenes();

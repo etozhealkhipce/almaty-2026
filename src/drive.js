@@ -21,9 +21,10 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return 
  *  weather(surface) → what rain or ice leaves of the grip, 0..1.
  *  gy(x,z) → height of the terrain (slope is the old plane); ramps: solids.ramps.
  *  people() → live sim objects {x,z,a,v,live,fade}; cars() → [moving, parked] with {x,z,ux,uz,ty,v,live}; bins: [[x,z,ry]]. */
-export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,bounds=null,bus,/** 'game': src/bike-game.js, 'real': src/bike.js */drive='game',people=()=>[],cars=()=>[],bins=[],leaves=()=>false,rails=null,hold=null,weather=()=>1,rnd=Math.random,physics=null,pose=null,relief=()=>0/* bumps of the lawns, src/relief.js */}){
+export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,bounds=null,bus,/** 'real': src/bike.js, 'game': src/bike-game.js; setDrive changes it while he rides */drive='real',people=()=>[],cars=()=>[],bins=[],leaves=()=>false,rails=null,hold=null,weather=()=>1,rnd=Math.random,physics=null,pose=null,relief=()=>0/* bumps of the lawns, src/relief.js */}){
  const emit=(n,p)=>bus?.emit(n,p),land=gy||((x,z)=>slope[0]*x+slope[1]*z),rampH=ramps?ramps.h:()=>0,tread=(x,z)=>{const s=level(at(x,z));return s>.1?s+relief(x,z):s},ground=(x,z)=>tread(x,z)+rampH(x,z);
- let kerb=tread,rig=null,wheels=null,rode=false,drop=0,cold=true,wallT=0;const sup=[{},{}],ask={acc:0,lift:.6},from={a:0,v:0,vl:0,lean:0,yr:0},game=drive==='game',bk=game?createGameBike():createBike(),want_={thr:0,sprint:false,brk:0,steer:0,skid:false,front:false,mu:1,crr:0,grade:0,wheels:3,pedal:true,off:1};
+ const models={real:createBike(),game:createGameBike()};let game=drive==='game',bk=models[game?'game':'real'];
+ let kerb=tread,rig=null,wheels=null,rode=false,drop=0,cold=true,wallT=0;const sup=[{},{}],ask={acc:0,lift:.6},from={a:0,v:0,vl:0,lean:0,yr:0},want_={thr:0,sprint:false,brk:0,steer:0,skid:false,front:false,mu:1,crr:0,grade:0,wheels:3,pedal:true,off:1};
  const locks=new Set();let base='ride',T=0,mounting=0,stuck=0,overlapT=0,back=0,crashCool=0,edgeT=-9,scrapeT=0,grace=0;
  // what the vertical model remembers: height and speed upwards in the real (sloping) world, the floor of the last step under each wheel; f, r: springs
  let alt=0,kR=0,rR=0,kF=0,rF=0,yr=0,pr=0;const sus={f:0,r:0,vf:0,vr:0};
@@ -47,7 +48,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   vault:0,/** false: after a fall he gets up on foot, R (reset) puts him back on the bicycle. true: he is in the saddle again by himself */quick:false,
   /** below 1 for a moment after a wipe-out: main.js slows the whole world by it */
   get timeScale(){return slowT<=0?1:slowT>.12?slowK:1-(1-slowK)*slowT/.12},
-  get mode(){return base==='ragdoll'?'ragdoll':locks.size?'busy':base},get base(){return base},get mounting(){return mounting>0}};
+  get mode(){return base==='ragdoll'?'ragdoll':locks.size?'busy':base},get base(){return base},/** which riding: 'real' or 'game' */get drive(){return game?'game':'real'},get mounting(){return mounting>0}};
  const spec=()=>(game?playOf:bikeOf)(me.kind);
 
  // ---------- solids ----------
@@ -438,6 +439,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
     if(gap>.1&&gap<1&&(c.v||0)>2&&cooled(c,3)){emit('nearMiss',{car:c,d:gap})}}}}
 
  // ---------- public ----------
+ /** 'real' or 'game', at once, also in the middle of a ride: speed, lean, bars and strength go over */
+ me.setDrive=d=>{if(!models[d]||(d==='game')===game)return;const old=bk;game=d==='game';bk=models[d];bk.reset();for(const k of['S','b','lean','leanV','kap','wish','low','brk','res','yr'])bk[k]=old[k];upset.t=rub.t=0;me.upset=me.warn=me.crouch=charge=spaceT=0;skidT=false;spaceOld=true};
  me.setKind=(kind,upgrades)=>{if(!SPEC[kind])return;me.kind=kind;me.upgrades=upgrades||{};WB=SPEC[kind].wb;PTS=outline();if(rig){rig.kind(kind,WB);rode=false}if(base==='ride'&&overlap(me.x,me.z,me.a)){const p=freePose(me.x,me.z,me.a);me.x=p.x;me.z=p.z;me.a=p.a}};
  me.place=(x,z,a=me.a)=>{doll?.remove();doll=null;dropBike();calm();bk.res=1;slowT=0;WB=spec().wb;PTS=outline();const p=freePose(x,z,a);base='ride';me.x=p.x;me.z=p.z;me.a=p.a;settle();stuck=overlapT=back=mounting=0;rode=rel.set=false;cold=true;rag.up=0;me.rise=me.vault=0;grace=0;crashCool=0;Object.assign(bike,{x:p.x,z:p.z,a:p.a,y:me.y,lean:0,down:false})};
  me.lock=(r='x')=>{locks.add(r)};me.unlock=r=>{r===undefined?locks.clear():locks.delete(r)};

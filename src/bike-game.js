@@ -1,4 +1,4 @@
-// How the bicycle rides in the GAME (the default; ?drive=real: src/bike.js). The same man, lean, wheels and body as there, but the numbers and the helps are for fun: he is very strong, does not tire,
+// The other riding, a choice in the pause menu ('Езда': 'Аркадная', also ?drive=game); the default is the real one, src/bike.js. The same man, lean, wheels and body as there, but the numbers and the helps are for fun: he is very strong, does not tire,
 // goes where one points at once, and grip does not run out by steering. No held drift, no combos, no turbo. The numbers of each kind are PLAY in src/bikes.js.
 // The state has the fields of createBike(), so src/drive.js, src/jolt/rig.js, src/hero.js and src/camera.js need not know which one it is.
 import { G } from './bikes.js';

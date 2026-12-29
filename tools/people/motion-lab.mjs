@@ -18,7 +18,7 @@ export const small = () => hero.small;
 export const joints = () => { const J = hero.joints(), c = {}; for (const k in J) c[k] = J[k].toArray(); return c; };
 export function stage(o = {}) {
   seed = 7; const sl = o.slope || [0, 0], at = o.at || (() => 1), gy = (x, z) => sl[0] * x + sl[1] * z, floor = (x, z) => gy(x, z) + (at(x, z) === 1 ? 0 : .14), bus = createBus(), rig = new THREE.Group(), man = new THREE.Group(); rig.rotation.order = man.rotation.order = 'YXZ';
-  const p = createPlayer({ drive: process.env.DRIVE || 'game', at, hit: o.hit || (() => false), gy, bus }), world = new THREE.Group(); world.add(rig, man); p.setKind(KIND, {}); p.place(0, 0, 0); p.setRig(engine, (x, z) => (at(x, z) === 1 ? 0 : .14)); rig.add(ride.group); ride.park(false); hero.stop(); rig.add(hero.group); hero.group.position.set(0, 0, 0); hero.group.rotation.set(0, 0, 0);
+  const p = createPlayer({ drive: process.env.DRIVE || 'real', at, hit: o.hit || (() => false), gy, bus }), world = new THREE.Group(); world.add(rig, man); p.setKind(KIND, {}); p.place(0, 0, 0); p.setRig(engine, (x, z) => (at(x, z) === 1 ? 0 : .14)); rig.add(ride.group); ride.park(false); hero.stop(); rig.add(hero.group); hero.group.position.set(0, 0, 0); hero.group.rotation.set(0, 0, 0);
   const lens = new THREE.PerspectiveCamera(60, 16 / 9, .08, 500), cam = createCamera({ cam: lens, view: () => false, gy, player: p, bus }); cam.reset();
   bus.on('mount', e => { if (!e.quick) hero.play('mount', e); }); bus.on('dismount', e => hero.play('dismount', e)); bus.on('drive:push', e => hero.play('push', e));
   const st = { ride, ground: floor, move: null }, move = [0, 0], rs = {}; let T = 0;

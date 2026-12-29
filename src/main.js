@@ -52,7 +52,7 @@ const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 
 // ================= the game =================
 const [mHero,mRides,mAudio]=await modules;
-// the riding of the game is src/bike-game.js; ?drive=real: true forces, src/bike.js · ?drive=arcade: the riding before both, for comparison
+// two ways of riding, changed in the menu: src/bike.js (real, the default) and src/bike-game.js; ?drive=real, ?drive=game begin with one of them · ?drive=arcade: the riding before both, for comparison
 const {createPlayer,SPEC}=await(q.get('drive')==='arcade'?import('./drive-arcade.js'):import('./drive.js'));
 const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});city.relief.centre?.things(hand);/* what stands on a lawn stands level */
 function still(x,z){return solids.still(x,z)}const hit=solids.hit;
@@ -68,7 +68,7 @@ await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.par
 // the joints of the rider as drawn, in the flat world: where a thrown body starts from
 let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}return flat_}
-const player=createPlayer({drive:q.get('drive')==='real'?'real':'game',at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,relief:city.bumps});
+const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,relief:city.bumps});
 const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
 const camera=createCamera({cam,view:solids.view,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
@@ -77,7 +77,7 @@ const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttl
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
 physics.focus(from.x,from.z);
-const app=ctx.app=createApp(ctx);
+const app=ctx.app=createApp(ctx);player.setDrive?.(['real','game'].includes(q.get('drive'))?q.get('drive'):app.state.set.drive);
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
 // ---- the bike and the rider on the screen
