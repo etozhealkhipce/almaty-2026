@@ -24,7 +24,7 @@ export const BIKES = {
     tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: 1.01, com: [.505, .98], back: [.06, .02], trail: .06, bars: 35, lean: 30, brake: .72, bump: 2, kerb: 8.7, rub: 5.7, hop: 1.3, crash: 8.5, spring: { travel: .015, freq: 5.6, z: .5 } },
 };
 export const bikeOf = kind => BIKES[kind] || BIKES.bike;
-/** The same kinds as they ride in the GAME (src/bike-game.js, the default): made for fun, not for truth, every kind with its own character.
+/** The same kinds in the arcade riding (src/bike-game.js, a choice in the menu): made for fun, not for truth, every kind with its own character.
  *  speed: km/h on the flat with W, with Shift · pull: m/s² off the mark with W, with Shift · climb: how much a slope takes: speed / (1 + climb · grade), W, Shift · roll: [m/s², per (m/s)²] what rolling costs
  *  stop: brakes on a dry road, m/s² · turn: [m, m per (m/s)²] the tightest bend = turn[0] + turn[1]·v² · quick, release: how fast a key is answered and let go of, 1/s · lean: at most, degrees
  *  hop: take-off speed of a tap, of a long press, m/s (3.15 = half a metre, 4.25 = 90 cm) · land: he lands on his wheels up to this speed downwards, m/s (9 = four metres) · crash: nearly head on into something hard above this, m/s (10.3 = 37 km/h: with W alone a classic bicycle never throws him) */
