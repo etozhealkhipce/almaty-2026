@@ -1670,7 +1670,7 @@ function* build(own) {
   function mood(p, k, l, r, frown, smile) { p[F.brow] = lerp(p[F.brow], l, k); p[F.brow + 1] = lerp(p[F.brow + 1], r, k); p[F.frown] = lerp(p[F.frown], frown, k); p[F.smile] = lerp(p[F.smile], smile, k); }
 
   /* ---------- on foot, thrown and getting up: his bones as they were recorded (body.js), or as the engine has them (doll.js) ---------- */
-  let man = null, rising = null, stiff = !own; const alone = { vx: 0, vz: 0, ax: 0, az: 0, a: 0, w: 0, aim: null, mv: null, ph: 0, go: false, id: 0 }, cg = { i: 0, u: 0, T: 1, k: 1 }, cycleAt = v => 1 / gait(v, cg).T, opts = { air: 0, stiff: false, view: undefined, look: null, hit: null }, seen_ = [0, 0, 0], bq = new THREE.Quaternion(), bp = V();
+  let man = null, rising = null, stiff = !own; const alone = { vx: 0, vz: 0, ax: 0, az: 0, a: 0, w: 0, aim: null, mv: null, ph: 0, go: false, id: 0 }, cg = { i: 0, u: 0, T: 1, k: 1 }, cycleAt = v => 1 / gait(v, cg).T, opts = { air: 0, stiff: false, view: undefined, look: null, hit: null }, seen_ = [0, 0, 0], soles = [[0, 0, 0], [0, 0, 0]], bq = new THREE.Quaternion(), bp = V();
   /** what no recording has: box, jaw, lids, fingers; then the turns against the parents go to the bones */
   function wearBones(p) {
     child(B.pack, B.chest); WQ[B.pack].copy(WQ[B.chest]); for (const [n, a] of [['jaw', -p[F.jaw]], ['lids', -p[F.blink] * .5]]) WQ[B[n]].copy(WQ[B.head]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), a)); fingers(p, 'L', 0); fingers(p, 'R', 1); WQ[0].identity();
@@ -1705,11 +1705,12 @@ function* build(own) {
   }
   /** a frame of him on foot, thrown or getting up. false: the pose numbers have to do it */
   function bodily(dt, state, yaw) {
-    if (!man) { if (!BODY.ready) return false; man = createBody(n => BONES[B[n]].pos); } const d = state.doll, foot = base === 'idle' || base === 'walk' || base === 'run', up = base === 'getup' && rising; if (!d && !foot && !up) return false;
+    if (!man) { if (!BODY.ready) return false; man = createBody(n => BONES[B[n]].pos); } const d = state.doll, foot = base === 'idle' || base === 'walk' || base === 'run', up = base === 'getup' && rising; if (!d && !foot && !up) { man.forget(); return false; }
     let k = d ? 'doll' : up ? 'rise' : 'foot'; if (d) { asDoll(d); man.forget(); } else if (up) { man.play(rising.name, Math.min(clipT, rising.T) * 30, rising.m); fromMan(); if (state.ground) along(state.ground); }
     else {
       rising = null; let s = state.pace; if (!s) { s = alone; const v = Math.abs(state.speed || 0); s.vx = mv.x; s.vz = mv.z; s.ax = mv.ax; s.az = mv.az; s.a = yaw; s.w = yawRate; s.go = v > .1; if (s.go) s.ph = (s.ph + dt * cycleAt(v)) % 1; }
       hitStep(dt); const t = state.look || lookTarget; if (t) { lookP.set(t.x ?? t[0], t.y ?? t[1], t.z ?? t[2]).applyMatrix4(gInv.copy(group.matrixWorld).invert()); seen_[0] = lookP.x; seen_[1] = lookP.y; seen_[2] = -lookP.z; }
+      opts.start = null; if (!man.seen && seam.has && (seam.k === 'pose' || seam.k === 'rise')) { opts.start = soles; for (const [i, s] of [[0, 'L'], [1, 'R']]) { const t = bones[B['toe' + s]].matrixWorld.elements, e = bones[B['foot' + s]].matrixWorld.elements; soles[i][0] = t[12]; soles[i][1] = t[14]; soles[i][2] = Math.atan2(e[8], e[10]); } }
       opts.air = state.air || 0; opts.stiff = stiff; opts.view = state.view; opts.look = t ? seen_ : null; opts.hit = hit; man.step(dt, s, Math.abs(state.speed || 0), gPos.x, gPos.y, gPos.z, yaw, mv, state.ground, opts); contacts = man.bits; fromMan();
     }
     tell(out); out[F.jaw] = d ? .06 : 0; blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5; if (blinkT < 0) out[F.blink] = Math.sin(Math.PI * -blinkT / .14); out[F.blink] = sat(out[F.blink]) + .02; if (d || up && clipT < 1.2) mood(out, 1, .001, .001, .003, -1);

@@ -91,11 +91,12 @@ export function createBody(rest) {
     for (let f = 0; f < 2; f++) {
       const [th, , fo, to_] = LEG[f], k = feet[f], q = fo * 4, tx = P[to_ * 3], tz = P[to_ * 3 + 2], sl = s.mv || still ? 1 : G.k, lx = tx, lz = H[2] + (tz - H[2]) * (1 + (sl - 1) * walk), wx = x + lx * ca + lz * sa, wz = z - lx * sa + lz * ca, down = !flying && (still || (bits >> f & 1) === 1), other = feet[1 - f];
       if (fresh || Math.abs(wx - k.x) + Math.abs(wz - k.z) > 1.3) { k.on = false; k.ox = k.oz = k.oy = 0; k.go = 0; k.hold = 0; }
-      if (down && k.on) { k.ox = k.x - wx; k.oz = k.z - wz; k.oy = wrap(k.yaw - a); const m = Math.hypot(k.ox, k.oz), most = still ? .5 : .24 + .02 * v; if (s.mv && k.go <= 0 && other.go <= 0 && (m > most * .8 || Math.abs(k.oy) > .6)) { k.go = k.long = .2; k.fx = k.ox; k.fz = k.oz; k.fy = k.oy; } if (m > most) { k.ox *= most / m; k.oz *= most / m; k.x = wx + k.ox; k.z = wz + k.oz; } if (Math.abs(k.oy) > .75) { k.oy = Math.sign(k.oy) * .75; k.yaw = a + k.oy; } }
+      if (fresh && still && o.start) { const s0 = o.start[f]; turn(V, 0, Q[q], Q[q + 1], Q[q + 2], Q[q + 3], 0, 0, -1); k.on = true; k.go = 0; k.x = s0[0]; k.z = s0[1]; k.yaw = a + wrap(s0[2] - a - Math.atan2(-V[0], -V[2])); } // his feet are where they were shown last, small steps bring them right
+      if (down && k.on) { k.ox = k.x - wx; k.oz = k.z - wz; k.oy = wrap(k.yaw - a); const m = Math.hypot(k.ox, k.oz), most = still ? .5 : .24 + .02 * v; if ((s.mv || !still && v < 1.7) && k.go <= 0 && other.go <= 0 && (m > most * .8 || Math.abs(k.oy) > .6)) { k.go = k.long = .2; k.fx = k.ox; k.fz = k.oz; k.fy = k.oy; } if (m > most) { k.ox *= most / m; k.oz *= most / m; k.x = wx + k.ox; k.z = wz + k.oz; } if (Math.abs(k.oy) > .75) { k.oy = Math.sign(k.oy) * .75; k.yaw = a + k.oy; } }
       else if (down) { k.on = true; k.go = 0; k.x = wx + k.ox; k.z = wz + k.oz; k.yaw = a + k.oy; }
       else { if (k.on) { k.on = false; k.go = 0; } const d = Math.exp(-dt * 11); k.ox *= d; k.oz *= d; k.oy *= d; k.x = wx + k.ox; k.z = wz + k.oz; k.yaw = a + k.oy; }
       // a foot on its way is clear of the ground: recorded soles pass it by a finger's breadth, that looks like sliding
-      { const go = fresh ? 0 : Math.hypot(k.x - k.lx, k.z - k.lz) / Math.max(dt, .004); k.lx = k.x; k.lz = k.z; k.clear += ((down || still ? 0 : ss(.25, 1, go) * Math.max(0, .045 - P[to_ * 3 + 1])) - k.clear) * (1 - Math.exp(-28 * dt)); }
+      { const go = fresh ? 0 : Math.hypot(k.x - k.lx, k.z - k.lz) / Math.max(dt, .004); k.lx = k.x; k.lz = k.z; k.clear += ((down || still ? 0 : ss(.25, 1, go) * Math.max(0, .07 - P[to_ * 3 + 1])) - k.clear) * (1 - Math.exp(-28 * dt)); }
       let lift = k.clear;
       if ((still || k.go > 0 && down) && !flying) { // he stands but the ground has moved on under him, or he has turned: a small step sets the foot right, one after the other
         if (k.go > 0) { k.go = Math.max(0, k.go - dt); const u = 1 - k.go / k.long, w = ss(.1, .92, u), t = k.go; k.ox = k.fx + (mx * .16 - k.fx) * w; k.oz = k.fz + (mz * .16 - k.fz) * w; k.oy = k.fy + (clamp((s.w || 0) * .14, -.3, .3) - k.fy) * w; k.x = wx + k.ox; k.z = wz + k.oz; k.yaw = a + k.oy; lift = Math.sin(Math.PI * clamp(u, 0, 1)) ** 2 * .06; }
@@ -117,5 +118,5 @@ export function createBody(rest) {
   }
   /** a recording from its own start to its own end (getting up): f in frames, m = mirror. Nothing else has a say */
   function play(name, f, m, dt) { L.fill(0); H.fill(0); bits = add(by[name], f, 1, m); norm(); for (let i = 0; i < NB; i++) chain(i); lq.set(lp); lp.set(L); lp.set(H, M); seen = false; left = 0; }
-  return { step, play, id, names, up, L, H, P, Q, feet, get bits() { return bits; }, get walk() { return walk; }, get drop() { return drop; }, now: src, /** somebody else has moved him since: what was shown no longer counts */ forget() { seen = false; }, add, norm, chain, clear() { L.fill(0); H.fill(0); } };
+  return { step, play, get seen() { return seen; }, id, names, up, L, H, P, Q, feet, get bits() { return bits; }, get walk() { return walk; }, get drop() { return drop; }, now: src, /** somebody else has moved him since: what was shown no longer counts */ forget() { seen = false; }, add, norm, chain, clear() { L.fill(0); H.fill(0); } };
 }
