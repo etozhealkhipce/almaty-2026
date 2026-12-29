@@ -125,7 +125,7 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
  const mk=new Geo();centreBars(W,e,mk);
  const em=new THREE.Mesh(e.build(),conc);em.receiveShadow=true;G.add(em);
  // markings
- const paint=new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,transparent:true,depthWrite:false});
+ const paint=new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,transparent:true,depthWrite:false,forceSinglePass:true/* flat */});
  const Q=(x,z,ux,uz,l,w)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,y=.012;mk.quad([x-a+c,y,z-b+d],[x+a+c,y,z+b+d],[x+a-c,y,z+b-d],[x-a-c,y,z-b-d],[0,1,0],[x-a+c,z-b+d,x+a+c,z+b+d,x+a-c,z+b-d,x-a-c,z-b-d])};
  for(let i=0;i<W.marks.length;i+=4)Q(W.marks[i],W.marks[i+1],W.marks[i+2],W.marks[i+3],1.02,.13);
  for(const[x,z,ux,uz,w]of W.zebra)for(let o=-w/2+.5;o<w/2-.2;o+=1)Q(x-uz*o,z+ux*o,ux,uz,4,.5);
