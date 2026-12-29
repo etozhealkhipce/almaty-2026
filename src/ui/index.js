@@ -8,13 +8,13 @@ import {t,say3,lang,LANGS,streetName} from '../i18n.js';
 import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
 import {buildGarage} from './garage.js';
-const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q','держать: ехать на заднем колесе'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['R','вернуться на велосипед, если упал или застрял'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
+const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q + W','вилли: ехать на заднем колесе, медленно подкручивая'],['Q','мэнуал: катиться на заднем колесе'],['Q + Пробел','баннихоп, выше обычного прыжка'],['A, D в прыжке','разворот на 180, из дуги баннихопом на 360'],['A, D задом','развернуться вперёд'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['R','вернуться на велосипед, если упал или застрял'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
 /** what Space does depends on the riding */
 const SPACE={real:'коротко: подпрыгнуть, держать: тормоз',game:'коротко: прыжок, подержать: выше, в повороте: занос'},DRIVE=[['real','Живая'],['game','Аркадная']];
 const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 /** the language changes: the whole interface is built again, the menu stays open */
 export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
- bus.on('app:note',e=>ui.say(t(e.text)));bus.on('toast',e=>ui.say(t(e.text)));bus.on('app:seen',e=>ui.say(nameOf(e.place),noteOf(e.place)));bus.on('key',e=>ui.key(e));
+ bus.on('app:note',e=>ui.say(t(e.text)));bus.on('toast',e=>ui.say(t(e.text)));bus.on('app:seen',e=>ui.say(nameOf(e.place),noteOf(e.place)));bus.on('key',e=>ui.key(e));let back=0;bus.on('drive:fakie',()=>{if(back++<3)ui.say(t('Катишься задом. A или D: развернуться'))});
  addEventListener('lang',()=>{const o=ui.shown;ui.close();ui.root.remove();ui=make(ctx,map);if(o)ui.open(o)});
  return{update:dt=>ui.update(dt),get covers(){return ui.shown==='map'},open:v=>ui.open(v),get blocking(){return !!ui.shown},get paused(){return !!ui.shown}}}
 function make(ctx,map){
@@ -23,7 +23,7 @@ function make(ctx,map){
  // ---------------- on the picture
  const hud=h('div','hud',root),round=btn('mini',hud,'',()=>setOpen('map'));round.setAttribute('aria-label',t('Открыть карту'));const mc=h('canvas','',round);mc.width=mc.height=360;const mg=mc.getContext('2d');
  const info=h('div','info',hud),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const street=h('div','street',info),way=h('div','way',info);
- const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['Q','на заднем колесе'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,k);s.append(' '+t(w))}
+ const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['Пробел','прыжок'],['Q','на заднем колесе'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,t(k));s.append(' '+t(w))}
  const note=h('div','note',root);note.setAttribute('role','status');show(note,false);
  const say=(a,b='')=>{note.textContent='';h('b','',note,a);if(b)h('span','',note,b);show(note,true);noteT=b?6:3.2};
  // ---------------- the big map
