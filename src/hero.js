@@ -1487,7 +1487,7 @@ function* build(own) {
   }
 
   /* ---------- the body feels the road, the speed and what is going on ---------- */
-  let leadH = 0, leadS = 0, leanX = 0, leanZ = 0, jolt = 0, joltV = 0, lookW = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, lookK = 1;
+  let pushS = 0, braceS = 0, leadH = 0, leadS = 0, leanX = 0, leanZ = 0, jolt = 0, joltV = 0, lookW = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, lookK = 1;
   const lookP = V(), lookAtV = V();
   /** hero.lookAt([x,y,z]|Vector3|null, weight): eyes, head and chest turn to it (also state.look) */
   function lookAt(point, weight = 1) { if (point) { lookAtV.set(point.x ?? point[0], point.y ?? point[1], point.z ?? point[2]); lookTarget = lookAtV; lookK = weight; } else lookTarget = null; }
@@ -1505,7 +1505,7 @@ function* build(own) {
       // what the frame does under him (kerbs, bumps, landings) reaches the hips late: elbows and knees take it up
       const up = (state.ride?.deck ?? false) || R.stand > .4 || R.wheelie > .1;
       joltV += (-170 * jolt - 17 * joltV - clamp(groupAY, -40, 40) * .55) * dt; jolt = clamp(jolt + joltV * dt, -.075, .06);
-      const push = up ? 0 : ss(.7, 2.4, accS) * (1 - ss(3.5, 6, Math.abs(speed))), brace = ss(1.5, 5, -accS), kerb = sat(Math.abs(jolt) * 22) * (up ? .4 : 1);
+      const e9 = 1 - Math.exp(-11 * dt); pushS += ((up ? 0 : ss(.7, 2.4, accS) * (1 - ss(3.5, 6, Math.abs(speed)))) - pushS) * e9; braceS += (ss(1.5, 5, -accS) - braceS) * e9; const push = pushS, brace = braceS, kerb = sat(Math.abs(jolt) * 22) * (up ? .4 : 1);
       p[F.hips + 1] += jolt + .1 * push + .045 * kerb; p[F.hips + 2] += -.09 * push + .07 * brace; p[F.spine] += -jolt * 1.4 + .14 * push - .12 * brace + .05 * kerb;
       p[F.head] += jolt * .8 - .08 * push;
       // into a corner the rider goes first, the bike follows
@@ -1694,7 +1694,7 @@ function* build(own) {
     }
     const riding = base === 'ride';
     if (riding || base === 'idle' || base === 'walk' || base === 'run') react(out, dt, state, riding);
-    plant(out, dt, state.air > .02 || loco ? stands(state) ? 'stand' : 'gait' : base === 'walk' || base === 'run' || clip ? 'gait' : base === 'idle' ? 'stand' : '', state, groupYaw);
+    plant(out, dt, loco || state.air > .02 && base !== 'ride' && base !== 'mount' ? stands(state) ? 'stand' : 'gait' : base === 'walk' || base === 'run' || clip ? 'gait' : base === 'idle' ? 'stand' : '', state, groupYaw);
     // blinking
     blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5;
     if (blinkT < 0) out[F.blink] = Math.max(out[F.blink], Math.sin(Math.PI * -blinkT / .14));
