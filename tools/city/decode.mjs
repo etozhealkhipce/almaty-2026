@@ -51,4 +51,6 @@ export function decodeOverview(b){const S=sections(b,'ACO1'),L=(id,f)=>S[id]?S[i
  districts:L(4,r=>({name:r.str(),x:r.s(),z:r.s(),rings:r.rings(1)})),rails:L(5,r=>r.run(1))}}
 export function decodeFar(b){const S=sections(b,'ACF1'),r=S[1],L=r.list(()=>[...r.pt(1),r.v(),r.v(),ang(r),r.v(),r.u8()]),q=S[2];if(!q)return L;
  // the looks of the near houses (tools/city/farlook.mjs): box[7] = colour, linear, box[8] = style, box[9] = storeys
- const P=q.list(()=>[q.u8()/255,q.u8()/255,q.u8()/255].map(v=>v*v));for(const o of L){o.push(P[q.u8()],q.u8(),q.u8())}return L}
+ const P=q.list(()=>[q.u8()/255,q.u8()/255,q.u8()/255].map(v=>v*v));for(const o of L){o.push(P[q.u8()],q.u8(),q.u8())}
+ // box[10]: foot, top and machine floor of the tall houses (tallByte in src/city/series.js)
+ const t=S[3];if(t)for(const o of L)if(o[8]===11&&o[9]>=12)o.push(t.u8());return L}
