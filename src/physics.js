@@ -174,7 +174,7 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   d.what='limp';d.brace=h=>{d.what=B.think(d.points,ground,h)};
   Object.defineProperty(d,'front',{get(){const a=d.points.shoulderL,b=d.points.shoulderR,n=d.points.neck,p=d.points.pelvis;return(b[2]-a[2])*(n[0]-p[0])-(b[0]-a[0])*(n[2]-p[2])>0}});// back = right × up: its height says which side is up
   /** he brings himself into this pose, {solid: turn against the one it hangs on}, before he gets up; roll: how fast the trunk is helped round its own length, rad/s */
-  d.gather=(goal,roll=0)=>{if(!d.brain)return;for(const p of B.list)if(p.body.isSleeping()){p.body.wakeUp();p.body.setLinvel(V(0,.02,0),true)}d.asleep=false;B.goal=goal;B.far=Math.abs(roll)/3.4;d.roll=roll};
+  d.gather=(goal,roll=0)=>{if(!d.brain)return;if(!B.goal){d.ghost=0;for(const c of d.cols)c.setCollisionGroups((c.collisionGroups()&~BIKE)>>>0)}/* he draws his legs out of the frame */for(const p of B.list)if(p.body.isSleeping()){p.body.wakeUp();p.body.setLinvel(V(0,.02,0),true)}d.asleep=false;B.goal=goal;B.far=Math.abs(roll)/3.4;d.roll=roll};
   d.read();dolls.push(d);return d}
 
  /** a body that has all but stopped is held a little more with every moment and put to sleep before it could tremble. In the air and while it slides nothing brakes it but the ground */
@@ -189,8 +189,8 @@ export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=
   if(sleeping){d.asleep=true;return}
   if(d.asleep){d.asleep=false;d.rest=d.calm=0}
   const low=d.points.pelvis[1]-ground(d.points.pelvis[0],d.points.pelvis[2])<.6;d.calm=clamp(d.calm+(v<1.1&&(low||d.age>2.5)?H/.45:-H/.2),0,1);const c=d.calm*d.calm;
-  for(const p of d.parts){p.body.setLinearDamping(.02+3*c);p.body.setAngularDamping(.6+2.5*c)}
-  d.rest=v<.16&&w<.5?d.rest+H:0;
+  for(const p of d.parts){p.body.setLinearDamping(.02+3*c);p.body.setAngularDamping(.6+(d.doll.high?0:2.5)*c)}
+  d.held=d.doll.high&&low&&v<1.1?(d.held||0)+H:0;/* a limb still up: no sleep yet, unless something holds it there */d.rest=v<.16&&w<.5&&(!d.doll.high||d.held>1.6)?d.rest+H:0;
   if(d.rest>.15||d.age>6&&v<.8){for(const p of d.parts){p.body.setLinvel(V(),false);p.body.setAngvel(V(),false);p.body.sleep()}d.asleep=true}}
 
  /** the ground gives back a third at most: a stiff body whose leg is caught under it must not be shot into the air. Cars and shoves may */

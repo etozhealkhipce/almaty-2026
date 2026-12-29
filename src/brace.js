@@ -33,7 +33,7 @@ export function createBrace() {
       const face = -b[1], k = 1 - Math.exp(-(T.what === 'fly' ? 12 : 16) * h);      // face: 1 = looks up, -1 = looks at the ground
       T.tilt = T.twist = T.look = 0;
       if (ground > .12 && speed < 1.1 || t > 5) { // lies still: nothing holds him but a little tone, enough to end like a man who lies and not like one who was dropped
-        T.what = 'rest'; T.pose = face > .3 ? 'supine' : face < -.3 ? 'prone' : 'tuck'; const s = 1 - Math.exp(-5 * h); T.trunk += (.05 - T.trunk) * s; T.armL += (.015 - T.armL) * s; T.armR += (.015 - T.armR) * s; T.leg += ((T.pose === 'tuck' ? .015 : .07) - T.leg) * s; return T;
+        T.what = 'rest'; T.pose = face > 0 ? 'supine' : 'prone'; const s = 1 - Math.exp(-5 * h); T.trunk += (.05 - T.trunk) * s; T.armL += (.015 - T.armL) * s; T.armR += (.015 - T.armR) * s; T.leg += ((Math.abs(face) < .3 ? .035 : .07) - T.leg) * s; return T;
       }
       if (ground > .02 && flat > 1.2 && face < -.4 && whirl < 6) { // on his belly: he slides along, arms ahead, the legs come down behind him
         T.what = 'slide'; T.pose = 'prone'; T.trunk = .35; T.armL = T.armR = .3; T.leg = .5; T.bend += (-.1 - T.bend) * k; T.nod += (-.3 - T.nod) * k; return T;
