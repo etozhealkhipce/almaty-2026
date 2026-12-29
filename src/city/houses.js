@@ -1,6 +1,6 @@
 // Houses of a tile, made by src/buildings.js itself (worker only): small batches of neighbours, every house on its own tilted plane.
 import './nodoc.js';// the shop signs are painted on the page, here only their places matter
-import {pip,stamp} from '../../tools/solids.mjs';import {createBuildings} from '../buildings.js';import {series,bays} from './series.js';import {bit,BIT} from '../bits.js';import {tapGeo,owner,Soup,Buf,QS,TS,boxAt} from './soup.js';import {TILE,N,RES} from './sim.js';import {floorPlane,porch} from './slopes.js';
+import {pip,stamp} from '../../tools/solids.mjs';import {createBuildings} from '../buildings.js';import {series,bays} from './series.js';import {bit,BIT} from '../bits.js';import {tapGeo,owner,Soup,Buf,QS,TS,boxAt} from './soup.js';import {TILE,N,RES} from './sim.js';import {plinths,sills} from './walls.js';import {floorPlane,porch} from './slopes.js';
 tapGeo();
 import {raise,crown} from './tall.js';
 const KMAP=['plain','retail','tower','flat','office','office','plain','plain','office','office'];
@@ -59,10 +59,11 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
    else if(b.kind===5||b.lv<=1&&b.a<260){const c=[[.12,.075,.045],[.16,.1,.05],[.1,.14,.12],[.2,.19,.17]][r*4|0];B(trim,0,.09,.55,1.6,.18,1.1,CONC);down(1.6,1.1,.18,true);{const e=be,P=(i,y)=>[e.ax+e.tx*(x+i)+nx*.045,y,e.az+e.tz*(x+i)+nz*.045];trim.quad(P(-.66,.18),P(.66,.18),P(.66,2.46),P(-.66,2.46),[nx,0,nz],null,WHITE)}bit(bits,W,x,.18,1.04,2.12,.055,c,BIT.door,r*7%1,0,.03);B(roof,0,2.62,.5,1.8,.05,1.1,[.17,.1,.08])}
    else if(b.kind===6||b.kind===7&&b.h<=6){bit(bits,W,x,.05,Math.min(3,L-.6),2.4,.08,[[.12,.19,.15],[.17,.17,.18],[.2,.1,.07]][r*3|0],BIT.garage,r)}
    else{if(!down(2.3,1.6,.42))for(let i=0;i<3;i++)B(trim,0,.07+i*.13,.75-i*.17,2.3,.18,1.5-i*.34,CONC);B(trim,0,1.7,.06,1.7,2.55,.12,tr);{/* two leaves of glass: the material draws the white frame at 0, 1 and 2 of uv, a box with uv in metres came out white */const e=be,P=(i,y)=>[e.ax+e.tx*(x+i)+nx*.145,y,e.az+e.tz*(x+i)+nz*.145];gl.quad(P(-.625,.5),P(.625,.5),P(.625,2.7),P(-.625,2.7),[nx,0,nz],[0,0,2,0,2,1,0,1],[.07,.075,.08])}B(trim,0,3.06,.6,2.2,.12,1.2,CONC)}owner.i=-1}}
+ plinths(F,bs,T.doors,T.fronts);if(a)sills(trim.late=new Soup(),owner,F,bs,T.fronts,at);
  return{feet,F,roof,trim,met,gl,sign,frame,pane,bits,planes,bs}}
 /** everything between ankle and handlebar height over the ground becomes solid in the raster; houses = so many of the planes belong to houses, the rest to things that already stand on the lawn */
 export function stampSoups(list,a,planes,houses,hg,X,Z){const out=[];for(const S of list){const A=S.q.a;for(let o=0;o<S.q.n;o+=QS){const w=A[o+26],e=w<houses?planes[w]:null;let y0=1e9,y1=-1e9;for(let k=0;k<12;k+=3){let y=A[o+k+1];if(e){const x=A[o+k],z=A[o+k+2];y+=e.a+e.gx*x+e.gz*z-hg.y(x+X,z+Z)}if(y<y0)y0=y;if(y>y1)y1=y}if(y1<=.19||y0>=2)continue;out.push([[A[o],A[o+2]],[A[o+3],A[o+5]],[A[o+6],A[o+8]],[A[o+9],A[o+11]]])}}
- stamp(out,{R:RES,w:N,h:N,a,x:0,z:0});return out.length}
+ stamp(out,{R:RES,w:N,h:N,a,x:0,z:0});/* sills: drawn, but nothing to run into */for(const S of list)if(S.late){const q=S.late.q,o=S.q.need(q.n);S.q.a.set(q.out,o);S.q.n+=q.n;S.late=null}return out.length}
 
 // ---------------------------------------------------------------- packing: arrays padded to size classes so that the page can reuse GPU buffers
 export const klass=n=>{let c=256;while(c<n)c=c*2<n||c*1.5<n?c*2:c*1.5;return c};
