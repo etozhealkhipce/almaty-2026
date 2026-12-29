@@ -1,7 +1,7 @@
 // The second implementation of `source` (src/street/source.js): lanes, pavements, parked cars, bus stops and lights of the whole city, round the player.
 // Lanes come from the baked street graph, so they exist everywhere at once; pavements, zebras and parked cars from the tiles that are loaded.
 // source = createCitySource({city, W, still}); call source.update(x,z) once a frame. source.hit(x,z) answers for the parked cars (they move from place to place).
-import {inQuarter,cycleAt,noPark,rows} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
+import {inQuarter,cycleAt,noPark,noDrive,rows} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
 /** places for parked cars in the yards of the landmarks */
 const YARD=SITES.flatMap(s=>(s.cars||[]).map(([x,z,ux,uz])=>({x,z,ux,uz,y:.17})));
 /** narrowest street with parked cars; distance of a parked car's middle from the kerb line; from the kerb line to the lane beside it */
@@ -14,7 +14,7 @@ const KEEP=400,CAP=900;
 const onSheet=(c,x,z,ux,uz)=>{for(const a of[-2.5,-1.25,0,1.25,2.5])for(const b of[-1.05,0,1.05]){const dx=x+ux*a-uz*b-c.x,dz=z+uz*a+ux*b-c.z,u=dx*c.ux+dz*c.uz,v=dz*c.ux-dx*c.uz;if(Math.abs(u)<c.r+.3&&v>c.lo-.3&&v<c.hi+.3)return true}return false};
 const FURN=new Set(['bench','bin','gate','post','stop','place']);
 export function createCitySource({city,W=null,start=null,yard=[],slots=170,window=400}){
- const made=new Set(),G=city.graph,q=city.q,at=q.old,E=G.edges,car=E.map(e=>e.cls<=4&&!(e.flags&(4|64|128))&&e.w>=5),chainOf=new Int32Array(E.length).fill(-1),chains=[];
+ const made=new Set(),G=city.graph,q=city.q,at=q.old,E=G.edges,car=E.map(e=>e.cls<=4&&!(e.flags&(4|64|128))&&e.w>=5&&!noDrive(e.P[0],e.P[1])&&!noDrive(e.P.at(-2),e.P.at(-1))),chainOf=new Int32Array(E.length).fill(-1),chains=[];
  const other=(e,n)=>e.a===n?e.b:e.a,dirAt=(e,n)=>{// unit direction leaving node n along e, over the first metres
   const P=e.P,m=P.length/2,f=e.a===n;let k=1;const x=f?P[0]:P[2*m-2],z=f?P[1]:P[2*m-1];for(;k<m-1;k++){const i=f?k:m-1-k;if(Math.hypot(P[2*i]-x,P[2*i+1]-z)>6)break}const i=f?k:m-1-k,l=Math.hypot(P[2*i]-x,P[2*i+1]-z)||1;return[(P[2*i]-x)/l,(P[2*i+1]-z)/l]};
  const inc=n=>{const o=[];for(let k=G.start[n];k<G.start[n+1];k++)o.push(G.via[k]);return o};

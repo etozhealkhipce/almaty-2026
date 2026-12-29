@@ -1,4 +1,4 @@
-import {barMaterial,BAR} from './kerb.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';
+import {PAVING} from './city/zones/index.js';import {barMaterial,BAR} from './kerb.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
 function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
@@ -6,6 +6,10 @@ function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f
  const t=new THREE.DataTexture(d,S,S,THREE.RGFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 /** the noise picture of the ground, for whoever has to match it */
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
+const G1=v=>Number(v).toFixed(5);
+/** the paving of single streets, from the zones: grey pavers in groups of 40 x 20 cm of three tones, plain beside a pale band in the middle */
+const PAVED=PAVING.map(({o,u,a,b,band})=>`{vec2 d=vG-vec2(${G1(o[0])},${G1(o[1])}),s=vec2(dot(d,vec2(${G1(u[0])},${G1(u[1])})),dot(d,vec2(${G1(-u[1])},${G1(u[0])})));if(s.x>${G1(a[0])}&&s.x<${G1(a[1])}&&s.y>${G1(b[0])}&&s.y<${G1(b[1])}){float e=max(${G1(band[0])}-s.y,s.y-${G1(band[1])}),k=smoothstep(.5,2.6,e);vec2 g0=max(l0,1.),g1=max(l0+1.,1.);
+ float r=mix(mix(pav(q+7.,g0),pav(q+7.,vec2(g1.x,g0.y)),lt.x),mix(pav(q+7.,vec2(g0.x,g1.y)),pav(q+7.,g1),lt.x),lt.y),m=1.-smoothstep(.25,1.1,max(wq.x,wq.y*.6));c=e<0.?vec3(.40,.385,.36):vec3(.235,.228,.22)*(1.+k*(m*(.5*smoothstep(.62,.7,r)-.42*smoothstep(.36,.28,r))+.03));}}`).join('');
 export const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 /** pavers of 20 x 10 cm in half bond: a number for the stone at q, or for the group of 2^l.x by 2^l.y stones it belongs to */float pav(vec2 q,vec2 l){vec2 e=exp2(l);float r=floor(q.y/(.1*e.y));return h21(vec2(floor(q.x/(.2*e.x)+.5*mod(r,2.)),r)*.37+l*7.3);}
 // how worn the asphalt is, from the floor under the oil in G of the ground picture (city/ground.js): yard 1, small street .65, avenue .3
@@ -95,7 +99,7 @@ export function createGround(W){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>sh
  G.add(flat(W.pave,.13,surf('PavingStones042',2.2,{tint:0xd2ccc4,rough:1,ns:.12,extra:leaf,frag:`{// concrete pavers of 20 x 10 cm, grey with rows of red or yellow, some sunk, sand in the joints
   float px=max(length(dFdx(vG)),length(dFdy(vG))),fi=1.-smoothstep(.012,.05,px);vec2 q=mat2(.9954,.0958,-.0958,.9954)*vG,p=q/vec2(.2,.1);float row=floor(p.y);p.x+=.5*mod(row,2.);vec2 id=vec2(floor(p.x),row),f=fract(p)*vec2(.2,.1);float jo=min(min(f.x,.2-f.x),min(f.y,.1-f.y));
   vec2 wq=max(vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y)))),1e-4),lv2=clamp(log2(wq/vec2(.13,.065)),0.,6.),l0=floor(lv2),lt=lv2-l0;float amp=pow(2.,-.33*(lv2.x+lv2.y));
-  float tn=mix(mix(pav(q,l0),pav(q,l0+vec2(1.,0.)),lt.x),mix(pav(q,l0+vec2(0.,1.)),pav(q,l0+1.),lt.x),lt.y),reg=vn(floor(q/14.)*3.1);vec3 c=reg>.62?vec3(.34,.2,.15):reg>.34?vec3(.335,.325,.31):vec3(.36,.3,.21);float band=step(.86,fract(q.x/2.4));c=mix(c,reg>.62?vec3(.33,.32,.3):vec3(.29,.16,.12),band*.8);
+  float tn=mix(mix(pav(q,l0),pav(q,l0+vec2(1.,0.)),lt.x),mix(pav(q,l0+vec2(0.,1.)),pav(q,l0+1.),lt.x),lt.y),reg=vn(floor(q/14.)*3.1);vec3 c=reg>.62?vec3(.34,.2,.15):reg>.34?vec3(.335,.325,.31):vec3(.36,.3,.21);float band=step(.86,fract(q.x/2.4));c=mix(c,reg>.62?vec3(.33,.32,.3):vec3(.29,.16,.12),band*.8);${PAVED}
   c*=(1.+.32*(tn-.5)*amp)*(1.+.28*(vn(vG*41.)-.5)*fi);float old=smoothstep(.40,.58,fbm(vG*.09+60.)),sand=smoothstep(.42,.66,vn(vG*1.7+30.));vec2 su=mat2(.9954,.0958,-.0958,.9954)*toSun();float ne=1.-smoothstep(.012,.04,px);
   {float vx=(1.-smoothstep(.05,.14,wq.x))*(1.-smoothstep(.04,.11,wq.y)),vy=1.-smoothstep(.035,.09,wq.y),jx=(1.-smoothstep(.002,.006+wq.x*.6,min(f.x,.2-f.x)))*min(1.,.014/wq.x),jy=(1.-smoothstep(.002,.006+wq.y*.6,min(f.y,.1-f.y)))*min(1.,.014/wq.y);
    c=mix(c,mix(c*.45,vec3(.36,.31,.23),sand*(.4+.6*old)),max(jx*vx,jy*vy)+.04*(1.-vx)+.08*(1.-vy));/* what is no longer drawn is still there in the mean */}

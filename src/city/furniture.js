@@ -31,6 +31,8 @@ export function furnish(T,X,Z,a,hg=null){trunks(T);if(T.things)return;const out=
  const seg=[];for(const l of T.lines)for(let i=0;i+3<l.P.length;i+=2)seg.push([l.P,i,l.w/2,l.cls]);const about=(x,z,r)=>seg.filter(([P,i])=>Math.min(P[i],P[i+2])<x+r&&Math.max(P[i],P[i+2])>x-r&&Math.min(P[i+1],P[i+3])<z+r&&Math.max(P[i+1],P[i+3])>z-r);
  // ---- kiosks of the zones: the place is found in zones/apply.js, solid as a box there
  for(const k of T.furniture?.kiosks||[])out.push([k.x,k.z,Math.atan2(k.q*k.g,-k.c*k.g),'kiosk']);
+ // ---- what the zones know (`things`): the place is exact, but nothing stands in a door, a trunk or a wall
+ for(const[x,z,h,kind]of(T.zones||[]).flatMap(d=>d.things||[]))if(x>=X&&z>=Z&&x<X+TILE&&z<Z+TILE&&fits(round(T,x-X,z-Z,18),a,x-X,z-Z,-h*Math.PI/180,kind,{gap:0}))put(x-X,z-Z,-h*Math.PI/180,kind);
  // ---- what the map knows. A point of the map is good to a metre or two and often lies on the path itself: the thing goes to the edge of the way and looks at it
  const place=(x0,z0,kind,side,turn=0,face=-1)=>{const L=about(x0,z0,16),E=round(T,x0,z0,18),w=way(L,x0,z0,c=>c>4)||way(L,x0,z0,()=>true),dep=FEET[kind].b[0][3];let nx=0,nz=-1;const far=!w||w[0]>9;if(!far){nx=w[1]-x0;nz=w[2]-z0;let l=Math.hypot(nx,nz);if(l<.05){nx=-w[6];nz=w[5];l=Math.hypot(nx,nz)||1;if(hash(x0+X,z0+Z,71)<.5){nx=-nx;nz=-nz}}nx/=l;nz/=l}else if(face<0){const h=hash(x0+X,z0+Z,72)*4|0;nx=[0,1,0,-1][h];nz=[1,0,-1,0][h]}
   if(face>=0){nx=Math.sin(face);nz=-Math.cos(face)}const ry=Math.atan2(-nx,-nz)+turn,clear=(x,z)=>{for(const[P,i,h,c]of L){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<Math.min(h,1.1)+dep+.15)return false}return true};
