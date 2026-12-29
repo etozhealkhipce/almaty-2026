@@ -26,6 +26,9 @@ export const inQuarter=(x,z,m=0)=>AREAS.some(q=>(x-q[0])**2+(z-q[1])**2<(q[2]+m)
 const BARE=ZONES.flatMap(z=>z.nopark||[]);
 /** a street that has an end of one of its pieces in such a circle has no parked cars along the kerb */
 export const noPark=(x,z)=>BARE.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
+const SHUT=ZONES.flatMap(z=>z.nocars||[]);
+/** a street with an end in such a circle has no cars at all: it runs out in a walk */
+export const noDrive=(x,z)=>SHUT.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
 /** does the tile with the corner X,Z touch such an area */
 export const nearArea=(X,Z)=>AREAS.some(q=>{const dx=Math.max(X-q[0],0,q[0]-X-TILE),dz=Math.max(Z-q[1],0,q[1]-Z-TILE);return dx*dx+dz*dz<q[2]*q[2]});
 /** streets whose last row on one side is a cycle lane: a straight line, the lane lies on the right of the way from its first point to its second */
@@ -34,6 +37,8 @@ export const CYCLE=ZONES.flatMap(z=>z.cycle||[]).map(([x,z,x1,z1,near=9])=>{cons
 export const rows=(w,one)=>one?Math.max(1,Math.round(w/3.35)):2*Math.max(1,Math.round(w/6.7));
 /** 1 = cycle lane on the right of the way (ux,uz) at (x,z), -1 on the left, 0 none */
 export const cycleAt=(x,z,ux,uz)=>{for(const C of CYCLE){const d=C.ux*ux+C.uz*uz;if(Math.abs(d)>.96&&C.on(x,z))return Math.sign(d)}return 0};
+/** streets paved with grey pavers in three tones with a pale band in the middle (src/ground.js draws them): o = a point, u = direction, a, b = metres along and across, band = the pale part of b */
+export const PAVING=ZONES.flatMap(z=>z.paving||[]);
 const got=new Map(),get=z=>{let p=got.get(z.id);if(!p)got.set(z.id,p=z.load().catch(e=>{got.delete(z.id);console.warn('zone '+z.id+' did not load, the tile gets the general look',e);return null}));return p};
 /** the data of the zones that reach into a tile */
 export const zonesFor=async(X,Z)=>(await Promise.all(ZONES.filter(({load,box:b})=>load&&b[0]-EDGE<X+TILE&&b[2]+EDGE>X&&b[1]-EDGE<Z+TILE&&b[3]+EDGE>Z).map(get))).filter(Boolean);
