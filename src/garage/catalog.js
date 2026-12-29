@@ -16,11 +16,11 @@ export const PAINTS = {
 };
 /** colours of a kit: first, second, accent; in the order of the paints of its bicycle */
 export const KITS = {
-  own: { name: 'Обычная одежда' },
-  roadkit: { name: 'Шоссейная форма', shoes: 'road', colours: [{ name: 'Еловый и медь', c: ['#12594f', '#e4dfd2', '#d0713a'] }, { name: 'Белый и янтарь', c: ['#e9e7e0', '#23262b', '#e79a1f'] }, { name: 'Карбон и вишня', c: ['#8a1329', '#1c1e23', '#e9e7e2'] }] },
+  own: { name: 'Обычная' },
+  roadkit: { name: 'Шоссейная', shoes: 'road', colours: [{ name: 'Еловый и медь', c: ['#12594f', '#e4dfd2', '#d0713a'] }, { name: 'Белый и янтарь', c: ['#e9e7e0', '#23262b', '#e79a1f'] }, { name: 'Карбон и вишня', c: ['#8a1329', '#1c1e23', '#e9e7e2'] }] },
   ttkit: { name: 'Комбинезон', shoes: 'tt', colours: [{ name: 'Синий и коралл', c: ['#1b3b8c', '#141a2c', '#ff7350'] }, { name: 'Жемчуг и бирюза', c: ['#e6e5e1', '#0f7680', '#17191d'] }, { name: 'Карбон и лайм', c: ['#1f2227', '#2c3036', '#c3dc3c'] }] },
 };
-export const HELMETS = { own: { name: 'Городской' }, road: { name: 'Лёгкий с очками' }, tt: { name: 'Обтекаемый с визором' } };
+export const HELMETS = { own: { name: 'Городской' }, road: { name: 'С очками' }, tt: { name: 'С визором' } };
 export const FIRST = { bike: 'bike', paint: 0, kit: 'own', colour: 0, helmet: 'own' };
 /** a saved choice, with anything unknown put right */
 export function sane(o) { const l = { ...FIRST, ...(o && typeof o === 'object' ? o : {}) }, has = (t, k) => typeof k === 'string' && Object.hasOwn(t, k), at = (a, i) => (a && Number.isInteger(i) && i >= 0 && i < a.length ? i : 0); if (!has(BIKES, l.bike)) l.bike = 'bike'; if (!has(KITS, l.kit)) l.kit = 'own'; if (!has(HELMETS, l.helmet)) l.helmet = 'own'; return { bike: l.bike, paint: at(PAINTS[l.bike], l.paint), kit: l.kit, colour: at(KITS[l.kit].colours, l.colour), helmet: l.helmet }; }

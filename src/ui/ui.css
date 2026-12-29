@@ -29,6 +29,7 @@ kbd{display:inline-block;padding:1px 8px;border-radius:5px;background:var(--pape
 .garage{pointer-events:auto;position:absolute;inset:0;display:grid;grid-template-columns:min(400px,42vw) 1fr}.garage[hidden]{display:none}
 .gpanel{display:flex;flex-direction:column;gap:14px;min-height:0;padding:20px 24px 22px;background:var(--paper);box-shadow:var(--shade)}.gpanel header{display:flex;align-items:center;gap:8px;margin-left:-10px}.gpanel h2{margin:0;font-size:25px;font-weight:700;letter-spacing:-.02em}
 .gbody{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;overflow:auto;padding:4px;margin:0 -4px}.gbody .lab output{font-weight:500;color:var(--dim)}.gbody .set[hidden]{display:none}.gstate{margin:0;font-size:15px;color:var(--dim)}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pick button{padding:7px 2px;font-size:15px}.gbody .set{gap:4px}@media(max-height:760px){.gpanel{gap:8px;padding:12px 24px 14px}.gbody{gap:9px}.dot{width:38px;height:38px}}
 .dots{display:flex;gap:12px;padding:3px}.dot{width:44px;height:44px;padding:0;border:2px solid var(--paper);border-radius:50%;box-shadow:0 0 0 1px var(--line)}.dot:hover{box-shadow:0 0 0 2px var(--dim)}.ui .dot.on{box-shadow:0 0 0 3px var(--green)}
 .stage{cursor:grab;touch-action:none;outline-offset:-6px}.stage:active{cursor:grabbing}.stage:focus-visible{outline:3px solid var(--focus)}
 /* the menu */

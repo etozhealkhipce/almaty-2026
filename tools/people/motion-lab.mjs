@@ -12,6 +12,8 @@ let hero = rider;
 export async function fresh() { hero.group.removeFromParent(); seed = 7; hero = await createHeroAsync(); hero.set({ outfit: 'jersey', helmet: 'bike' }); }
 
 /** o: {slope [dy/dx, dy/dz], at(x, z), hit(x, z)} */
+/** where his joints are now, world space, m */
+export const joints = () => { const J = hero.joints(), c = {}; for (const k in J) c[k] = J[k].toArray(); return c; };
 export function stage(o = {}) {
   seed = 7; const sl = o.slope || [0, 0], at = o.at || (() => 1), gy = (x, z) => sl[0] * x + sl[1] * z, floor = (x, z) => gy(x, z) + (at(x, z) === 1 ? 0 : .14), bus = createBus(), rig = new THREE.Group(), man = new THREE.Group(); rig.rotation.order = man.rotation.order = 'YXZ';
   const p = createPlayer({ at, hit: o.hit || (() => false), gy, bus }), world = new THREE.Group(); world.add(rig, man); p.setKind(KIND, {}); p.place(0, 0, 0); p.setRig(engine, (x, z) => (at(x, z) === 1 ? 0 : .14)); rig.add(ride.group); ride.park(false); hero.stop(); rig.add(hero.group); hero.group.position.set(0, 0, 0); hero.group.rotation.set(0, 0, 0);
