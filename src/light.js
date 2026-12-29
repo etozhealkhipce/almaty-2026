@@ -1,4 +1,4 @@
-import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLight.js';import {sunAt} from './weather.js';
+import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLight.js';import {sunAt} from './weather.js';import {WIDEST} from './camera.js';
 // Shadow lookup: five fixed taps instead of a per-pixel rotated disk (no noise dots, ten trigonometric calls less); foliage takes one.
 // The normal offset follows the texel of each cascade (cascade.w), so fine cornices keep their shadow and far ground stays clean.
 {const K='shadowmap_pars_fragment';let c=THREE.ShaderChunk[K];const cut=(a,b,n)=>{const i=c.indexOf(a),j=c.indexOf(b,i);if(i<0||j<0){console.warn('shadow chunk changed:',a);return}c=c.slice(0,i)+n+c.slice(j)};
@@ -142,11 +142,11 @@ export const CASCADES=[[0,36,30],[30,160,144]];
 // three asks for the count twice: in the shadow pass (right after reading autoUpdate) and when it uploads the matrices, which always needs both
 function countCascades(){const S=this;if(!S.pass)return 2;S.pass=false;if(!S.view||!S.map){S.nearOnly=false;return 2}const e=S.view.matrixWorld.elements,s=S.seen,turn=Math.abs(e[8]-s[8])+Math.abs(e[9]-s[9])+Math.abs(e[10]-s[10]),move=Math.abs(e[12]-s[12])+Math.abs(e[13]-s[13])+Math.abs(e[14]-s[14]);
  S.nearOnly=!!S.map&&!S.nearOnly&&turn<.03&&move<1.2;return S.nearOnly?1:2}
-function fitCascades(light,view){const S=this,ix=3/S.mapSize.x,D=fitCascades,e=(S.view=view).matrixWorld.elements,ty=Math.tan(view.fov*Math.PI/360),k2=ty*ty*(1+view.aspect*view.aspect);
+function fitCascades(light,view){const S=this,ix=3/S.mapSize.x,D=fitCascades,e=(S.view=view).matrixWorld.elements,ty=Math.tan((view.fov>50&&view.fov<WIDEST?WIDEST:view.fov)*Math.PI/360)/* one layout for every speed: the picture opens and closes, the shadows stay as they are */,k2=ty*ty*(1+view.aspect*view.aspect);
  D.dir.setFromMatrixPosition(light.matrixWorld).normalize();D.rot.lookAt(D.dir,D.o.set(0,0,0),D.up.set(0,1,0));D.inv.copy(D.rot).transpose();
  if(S.map){S.map.scissorTest=S.nearOnly;S.map.scissor.set(0,0,S.mapSize.x,S.mapSize.y)}if(!S.nearOnly)S.seen.set(e);
- for(let i=0;i<(S.nearOnly?1:2);i++){const[n,f,fade]=CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*1.18:G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
-  // the texels keep their place: the size follows the speed of the ride (it opens the view) in two or three steps, not in every frame, and when the sun has moved the grid turns about the rider
+ for(let i=0;i<(S.nearOnly?1:2);i++){const[n,f,fade]=CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*(view.fov>WIDEST?1.18:1.001):G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
+  // the texels keep their place: the size changes only with the window or a lens outside the range of the ride, and when the sun has moved the grid turns about the rider
   if(R!==G.R||tx!==G.tx||!G.dir.equals(D.dir)){D.q.set(e[12],e[13],e[14]);if(G.tx){D.a.copy(D.q).applyMatrix4(G.inv);D.p.copy(G.at).applyMatrix4(G.inv);const u=(D.a.x-D.p.x)/G.tx+G.u,v=(D.a.y-D.p.y)/G.tx+G.v;G.u=u-Math.floor(u);G.v=v-Math.floor(v)}G.at.copy(D.q);G.R=R;G.tx=tx;G.dir.copy(D.dir);G.inv.copy(D.inv)}
   D.a.copy(G.at).applyMatrix4(D.inv);const gx=D.a.x-G.u*tx,gy=D.a.y-G.v*tx;
   S._viewports[i].set(i+ix,ix,1-2*ix,1-2*ix);S._cascadeData[i].set(i?n:-1e10,f,fade,tx);

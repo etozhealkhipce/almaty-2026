@@ -16,6 +16,7 @@ z = −(широта − 43.2588) × 110574
 | что | где |
 |---|---|
 | сборка мира, цикл, ввод | `src/main.js` |
+| замер скорости `?bench` | `src/bench.js`, таблица словами `src/bench-text.js`, без браузера `node tools/speed/bench.mjs`, по частям `node tools/speed/cost.mjs` |
 | плитки города, рельеф, дома, дворы, газоны | `src/city/`, формат данных в `src/city/FORMAT.md` |
 | что видно: клетки плиток, горизонт домов, тени по каскадам | `src/visible.js`, счётчик в `src/census.js`, проверка без браузера `node tools/city/visible.mjs` |
 | дальние дома: коробки с окнами, цвет и стиль ближнего дома | `src/city/far.js`; после новой выпечки города, правки `series.js` или домов в зонах запусти `node tools/city/farlook.mjs` |

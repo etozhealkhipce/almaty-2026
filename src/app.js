@@ -10,7 +10,7 @@ export function createApp(ctx){
  const state={clock:num(old.clock,9*60+30),flow:old.flow!==false,sky:SKIES.some(s=>s[0]===old.sky)?old.sky:'clear',day:14,seen:Array.isArray(old.seen)?old.seen.filter(i=>PLACES.some(p=>p.id===i)):[],km:num(old.km,0),set:{gfx:'auto',volume:.7,/** how he rides: 'real' or 'game' */drive:'real',...old.set},wx:{seed:2026}};
  const route={pts:[],dist:0,to:null};let job=null,look=0,saveT=0,seeT=0,lx=null,lz=null,skyOn='';
  const P=()=>ctx.player,emit=(n,p)=>ctx.bus.emit(n,p);
- function save(){const p=P();if(!p||!document.body.classList.contains('ready'))return;const b=p.base==='foot'&&p.bike&&Math.hypot(p.bike.x-p.x,p.bike.z-p.z)<300?p.bike:p,r=v=>Math.round(v*10)/10;
+ function save(){const p=P();if(!p||ctx.q?.has('bench')||!document.body.classList.contains('ready'))return;const b=p.base==='foot'&&p.bike&&Math.hypot(p.bike.x-p.x,p.bike.z-p.z)<300?p.bike:p,r=v=>Math.round(v*10)/10;
   try{localStorage.setItem(KEY,JSON.stringify({at:{x:r(b.x),z:r(b.z),a:Math.round((b.a||0)*100)/100},clock:Math.round(state.clock),flow:state.flow,sky:state.sky,seen:state.seen,km:Math.round(state.km*100)/100,set:state.set}))}catch{}}
  function sky(k){if(k!==undefined)state.sky=k;if(!ctx.weather||skyOn===state.sky)return;const first=!skyOn;skyOn=state.sky;ctx.weather.set(state.sky==='auto'?null:state.sky,Infinity,{hold:true,snap:first})}
  const place=to=>{way(null);lx=null;emit('game:place',to);saveT=2};
