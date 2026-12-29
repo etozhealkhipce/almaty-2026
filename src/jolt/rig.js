@@ -15,6 +15,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = a => Math.atan2(M
 export const BIKES = {
   bike: { m: 14 + 72, travel: [.03, .03], freq: [4.2, 4.4], z: .6, mu: 1.75, lean: [34, 5.1], bars: 38, slip: [.3, .3], turn: 2.1 },
 };
+/** how fast he goes from one side to the other, rad/s, and how fast that begins, rad/s². Without it the balance of the machine throws him over in two frames when the front wheel comes down
+ *  after a change of direction, and the bicycle jumps off the road */
+const ROLL = 3.1, ROLLUP = 60;
 const FIXED = 0, BIKE = 1, HY = .28, COM = HY * .75, PLATE = .3;
 
 export async function createRig({ init } = {}) {
@@ -40,7 +43,7 @@ export async function createRig({ init } = {}) {
     return { kind, B, R, wb, body, con, listener, wv, back, id: body.GetID(), w: [con.GetWheel(1), con.GetWheel(0)], loose: false, tn, rest: .55 };
   }
   let M = null; const q = { x: 0, y: 0, z: 0, w: 1 }, vel = { x: 0, y: 0, z: 0 }, om = { x: 0, y: 0, z: 0 }, f = { x: 0, y: 0, z: 0 }, r = { x: 0, y: 0, z: 0 }, u = { x: 0, y: 0, z: 0 }, p = { x: 0, y: 0, z: 0 }, ax = { x: 0, y: 0, z: 0 };
-  let Y = 0, A = 0, y = 0; const axes = () => { turn(q, 0, 0, -1, f); turn(q, 1, 0, 0, r); turn(q, 0, 1, 0, u); }, head = () => Math.atan2(-f.x, -f.z);
+  let Y = 0, A = 0, y = 0, rollV = 0; const axes = () => { turn(q, 0, 0, -1, f); turn(q, 1, 0, 0, r); turn(q, 0, 1, 0, u); }, head = () => Math.atan2(-f.x, -f.z);
   /** height of the body over the axle of the rear wheel along its own upright, now */
   const stem = i => HY - .05 + (i ? M.w[1].GetSuspensionLength() * Math.cos(.42) : M.w[0].GetSuspensionLength());
   /** the rear tyre's patch, seen from the middle of the mass, turned as he is */
@@ -67,7 +70,7 @@ export async function createRig({ init } = {}) {
     start(s, sup, drop = 0) {
       const th = Math.atan2(sup[1].y - sup[0].y, M.wb) || 0, a = s.a / 2, c = Math.cos(a), d = Math.sin(a), cp = Math.cos(th / 2), sp = Math.sin(th / 2), l = clamp(s.lean || 0, -.9, .9) / 2, cl = Math.cos(l), sl = Math.sin(l); // yaw, pitch, lean
       q.x = c * sp * cl + d * cp * sl; q.y = d * cp * cl - c * sp * sl; q.z = c * cp * sl - d * sp * cl; q.w = c * cp * cl + d * sp * sl; axes(); A = head(); om.x = 0; om.y = s.yr || 0; om.z = 0;
-      Y = sup[0].y + (sup[1].y - sup[0].y) / 2 + M.rest * Math.cos(2 * l) + (drop > .3 ? .02 : 0); vel.x = f.x * s.v; vel.z = f.z * s.v; vel.y = f.y * s.v - drop; fresh = true; rig.on = true; rig.lean = s.lean || 0; rig.pitch = th; rig.contacts = 3; rig.gap[0] = rig.gap[1] = 0;
+      Y = sup[0].y + (sup[1].y - sup[0].y) / 2 + M.rest * Math.cos(2 * l) + (drop > .3 ? .02 : 0); vel.x = f.x * s.v; vel.z = f.z * s.v; vel.y = f.y * s.v - drop; fresh = true; rollV = 0; rig.on = true; rig.lean = s.lean || 0; rig.pitch = th; rig.contacts = 3; rig.gap[0] = rig.gap[1] = 0;
     },
     /** c: {acc: pull along his nose, m/s²; steer: -1…1; hand: the slide is on; mu: grip of the ground; lat: side grip m/s²; wmax: fastest turn rad/s} */
     step(h, s, sup, c) {
@@ -94,6 +97,7 @@ export async function createRig({ init } = {}) {
       // he never tips over by himself: beyond the controller of the machine (which lets go when a wheel is in the air) a hand on its back
       if (on !== 3 || c.wall) { const roll = om.x * f.x + om.y * f.y + om.z * f.z, ln = Math.atan2(r.y, u.y), t = clamp(ln * 70 - roll * 14, -60, 60) * m * .12; twist(f.x * t, f.y * t, f.z * t); if (on !== 3) { const px = om.x * r.x + om.z * r.z, want = Math.asin(clamp((sup[1].y - sup[0].y) / M.wb, -.6, .6)), z = clamp((want - Math.asin(clamp(f.y, -1, 1))) * 40 - px * 9, -30, 30); twist(r.x * z * m * .16, 0, r.z * z * m * .16); } }
       jolt.Step(h, 1); read(); if (!Number.isFinite(y + vel.x + q.w)) { rig.on = false; rig.broken = (rig.broken || 0) + 1; return; }
+      if (c.wall) rollV = om.x * f.x + om.y * f.y + om.z * f.z; else { const ro = om.x * f.x + om.y * f.y + om.z * f.z, to = clamp(clamp(ro, rollV - ROLLUP * h, rollV + ROLLUP * h), -ROLL, ROLL), d = to - ro; rollV = to; if (Math.abs(d) > 1e-4) { om.x += f.x * d; om.y += f.y * d; om.z += f.z * d; fresh = true; } }
       // a kerb may lift him by a hand, not by a storey
       const climb = s.v * (sup[0].F + sup[1].F) / 2, most = Math.max(climb, 0) + c.lift; if ((sup[0].kerb || sup[1].kerb || rig.bumpT > 0) && vel.y > most) { vel.y = most; v3.Set(vel.x, vel.y, vel.z); bi.SetLinearVelocity(M.id, v3); } rig.bumpT = sup[0].kerb || sup[1].kerb ? .12 : Math.max(0, (rig.bumpT || 0) - h);
       Y = base + y; const n = head(), da = wrap(n - A); A = n; s.a += da; patch(); const wx = vel.x + om.y * p.z - om.z * p.y, wz = vel.z + om.x * p.y - om.y * p.x, s2 = Math.sin(s.a), c2 = Math.cos(s.a); s.v = -s2 * wx - c2 * wz; s.vl = -c2 * wx + s2 * wz;
