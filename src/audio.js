@@ -54,14 +54,16 @@ export function createAudio(ctx){
   for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(document.body.classList.contains('go'))start()},true)}
  // ---- events
  const B=ctx.bus,on=(n,f)=>B&&B.on(n,f),at=(e,o={})=>{if(e&&e.x!==undefined&&e.x!==null){o.x=e.x;o.z=e.z}return o},R=(a,b)=>a+Math.random()*(b-a);
- let grindT=0,grindV=0,dogsT=0,inhale=false;
- // Fatigue lingers much longer than the sound should. Don't follow the recovery ticks downhill.
+ let grindT=0,grindV=0,dogsT=0,nextBreath=0,exhale=false;
+ // A pair of breaths, then a long quiet interval even on a sustained sprint.
  on('rider:breath',e=>{const p=ctx.player,k=clamp(e.level??p.tired??0);
-  if(k<.18||p.mode!=='ride'||p.air>0||p.v<.5||!p.throttle||!(p.boost||p.watts>bikeOf(p.kind).power.ride*1.1))return;
-  if(!ac||ac.currentTime-(last.breathing??-Infinity)<1.65)return;
-  inhale=!inhale;play(inhale?'breathIn':'breathOut',{key:'breathing',gain:R(.64,.83)*(.35+.65*k),rate:R(.89,1.12)})});
- on('rider:spent',()=>{const dt=(ac?.currentTime??0)-(last.breathing??-Infinity);
-  play('spent',{gain:.74,rate:R(.93,1.06),delay:Math.max(0,.48-dt),gap:4});if(ac)last.breathing=ac.currentTime});
+  if(!ac||ac.currentTime<nextBreath||k<.18||p.mode!=='ride'||p.air>0||p.v<.5||!p.throttle)return;
+  if(!(p.watts>bikeOf(p.kind).power.ride*1.1))return;
+  if(ac.currentTime-(last.breathing??-Infinity)>4)exhale=false;
+  play(exhale?'breathOut':'breathIn',{key:'breathing',gain:R(.64,.83)*(.35+.65*k),rate:R(.89,1.12)});
+  nextBreath=ac.currentTime+(exhale?R(6,9):1.65);exhale=!exhale});
+ on('rider:spent',()=>{if(!ac)return;const dt=ac.currentTime-(last.breathing??-Infinity);
+  play('spent',{gain:.74,rate:R(.93,1.06),delay:Math.max(0,.48-dt),gap:4});nextBreath=ac.currentTime+6});
  on('rider:rested',()=>play('rested',{gain:.48,rate:R(.92,1.06),gap:4}));
  on('drive:warn',e=>play('warn',at(e,{gain:.64,rate:R(.94,1.12),gap:.55})));
  on('drive:saved',e=>play('saved',at(e,{gain:.65,rate:R(.87,1.05),gap:.32})));

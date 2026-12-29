@@ -93,7 +93,10 @@ function expect(event,name,opts={}){
 expect('rider:breath',null,{level:.9});p.boost=true;p.watts=700;
 expect('rider:breath',null,{level:.1});expect('rider:breath','breathIn',{level:.9});
 advance(1.25);expect('rider:breath',null,{level:.9});advance(1.25);expect('rider:breath','breathOut',{level:.9});
-p.throttle=0;p.boost=false;advance(2);expect('rider:breath',null,{level:1});
+advance(3);expect('rider:breath',null,{level:.9}); // quiet even while still sprinting
+p.throttle=0;p.boost=false;advance(10);expect('rider:breath',null,{level:1});
+p.throttle=1;p.boost=true;p.watts=240;expect('rider:breath',null,{level:1});
+p.boost=false;p.watts=700;p.throttle=0;
 assert.ok([...active].every(s=>s.loop));
 for(const [event,name] of Object.entries({'rider:spent':'spent','rider:rested':'rested','drive:warn':'warn','drive:saved':'saved','drive:rub':'rub','drive:rail':'rail','drive:hop':'hop','drive:land':'land','drive:thud':'body',thrown:'thrown',up:'up',mount:'tick'})){
  advance(2);expect(event,name);if(event==='drive:rub')expect(event,null)
