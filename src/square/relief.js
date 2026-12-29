@@ -35,7 +35,7 @@ export function createRelief(trees = TREES) {
   const at = (x, z) => near.get(key(floor(x / C), floor(z / C)));
   /** soil of a lawn over the terrain, d = distance to its kerb */
   function soil(l, x, z, d) {
-    const g = l.wood ? 1.25 : 1; const deep = ss(.4, 2.4, d); let y = PAVE + SOIL + .03 * deep + g * deep * (.2 * (lump(x / 2.3 + 17, z / 2.3) - .5) + .06 * (lump(x / 4.7, z / 4.7) - .5)) + g * ss(0, .6, d) * (.12 * (lump(x / 4.7, z / 4.7) - .5) + .075 * (lump(x / 1.63 + 91, z / 1.63) - .5) + .042 * (lump(x / .61, z / .61 + 37) - .5)); /* the lumps of src/relief.js, so that the lawns of the city and of the square are of one kind */
+    const g = l.wood ? 1.25 : 1; const deep = ss(.4, 2.4, d); let y = PAVE + SOIL + .03 * deep + g * deep * (.17 * (lump(x / 1.9 + 17, z / 1.9) - .5) + .05 * (lump(x / 4.7, z / 4.7) - .5)) + g * ss(0, .6, d) * (.12 * (lump(x / 4.7, z / 4.7) - .5) + .13 * (lump(x / 1.63 + 91, z / 1.63) - .5) + .05 * (lump(x / .61, z / .61 + 37) - .5)); /* the lumps of src/relief.js, so that the lawns of the city and of the square are of one kind */
     // little pits where a bush was or a dog has dug; the earth thrown out lies beside them
     const i = floor(x / 2.6), j = floor(z / 2.6), h = hash(i, j, 23); if (h > .72) { const px = (i + .3 + .4 * hash(i, j, 24)) * 2.6, pz = (j + .3 + .4 * hash(i, j, 25)) * 2.6, q = hypot(x - px, z - pz), r = .45 + .35 * hash(i, j, 26); y += -.075 * exp(-q * q / (r * r * .5)) + .022 * exp(-((q - r * 1.25) ** 2) / .03); }
     // at the kerb the turf has grown up to a lip, half a metre further in it lies lower
