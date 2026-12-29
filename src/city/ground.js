@@ -1,5 +1,6 @@
 // Ground of a tile (worker): the baked polygons cut along the triangles of the height grid, kerbs, ditches, lane marks, bridges, fences.
 import {Edges,BAR,SHRINK} from '../kerb.js';import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter,cycleAt} from './zones/index.js';
+import {beside,facets,under,heightOn,lid,tactile,lowered} from './crossings.js';
 const Q=32;// cell of the height grid
 /** cuts a convex polygon [x,z,…] at the line n·p=c, the part with n·p<=c goes to A, the rest to B */
 function cut(P,nx,nz,c,A,B){A.length=B.length=0;const n=P.length;let ax=P[n-2],az=P[n-1],da=ax*nx+az*nz-c;for(let i=0;i<n;i+=2){const bx=P[i],bz=P[i+1],db=bx*nx+bz*nz-c;
@@ -27,9 +28,15 @@ const CONC=[.42,.41,.385];
 export function buildGround(T,hg,X,Z,ras=null){
  const lane=T.plots?.lane;// lanes of the private sector: no lane marks, no kerb, the asphalt just ends in the earth
  const y=(x,z)=>hg.y(x+X,z+Z),road=new Sheet(),pave=new Sheet(),soft=new Sheet(1),aryk=new Sheet(),water=new Sheet(),conc=new Sheet(),paint=new Sheet(),sl=[0,0];
- const flat=(S,rings,dy,c)=>{const v=[],h=[];rings.forEach((r,i)=>{if(i)h.push(v.length/2);for(const q of r)v.push(q)});const t=earcut(v,h);
+ const face=(S,P,h,c,scale=1)=>{let f=-1,l=-1;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];hg.slope(x+X,z+Z,sl);const a=sl[0]+h[0],b=sl[1]+h[1],m=scale/Math.hypot(a,1,b),q=S.vert(x,y(x,z)+heightOn(h,x,z),z,-a*m,m,-b*m,c);if(f<0)f=q;else{if(l>=0)S.tri(f,l,q);l=q}}};
+ const flat=(S,rings,dy,c)=>{const v=[],h=[],base=[0,0,dy];rings.forEach((r,i)=>{if(i)h.push(v.length/2);for(const q of r)v.push(q)});const t=earcut(v,h);
   for(let i=0;i<t.length;i+=3){const a=t[i]*2,b=t[i+1]*2,d=t[i+2]*2,s=(v[b]-v[a])*(v[d+1]-v[a+1])-(v[d]-v[a])*(v[b+1]-v[a+1]);if(Math.abs(s)<1e-4)continue;
-   pieces(s>0?[v[a],v[a+1],v[d],v[d+1],v[b],v[b+1]]:[v[a],v[a+1],v[b],v[b+1],v[d],v[d+1]],P=>{let f=-1,l=-1;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];hg.slope(x+X,z+Z,sl);const m=1/Math.hypot(sl[0],1,sl[1]),q=S.vert(x,y(x,z)+dy,z,-sl[0]*m,m,-sl[1]*m,c);if(f<0)f=q;else{if(l>=0)S.tri(f,l,q);l=q}}})}};
+   pieces(s>0?[v[a],v[a+1],v[d],v[d+1],v[b],v[b+1]]:[v[a],v[a+1],v[b],v[b+1],v[d],v[d+1]],P=>{
+    const L=T.cuts&&(dy>.02||S===aryk)&&under(T.cuts,P);
+    if(!L||S===aryk)face(S,P,base,c);
+    if(L){if(S===aryk){for(const q of L){const r=lid(q,P);if(r)facets(L,r,.148,(p,h)=>face(conc,p,h))}}
+     else facets(L,P,dy,(p,h)=>face(S,p,h,c))}
+   })}};
  for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.13/* level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,p.tint||SOFT[k])}
  // Two lawns of the map meet in an edge that each of them divides in its own way: now and then a pixel falls between them and shows the sky. A strip lies under such a seam, six millimetres
  // lower and forty centimetres to each side, only where grass lies on both sides, so it looks out nowhere
@@ -38,6 +45,7 @@ export function buildGround(T,hg,X,Z,ras=null){
    for(let k=0;k<=n;k++){let ok=k<n;for(const u of[k,k+.5,k+1]){if(!ok)break;const x=ax+dx*Math.min(1,u/n),z=az+dz*Math.min(1,u/n);for(const s of[-.9,-.45,.45,.9])if(!G2(x+nx*s,z+nz*s)){ok=false;break}}if(ok){if(a<0)a=k}else if(a>=0){put(k);a=-1}}}}
  // ---- slabs over the ditches and the platforms of the bus stops (paths.js)
  for(const c of T.foot?.covers||[]){const r=c.ring;
+  if(c.from!==undefined&&T.cuts&&under(T.cuts,r)){flat(road,[r],c.y);continue}
   if(c.from!==undefined){/* asphalt thrown against the kerb: c.y at the kerb, c.from at the road */const P=[0,1,2,3].map(k=>[r[k*2],y(r[k*2],r[k*2+1])+(k<2?c.y:c.from+.004),r[k*2+1]]),l=Math.hypot(c.hi-c.lo,c.y),n=[-c.uz*c.y/l,(c.hi-c.lo)/l,c.ux*c.y/l],V=(S,q,m)=>S.vert(q[0],q[1],q[2],...m),a=P.map(q=>V(road,q,n));road.tri(a[0],a[2],a[1]);road.tri(a[0],a[3],a[2]);
    for(const[u,v,g]of[[0,3,-1],[1,2,1]]){const m=[c.ux*g,0,c.uz*g],b=[P[u][0],P[u][1]-c.y,P[u][2]],s=[P[u],b,P[v]].map(q=>V(road,q,m));g>0?road.tri(s[0],s[2],s[1]):road.tri(s[0],s[1],s[2])}continue}
   if(!c.grate)flat(c.pad?pave:conc,[r],c.y);for(let i=0;i<8;i+=2){if(c.grate)break;const ax=r[i],az=r[i+1],bx=r[(i+2)%8],bz=r[(i+3)%8],l=Math.hypot(bx-ax,bz-az)||1,h0=y(ax,az),h1=y(bx,bz),k=c.pad?0:-.02,p=[[ax,h0+k,az],[bx,h1+k,bz],[bx,h1+c.y,bz],[ax,h0+c.y,az]].map(q=>conc.vert(q[0],q[1],q[2],(bz-az)/l,0,-(bx-ax)/l,0));conc.tri(p[0],p[2],p[1]);conc.tri(p[0],p[3],p[2])}}
@@ -49,8 +57,16 @@ export function buildGround(T,hg,X,Z,ras=null){
  // ---- kerbs and lips: a wall that faces (nx,nz) and a flat top behind it
  const quad=(S,a,b,c,d,n)=>{const p=[a,b,c,d].map(q=>S.vert(q[0],q[1],q[2],n[0],n[1],n[2],[0,0,0,0]));S.tri(p[0],p[1],p[2]);S.tri(p[0],p[2],p[3])};
  const edges=new Edges(),lip=(ax,az,bx,bz,y0,y1,w,flip,kind=-1)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.02)return;const q=kind<0?1:BAR;if(kind>=0)edges.add(ax,az,bx,bz,kind,flip);let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz);for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1],h0=y(x0,z0),h1=y(x1,z1),ox=-nx*w,oz=-nz*w;
+   const L=kind>=0&&Tcuts&&beside(Tcuts,x0,z0,x1,z1);
+   if(L){facets(L,[x0,z0,x1,z1],y1,([a,b,c,d],h)=>{
+     const p=[a,y(a,b)+y0,b],r=[c,y(c,d)+y0,d],u=[c,y(c,d)+heightOn(h,c,d),d],v=[a,y(a,b)+heightOn(h,a,b),b];
+     if(flip)quad(conc,r,p,v,u,[nx*q,0,nz*q]);else quad(conc,p,r,u,v,[nx*q,0,nz*q]);
+    });
+    const cap=flip?[x1,z1,x0,z0,x0+ox,z0+oz,x1+ox,z1+oz]:[x0,z0,x1,z1,x1+ox,z1+oz,x0+ox,z0+oz];
+    facets(L,cap,y1,(p,h)=>face(conc,p,h,null,q));continue}
    const A=[x0,h0+y0,z0],B=[x1,h1+y0,z1],C=[x1,h1+y1,z1],D=[x0,h0+y1,z0],c=[x1+ox,h1+y1,z1+oz],d=[x0+ox,h0+y1,z0+oz];
    if(flip){quad(conc,B,A,D,C,[nx*q,0,nz*q]);quad(conc,C,D,d,c,[0,q,0])}else{quad(conc,A,B,C,D,[nx*q,0,nz*q]);quad(conc,D,C,c,d,[0,q,0])}}};
+ const Tcuts=edges.cuts=T.cuts;
  // unpaved ways lie a hand lower than the grass: a little bank of earth closes the step, or one looks under the lawn
  const HIGH=c=>c===0||c===2||c===7||c===8||c>9,bank=(ax,az,bx,bz,flip)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz),c=SOFT[6];for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1];
    let up=false;for(const t of[.2,.5,.8]){const x=x0+(x1-x0)*t-nx*.45,z=z0+(z1-z0)*t-nz*.45;if(x>=0&&z>=0&&x<TILE&&z<TILE&&HIGH(ras[(z*2|0)*TILE*2+(x*2|0)]))up=true}if(!up)continue;
@@ -84,6 +100,7 @@ export function buildGround(T,hg,X,Z,ras=null){
   const g=Math.sign((j[0]-x)*ux+(j[1]-z)*uz)||1,hx=ux*g,hz=uz*g,one=s.l.flags&1;if(one&&s.ux*hx+s.uz*hz<0)return;const cy=T.cycle?cycleAt(x+X,z+Z,hx,hz):0,by=cy>0||one&&cy<0?1:0,n=Math.max(1,Math.round(s.l.lanes/(one?1:2))-by),W=(one?s.l.w:s.l.w/2)*n/(n+by),o0=one?s.l.w/2-(cy>0?s.l.w-W:0)-W:0;mark(x-hx*3.5-hz*(o0+W/2),z-hz*3.5+hx*(o0+W/2),-hz,hx,W-.5,.38);
   for(const d of[11,27])for(let k=0;k<n;k++){const o=o0+W*(k+.5)/n;arrow(x-hx*(3.5+d)-hz*o,z-hz*(3.5+d)+hx*o,hx,hz,k===n-1?1:k===0&&n>2?-1:0)}};
  for(const[x,z,a,wd]of T.zebras){const ux=Math.cos(a),uz=Math.sin(a);let k=0;for(let o=-wd/2+.5;o<wd/2-.2;o+=1)mark(x-uz*o,z+ux*o,ux,uz,4,.5,k++%2);/* white and yellow by turns */if(T.quarter&&inQuarter(x+X,z+Z))stops(x,z,ux,uz,wd)}
+ tactile(T.crossings,R=>{const L=under(T.cuts,R),p=[];for(let i=0;i<8;i+=2){const x=R[i],z=R[i+1];p.push([x,y(x,z)+lowered(L,x,z,.148)+.004,z])}quad(paint,...p,[1,0,0])});
  // ---- streets off the ground
  const beam=new Soup();
  const overRoad=(x,z)=>{for(const l of T.lines){if(l.cls>6)continue;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<l.w/2+1)return true}}return false};

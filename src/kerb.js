@@ -5,6 +5,7 @@
 //   liftAt(data, x, z)                   how much lower than drawn from afar the stone under a wheel lies, only when it is more than a centimetre, never higher: no kerb stops who passed before
 // From afar a kerb is a bar (city/ground.js, ground.js). Near the eye kerb-view.js draws the stones instead: every corner has its place on the bar and an offset that grows as one comes near.
 // The body is closed by construction: a joint is a section that lies deeper, not a hole.
+import {nearCuts,lowered} from './city/crossings.js';
 export const KCELL = 8, KNEAR = 20, KEND = 19, KFADE = [11, 18.5], OFF = .064;              // cell of the grid; how far cells are made; where the bar begins; where the stones grow; metres of a full offset
 /** shared with the materials of the bars: x, z of the eye and how far the stones are really there. Bars tell themselves by a normal of length .8 */
 export const kerbing = { uKerb: { value: { x: 0, y: 0, z: 0 } } }, BAR = .8;
@@ -47,7 +48,7 @@ export function packEdges(list, X, Z, w, h, wearOf) {
   list.close(); const E = new Float32Array(list.a), n = E.length / 8, S = new Float32Array(list.steps), m = S.length / 16, W = new Uint8Array(n), nx = Math.ceil(w / KCELL), nz = Math.ceil(h / KCELL), b = [0, 0, 0, 0];
   for (let k = 0; k < n; k++) { const o = k * 8, dx = E[o + 2] - E[o], dz = E[o + 3] - E[o + 1], L = sqrt(dx * dx + dz * dz) || 1, g = E[o + 7] & 2 ? -1 : 1; W[k] = 255 * wearOf(E[o] + dx / 2, E[o + 1] + dz / 2, -dz / L * g, dx / L * g, E[o + 7] & 1); }
   const [c, I] = grid(n, k => { const o = k * 8; b[0] = min(E[o], E[o + 2]) - .2; b[1] = min(E[o + 1], E[o + 3]) - .2; b[2] = max(E[o], E[o + 2]) + .2; b[3] = max(E[o + 1], E[o + 3]) + .2; return b; }, nx, nz), [sc, sI] = grid(m, k => { const o = k * 16; b[0] = b[2] = S[o]; b[1] = b[3] = S[o + 1]; return b; }, nx, nz);
-  return { E, W, c, I, S, sc, sI, nx, nz, X, Z }; }
+  return { E, W, c, I, S, sc, sI, nx, nz, X, Z, cuts: list.cuts }; }
 const idOf = (D, first) => { const o = first * 8; return round((D.E[o] + D.X) * 20) * 7919 + round((D.E[o + 1] + D.Z) * 20) * 104729 | 0; };
 
 /** the stones of one cell of 8 m; u, v: its number in the world (x / 8). y(x, z): terrain; ox, oz: where the coordinates of the mesh begin. null: nothing there
@@ -65,7 +66,10 @@ export function stonesIn(D, u, v, y, ox, oz) {
         go(s); const a = k * 8, L = Math.hypot(E[a + 2] - E[a], E[a + 3] - E[a + 1]), ex = (E[a + 2] - E[a]) / L, ez = (E[a + 3] - E[a + 1]) / L, w = clamp(s - E[a + 4], 0, L), x = E[a] + ex * w, z = E[a + 1] + ez * w, h = y(x + X, z + Z); let nx = -ez * sg, nz = ex * sg, m = 1;
         // where the edge bends both stones meet on the bisector
         if (w < .002 && k > first) { const p = a - 8, M = Math.hypot(E[p + 2] - E[p], E[p + 3] - E[p + 1]), mx = nx - (E[p + 3] - E[p + 1]) / M * sg, mz = nz + (E[p + 2] - E[p]) / M * sg, r = Math.hypot(mx, mz); if (r > .5) { m = min(1.6, 2 / r); nx = mx / r; nz = mz / r; } }
-        section(c, t, d, inset, j, W, y1, y0, o); let per = 0; for (let g = 0; g < 20; g += 4) { if (g) per += Math.hypot(o[g] - o[g - 4], o[g + 1] - o[g - 3]) || .01; const wi = o[g] * m, wo = o[g + 2] * m; vert(x + nx * wi, h + o[g + 1], z + nz * wi, nx * wo, o[g + 3], nz * wo, (s % 64) * .5, per * .5, (g ? 1 : .72) * S.tone * (g > 0 && g < 12 && d > .0145 && !j ? 1.18 : 1), j, S.green * j, 0); } };
+        const px = D.absolute ? x + X : x, pz = D.absolute ? z + Z : z, top = D.cuts ? lowered(nearCuts(D.cuts, px, pz), px, pz, y1) : y1;
+        section(c, t, d, inset, j, W, y1, y0, o);
+        if (top < y1) for (let g = 4; g < 20; g += 4) { o[g + 1] = g === 16 ? max(y0, top - .07) : top; o[g + 3] *= top / y1; }
+        let per = 0; for (let g = 0; g < 20; g += 4) { if (g) per += Math.hypot(o[g] - o[g - 4], o[g + 1] - o[g - 3]) || .01; const wi = o[g] * m, wo = o[g + 2] * m; vert(x + nx * wi, h + o[g + 1], z + nz * wi, nx * wo, o[g + 3], nz * wo, (s % 64) * .5, per * .5, (g ? 1 : .72) * S.tone * (g > 0 && g < 12 && d > .0145 && !j ? 1.18 : 1), j, S.green * j, 0); } };
       const T = S.T, cuts = []; let c = k; while (c > first && E[c * 8 + 4] > i * l) c--; for (c++; c * 8 < E.length && E[c * 8 + 6] === first && E[c * 8 + 4] < (i + 1) * l - .002; c++) if (E[c * 8 + 4] > i * l + .002) cuts.push(E[c * 8 + 4] / l - i);
       put(i * l, null, 0, JOINT[1], JOINT[2], i ? 1 : .3); if (!i) idx.push(n - 5, n - 4, n - 3, n - 5, n - 3, n - 2, n - 5, n - 2, n - 1); let p = [0, JOINT[1], JOINT[2], 0]; const row = t => { while (cuts.length && cuts[0] < t[0]) { const f = cuts.shift(), r = (f - p[0]) / (t[0] - p[0] || 1); put((i + f) * l + 1e-4, S, f, p[1] + (t[1] - p[1]) * r, p[2] + (t[2] - p[2]) * r, 0); strip(5); } put((i + t[0]) * l, S, t[0], t[1], t[2], t[3]); strip(5); p = t; };
       for (const t of T) row(t); while (cuts.length) { const f = cuts.shift(); put((i + f) * l + 1e-4, S, f, JOINT[1], JOINT[2], 0); strip(5); } k = min(k, E.length / 8 - 1); put((i + 1) * l - 1e-4, null, 1, JOINT[1], JOINT[2], i < N - 1 ? 1 : .3); strip(5); if (i === N - 1) idx.push(n - 5, n - 3, n - 4, n - 5, n - 2, n - 3, n - 5, n - 1, n - 2); } }
