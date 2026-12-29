@@ -94,9 +94,9 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   leaving=false;walkTo=null;if(lift_){bike.lean=lift_.lean;lift_=bike.lift=null}/* let go of: it lies there again */me.boost=false;yr=pr=spaceT=hopT=wheelUp=0;high=false}
 
  /** sure: this one throws him, so it is told even right after a bump */
- function crash(speed,what,obj,sure){
+ function crash(speed,what,obj,sure,deep=1){
   if(crashCool>0&&!sure)return;crashCool=.45;
-  emit('crash',{speed,x:me.x,z:me.z,what});me.trauma=Math.min(1,me.trauma+.2+speed*.06);
+  emit('crash',{speed,x:me.x,z:me.z,what,obj:obj||null,deep/* 1 = head on, 0 = along it */});me.trauma=Math.min(1,me.trauma+.2+speed*.06);
   if(what==='car'&&obj)emit('hitCar',{car:obj,speed,mirror:false});
   else if(what&&what!=='wall'&&what!=='memorial')emit('hitProp',{type:what,x:at_.x,z:at_.z,speed})}
  // ---------- thrown ----------
@@ -383,11 +383,11 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const fx=-Math.sin(me.a),fz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a),rel=Math.hypot(wx-cx,wz-cz);
   // a glancing hit has to be far harder to throw him: along a wall he only scrapes.
   const deep=impact/(rel+.01),round=what==='tree'||what==='lamp'||what==='post',struck=car&&cx*n[0]+cz*n[1]>4&&impact>5,lim=game?struck?5:deep>.8?spec().play.crash:1e9:spec().crash*(deep<(round?.82:.62)?1.55:1);
-  if(impact>lim&&grace<=0){crash(impact,what,obj,true);
+  if(impact>lim&&grace<=0){crash(impact,what,obj,true,deep);
    // over the bars; over the bonnet, if it is a car: he keeps the speed he had, the bike stops
    const big=impact>lim*1.28,over=car&&car.ty<3;me.v=impact*.18*-Math.sign(me.v||1);me.vl=0;
    return throwRider(wx*(over?.82:.8)+n[0]*impact*.1,wz*(over?.82:.8)+n[1]*impact*.1,(over?3.4:2)+Math.min(2.4,impact*.17),big?2:1)}
-  if(impact>1.9){crash(impact,what,obj);me.bump=Math.max(me.bump,Math.min(1,impact/7));me.diveV-=Math.min(1,impact*.13);bk.leanV+=(rnd()-.5)*impact*.12;me.wobble=Math.max(me.wobble,game?Math.min(.3,impact*.04):clamp(impact/lim*.9,0,1))}
+  if(impact>1.9){crash(impact,what,obj,false,deep);me.bump=Math.max(me.bump,Math.min(1,impact/7));me.diveV-=Math.min(1,impact*.13);bk.leanV+=(rnd()-.5)*impact*.12;me.wobble=Math.max(me.wobble,game?Math.min(.3,impact*.04):clamp(impact/lim*.9,0,1))}
   // bounce off along the normal, keep what runs along the wall
   const vn=(wx-cx)*n[0]+(wz-cz)*n[1],e=impact>1.9?game?1.08:1.22:1.02;let ox=wx,oz=wz;if(vn<0){ox-=e*vn*n[0];oz-=e*vn*n[1]}
   if(game&&round&&deep>.7){const s=Math.sign(bk.wish||fx*n[1]-fz*n[0])||1,k=Math.min(sp*.45,3);ox+=n[1]*s*k;oz-=n[0]*s*k}/* a trunk, a post: he slips round it */const fr=Math.exp(-(.15+1.4*Math.max(0,impact)/(sp+1))*h);ox*=fr;oz*=fr;

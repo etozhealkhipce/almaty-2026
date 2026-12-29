@@ -1,5 +1,6 @@
 // The riding of the game against what was asked of it: node tools/people/ride-game.mjs [kind]     the real player on the real engine, a made-up ground
 const { createPlayer } = await import('../../src/drive.js'), { createRig } = await import('../../src/jolt/rig.js'), { PLAY } = await import('../../src/bikes.js');
+const { BIKES } = await import('../../src/bikes.js'), { WHEEL } = await import('../../src/jolt/wheels.js'); for (const k in PLAY) { BIKES[k] ??= BIKES.bike; WHEEL[k] ??= BIKES[k].tyre; }   // a kind whose body has not come yet rides on that of the classic one
 const kind = process.argv[2] || 'bike', P = PLAY[kind], H = 1 / 60, D = 57.2958, rig = await createRig(), f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : String(x)); let bad = 0, deep = 0;
 function make({ at = () => 1, gy = () => 0, lay = () => 0, hit = () => false, info = {}, mu = 1, kmh = 0, cars = () => [], people = () => [], leaves = () => false } = {}) {
   const log = [], p = createPlayer({ drive: 'game', at, hit, info, gy, leaves, cars, people, weather: () => mu, bus: { emit(n, e) { log.push([n, e]); } }, rnd: () => .4 }); p.setKind(kind, {}); p.place(0, 0, 0); p.setRig(rig, lay); p.log = log;

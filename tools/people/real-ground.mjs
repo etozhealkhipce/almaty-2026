@@ -5,8 +5,8 @@ import fs from 'node:fs'; import earcut from 'earcut'; import { loadCityWorld } 
 import * as J from '../../src/city/jobs.js'; import { applySites } from '../../src/landmarks/sites.js'; import { zonesFor } from '../../src/city/zones/index.js'; import { level } from '../../src/city/zones/level.js';
 import { createRelief } from '../../src/relief.js'; import { createCentre } from '../../src/relief-centre.js'; import { liftAt } from '../../src/kerb.js'; import { createLayers, packTile, packCentre } from '../../src/jolt/layers.js';
 const P = f => new URL('../../public/city/' + f, import.meta.url), S = 512;
-export async function realGround({ start }) {
-  const C = await loadCityWorld({ start }), { W, city, q, hg } = C, have = new Set(city.index.tiles.map(t => t[0] + '_' + t[1])), made = new Map(), env = { hg, tab: city.index };
+export async function realGround({ start, moving = [] }) {
+  const C = await loadCityWorld({ start, moving }), { W, city, q, hg } = C, have = new Set(city.index.tiles.map(t => t[0] + '_' + t[1])), made = new Map(), env = { hg, tab: city.index };
   const read = async (i, j) => decodeTile(await gunzip(fs.readFileSync(P(`t/${i}_${j}.bin`))));
   // the detail of a tile before the city asks for it
   async function detail(i, j) { const k = i + '_' + j; if (made.has(k) || !have.has(k)) return; const zones = await zonesFor(i * S, j * S), r = J.detail({ ...applySites(await read(i, j), i, j), zones, models: true }, env, i * S, j * S); made.set(k, { relief: r.relief, kerb: r.kerb, ...r.sim }); if (made.size > 30) made.delete(made.keys().next().value); }
