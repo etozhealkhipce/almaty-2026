@@ -34,17 +34,17 @@ export const PLAY = {
   tt: { speed: [55.5, 75.5], pull: [4.7, 4.6], climb: [8.5, 9.5], roll: [.09, .0011], stop: 9, turn: [1.45, .074], quick: 12.5, release: 8, lean: 43, hop: [2.7, 3.6], land: 8.8, crash: 10.3 },
 };
 /** Tricks (src/tricks.js), true numbers for the real riding; the arcade one takes GAME_TRICKS of them.
- *  up: the push of the legs in a bunny hop, m/s (2.33 measured on a skilled rider over 33 cm; the plain hop is `hop` in BIKES, PLAY) · tuck: how far he draws the bicycle up to himself, plain hop and bunny hop, m
+ *  up: the push of the legs in a bunny hop, m/s (2.33 measured on a skilled rider over 33 cm; 2.6 clears a bench of 45 cm; the plain hop is `hop` in BIKES, PLAY) · tuck: how far he draws the bicycle up to himself, plain hop and bunny hop, m
  *  turn: hips and shoulders against the tyres, N·m · I: turning inertia of both about the vertical, stretched out and drawn together, kg·m² (two wheels .54 m from the middle 1.1, the rest of the bicycle 1, he 4 to 2)
  *  high: angle of the frame before the rear wheel is scooped up, rad · pull, hips: how hard he gets the front wheel up and how well he keeps it there, rad/s² · land: he saves a landing that is turned by the first, falls over the second, degrees */
 export const TRICKS = {
-  bike: { up: 2.45, tuck: [.07, .2], turn: 240, I: [6.2, 4.2], high: .64, pull: 17, hips: 4.2, land: [22, 50] },
+  bike: { up: 2.6, tuck: [.07, .2], turn: 240, I: [6.2, 4.2], high: .64, pull: 17, hips: 4.2, land: [22, 50] },
   // light, but stiff, with narrow tyres, a high saddle and shoes that clip in: easy off the ground, not high, and little room to draw it up
   road: { up: 2.1, tuck: [.05, .14], turn: 205, I: [5.6, 4], high: .5, pull: 15, hips: 3.4, land: [17, 40] },
   // the hands far ahead and low, long and heavy in front
   tt: { up: 1.75, tuck: [.03, .09], turn: 165, I: [5.9, 4.2], high: .36, pull: 13.5, hips: 2.8, land: [15, 36] },
 };
-export const GAME_TRICKS = { up: 1.56, tuck: 1.25, turn: 1.25, hips: 2, land: 1.5 };
+export const GAME_TRICKS = { up: 1.47, tuck: 1.25, turn: 1.25, hips: 2, land: 1.5 };
 const eased = Object.fromEntries(Object.entries(TRICKS).map(([k, q]) => [k, { ...q, up: q.up * GAME_TRICKS.up, tuck: q.tuck.map(v => v * GAME_TRICKS.tuck), turn: q.turn * GAME_TRICKS.turn, hips: q.hips * GAME_TRICKS.hips, land: q.land.map(v => v * GAME_TRICKS.land) }]));
 export const tricksOf = (kind, game) => (game ? eased : TRICKS)[kind] || (game ? eased : TRICKS).bike;
 const both = new Map();
