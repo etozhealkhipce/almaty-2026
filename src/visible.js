@@ -59,7 +59,7 @@ export function createHorizon({reach=450}={}){
   for(let o=BINS;o<RINGS*BINS;o++){const v=H[o-BINS];if(v>H[o])H[o]=v}
   ver++;dirty=false;ms+=(performance.now()-t0-ms)*.1}
  const scan=(o,u,v,t)=>{const a=u|0;let n=(v|0)-a;if(n<0)n+=BINS;for(let k=0;k<=n;k++)if(H[o+(a+k&BINS-1)]<t)return false;return true};
- const api={get ver(){return ver},get ms(){return ms},get houses(){return used},eye:E,
+ const api={sets,get ver(){return ver},get ms(){return ms},get houses(){return used},eye:E,
   /** A = blocks() of a tile that starts at X,Z */
   add(key,A,X,Z){const I=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let o=0;o<A.length;o+=2+A[o]*2){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=o+2;i<o+2+A[o]*2;i+=2){a=Math.min(a,A[i]);b=Math.max(b,A[i]);c=Math.min(c,A[i+1]);d=Math.max(d,A[i+1])}I.push(o,(a+b)/2,(c+d)/2,Math.hypot(b-a,d-c)/2,0);x0=Math.min(x0,a);x1=Math.max(x1,b);z0=Math.min(z0,c);z1=Math.max(z1,d)}sets.set(key,{A,I:Float64Array.from(I),X,Z,x0,x1,z0,z1});dirty=true},
   remove(key){if(sets.delete(key))dirty=true},
