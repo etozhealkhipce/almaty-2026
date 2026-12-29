@@ -1,7 +1,7 @@
 // What the weather looks like: rain and snow round the lens, splashes, spray, drops on the glass, lamps and headlights at night with their streaks on the wet road,
 // a bolt, water in the ditches, umbrellas. At most 10 draw calls, and only in bad weather or at night; fixed pools, no allocations per frame. Real world heights (gy added).
 // Wet ground, puddles, snow, ice and lamp light are not here: they are in every material through light.js. This module fills its uniforms (wx) and its map (wxMap).
-import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';
+import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
 const DROPS=3400,SPLASH=420,SPRAY=240,FLARE=460,DECAL=460,LAMPS=220,BROLLY=36,SIZE=384;
 const COMMON=WX_PARS+'uniform float uT;uniform vec3 uCol;',OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -51,11 +51,11 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  const flares=add(fg,14,{uM},`attribute vec4 aP;attribute vec3 aC;uniform float uM;varying vec2 vU;varying vec3 vC;void main(){vec4 e=viewMatrix*vec4(aP.xyz,1.);float d=-e.z;e.xyz*=1.-min(.4,.5/max(d,.6));float s=aP.w*(1.+uM*1.6)+d*.0022;e.xy+=(position.xy-vec2(0.,.5))*2.*s;vU=(position.xy-vec2(0.,.5))*2.;vC=aC*exp(-d*uM*.012);gl_Position=projectionMatrix*e;}`,
  `uniform float uM;varying vec2 vU;varying vec3 vC;void main(){float r=length(vU);if(r>1.)discard;float a=exp(-r*r*46.)*2.4+pow(1.-r,3.)*(.16+.22*uM);gl_FragColor=vec4(vC*a,1.);${OUT}}`,ADD);
  const decals=add(dg,11,{},`attribute vec4 aP,aQ;attribute vec3 aC;varying vec3 vU;varying vec3 vC;varying vec2 vP;void main(){float a=(position.y*2.-1.)*aQ.z,b=position.x*2.*aQ.w*(aP.w<.5?.45+.55*position.y:1.);vec2 o=aQ.xy*a+vec2(-aQ.y,aQ.x)*b;vec3 p=vec3(aP.x+o.x,aP.y+dot(uWx[7].xy,o),aP.z+o.y);vU=vec3(position.x*2.,position.y,aP.w);vP=p.xz;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- `varying vec3 vU;varying vec3 vC;varying vec2 vP;void main(){float a,x=1.-abs(vU.x);if(vU.z<.5)a=smoothstep(0.,.75,x)*smoothstep(0.,.12,vU.y)*pow(1.-vU.y,1.4);else{float n=wxN(vP*vec2(3.1,3.7))*.6+wxN(vP*11.)*.4,y=vU.y*2.-1.;a=x*x*exp(-y*y*3.2)*smoothstep(1.,.8,abs(y))*(.3+1.1*n);}if(a<.004)discard;gl_FragColor=vec4(vC*a,1.);${OUT}}`,{...ADD,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,side:2});
+ `varying vec3 vU;varying vec3 vC;varying vec2 vP;void main(){float a,x=1.-abs(vU.x);if(vU.z<.5)a=smoothstep(0.,.75,x)*smoothstep(0.,.12,vU.y)*pow(max(0.,1.-vU.y),1.4)/* at the rim of the strip vU.y runs a hair over 1 */;else{float n=wxN(vP*vec2(3.1,3.7))*.6+wxN(vP*11.)*.4,y=vU.y*2.-1.;a=x*x*exp(-y*y*3.2)*smoothstep(1.,.8,abs(y))*(.3+1.1*n);}if(a<.004)discard;gl_FragColor=vec4(vC*a,1.);${OUT}}`,{...ADD,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,side:2});
  function flare(x,y,z,s,r,g,b){if(nf>=FLARE)return;const i=nf*4,j=nf++*3,P=fP.array,C=fC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=s;C[j]=r*.55;C[j+1]=g*.55;C[j+2]=b*.55}/* the camera opens wider at night (grade.js), so the lights themselves are weaker */
  function decal(kind,x,y,z,ux,uz,len,wid,r,g,b){if(nd>=DECAL)return;const i=nd*4,j=nd++*3,P=dP.array,Q=dQ.array,C=dC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=kind;Q[i]=ux;Q[i+1]=uz;Q[i+2]=len;Q[i+3]=wid;C[j]=r*.38;C[j+1]=g*.38;C[j+2]=b*.38}
  /** the mirror image of a light on the wet road: where the eye would see it, drawn out towards the eye */
- function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7)*(wx[40]?.4:1);/* one that lies at his feet is seen from above, and water mirrors little there; most of it is a true reflection now (grade.js) */decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,1+D*f*.16+H*.12,.14+D*.005,r*i,gr*i,b*i)}
+ function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7)*(wx[40]?.4:1);/* one that lies at his feet is seen from above, and water mirrors little there; most of it is a true reflection now (grade.js) */const l=1+1.1*wx[48],o=i*(1+1.6*wx[48]);decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,(1+D*f*.16+H*.12)*l,.14+D*.005,r*o,gr*o,b*o)}
  // the lamps near him, taken over when the map is made
  const lp=new Float32Array(LAMPS*4),lb=new Float32Array(LAMPS*4),raw=new Float32Array(LAMPS*6);let ln=0,lm=0;
  function lights(){nf=nd=0;const on=lampsOn,car=Math.max(S.night,.45*S.rain,.8*S.fog,.5*S.haze*(S.haze>.5?1:0),.6*S.snowfall),wet=S.wet*(1-.75*S.snow)*(S.night*.85+.15);
@@ -89,6 +89,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
    M[o]=c;M[o+1]=0;M[o+2]=-s;M[o+3]=0;M[o+4]=-s*st;M[o+5]=ct;M[o+6]=-c*st;M[o+7]=0;M[o+8]=s*ct;M[o+9]=st;M[o+10]=c*ct;M[o+11]=0;M[o+12]=p.x-s*(.2+.66*st)+c*.17;M[o+13]=y;M[o+14]=p.z-c*(.2+.66*st)-s*.17;M[o+15]=1;const u=UC[(p.id??p.i??i)*7%8];MC[n*3]=u[0];MC[n*3+1]=u[1];MC[n*3+2]=u[2];n++}
   um.count=n;um.visible=n>0;if(n)um.instanceMatrix.needsUpdate=um.instanceColor.needsUpdate=true}
  // ---------------------------------------------------------------- the map round him: made a few rows a frame in a spare buffer, then swapped
+ const city=ctx.city,sky=city?.view?.horizon&&createPlace({houses:()=>city.view.horizon.sets.values(),tiles:city.loaded,centre:W?.trees||[],gy:ctx.gy,at:ctx.at,size:SIZE});let seenV=-1,again=0,has=false;/* light by place: again when tiles have come, not on 'low' */
  let back=new Uint8Array(MAP*MAP*4);const code=new Uint8Array(MAP*MAP),CELL=SIZE/MAP,job={on:false,row:0,x0:0,z0:0,ph:0};let mx=1e9,mz=1e9;
  const lowAt=(x,z)=>{const i=Math.floor((x-wx[12])/CELL),j=Math.floor((z-wx[13])/CELL);return i<0||j<0||i>=MAP||j>=MAP||!wx[15]?0:wxMap.image.data[(j*MAP+i)*4]/255};
  function take(x,z,a,tall){if(lm>=LAMPS*2)return;const o=lm++*3;raw[o]=tall?x+2.04*Math.cos(a):x;raw[o+1]=tall?z-2.04*Math.sin(a):z;raw[o+2]=tall?1:0}
@@ -101,9 +102,11 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
       for(let k=1;k<4;k++){const a=i+k<MAP?code[o+k]:c,b=i>=k?code[o-k]:c,d=j+k<MAP?code[o+k*MAP]:c,f=j>=k?code[o-k*MAP]:c,w=k===1?.5:k===2?.28:.14;if(c===1)l+=w*((a!==1)+(b!==1)+(d!==1)+(f!==1));else l+=w*.7*((a===3)+(b===3)+(d===3)+(f===3))}}
      back[o*4]=Math.min(255,l*270);back[o*4+1]=0;back[o*4+2]=c===1?255:c===2?128:c===3?64:0;back[o*4+3]=255}job.row=e;if(e===MAP)job.ph=2}
   else if(job.ph===2){lm=0;lamps(job.x0-22,job.z0-22,job.x0+SIZE+22,job.z0+SIZE+22,take);job.ph=3;job.row=0}
-  else if(job.ph===3){const e=Math.min(lm,job.row+(rows>=MAP?1e9:9));for(let i=job.row;i<e;i++)glowOf(i);job.row=e;if(e===lm)job.ph=4}
-  else{const d=wxMap.image.data;wxMap.image.data=back;back=d;wxMap.needsUpdate=true;wx[12]=job.x0;wx[13]=job.z0;wx[14]=1/SIZE;wx[15]=1;lp.set(lb);ln=Math.min(lm,LAMPS);job.on=false}}
- function map(x,z,all=false){if(!job.on&&(Math.abs(x-mx)>64||Math.abs(z-mz)>64)){mx=x;mz=z;job.on=true;job.ph=job.row=0;job.x0=Math.round(x-SIZE/2);job.z0=Math.round(z-SIZE/2);if(!wx[15]||Math.abs(x-wx[12]-SIZE/2)>200||Math.abs(z-wx[13]-SIZE/2)>200)all=true}
+  else if(job.ph===3){const e=Math.min(lm,job.row+(rows>=MAP?1e9:9));for(let i=job.row;i<e;i++)glowOf(i);job.row=e;if(e===lm){job.ph=sky&&wx[40]>0?4:6;job.row=0;if(job.ph===4)sky.begin(job.x0,job.z0)}}
+  else if(job.ph===4){if(sky.work(rows>=MAP?MAP:7)){job.ph=5;job.row=0}}
+  else if(job.ph===5){const e=Math.min(MAP,job.row+rows*2);for(let j=job.row;j<e;j++)sky.row(j,MAP,back,j*MAP*4+3);job.row=e;if(e===MAP)job.ph=6}
+  else{const d=wxMap.image.data;wxMap.image.data=back;back=d;wxMap.needsUpdate=true;wx[12]=job.x0;wx[13]=job.z0;wx[14]=1/SIZE;wx[15]=1;lp.set(lb);ln=Math.min(lm,LAMPS);has=!!sky&&wx[40]>0;job.on=false}}
+ function map(x,z,all=false){if(sky&&!job.on&&wx[47]>0&&(!has||city.version()!==seenV)&&T>again)mx=1e9;if(!job.on&&(Math.abs(x-mx)>64||Math.abs(z-mz)>64)){seenV=city?.version?.();again=T+3;if(sky&&wx[47]>0&&!has)all=true;/* the first one at once */mx=x;mz=z;job.on=true;job.ph=job.row=0;job.x0=Math.round((x-SIZE/2)/6)*6;job.z0=Math.round((z-SIZE/2)/6)*6;/* whole cells of the sky map (2 m) and of the texture (.75 m): a new map lies exactly on the old one and nothing jumps */if(!wx[15]||Math.abs(x-wx[12]-SIZE/2)>200||Math.abs(z-wx[13]-SIZE/2)>200)all=true}
   if(job.on)do mapWork(all?MAP:20);while(all&&job.on)}
  // ---------------------------------------------------------------- frame
  const old=new THREE.Vector3(1e9,0,0),dir=new THREE.Vector3();let lampsOn=0,date=-1;
@@ -121,7 +124,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   rain.visible=a>.03;rain.geometry.instanceCount=Math.round(DROPS*(snow?.5+.5*a:.18+.82*a));splash.visible=s.rain>.05;splash.geometry.instanceCount=Math.round(SPLASH*Math.min(1,s.rain*1.1));
   wheels(dt);if(sDirty){sA.needsUpdate=sB.needsUpdate=true;sDirty=false}spray.visible=T-sLast<1.2;
   lens.visible=s.rain>.35;lens.material.uniforms.uAsp.value=cam.aspect;lens.material.uniforms.uK.value=ss(.35,.8,s.rain);
-  uM.value=clamp(s.fog+s.haze*.6+s.dust*.4+s.rain*.35+s.snowfall*.4);lights();
+  const damp=s.wet*(1-ss(0,.3,s.rain));/* after a shower: the air stays moist round the lamps, crowns have kept the ground dry */wx[48]=damp*(1-s.snow);uM.value=clamp(s.fog+s.haze*.6+s.dust*.4+s.rain*.35+s.snowfall*.4+.12*damp);lights();
   bolt.visible=s.flash>.28&&s.storm>.2;uB.value=s.flash*(.6+.4*Math.sin(T*70));
   if(water){water.visible=s.ditch>.05;water.position.y=-.41+.36*s.ditch}umbrellas();cost+=(performance.now()-t0-cost)*.05}
  return{group:G,update,map,lowAt,get cost(){return cost},get calls(){let n=water?.visible?1:0;for(const o of G.children)if(o.visible)n++;return n},counts:()=>({lamps:ln,flares:nf,decals:nd,umbrellas:um.count})}}
