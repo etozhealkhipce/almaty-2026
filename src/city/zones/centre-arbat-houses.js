@@ -10,7 +10,7 @@ export const houses=[R(-862,-390,{lv:9,kind:4,k:0,sd:.9,wall:'#e0d6ba',h:29.4,sh
  R(-670,-385,{lv:4,kind:8,k:1,sd:.8,wall:'#ddd4cd',h:15.4,shape:1,roof:'#85898c'}),R(-722,-380,{lv:2,kind:1,k:8,sd:.4,wall:'#d8c9a8',h:8.6,shape:0}),R(-704,-262,{lv:4,kind:4,k:1,sd:.8,wall:'#d9c9a6',h:14,shape:1,roof:'#7a5a4c'}),R(-618,-255,{lv:5,kind:3,k:0,sd:.2,wall:'#b89f7b',h:16.9,shape:0}),
  R(-815,-242,{lv:18,kind:3,k:10,sd:.8,wall:'#98928b',h:57.8,shape:0}),R(-784,-245,{lv:18,kind:3,k:10,sd:.8,wall:'#98928b',h:57.8,shape:0})];
 export const build=[vol(M,plain(-M.A,M.A,-M.B,M.B),7.6,2,4,SAND,{shape:1,roof:'#77757f',far:{k:8,lv:2,h:7.6,wall:SAND}}),vol(HALL,rect(-HALL.A,HALL.A,-HALL.B,HALL.B),7.4,2,5,'#8d8a80',{sd:.4})];
-const WHITE=[.7,.69,.65],RED=C('#8c594c'),CREAM=C('#e3d9bd'),SLAB=[.5,.49,.45],ROOM=[.05,.058,.066],DARK=[.05,.052,.056],LACE=[.62,.6,.55],TIN=C('#77757f');
+const WHITE=[.7,.69,.65],RED=C('#8a6158'),CREAM=C('#e3d9bd'),SLAB=[.5,.49,.45],ROOM=[.05,.058,.066],DARK=[.05,.052,.056],LACE=[.62,.6,.55],TIN=C('#77757f');
 /** signs over the shops of the long house from west to east: metres, colour; 1 = a sloping awning of light sheet, as before the western shops */
 const SIGNS=[[8,'#3f4247',1],[9,'#d9d5c8',1],[5,'#2b2d31'],[10,'#d9d5c8',1],[7,'#23262b'],[8,'#2f6db0'],[6,'#c5c8c9'],[12,'#8b8e93'],[5,'#1d4f86'],[7,'#2fa0b8'],[8,'#33363b'],[8,'#6d7176'],[7,'#25282d']],SIGN64=[[9,'#20603f'],[8,'#d6d3ca'],[7,'#24519a'],[10,'#3a3d42'],[9,'#b8372f'],[8,'#d6d3ca'],[9,'#2b5f8f'],[8,'#3a3d42']];
 export function draw(kit){const{S,here,hash}=kit,{wall,quad}=tools(kit);
