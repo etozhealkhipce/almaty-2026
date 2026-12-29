@@ -19,17 +19,17 @@ const BITS=`
   if(k==6){float n=max(1.,floor(w/3.1+.5));sw=w/n;sec=floor(x/sw);sx=x-sec*sw;r=h21(vec2(zs*.137+sec*3.3,cs));}
   float r2=fract(r*13.7),r3=fract(r*57.1),se=min(sx,sw-sx);bool open=k==1||((k==6||k==5)&&r<.3);
   /* what this flat did with its balcony, seen on frames of 2022 to 2024: 0 white plastic, 1 aluminium that slides, 2 the old wooden frames, 3 closed with siding round one small window */int gk=k==7?1:r2<.42?0:r2<.58?1:r2<.8?2:3;
-  /* nothing hangs dead straight */float nb=uRel*smoothstep(.03,.008,aa),wob=(.006*sin(x*1.9+r*40.)+.003*sin(x*5.3+r*90.))*uRel;bP=vec2(x,y);
+  /* nothing hangs dead straight */float nb=uRel*smoothstep(.014,.005,aa),/* laps and gaps of a finger: their average where a pixel is wider */ff=smoothstep(.03,.008,aa),wob=(.006*sin(x*1.9+r*40.)+.003*sin(x*5.3+r*90.))*uRel;bP=vec2(x,y);
   /* back wall with a door and a window, seen through an open balcony */
   vec2 b=vec2(sx,y)+par*(side?.0:1.05);vec3 back=vec3(.42,.39,.33)*(.55+.2*st);float dr=max(abs(b.x-sw*.3)-.42,b.y-2.2),wi=max(abs(b.x-sw*.3-1.05)-.6,abs(b.y-1.55)-.68);back=mix(back,vec3(.6),LB(min(dr,wi)-.06));back=mix(back,vec3(.03,.035,.04),LB(min(dr,wi)));if(b.y>2.62)back=conc*.35;
   /* washing on a line, a carpet, a cupboard */float cl=step(.45,r3)*step(abs(b.y-1.95),.34)*step(.25,h21(vec2(floor(b.x/.42),r)));vec3 cc=.12+.6*vec3(h21(vec2(floor(b.x/.42),r*3.)),h21(vec2(floor(b.x/.42),r*5.)),h21(vec2(floor(b.x/.42),r*7.)));back=mix(back,cc,cl*step(.06,fract(b.x/.42))*(side?0.:1.));back*=.75;
   if(side)back=vec3(.1,.1,.095);
   /* glazing */
   float pw=k==7?.95:gk==0?.72:gk==1?1.05:.44;pw=sw/max(1.,floor(sw/pw+.5));bool wood=gk==2;vec3 fc=k==7?vec3(.09,.09,.095):gk==0||gk==3?vec3(.72,.72,.7):gk==1?vec3(.36,.37,.38):r3<.6?vec3(.18,.105,.065):vec3(.3,.36,.38);
-  float fr=min(abs(fract(sx/pw+.5)-.5)*pw,se)-(wood?.03:gk==1&&k!=7?.02:.035);float y1=y-ph-wob;fr=min(fr,min(abs(y1-.02),wood?abs(y1-.95):abs(y1-1.7))-.035);
+  float fr=min(abs(fract(sx/pw+.5)-.5)*pw,se)-max(wood?.03:gk==1&&k!=7?.02:.035,min(aa,.035));float y1=y-ph-wob;fr=min(fr,min(abs(y1-.02),wood?abs(y1-.95):abs(y1-1.7))-.035);
   float cu=step(.45,h21(vec2(floor(sx/pw),r*31.)));vec3 gla=mix(vec3(.025,.03,.035),vec3(.3,.28,.24)*(.6+.5*fract(r*7.))*(.85+.15*sin(sx*37.)),cu*.55);gla=mix(gla,vec3(.12,.09,.07)*(.6+.8*vn(b*vec2(3.,2.))),step(y1,.6)*.6);
   vec3 up=open?back:mix(gla,fc,LB(fr));float gg=open?0.:(1.-LB(fr))*fade;
-  if(gk==3&&!open){/* siding or sheet over the whole front */float v=(y+wob)/.115,u=fract(v);vec3 sc=r3<.45?vec3(.62,.6,.54):r3<.7?mix(col,vec3(.6),.35):vec3(.42,.41,.38);sc*=(.86+.2*st)*(.95+.1*h21(vec2(floor(v),r)))*(1.-.35*step(.88,u)*fade);float wi=side?9.:max(abs(sx-sw*(.4+.2*r))-.46,abs(y1-.82)-.5),in0=LB(wi);bH+=.007*(1.-u)*nb*(1.-in0);up=mix(sc,mix(gla,fc,LB(min(-wi-.05,abs(sx-sw*(.4+.2*r))-.025))),in0);up*=1.-.35*LB(abs(wi)-.02)*(1.-in0);gg=in0*(1.-LB(-wi-.05))*fade;}
+  if(gk==3&&!open){/* siding or sheet over the whole front */float v=(y+wob)/.115,u=fract(v);vec3 sc=r3<.45?vec3(.62,.6,.54):r3<.7?mix(col,vec3(.6),.35):vec3(.42,.41,.38);sc*=(.86+.2*st)*(.95+.1*h21(vec2(floor(v),r))*ff)*(1.-.35*mix(.12,smoothstep(.87-aa*9.,.87+aa*9.,u),ff));float wi=side?9.:max(abs(sx-sw*(.4+.2*r))-.46,abs(y1-.82)-.5),in0=LB(wi);bH+=.007*(1.-u)*nb*(1.-in0);up=mix(sc,mix(gla,fc,LB(min(-wi-.05,abs(sx-sw*(.4+.2*r))-.025))),in0);up*=1.-.35*LB(abs(wi)-.02)*(1.-in0);gg=in0*(1.-LB(-wi-.05))*fade;}
   if(open){float pole=LB(se-.03);up=mix(up,vec3(.2),pole);/* a grille */if(k==6&&r3<.4){vec2 u=vec2(sx+y,sx-y)/.22;up=mix(up,vec3(.5),LB(min(abs(fract(u.x)-.5),abs(fract(u.y)-.5))*.16-.008)*.9);}}
   /* parapet */
   float gH=bH;bH=0.;vec3 pc=col*(.82+.3*st);float t=floor(r*37.-floor(r*37./5.)*5.);
@@ -38,8 +38,8 @@ const BITS=`
    pc=mix(pc,vec3(.33,.32,.3),LB(max(u.x-.45,abs(u.y-.9)-.04))*fade);ph=1.4;}
   else if(k==7){pc=vec3(.1,.1,.105);}
   else if(t<1.5){/* profiled sheet in lengths of a metre, each hung a little differently, dented, rusty at the foot */float m=floor(x/1.08+r),mt=h21(vec2(m,r*9.)),u=fract(x/.13),rb=smoothstep(.1,.3,u)*smoothstep(.95,.7,u);pc*=.72+.45*rb*fade+.2*(1.-fade);pc*=.93+.13*mt;bH+=(.006*rb+.012*(mt-.5)*(y-.6)-.010*smoothstep(.2,.02,length(vec2(fract(x/1.08+r)*1.08-.25-.5*mt,y-.35-.4*fract(mt*7.)))))*nb;pc=mix(pc,vec3(.2,.095,.05),.65*smoothstep(.42,.17,y+.12*vn(vec2(x*7.,r*30.)))*step(.45,r3));}
-  else if(t<2.5){/* siding: laps of a hand, no two alike */float v=(y+wob)/.115,u=fract(v);pc=mix(pc,vec3(.62,.6,.55),.45)*(1.-.4*step(.88,u)*fade)*(.95+.1*h21(vec2(floor(v),r)));bH+=.008*(1.-u)*nb;}
-  else if(t<3.5){float u=fract(x/.1);float bt=h21(vec2(floor(x/.1),r));pc=vec3(.27,.17,.1)*(.7+.5*bt)*(1.-.5*step(.9,u)*fade);bH+=(.006*bt-.01*step(.9,u))*nb;}
+  else if(t<2.5){/* siding: laps of a hand, no two alike */float v=(y+wob)/.115,u=fract(v);pc=mix(pc,vec3(.62,.6,.55),.45)*(1.-.4*mix(.12,smoothstep(.87-aa*9.,.87+aa*9.,u),ff))*(.95+.1*h21(vec2(floor(v),r))*ff);bH+=.008*(1.-u)*nb;}
+  else if(t<3.5){float u=fract(x/.1);float bt=h21(vec2(floor(x/.1),r));pc=vec3(.27,.17,.1)*(.7+.5*mix(.5,bt,smoothstep(.06,.02,aa)))*(1.-.5*mix(.1,smoothstep(.9-aa*10.,.9+aa*10.,u),ff));bH+=.004*bt*nb;}
   else if(open){/* bars, one or two of them bent */float bi=floor(x/.11),bn=step(.86,h21(vec2(bi,r*5.)))*uRel,u=abs(fract(x/.11)-.5+bn*.22*sin(y*3.))*.11;pc=mix(back*.8,vec3(.12,.16,.15),max(LB(u-.012)*fade,.25*(1.-fade)));pc=mix(pc,vec3(.12,.16,.15),LB(abs(y-1.03)-.03));}
   else pc=mix(pc,pc*.6,LB(abs(max(abs(sx-sw*.5)-sw*.5+.14,abs(y-.62)-.33))-.015)*fade);
   col=mix(pc,up,step(ph,y));gg*=step(ph,y);bH=y<.17?0.:y<ph?bH:gH;col=mix(col,conc*1.15,LB(abs(y-ph)-.03));
