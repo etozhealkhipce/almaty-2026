@@ -1175,7 +1175,7 @@ function* build(own) {
      felt from the group's shaking when left out), back (looking back: 1 or true over the left shoulder, -1 over the right one) */
   const R = { drift: 0, side: 0, wheelie: 0, stoppie: 0, air: 0, stand: 0, tuck: 0, back: 0, rough: 0, show: 0, legs: 0, wheelT: 0,
     climb: 0, climbT: 0, spin: 0, a: 0, push: 0, brake: 0,
-    effort: 0, wish: 0, wish0: 0, trunk: 0, low: 0, ahead: 0, trip: 0, tired: 0, breath: 0, upset: 0, under: 0, ready: 0, crouch: 0 };                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals; effort: how hard;
+    effort: 0, wish: 0, wish0: 0, trunk: 0, low: 0, ahead: 0, trip: 0, tired: 0, breath: 0, upset: 0, under: 0, ready: 0, crouch: 0 }, NOTRICK = { stand: 0, pull: 0, tuck: 0, scoop: 0, twist: 0, look: 0, soft: 0, dab: 0, rise: 0, over: 0 }; let K = NOTRICK; // K: his body in a trick, state.trick of src/drive.js                         // climb: out of the saddle uphill; a = angle of the left crank, spin its turns per second, push 0..1: he pedals; effort: how hard;
   // wish: the bend he wants (state.wish -1 … 1, what the keys say), before the bicycle leans; trunk: the same, later; low: bent down by the speed; ahead: a kerb comes; trip: metres ridden
   const toward = (n, to, rate, dt) => { R[n] += (to - R[n]) * (1 - Math.exp(-rate * dt)); };
   const num = v => (v === true ? 1 : +v || 0);
@@ -1185,9 +1185,9 @@ function* build(own) {
     toward('drift', drift, drift > R.drift ? 9 : 6, dt);
     if (drift > .05) { const s = Math.abs(lean) > .04 ? Math.sign(lean) : Math.sign(state.slip || -(state.steer || 0)) || 1; toward('side', s, 10, dt); }
     toward('wheelie', wheelie, 12, dt); toward('stoppie', stoppie, 12, dt); toward('air', airT > .05 ? 1 : 0, airT > .05 ? 9 : 11, dt);
-    R.wheelT = wheelie > .15 ? R.wheelT + dt : 0; toward('show', R.wheelT > .9 ? 1 : 0, 6, dt); toward('legs', airT > .55 ? 1 : 0, airT > .55 ? 8 : 16, dt);
+    R.wheelT = wheelie > .15 ? R.wheelT + dt : 0; K = on && state.trick || NOTRICK; R.show = R.legs = 0; /* his feet stay on the pedals */
     toward('rough', on * Math.max(sat(num(state.bump)), sat(Math.abs(groupAY) / 34 - .1)), 3.2, dt);
-    toward('stand', Math.max(R.air, on * ss(.3, .7, R.rough) * ss(3, 5, v), R.stoppie > .1 ? .55 : 0) * (1 - .7 * R.drift), 9, dt);
+    toward('stand', Math.max(R.air, K.stand, on * ss(.3, .7, R.rough) * ss(3, 5, v), R.stoppie > .1 ? .55 : 0) * (1 - .7 * R.drift), 9, dt);
     // the cranks tell whether he pedals: the pedals of the ride go round their middle
     const gr = state.ride?.pedals && state.ride.grips, a0 = R.a; if (gr) R.a = Math.atan2(gr.pegR[2] - gr.pegL[2], gr.pegL[1] - gr.pegR[1]);
     R.spin += ((gr && dt ? clamp(wrapA(R.a - a0) / dt / 6.2832, -3, 3) : 0) - R.spin) * (1 - Math.exp(-10 * dt)); toward('push', on * sat(R.spin * 4 - .5), 6, dt);
@@ -1208,7 +1208,7 @@ function* build(own) {
   const dab = { sw: 0, on: false, k: 0, fix: false, x: 0, z: 0, lx: 0, lz: 0, last: -1 }, dl = V();
   function touch(p, state, busy, hipZ) {
     const v = state.speed || 0, dt = dab.last === T ? 0 : dtNow; dab.last = T; const going = (state.throttle || 0) > .05 && v > -.05;
-    toward('ready', !going && busy < .3 && v < 1.9 && v > -.1 ? 1 : 0, going ? 9 : 7, dt);
+    toward('ready', K.dab > .35 || !going && busy < .3 && v < 1.9 && v > -.1 ? 1 : 0, going ? 9 : 7, dt);
     if (R.ready > .01 && dab.k < 1) { // all but standing: the foot is off the pedal and hangs a hand over the road, where it will be needed
       const o = F.footL, r = F.footRL, k = ss(0, 1, R.ready); sole(tmp, 'L', SPOT[0] * .94, SPOT[1] - .1, -.22, .16, state.ground); for (let i = 0; i < 3; i++) p[o + i] = lerp(p[o + i], tmp[o + i] + (i === 1 ? .085 : 0), k); p[r] = lerp(p[r], tmp[r], k); p[r + 1] = lerp(p[r + 1], tmp[r + 1], k); p[o] -= .04 * Math.sin(Math.PI * k); p[F.kneeL] = lerp(p[F.kneeL], -.4, k); }
     if (busy > .3 || v < -.6) dab.on = dab.fix = false; else if (!dab.on && Math.abs(v) < .5 && !going) { dab.on = true; dab.fix = false; dab.lx = SPOT[0]; }
@@ -1245,24 +1245,26 @@ function* build(own) {
     neutral(p); grips(state.ride); fit = fitOf(state.ride?.kind); if (p === cur) smallThings(dtNow, state);
     const { speed = 0, steer = 0, lean = 0 } = state, brake = R.brake, v = Math.abs(speed), step = state.ride?.deck ?? false;
     const jit = Math.min(1, v / 8), seat = G.seat, pegY = (G.pegL.y + G.pegR.y) / 2, pegZ = (G.pegL.z + G.pegR.z) / 2;
-    const up = Math.max(R.stand, R.climb) * fit.stand, ped = state.ride?.pedals ? 1 : 0, wh = sat(R.wheelie / .35), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
+    const up = Math.max(R.stand, R.climb) * fit.stand, ped = state.ride?.pedals ? 1 : 0, wh = Math.max(sat(R.wheelie / .35), K.pull), st = sat(R.stoppie / .4), tuck = R.tuck, d = R.drift, sd = R.side;
     // on the saddle, or up on the pegs with the bike moving under him
     // the second place for the hands: `under` 0 … 1 on the way there, each side for itself where one arm goes after the other (low.apart)
     const low = state.ride?.grips?.lowL ? fit.low : null, pads = low && state.ride.grips.padL ? 1 : 0, gap = low?.apart || 0; under2.L = low ? ss(.04, .96 - gap, R.under) : 0; under2.R = low ? ss(.04 + gap, .96, R.under) : 0; const under = (under2.L + under2.R) / 2;
     if (under) for (const [n, , bar] of SIDES) G[bar].lerp(G['low' + n], under2[n]);
     const mix = (k, i, n) => (under ? lerp(fit[k][i], low[k][i], under2[n]) : fit[k][i]), seatOf = k => (under && low[k] !== undefined ? lerp(fit[k], low[k], under) : fit[k]);
     const long = ped ? Math.hypot(G.pegL.y - pegY, G.pegL.z - pegZ) : 0, sitY = seat.y + seatOf('over') - (own ? 0 : .024), sitZ = seat.z + seatOf('back'), upY = Math.max(sitY + .03, ped ? pegY - long + fit.rise - .1 * R.air : pegY + ANKLE + .77 - .13 * R.air), upZ = pegZ + (step ? .26 : fit.ahead) + .1 * R.air;
-    const hipY = lerp(sitY, upY, up) + R.crouch * .02 * (1 - up) - R.crouch * .13 * up + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck;
+    let hipY = lerp(sitY, upY, up) + R.crouch * .02 * (1 - up) - R.crouch * .13 * up - (.75 * K.tuck + .13 * K.soft + .1 * K.pull) * up + .05 * st - .01 * wh + jit * .0022 * wave(T, 11.3), hipZ = lerp(sitZ, upZ, up) + .1 * wh + .15 * st + .055 * tuck + (.25 * K.pull + .35 * K.tuck + .05 * K.soft) * up;
+    if (K.rise > .002) { // the push: straight up over the pedals, whatever the frame under him does, the bars come to his hips
+      const tilt = clamp(state.pitch || 0, 0, 1) * .5; hipY = lerp(hipY, pegY + .9 * Math.cos(tilt), ss(0, 1, K.rise)); hipZ = lerp(hipZ, pegZ + .05 - .9 * Math.sin(tilt), ss(0, 1, K.rise)); }
     set(p, 'hips', seat.x + jit * .0015 * wave(T, 7.3) - steer * .02 * sat(v / 5) + sd * d * .06, hipY, hipZ);
     // which foot pushes: 1 the right one, -1 the left one. Seated the hips stay quiet, out of the saddle the weight goes over that foot
     const foot = -Math.sin(R.a) * R.push * ped, sway = foot * up, E = R.effort, work = foot * (1 - up), twice = R.push * ped * Math.cos(2 * R.a); p[F.hips] += sway * .032 + work * (.004 + .01 * E); p[F.hips + 1] += twice * (up * .012 + (1 - up) * .003 * E);
     const pitch = seatOf('hips') + .3 * up + .12 * tuck - .1 * wh;
-    set(p, 'hipsR', pitch, R.trunk * .05 + R.back * .12 + work * .05 * E, lean * .06 - lean * .42 * d - sway * .07 - work * (.018 + .045 * E + .03 * R.tired));
+    set(p, 'hipsR', pitch + .5 * K.tuck, K.twist * .16 + K.look * K.over * .14 + R.trunk * .05 + R.back * .12 + work * .05 * E, lean * .06 - lean * .42 * d - sway * .07 - work * (.018 + .045 * E + .03 * R.tired));
     const barY = (G.barL.y + G.barR.y) / 2, barZ = (G.barL.z + G.barR.z) / 2;
     for (const [n, s, bar] of SIDES) {
       const b = G[bar], outer = d * sat(sd * s);                          // in a slide the outer elbow goes up
       set(p, 'hand' + n, b.x + s * .05 * Math.sin(Math.PI * under2[n]), b.y + .004 + (low?.lift || 0) * Math.sin(Math.PI * under2[n]), b.z); set(p, 'handF' + n, s * mix('fingers', 0, n), mix('fingers', 1, n), mix('fingers', 2, n)); set(p, 'handP' + n, s * mix('palm', 0, n), mix('palm', 1, n), mix('palm', 2, n));
-      set(p, 'elbow' + n, s * lerp(mix('elbow', 0, n), fit.tight[0], tuck), lerp(mix('elbow', 1, n), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * Math.max(R.ahead, R.crouch) - .12 * s * foot * E, lerp(mix('elbow', 2, n), fit.tight[2], tuck)); if (fit.curl) set(p, 'curl' + n, mix('curl', 0, n), mix('curl', 1, n), mix('curl', 2, n)); else set(p, 'curl' + n, .75, .95, 1.0);
+      set(p, 'elbow' + n, s * lerp(mix('elbow', 0, n), fit.tight[0], tuck), lerp(mix('elbow', 1, n), fit.tight[1], tuck) + .75 * outer + .3 * up + .25 * Math.max(R.ahead, R.crouch, K.soft) - .12 * s * foot * E, lerp(mix('elbow', 2, n), fit.tight[2], tuck)); if (fit.curl) set(p, 'curl' + n, mix('curl', 0, n), mix('curl', 1, n), mix('curl', 2, n)); else set(p, 'curl' + n, .75, .95, 1.0);
     }
     // bend just enough for the arms to reach the bars with soft elbows (straight in a wheelie, folded in a tuck)
     let lo = -.25, hi = 1.05;
@@ -1276,9 +1278,9 @@ function* build(own) {
       if (miss > 0) lo = m; else hi = m;
     }
     const bend = Math.max(lerp(.1, -.2, Math.max(up, wh)), (lo + hi) / 2) - brake * .07 * (1 - up) + (R.low * .06 + E * .035 * (1 - up) + twice * .01 * E + R.tired * (.07 + .03 * Math.sin(R.breath)) + .12 * R.upset + .2 * R.crouch) * (1 - wh) + wh * (.035 * Math.sin(T * 2.1 + 2.6) + .016 * Math.sin(T * 3.7)); // on the back wheel the trunk goes against it, slowly
-    set(p, 'spine', bend, wh * .04 * Math.sin(T * 2.3 + .5) + .1 * R.upset * Math.sin(T * 12) + A.s * (.42 * A.back + .1 * A.side) + R.trunk * .1 + steer * .12 * (1 - sat(v / 4)) + R.back * .5 - work * .055 * E, lean * .12 - lean * .4 * d + sway * .05 + work * (.012 + .055 * E));
+    set(p, 'spine', bend, K.twist * .45 + K.look * K.over * .5 + wh * .04 * Math.sin(T * 2.3 + .5) + .1 * R.upset * Math.sin(T * 12) + A.s * (.42 * A.back + .1 * A.side) + R.trunk * .1 + steer * .12 * (1 - sat(v / 4)) + R.back * .5 - work * .055 * E, lean * .12 - lean * .4 * d + sway * .05 + work * (.012 + .055 * E));
     p[F.shrug] += Math.max(0, -foot) * .022 * E; p[F.shrug + 1] += Math.max(0, foot) * .022 * E; { const b = R.tired * .016 * Math.sin(R.breath); p[F.shrug] += b; p[F.shrug + 1] += b; }       // the arm on the side of the foot that pushes pulls at the bars
-    set(p, 'head', -(bend + pitch) * .82 + R.tired * (.1 - .05 * Math.sin(R.breath)) + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, A.s * (.85 * A.back + .8 * A.side) + steer * (.12 + .78 * d) + R.wish * .44 + clamp(lean * .5, -.28, .28) * (1 - d) * sat(v / 3) - work * .02 * E + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
+    set(p, 'head', -(bend + pitch) * .82 + R.tired * (.1 - .05 * Math.sin(R.breath)) + R.wheelie * .7 - R.stoppie * .8 + wave(T, .13) * .02, A.s * (.85 * A.back + .8 * A.side) + K.look * (.95 + .4 * K.over) + steer * (.12 + .78 * d) + R.wish * .44 * (1 - Math.min(1, Math.abs(K.look))) + clamp(lean * .5, -.28, .28) * (1 - d) * sat(v / 3) - work * .02 * E + R.back * 1.05 + wave(T, .05) * .2 * ss(.6, .95, Math.abs(wave(T, .023))) * (1 - d), -lean * (.55 - .2 * d));
     // turned or leaning over, one arm may fall short of its grip: more bend, less twist
     for (let i = 0; i < 9; i++) {
       trunk(p); const a = WP[B.armL].distanceTo(v0.copy(G.barL).add(wristL)), b = WP[B.armR].distanceTo(v0.copy(G.barR).add(wristR)), over = Math.max(A.hand > .3 && A.s > 0 ? 0 : a, A.hand > .3 && A.s < 0 ? 0 : b) - .546;
@@ -1290,7 +1292,7 @@ function* build(own) {
       const g = G[peg];
       set(p, 'foot' + n, g.x, g.y + ANKLE - .005, g.z + .06); set(p, 'footR' + n, (step ? .12 : .02) - .12 * up, -s * .09); set(p, 'knee' + n, s * (ped ? .1 : lerp(step ? .16 : .24, .3, up) * (1 - .5 * tuck)), .35, -1);
       if (ped) { // the ball of the foot stays on the axle of the pedal, the heel goes up and down behind it
-        const t = lerp(-.04, ankleAt(R.a + (s < 0 ? 0 : Math.PI)), R.push) - .1 * up * R.push, y = SOLE + .002; set(p, 'foot' + n, g.x, g.y + y * Math.cos(t) - .105 * Math.sin(t), g.z + .105 * Math.cos(t) + y * Math.sin(t)); set(p, 'footR' + n, t, -s * .05);
+        const t = lerp(-.04, ankleAt(R.a + (s < 0 ? 0 : Math.PI)), R.push) - .1 * up * R.push - .42 * K.scoop, y = SOLE + .002; set(p, 'foot' + n, g.x, g.y + y * Math.cos(t) - .105 * Math.sin(t), g.z + .105 * Math.cos(t) + y * Math.sin(t)); set(p, 'footR' + n, t, -s * .05);
       }
       const o = F['foot' + n], c = F['footR' + n], q = F['knee' + n];
       // the inner foot out, skimming the asphalt: the ground is level, the bike is not
@@ -1305,7 +1307,7 @@ function* build(own) {
     }
     if (R.legs > .01 || R.show > .01) { const k = Math.max(R.legs, R.show); mood(p, k, .004, .005, -.001, 1.1); p[F.jaw] += .14 * k; }
     // standing still: the left foot goes down to the asphalt; from a tall saddle, on tiptoe
-    const k = touch(p, state, sat(R.air + d + wh + st), hipZ);
+    const k = touch(p, state, sat(R.air + d + wh + st + (K.stand > .3 && !K.dab ? 1 : 0)), hipZ);
     if (k > .001) {
       const tall = ss(.8, .85, seat.y); p[F.kneeL] = lerp(p[F.kneeL], -.45, k); p[F.kneeL + 1] = lerp(p[F.kneeL + 1], .2, k);
       const off = ss(.86, .91, seat.y) * k; p[F.hips] -= (.045 + .03 * tall) * k; p[F.hips + 1] -= .012 * k + .1 * off; p[F.hips + 2] -= .2 * off; p[F.hipsR + 2] += (.06 + .05 * tall) * k; p[F.spine + 2] -= (.045 + .04 * tall) * k; p[F.head + 2] += .02 * k;

@@ -39,7 +39,8 @@ export const spinAt=(v,grade=0)=>Math.min(v/1.9,.35+1.15*(1-Math.exp(-v/4.5)))*(
  *  inner foot up; lean: positive = to the left. Standing with the left foot on the ground, the right one brings its pedal back up to where the next push begins */
 const READY=4,NEAR=6;
 export function turnCranks(s,v,h,push,grade=0,lean=0,legs=1/* below 1: tired, he turns them slower */){
- const bank=Math.abs(lean),was=s.still;s.still=!push||v<=0||bank>(was?.3:.42);let y=7,to;
+ const bank=Math.abs(lean),was=s.still;if(s.back&&v<0){s.still=false;s.w+=(-spinAt(-v,0)*.8*TAU-s.w)*(1-Math.exp(-9*h));s.a+=s.w*h;return s.a}// fakie: the wheel takes the pedals along, backwards
+ s.still=!push||v<=0||bank>(was?.3:.42);let y=7,to;
  if(!s.still){s.w+=(spinAt(v,grade)*legs*TAU-s.w)*(1-Math.exp(-10*h));s.a+=s.w*h;return s.a}
  if(v<.6){if(Math.abs(v)>.05){s.w*=Math.exp(-NEAR*h);s.a+=s.w*h;return s.a}to=READY;y=5}
  else{const inner=lean>0?0:Math.PI,k=.8*ss(.14,.42,bank),p=s.a+s.w/y-inner,d=Math.atan2(Math.sin(p),Math.cos(p));to=inner+(d<0?-1:1)*Math.PI/2*(1-k)}

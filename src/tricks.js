@@ -8,8 +8,10 @@
 import { G } from './bikes.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (k, h) => 1 - Math.exp(-k * h), PI = Math.PI, D = PI / 180;
 
+/** he dares a half or a whole turn even if he will come down so many degrees short of it: that is his mistake to make */
+export const DARE = [28, 52];
 /** seconds from the end of the crouch to the take-off: a plain hop, one with a turn, a bunny hop */
-export const PUSH = [.08, .13, .17];
+export const PUSH = [.08, .15, .17];
 /** degrees he turns on after landing, on the rear tyre, without anybody seeing a mistake */
 export const FINISH = 16 * D;
 /** he begins to stretch his legs for the ground so long before it, s; how much of the tuck is left when he touches it */
@@ -23,14 +25,14 @@ const hold = (K, mu) => .65 * mu * (K.m + K.rider) * G * K.wb;
 
 /** what he makes up his mind to before he throws himself round: goal (rad, 0: it cannot be done, he leaves it), L he needs. yr: how fast he turns already in that direction, far: he wants the whole turn */
 export function plan(K, Q, { push, up, tuck, yr, mu, far }) {
-  const T = landIn(tuck * LEFT, tuck * LEFT, tuck, up), torque = Math.min(Q.turn, hold(K, mu)), most = Q.I[0] * Math.max(0, yr) + torque * push, early = most / Q.I[0] * push * .5, reach = early + most / Q.I[1] * T + FINISH;
-  const goal = far && reach > 2 * PI - 24 * D ? 2 * PI : reach > PI - 12 * D ? PI : 0, mid = Q.I[0] * .45 + Q.I[1] * .55;
-  return { goal, T, reach, torque, L: goal ? Math.min(most, (goal - FINISH - early) / T * mid) : 0 };
+  yr = Math.max(0, yr); const T = landIn(tuck * LEFT, tuck * LEFT, tuck, up), torque = Math.min(Q.turn, hold(K, mu)), most = Q.I[0] * yr + torque * push, early = torque * push / Q.I[0] * push * .5 /* against his way, which goes round with the bend */, small = Q.I[1] + (Q.I[0] - Q.I[1]) * Math.min(1, .1 / T), reach = early + most / small * T + FINISH;
+  const goal = far && reach > 2 * PI - DARE[1] * D ? 2 * PI : reach > PI - DARE[0] * D ? PI : 0, mid = Q.I[0] * .45 + Q.I[1] * .55;
+  return { goal, T, reach, torque, most, mid, L: goal ? Math.min(most, (goal - FINISH * .5 + yr * push / 2) / (T / mid + push / 2 / Q.I[0])) : 0 };
 }
 
 /** in the air: s = {L, I, phi, goal, open}, phi = turned so far, T = seconds to the ground. Returns how fast he turns, rad/s. open: he has given up the turn and is stretched out */
 export function whirl(s, h, Q, T) {
-  const rest = s.goal - FINISH * .5 - s.phi, want = s.open ? Q.I[0] : rest <= 0 ? Q.I[0] : clamp(s.L * Math.max(T, .02) / rest, Q.I[1], Q.I[0]);
+  const rest = s.goal - FINISH * .5 - s.phi, want = s.open ? Q.I[0] * 1.2 /* arms and knees out: our own estimate */ : rest <= 0 ? Q.I[0] : clamp(s.L * Math.max(T, .02) / rest, Q.I[1], Q.I[0]);
   s.I += (want - s.I) * ease(11, h); const w = s.L / s.I; s.phi += w * h; return w;
 }
 
