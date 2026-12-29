@@ -16,7 +16,7 @@ const PALE=C(WHITE).map(v=>v*.97),IRON=[.05,.052,.058],DEEP=C('#54575e'),SLAB=C(
 export function draw(kit){for(const[w,P]of D){const K=pen(kit,w);if(!K)continue;const{S}=K,fh=(H-1)/12,fl=l=>.7+l*fh;
  P.forEach((Q,i)=>{const F=K.side(i,far(w,i)),L=lay(Q,2*far(w,(i+1)%2));for(const[t,u0,u1]of L){const m=(u0+u1)/2,W=(u1-u0)/2;
   if(COL[t]){for(const g of[-1,1])F.R(S.trim,Math.min(m+g*W,m+g*1.37),Math.max(m+g*W,m+g*1.37),3.8,H+.1,.2,PALE);F.R(S.trim,m-1.37,m+1.37,H-.75,T,.21,PALE)}
-  else if(t==='L'){/* a deep loggia: dark back wall, slab, railing */F.R(S.trim,u0,u1,H-.7,T-.2,.2,DEEP);for(let l=1;l<12;l++){F.B(S.trim,u0,u1,fl(l)-.2,fl(l)-.02,.5,SLAB,false);F.rail(u0,u1,fl(l),.48,IRON)}}
+  else if(t==='L'){/* a deep loggia: dark back wall, slab, railing */F.R(S.trim,u0,u1,H-.7,T-.2,.2,DEEP);for(let l=1;l<12;l++){F.B(S.trim,u0,u1,fl(l)-.2,fl(l)-.02,.5,SLAB,false,false);F.rail(u0,u1,fl(l),.48,IRON,false)}}
   else/* a balcony that stands out, two flats deep in the wall behind it */for(let l=1;l<12;l++){const y=fl(l);F.G(u0+.25,u0+1.2,y+.05,y+2.3,.05,ROOM);F.G(u0+1.2,u1-.3,y+.85,y+2.3,.05,ROOM);F.B(S.trim,u0,u1,y-.2,y-.02,1.15,SLAB,false);F.rail(u0,u1,y,1.12,IRON)}}
   // the shops: glass between dark piers, a plain band over them
   const A=far(w,(i+1)%2);if(i===0)for(let k=0,n=Math.round(2*A/4.2);k<n;k++){const u=-A+(k+.5)*2*A/n;F.G(u-1.45,u,.35,2.75,.36,ROOM);F.G(u,u+1.45,.35,2.75,.36,ROOM)}});

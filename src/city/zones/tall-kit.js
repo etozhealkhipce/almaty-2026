@@ -11,7 +11,7 @@ export const plain=(a0,a1,b0,b1,m=4.8)=>{const P=rect(a0,a1,b0,b1);return P.flat
 /** how far a volume must stand out of a taller one: src/buildings.js leaves out a wall that has a taller house 12 cm behind it */
 export const OUT=.16;
 /** a volume: outline in metres of the frame, height, storeys, facade style (src/city/series.js), wall. A storey is (h - 1) / lv high and the first floor lies at .7: volumes that share windows need the same quotient. kind 4: the rules hang no balconies on it */
-export const vol=(w,P,h,lv,k,wall,o)=>({ring:P.flatMap(p=>r2(w.at(...p))),kind:4,lv,h,k,sd:.5,wall,shape:0,...o});
+export const vol=(w,P,h,lv,k,wall,o)=>({ring:P.flatMap(p=>r2(w.at(...p))),kind:4,lv,h,k,sd:.5,wall,shape:0,one:r2(w.c).join(),...o});
 /** what stands out of the walls; null when the house belongs to another tile */
 export function pen(kit,w){const{S,X,Z,here,hash,bars}=kit;if(!here(...w.c))return null;const{quad,house}=tools(kit),H=house(...w.c);if(!H)return null;
  const p=(a,b,h)=>{const q=w.at(a,b),x=q[0]-X,z=q[1]-Z;return[x,H.y(x,z,h),z]},dir=(a,b,y=0)=>{const l=Math.hypot(a,b,y)||1;return[(a*w.t[0]+b*w.n[0])/l,y/l,(a*w.t[1]+b*w.n[1])/l]},Q=(m,A,n,c)=>quad(m,p(...A[0]),p(...A[1]),p(...A[2]),p(...A[3]),n,c);
@@ -19,7 +19,7 @@ export function pen(kit,w){const{S,X,Z,here,hash,bars}=kit;if(!here(...w.c))retu
  const side=(i,d)=>{const f=[(u,h,o=0)=>[u,d+o,h],(u,h,o=0)=>[d+o,-u,h],(u,h,o=0)=>[-u,-d-o,h],(u,h,o=0)=>[-d-o,u,h]][i],n=dir(...[[0,1],[1,0],[0,-1],[-1,0]][i]),r=dir(...[[1,0],[0,-1],[-1,0],[0,1]][i]),l=r.map(v=>-v);
   const R=(m,u0,u1,h0,h1,o,c)=>Q(m,[f(u0,h0,o),f(u1,h0,o),f(u1,h1,o),f(u0,h1,o)],n,c);
   return{R,/** a shelf, a slab, a pier: front, two ends, the underside, and the top when somebody can look down on it */
-   B(m,u0,u1,h0,h1,o,c,top=h1<12){R(m,u0,u1,h0,h1,o,c);for(const[u,k]of[[u0,l],[u1,r]])Q(m,[f(u,h0),f(u,h0,o),f(u,h1,o),f(u,h1)],k,c);if(h0>.1)Q(m,[f(u0,h0),f(u1,h0),f(u1,h0,o),f(u0,h0,o)],[0,-1,0],c.map(v=>v*.62));if(top)Q(m,[f(u0,h1),f(u1,h1),f(u1,h1,o),f(u0,h1,o)],[0,1,0],c.map(v=>v*1.1))},
+   B(m,u0,u1,h0,h1,o,c,top=h1<12,ends=true){R(m,u0,u1,h0,h1,o,c);if(ends)for(const[u,k]of[[u0,l],[u1,r]])Q(m,[f(u,h0),f(u,h0,o),f(u,h1,o),f(u,h1)],k,c);if(h0>.1)Q(m,[f(u0,h0),f(u1,h0),f(u1,h0,o),f(u0,h0,o)],[0,-1,0],c.map(v=>v*.62));if(top)Q(m,[f(u0,h1),f(u1,h1),f(u1,h1,o),f(u0,h1,o)],[0,1,0],c.map(v=>v*1.1))},
    /** one pane with its frame, a little darker or lighter by its place. dim 0…1 = how much the panes differ */
    G(u0,u1,h0,h1,o,c,frame=true,dim=.5){const q=1-dim/2+dim*hash((u0+i*9)*7+w.c[0],h0*3+w.c[1],97);S.gl.quad(p(...f(u0,h0,o)),p(...f(u1,h0,o)),p(...f(u1,h1,o)),p(...f(u0,h1,o)),n,frame?[0,0,1,0,1,1,0,1]:PANE,c.map(v=>v*q))},
    /** iron railing round a balcony that stands o metres out: front and, with ends, both sides */

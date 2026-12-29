@@ -2,7 +2,8 @@
 // Counted: 12 rows of loggias, a storey without windows over them. Seen: the east side and the two corners beside it. The west side and its corners stand on no picture: they repeat the seen ones. Tools: tall-kit.js.
 import {C,frame,rect,vol,pen,r2} from './tall-kit.js';
 const W=frame([-3040.05,452.35],[-3020.85,449.55],20.6),BRICK='#b98a61',WHITE='#dcdcda',{A,B}=W,LEG=4.6,H=37;
-const four=P=>[...P,...P.map(([a,b])=>[a,-b]).reverse(),...P.map(([a,b])=>[-a,-b]),...P.map(([a,b])=>[-a,b]).reverse()];
+/** a quarter of an outline, from the right side round to the front, mirrored to the whole */
+const four=P=>[...P,...P.map(([a,b])=>[-a,b]).reverse(),...P.map(([a,b])=>[-a,-b]),...P.map(([a,b])=>[a,-b]).reverse()];
 /** the front of a loggia in the south-east corner from the east side to the south one: s 0…1 along the cut corner; first hollow, then a belly */
 const bend=s=>{const o=.35+1.05*Math.max(0,Math.sin((s-.3)*Math.PI/.7))-.25*Math.max(0,Math.sin(s*Math.PI/.3));return[A-LEG*s+o*.7,B-LEG*(1-s)+o*.7]};
 const back=([a,b],q=.3)=>[a-q,b-q],BAY=[[A-.9,B-LEG-.5],back(bend(0),.05),back(bend(.35),.35),back(bend(.7)),back(bend(1),.05),[A-LEG-.5,B-.9]],turn=(P,i,j)=>P.map(([a,b])=>[a*i,b*j]);
@@ -19,6 +20,6 @@ export function draw(kit){const K=pen(kit,W);if(!K)return;const{S,Q,dir}=K,N=6,f
     // the glazing behind the parapet: white frames, every flat has glass of its own
     const g=.7+.7*K.hash(W.c[0]+i*9+k*3,W.c[1]+j*7+l*5,96),v=(q,h)=>K.p(q[0]-.05*i,q[1]-.05*j,h);S.gl.quad(v(a,y+.95),v(b,y+.95),v(b,y+fh-.25),v(a,y+fh-.25),m,[0,0,1,0,1,1,0,1],ROOM.map(q=>q*g))}
    up(H-.6,H+2.3,ORANGE);Q(S.trim,[[...a,H+2.3],[...b,H+2.3],[a[0]-3*i,a[1]-3*j,H+2.3],[a[0]-3*i,a[1]-3*j,H+2.3]],[0,1,0],[.2,.19,.18])}}
- // a dark edge of tin on the walls of the top storey, the door to the street side under a flat roof
+ // a dark edge of tin on the walls of the top storey
  for(const s of[1,3]){const F=K.side(s,A);F.B(S.met,-3.75,3.75,H+3.1,H+3.35,.55,[.16,.13,.11],false)}
- const F=K.side(0,B);F.R(S.met,-.9,.9,.1,2.6,.06,[.09,.06,.05]);F.B(S.trim,-1.6,1.6,2.8,3,1.5,[.4,.39,.37])}
+}
