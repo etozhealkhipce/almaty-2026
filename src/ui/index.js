@@ -30,17 +30,19 @@ function make(ctx,map){
   txt(turnT,(n.dist<10?say3(`Сейчас ${to}`,`Қазір ${to}`,`Now ${to}`):say3(`Через ${d} ${to}`,`${d}-ден кейін ${to}`,`In ${d} ${to}`))+named)}
  // ---------------- the height above the sea and the grade of the road, one quiet line under the speed
  // the relief grid counts metres over the EGM96 geoid with its zero at 804.075 m (tools/city/lib.py): that high lies the world's y 0
- const SEA=804.0751569407972;let steepT=0,altS='';const ride=[];
+ const SEA=804.0751569407972;let since=-1,altS='';const ride=[];
  /** «877 м · подъём 4 %». The grade goes along the way he has ridden, the last ~12 m of it, kerbs and ramps included; before he has
-  *  ridden 8 m it takes the road 6 m before and after his heading. Steeper than 2 % it says so after a second; on the level only the height */
+  *  ridden 8 m it takes the road 6 m before and after his heading. Steeper than 2 % it says so after a second of it; on the level only the height.
+  *  The second is wall time, not the sum of the steps: the page may wake the interface only now and then */
  function altLine(dt){const p=ctx.player,y=ctx.gy(p.x,p.z)+(p.base==='ragdoll'?0:p.y)+SEA,l=ride.length?ride[ride.length-1]:null,d=l?Math.hypot(p.x-l[0],p.z-l[1]):1e9;
   if(d>40)ride.length=0;/* a jump over the map: the way between does not count */
   if(!ride.length)ride.push([p.x,p.z,y,0]);else if(d>=1.2){const s=l[3]+d;ride.push([p.x,p.z,y,s]);while(ride.length>2&&ride[0][3]<s-12)ride.shift()/* keep the point ~12 m back */}
   const a=ride[0],end=ride[ride.length-1],span=end[3]+Math.hypot(p.x-end[0],p.z-end[1])-a[3];
   const grade=span>=8?(y-a[2])/span:p.base==='ragdoll'?null:(ctx.gy(p.x-Math.sin(p.a)*6,p.z-Math.cos(p.a)*6)-ctx.gy(p.x+Math.sin(p.a)*6,p.z+Math.cos(p.a)*6))/12;
-  if(grade!==null&&Math.abs(grade)>.02)steepT+=dt;else steepT=0;
+  const steep=grade!==null&&Math.abs(grade)>.02,now=performance.now()/1000;
+  if(steep){if(since<0)since=now}else since=-1;
   if((altT-=dt)>0)return;altT=.25;/* the text wakes at most four times a second */
-  const m=Math.round(y),pc=grade!==null&&steepT>1?Math.round(Math.abs(grade)*100):0,unit=say3('м','м','m'),
+  const m=Math.round(y),pc=steep&&now-since>1?Math.round(Math.abs(grade)*100):0,unit=say3('м','м','m'),
    s=pc?m+' '+unit+' · '+(grade>0?say3('подъём','көтеріліс','uphill'):say3('спуск','еңіс','downhill'))+' '+pc+' %':m+' '+unit;
   if(s!==altS){altS=s;txt(altL,s);show(altL,true)}}
  const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['Пробел','прыжок'],['Q','на заднем колесе'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,t(k));s.append(' '+t(w))}
