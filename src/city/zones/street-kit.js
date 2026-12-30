@@ -98,6 +98,64 @@ export function roadFrame(kit,a,b,{legs=[.03,.17,.42],foot=[.62,.4,.04],bays=14,
   box(S.met,...q(l*.42,.45,o*1.12),tx,tz,.7,.2,.05,WHITE,true);
  }
 }
+// ---- parts met first on Tole bi between Isaev and Aitiev. q = a place of streetObjects: u along the street, v to its left on the map, h up
+/** a square road sign seen from u*g: 'cross' yellow frame, white triangle on blue; 'parking' white P on blue; 'bus' an arrow up over a bar (bus lane) */
+export function roadSign(q,{h=2.6,w=.7,g=-1,v=0,kind='cross',post=true}={}){
+ if(!q)return;const S=q.S,blue=C('#1553a8'),white=[.72,.72,.7],e=g*.04,r=w/2,cross=kind==='cross';
+ if(post){q.rod(S.met,[0,0,-.2],[0,0,h+r],.035,STEEL);q.post(0,0,.09)}
+ q.B(S.met,e*.4,v,h,.05,w,w,cross?C('#eab012'):blue,true);const k=r*(cross?.78:.9),f=(P,c,o)=>q.Q(S.met,P.map(([a,b])=>[e*(.4+o)+g*.026,v-a*g,h+b]),[g,0],c);
+ if(cross){f([[-k,-k],[k,-k],[k,k],[-k,k]],blue,.2);f([[-k*.8,-k*.7],[k*.8,-k*.7],[0,k*.8],[0,k*.8]],white,.4);f([[-k*.16,-k*.5],[k*.2,-k*.5],[k*.1,k*.3],[-k*.06,k*.3]],DARK,.6)}
+ else if(kind==='parking'){f([[-r*.4,-r*.65],[-r*.14,-r*.65],[-r*.14,r*.65],[-r*.4,r*.65]],white,.2);for(const[a,b]of[[r*.42,r*.65],[-r*.12,r*.12]])f([[-r*.2,b],[r*.3,b],[r*.3,a],[-r*.2,a]],white,.2);f([[r*.16,r*.05],[r*.4,r*.05],[r*.4,r*.58],[r*.16,r*.58]],white,.3)}
+ else{f([[-r*.12,-r*.1],[r*.12,-r*.1],[r*.12,r*.45],[-r*.12,r*.45]],white,.2);f([[-r*.4,r*.35],[r*.4,r*.35],[0,r*.8],[0,r*.8]],white,.3);f([[-r*.5,-r*.6],[r*.5,-r*.6],[r*.5,-r*.25],[-r*.5,-r*.25]],white,.2)}
+}
+/** a post with an arm over the lanes that carries a crossing sign; side = 1 when the road lies on the side of +v */
+export function crossingArm(q,{side=-1,g=-1,reach=3.6}={}){
+ if(!q)return;const S=q.S,K=[[0,4.6],[.7,5.4],[2,5.9],[reach,6.1]];q.rod(S.met,[0,0,-.2],[0,0,4.6],.075,STEEL);q.post(0,0,.14);
+ for(let i=0;i<3;i++)q.rod(S.met,[0,K[i][0]*side,K[i][1]],[0,K[i+1][0]*side,K[i+1][1]],.05,STEEL);
+ roadSign(q,{h:5.6,w:.95,g,v:reach*side,post:false});roadSign(q,{h:2.75,w:.75,g,post:false});
+}
+/** a wall of slices with round-headed openings, u0…u1 along u at depth v, w thick; top(u) = its height; openings [middle, foot, spring line, radius], rim closes the soffits */
+export function arcadeWall(q,u0,u1,v,w,top,openings,color){
+ if(!q)return;const m=q.S.trim,X=new Set([u0,u1]);for(const[a,,,r]of openings)for(let k=0;k<=6;k++)X.add(+(a-r*Math.cos(k*Math.PI/6)).toFixed(3));
+ const U=[...X].filter(x=>x>=u0&&x<=u1).sort((a,b)=>a-b),soffit=color.map(c=>c*.6);
+ for(let i=0;i+1<U.length;i++){const a=U[i],b=U[i+1],mid=(a+b)/2;if(b-a<.004)continue;const cut=openings.filter(o=>Math.abs(mid-o[0])<o[3]).sort((p,s)=>p[1]-s[1]);let lo=()=>-.3;const face=(f0,f1)=>{for(const s of[-1,1])q.Q(m,[[a,v+s*w/2,f0(a)],[b,v+s*w/2,f0(b)],[b,v+s*w/2,f1(b)],[a,v+s*w/2,f1(a)]],[0,s],color)};
+  for(const[c,foot,spring,r]of cut){const arc=u=>spring+Math.sqrt(Math.max(0,r*r-(u-c)**2));if(foot>0){face(lo,()=>foot);q.Q(m,[[a,v-w/2,foot],[b,v-w/2,foot],[b,v+w/2,foot],[a,v+w/2,foot]],[0,0,1],color)}q.Q(m,[[a,v-w/2,arc(a)],[b,v-w/2,arc(b)],[b,v+w/2,arc(b)],[a,v+w/2,arc(a)]],[0,0,-1],soffit);lo=arc}
+  face(lo,top);q.Q(m,[[a,v-w/2,top(a)],[b,v-w/2,top(b)],[b,v+w/2,top(b)],[a,v+w/2,top(a)]],[0,0,1],color)}
+ for(const[a,foot,spring,r]of openings)for(const s of[-1,1])q.Q(m,[[a+s*r,v-w/2,Math.max(0,foot)],[a+s*r,v+w/2,Math.max(0,foot)],[a+s*r,v+w/2,spring],[a+s*r,v-w/2,spring]],[-s,0],soffit);
+ for(const[u,s]of[[u0,-1],[u1,1]])q.Q(m,[[u,v-w/2,-.3],[u,v+w/2,-.3],[u,v+w/2,top(u)],[u,v-w/2,top(u)]],[s,0],color);
+}
+/** a bay of wooden pales on a low wall of stone, l long; no pale has the tone or the height of its neighbour */
+export function pickets(q,l,{stone=C('#8d8981'),wood=C('#a98f68'),foot=.45,h=1.25,seed=0}={}){
+ if(!q)return;const S=q.S,n=Math.round(l/.17),R=k=>{const s=Math.sin((k+seed*37)*12.9898)*43758.5453;return s-Math.floor(s)};
+ q.B(S.trim,0,0,foot/2-.15,l,foot+.3,.3,stone,false);q.B(S.trim,0,0,foot+.03,l,.07,.36,stone.map(c=>c*1.15));for(const b of[foot+.22,h-.2])q.B(S.trim,0,0,b,l,.07,.04,wood.map(c=>c*.7));
+ for(let i=0;i<n;i++){const t=h-foot-.1+R(i)*.05;q.B(S.trim,-l/2+(i+.5)*l/n,-.04,foot+.1+t/2,.115,t,.025,wood.map(c=>c*(.78+.4*R(i+91))),false)}
+}
+/** a trough of dark stone with earth, solid */
+export function planter(q,l=1.8,w=.6,h=.6,color=C('#5a5654')){
+ if(!q)return;const S=q.S;for(const s of[-1,1]){q.B(S.trim,0,s*(w/2-.05),h/2-.1,l,h+.2,.1,color,false);q.B(S.trim,s*(l/2-.05),0,h/2-.1,.1,h+.2,w-.2,color,false)}
+ q.Q(S.trim,[[-l/2,-w/2+.05,h-.08],[l/2,-w/2+.05,h-.08],[l/2,w/2-.05,h-.08],[-l/2,w/2-.05,h-.08]],[0,0,1],C('#4b3b2c'));for(let u=-l/2+w/2;u<=l/2-w/2+.01;u+=w)q.post(u,0,w/2);
+}
+/** a fence of black bars l long between posts that carry pale globes */
+export function globeFence(q,l,n=Math.max(1,Math.round(l/1.3))){
+ if(!q)return;const S=q.S,black=[.02,.021,.023];for(let i=0;i<=n;i++){const u=-l/2+l*i/n;q.B(S.met,u,0,.8,.09,1.8,.09,black,false);for(const[r,h]of[[.1,1.75],[.15,1.83],[.1,1.91]])q.B(S.trim,u,0,h,r*1.7,.08,r*1.7,[.68,.67,.62],true)}
+ for(const h of[.3,1.35])q.rod(S.met,[-l/2,0,h],[l/2,0,h],.022,black);for(let u=-l/2+.13;u<l/2;u+=.14)q.rod(S.met,[u,0,.12],[u,0,1.5],.011,black);
+}
+/** a lattice mast of a power line: four legs that lean in, crossed braces, three arms by turns left and right, strings of insulators. Returns the ends of the arms for the wires */
+export function pylon(q,{h=23,base=2.7}={}){
+ if(!q)return[];const m=q.S.met,c=[.075,.07,.062],half=t=>t<.5?base/2-(base/2-.5)*t/.5:.5-.32*(t-.5)/.5,L=[0,.13,.26,.38,.5,.6,.7,.79,.88,1];
+ for(let i=0;i+1<L.length;i++){const a=half(L[i]),b=half(L[i+1]),y=L[i]*h-(i?0:.3),z=L[i+1]*h;for(const s of[-1,1])for(const t of[-1,1])q.rod(m,[s*a,t*a,y],[s*b,t*b,z],.065,c);
+  for(const s of[-1,1]){q.rod(m,[-a,s*a,y],[b,s*b,z],.032,c);q.rod(m,[a,s*a,y],[-b,s*b,z],.032,c);q.rod(m,[s*a,-a,y],[s*b,b,z],.032,c);q.rod(m,[s*a,a,y],[s*b,-b,z],.032,c)}}
+ for(const s of[-1,1])for(const t of[-1,1]){q.B(q.S.trim,s*base/2,t*base/2,.1,.5,.5,.5,[.36,.35,.33],true);q.post(s*base/2,t*base/2,.28)}
+ return[[1,.62,3.1],[-1,.7,3.1],[1,.8,2.6]].map(([s,t,r])=>{const y=t*h,a=half(t);for(const e of[-1,1]){q.rod(m,[s*a,e*a,y],[s*r,0,y+.1],.04,c);q.rod(m,[s*a,e*a,y+1.1],[s*r,0,y+.15],.03,c)}q.rod(q.S.trim,[s*r,0,y],[s*r,0,y-1.1],.07,[.2,.12,.08]);return q.p(s*r,0,y-1.1)});
+}
+const TRADES=['books','clothes','cafe','food','pharmacy','bank','salon','showcase','clinic','bakery','flowers','office'];
+/** a shop window with goods behind the glass, in panes with frames; trade: a name of TRADES, the cells of the display sheet of src/buildings.js. The wall behind is covered */
+export function displayWindow({S},W,u,w,{trade='food',bottom=.5,top=2.95,frame=[.5,.5,.48],offset=.14}={}){
+ const n=Math.max(1,Math.round(w/1.5)),d=w/n,h=top-bottom,m=Math.max(0,TRADES.indexOf(trade)),a=m%4/4,b=1-((m>>2)+1)/3,at=(x,y)=>(W.at??W.pt)(x,y,offset),N=W.n??[W.nx,0,W.nz];
+ W.B(S.trim,u,(bottom+top)/2,offset/2-.01,w+.1,h+.1,offset,frame.map(v=>v*.35));
+ for(let k=0;k<n;k++){const p=u-w/2+k*d,x0=a+.006+(k%2)*.119,x1=x0+.119;S.pane.quad(at(p,bottom),at(p+d,bottom),at(p+d,top),at(p,top),N,[x0,b+.006,x1,b+.006,x1,b+.31,x0,b+.31],[1,1,1])}
+ for(let k=0;k<=n;k++)W.B(S.trim,u-w/2+k*d,(bottom+top)/2,offset+.02,.07,h+.08,.06,frame);for(const y of[bottom,top])W.B(S.trim,u,y,offset+.02,w+.08,.08,.08,frame);
+}
 
 // Open painted shutters on old plaster houses. Match the first-floor bays of facade style 1.
 export function shutters(color){
