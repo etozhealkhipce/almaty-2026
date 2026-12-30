@@ -114,6 +114,7 @@ const FACADE=`
  if(k<14)wall=mix(wall,pc*(.72+.5*fbm(vF.xy*vec2(1.3,2.)+sd*20.)),LN(vF.y-hp));wall*=1.+.25*LN(abs(vF.y-hp+.03)-.03)*fade;wall*=1.-.32*smoothstep(.22,0.,abs(vF.y-hp-.02))*step(hp,vF.y)*.6;
  /* runs of dirt from the roof, dust of the yard on the foot of the wall */wall*=1.-.17*smoothstep(.5,.78,vn(vec2(vF.x*1.7+sd*70.,vF.y*.06)))*smoothstep(0.,H,vF.y+H*.25);if(vF.y<1.7)wall=mix(wall,vec3(.33,.285,.225)*(.8+.4*st),.45*smoothstep(1.7,0.,vF.y)*(.3+.7*vn(vec2(vF.x*.8+sd*31.,vF.y*.9))));
  wall*=1.-.3*smoothstep(.5,0.,vF.y);
+ if(k==3&&st0<1.5)wall*=1.-.16*smoothstep(.57,.81,vn(vec2(vF.x*5.,vF.y*.32)))*smoothstep(1.6,H,vF.y);
  if(aged){/* rain from the eaves, damp from the ground, patches of newer plaster */float ru=smoothstep(.42,.8,vn(vec2(vF.x*1.1+sd*40.,vF.y*.16)))*smoothstep(.2,.9,vn(vec2(vF.x*6.3,vF.y*.4+7.)));wall*=1.-.3*ru*(1.-.5*smoothstep(0.,H,H-vF.y));wall=mix(wall,wall*vec3(1.12,1.1,1.07),.6*smoothstep(.6,.64,vn(vF.xy*vec2(.33,.55)+sd*13.)));float dp=smoothstep(1.9,.2,vF.y+.9*(vn(vec2(vF.x*.9,3.))-.5));wall=mix(wall,wall*vec3(.56,.53,.48),dp*.75);}
 ${WEAR_MAIN}
  /* the small openings of the cellar */if(k<3||k==10){float vt=LN(BX(vec2(f.x-bw*.5,vF.y-.36),vec2(.28,.12)))*step(.35,h21(vec2(id.x,sd*77.)))*step(0.,g.x)*step(g.x,nb)*(blind?0.:1.);wall=mix(wall,vec3(.02),vt*fade);}
@@ -123,6 +124,7 @@ ${WEAR_MAIN}
  if(k==5)room=vec3(.022,.035,.045)*(.8+.6*rs);
  if(k==3||k==9)room=mix(vec3(.05,.045,.04),vec3(.22,.18,.13),vn(ci*vec2(2.3,1.4)+id*7.)*.7);
  vec3 frame=vec3(.72,.72,.7);if(oldw)frame=rs>.6?vec3(.21,.13,.08):rs>.3?vec3(.42,.44,.42):vec3(.12,.22,.28);if(k==1&&sd<.25)frame=vec3(.17,.1,.06);if(k==5)frame=vec3(.2,.21,.22);if(k==3||k==7||k==11)frame=vec3(.12,.12,.125);if(k==12)frame=sd<.4?vec3(.36,.37,.37):vec3(.13,.12,.11);if(k==9)frame=vec3(.5,.52,.5);
+ if(k==1&&st0>2.5&&id.y<.5)room=mix(room,vec3(.065,.086,.099),.52);
  if(pr&&arch){/* white fanlight, three spokes and a small concentric arch */
   vec2 p=vec2(c.x,c.y-hs.y+hs.x);
   float rim=max(length(vec2(p.x,max(p.y,0.)))-hs.x,-c.y-hs.y);

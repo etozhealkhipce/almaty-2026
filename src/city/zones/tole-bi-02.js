@@ -14,7 +14,15 @@ const looks=new Map([
  // Four-storey block, cafe annexes on the Kunaev end. Low pavilion across the road.
  [98084,stalin({wall:'#a69b88',roof:'#75665d',sd:.5})],
  [47188,SHOP(1,'#b9c9b9',{h:4.2,roof:'#635b50',shape:0})],
- [47210,SHOP(1,'#607865',{h:4.15,roof:'#505955',shape:0})],
+ [47210,SHOP(1,'#607865',{h:4.15,roof:'#505955',shape:0,paved:true,
+  // The short return between the two shop windows faces west.
+  blind:e=>e.N[0]<-.95&&e.L<3,
+  windowTrim(e,B,T,ac){
+   if(e.N[0]>-.95||e.L>=3)return;
+   ac(e.L/2,2.64);
+   for(const u of [.54,1.46,2.38])B(T,u,2.1,.009,.019,3.7,.018,[.066,.093,.069]);
+   for(const y of [1.32,2.55,3.74])B(T,e.L/2,y,.011,e.L,.022,.022,[.064,.089,.065]);
+  }})],
  [68029,SHOP(1,'#b48665',{h:4.4,roof:'#73675a'})]
 ]);
 const fronts=[
@@ -25,7 +33,8 @@ const fronts=[
 // Join the existing pavement, stopping short of the tree strip and the driveway.
 const paths=[
  [[-282.8,424.25],[-283.6,414.2],[-263.2,412.4],[-262.3,422.3]],
- [[-299.8,419.08],[-300.25,415.25],[-290.7,414.4],[-290.4,418.3]],
+ [[-299.82,419.06],[-300.25,414.7],[-290.64,413.85],[-290.42,418.31]],
+ [[-290.65,415.46],[-290.78,413.85],[-285.14,413.35],[-285.01,415.01]],
  [[-181,360.95],[-176,360.43],[-174.25,379.2],[-179.25,379.65]]
 ];
 const garden=fence([[-138,366.85],[-143.7,367.4],[-144.4,360.1]]);

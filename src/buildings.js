@@ -28,7 +28,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
  const ask=(k,f)=>{const old=W.ask?.[k];if(old!==undefined)return old;if(!W.at)return 0;const v=f();if(v)W.ask[k]=v;return v};
  const ray=(e,x,max,z0=.5)=>{for(let d=z0;d<max;d+=.25){const v=W.at(e.A[0]+e.t[0]*x+e.N[0]*d,e.A[1]+e.t[1]*x+e.N[1]*d);if(v===4&&d<1)continue;if(v===4||v===9)return[0,0];if(v)return[Math.round((v===2?d:Math.max(.4,d-.4))*100)/100,v]}return[0,0]};
  const noRoad=(e,x,w,z)=>{for(let i=-1;i<2;i++)for(let d=.3;d<=z;d+=.3){const v=W.at(e.A[0]+e.t[0]*(x+i*w/2)+e.N[0]*d,e.A[1]+e.t[1]*(x+i*w/2)+e.N[1]*d);if(v===1||v===3||(v===4&&d>.8))return 0}return 1};
- const apron=(G,e,x,w,d)=>{wbox(G,e,x,.08,d/2,w,.15,d,[.3,.29,.27]);if(W.aprons){const q=(i,z)=>[e.A[0]+e.t[0]*(x+i*w/2)+e.N[0]*z,e.A[1]+e.t[1]*(x+i*w/2)+e.N[1]*z];W.aprons.push([q(-1,0),q(1,0),q(1,d),q(-1,d)])}};
+ const apron=(G,e,x,w,d)=>{if(e.paved)return;wbox(G,e,x,.08,d/2,w,.15,d,[.3,.29,.27]);if(W.aprons){const q=(i,z)=>[e.A[0]+e.t[0]*(x+i*w/2)+e.N[0]*z,e.A[1]+e.t[1]*(x+i*w/2)+e.N[1]*z];W.aprons.push([q(-1,0),q(1,0),q(1,d),q(-1,d)])}};
  const byB=new Map();for(const s of W.shops){byB.has(s[5])||byB.set(s[5],[]);byB.get(s[5]).push(s)}
  W.buildings.forEach((b,bi)=>{const P=polys[bi].P,n=P.length,Bd=W.bounds,far=!!Bd&&(P[0][0]<Bd.x0-30||P[0][0]>Bd.x1+30||P[0][1]<Bd.z0-30||P[0][1]>Bd.z1+30),ch=chunk(P[0][0],P[0][1],far),F=ch.f;let sd=R();const s2=R(),sd0=sd;let k,kb,lv=b.lv,fh=(b.h-b.m-1)/lv;const res=b.k==='flat'||b.k==='tower',S=b.sr||series(b,(polys[bi].x0+polys[bi].x1)/2,(polys[bi].z0+polys[bi].z1)/2,Math.hypot(polys[bi].x1-polys[bi].x0,polys[bi].z1-polys[bi].z0));
   // the centre was measured with the window bays of the first styles (W.ask): they stay, only the looks change
@@ -54,6 +54,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
   if(b.doors&&long.length){const w=long.filter(e=>e.door.length).sort((a,c)=>c.door.length-a.door.length)[0];if(w){back=w;front=[...long].sort((a,c)=>(a.N[0]*w.N[0]+a.N[1]*w.N[1]-a.L*.01)-(c.N[0]*w.N[0]+c.N[1]*w.N[1]-c.L*.01))[0]}}
   // ---- shops snap to window bays
   if(!b.m&&b.h>3.9)for(const s of byB.get(bi)||[]){let be=null,bd=3;for(const e of out){const x=(s[0]-e.A[0])*e.t[0]+(s[1]-e.A[1])*e.t[1],d=Math.abs((s[0]-e.A[0])*e.N[0]+(s[1]-e.A[1])*e.N[1])+Math.max(0,-x,x-e.L);if(d<bd&&e.L>4.4&&!e.near){bd=d;be=[e,x]}}if(!be)continue;const[e,x]=be;if([1.5,3].some(d=>taken(s[0]+e.N[0]*d,s[1]+e.N[1]*d,2)))continue;const sk='s'+s[0]+','+s[1];if(!ask(sk,()=>{const q=ray(e,x,8);return q[0]&&(q[1]!==1||q[0]>1.2)?q[0]:0}))continue;const w=Math.min(e.n,Math.max(1,Math.round(4.5/e.bw)));let at=-1;for(let o=0;o<e.n&&at<0;o++)for(const g of[1,-1]){const q=Math.floor((x-.45)/e.bw-(w-1)/2)+o*g;if(q<0||q+w>e.n)continue;let free=true;for(let j=0;j<w;j++)if(e.used.has(q+j))free=false;if(free){at=q;break}}if(at<0)continue;for(let j=0;j<w;j++)e.used.add(at+j);SH.push({e,sk,ch,x:.45+(at+w/2)*e.bw,w:Math.min(6.2,w*e.bw-.3),k:s[4],top:Math.min(3.62,b.h-.35)})}
+  if(b.look?.paved)for(const e of E)e.paved=true;
   // ---- entrances
   const free=(e,want)=>{for(let o=0;o<e.n;o++)for(const g of[1,-1]){const q=want+o*g;if(q>=0&&q<e.n&&!e.used.has(q)&&!(e.n>2&&q===0))return q}return-1};
   const T=ch.trim,Mt=ch.met,GL=ch.gl,BT=ch.bit,HH=(e,i,l,s=0)=>hash(e.A[0]+i*3.1+e.N[0]*40,e.A[1]+l*5.3+e.N[1]*40,s+7);
@@ -68,7 +69,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
     apron(T,e,x,1.55,far||zm+.7);return;
    }
    else if(kind==='big'){for(let i=0;i<4;i++)B(T,0,.08+i*.125,1.05-i*.17,Math.min(e.bw+1.2,5)-i*.2,.17,2.1-i*.34,[.4,.385,.36]);const w=Math.min(2.5,e.bw-.5);B(T,0,1.95,.08,w+.7,3,.16,tr);for(const g of[-1,1]){B(T,g*(w/2+.2),1.95,.22,.34,2.95,.2,WHITE);B(T,g*(w/2+.2),3.36,.24,.46,.14,.26,WHITE)}B(GL,0,1.75,.17,w,2.5,.05,[.075,.06,.045],4);B(T,0,3.55,.3,w+1.1,.26,.55,WHITE);B(T,0,3.75,.34,w+1.3,.1,.68,WHITE);for(const g of[-1,1])B(Mt,g*.09,1.6,.22,.035,.7,.05,[.45,.38,.22]);B(Mt,w/2+.75,2,.03,.5,.36,.05,[.3,.22,.1])}
-   else{for(let i=0;i<3;i++)B(T,0,.08+i*.14,.75-i*.17,2.3,.18,1.5-i*.34,CONC);B(T,0,1.7,.06,1.7,2.55,.12,tr);B(GL,0,1.6,.13,1.25,2.2,.05,[.07,.075,.08],2);B(T,0,3.06,.6,2.2,.12,1.2,CONC);for(const g of[-1,1])B(Mt,g*.9,2.85,.55,.04,.5,.04,DARK)}
+   else{for(let i=0;i<3;i++)B(T,0,.08+i*.14,.75-i*.17,2.3,.18,1.5-i*.34,CONC);B(T,0,1.7,.06,1.7,2.55,.12,tr);B(GL,0,1.6,.13,1.25,2.2,.05,[.145,.17,.18],2);B(T,0,3.06,.6,2.2,.12,1.2,CONC);for(const g of[-1,1])B(Mt,g*.9,2.96,.54,.07,.1,1.1,DARK)}
    apron(T,e,x,kind==='big'?3:kind==='res'?2.3:1.9,far||zm+.7)};
   if(b.deco)plan(b,E);else if(!b.m&&k!==4&&b.st!=='l'){if(res){const m=Math.min(4,Math.max(1,Math.round((back?.L||0)/19)));if(back)for(let i=0;i<m;i++)enter(back,Math.floor((i+.5)/m*back.n),'res')}else if(front)enter(front,front.n>>1,kb===6?'wood':(kb===1||kb===7||kb===5||kb===9)?'big':'mid');if(k===9)for(const e of long)if(e!==front&&e.L>30)enter(e,e.n>>1,'big')}
   // concrete strip along the foot of the walls where grass would touch them
@@ -84,7 +85,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    if(k===1&&lv>2&&L>3&&!far){B(T,m,.7+fh,.07,L+.14,.2,.14,tr);const yb=.7+fh+.1,yt=y1-1,h=yt-yb;if(!e.blind){const pw=.42;for(const x of[.28,L-.28])B(T,x,yb+h/2,.05,.5,h,.1,tr);if(e.n>4&&!e.near){const ev=e.n>12?3:2;for(let i=ev;i<e.n;i+=ev){const x=.45+i*e.bw;if(e.n-i<1)continue;B(T,x,yb+h/2,.07,pw,h,.14,tr);B(T,x,yt-.12,.1,pw+.16,.24,.2,WHITE)}}}}
    if(k===7&&!e.blind&&!far){const lo=b.sr||kb===k?.75:2.05;for(let i=0;i<=e.n;i++)B(T,.45+i*e.bw,(lo+y1)/2,.13,.24,y1-lo,.26,tr)}
    if(k===9)for(let i=0;i<=e.n;i++)B(T,.45+i*e.bw,(y1-1.2)/2,.16,.5,y1-1.2,.32,tr);
-   if(!far)b.look?.windowTrim?.(e,B,T);
+   if(!far)b.look?.windowTrim?.(e,B,T,(x,y)=>bit(BT,e,x,y,.81,.56,.31,[.58,.57,.53],BIT.ac,sd,2,.05));
    if(pitched&&L>8&&lv>1&&!b.m&&!far)for(const x of[.75,L-.75])B(Mt,x,y1/2,.1,.1,y1-.3,.1,[.42,.43,.42]);
    // the centre: as many random numbers as the first version drew, or every later house would get other bays than those measured in W.ask and points.js
    if(!b.sr){if(res&&!e.blind&&L>13&&lv>2&&kb!==5&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const ev=far?6:kb===2?3:4,o=(sd0*ev|0);for(let i=0;i<e.n;i++){if((i+o)%ev||(kb===1&&(i+o)%8)||(i===0&&e.n>4)||(i===e.n-1&&e.n>4)||e.door.includes(i))continue;for(let l=1;l<lv;l++)if(!(kb===1&&(l>2||R()<.25)))R()}}
@@ -142,7 +143,11 @@ function shops(SH,ask,apron){const G=new THREE.Group(),SW=4096,SHT=2048,CW=1024,
  const CELL={
   books:['#a88a5e',()=>shelves(4,150,85,'#4a3524',(q,y)=>{const w=7+r0()*9,h=40+r0()*24;box(pick(['#7a3b32','#3f5a6e','#8a7a4e','#4d6048','#c9bda2','#5b4a6a','#9a5f3a']),q,y-h,w,h);return w+1.5})],
   clothes:['#8f9aa0',()=>{for(let i=0;i<4;i++){const q=70+i*122;c.fillStyle=['#7a2f2f','#2d405e','#c9bda6','#36362f'][i];c.beginPath();c.moveTo(q-34,190);c.lineTo(q+34,190);c.lineTo(q+46,400);c.lineTo(q-46,400);c.fill();ball('#d8c4ac',q,150,17,23);box('#d8c4ac',q-6,170,12,24);box('#22201d',q-3,400,6,90)}}],
-  cafe:['#a3805c',()=>{box('#3b2618',0,300,512,12);for(let i=0;i<4;i++){const q=70+i*125;box('#4a3320',q-42,360,84,10);box('#4a3320',q-4,370,8,100);box('#4a3320',q-60,390,12,80);box('#4a3320',q+48,390,12,80);ball('#e8e2d4',q-14,354,9,5);ball('#e8e2d4',q+16,354,9,5);box('#22201d',q-1,0,3,170);ball('#ffdf9c',q,184,18)}}],
+  cafe:['#a3805c',()=>{box('#3b2618',0,300,512,12);for(let i=0;i<4;i++){const q=70+i*125;box('#4a3320',q-42,360,84,10);box('#4a3320',q-4,370,8,100);box('#4a3320',q-60,390,12,80);box('#4a3320',q+48,390,12,80);ball('#e8e2d4',q-14,354,9,5);ball('#e8e2d4',q+16,354,9,5);box('#22201d',q-1,0,3,170);ball('#ffdf9c',q,184,18)}
+   // Cool reflected daylight over the tables, kept translucent for the evening lights.
+   const sky=c.createLinearGradient(0,40,120,420);sky.addColorStop(0,'#def2ff60');sky.addColorStop(.55,'#afcede38');sky.addColorStop(1,'#93b7c918');
+   c.fillStyle=sky;c.fillRect(0,0,512,512);
+  }],
   food:['#b9b39c',()=>shelves(4,150,88,'#77766f',(q,y,s)=>{const w=s===3?44:20+r0()*8,h=s===3?26:34+r0()*22,f=s===3?pick(['#a8442e','#c98a2c','#6f8f3c','#b8a33a']):pick(['#c9b26a','#a8442e','#dcd6c6','#56764a','#4a6d8c','#b96f35']);if(s===3){box('#7a5a36',q,y-14,w,14);for(let i=0;i<4;i++)ball(f,q+7+i*10,y-17,7)}else{box(f,q,y-h,w,h);box('#efeade',q+2,y-h*.65,w-4,h*.3)}return w+4})],
   pharmacy:['#dfe8e4',()=>{shelves(3,150,72,'#c9d3cf',(q,y)=>{const w=16+r0()*12,h=18+r0()*24;box('#f3f3ee',q,y-h,w,h);box(pick(['#3f8f6a','#4b86b0','#c05a4c','#5aa6a0']),q,y-h*.5,w,h*.25);return w+5});box('#eef2ef',40,360,432,120);box('#3f8f6a',40,352,432,12);box('#2f9a63',238,384,36,84);box('#2f9a63',214,408,84,36)}],
   bank:['#c3c9cc',()=>{for(const q of[70,300]){box('#2f4a63',q,130,140,340);box('#e4e7e8',q+14,150,112,24);box('#9fd0e0',q+24,196,92,64);box('#1c242b',q+30,286,80,14);box('#8c979d',q+34,316,72,44);for(let i=0;i<9;i++)box('#dfe3e4',q+40+(i%3)*21,320+(i/3|0)*13,15,9);box('#1c242b',q+30,388,80,10)}box('#e4e7e8',228,300,50,170)}],
