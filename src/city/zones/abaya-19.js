@@ -61,7 +61,7 @@ export const build=[...TA.build,...TB.build,...TC.build,...TD.build,...TE.build,
  // the low grey shop at the walk, seen from above only
  {ring:line([101.5,41],[118,42.4],[118.6,36.9],[102,35.6]).flat(),kind:1,lv:1,h:3.9,k:3,sd:.4,wall:'#b1ab9e',shape:0,roof:'#9a9b95'}];
 export const fronts=[door(at(88,-45.2),7),door(at(103,-40.9),14),door(at(150,-36.8),1),door(at(163,-33.2),13),door(at(37,-44.6),11),
- door(at(57,27.9),12),door(at(53.6,27.5),34),door(at(304,52.1),7),door(at(319,49.4),31),door(at(107,36),0),door(at(233,-35.3),1)];
+ door(at(57,27.9),12),door(at(53.6,27.5),34),door(at(305.9,51.7),7),door(at(344.3,-46.3),2),door(at(319,49.4),31),door(at(107,36),0),door(at(233,-35.3),1)];
 
 // ---------------------------------------------------------------- the ground
 /** where the map lets the halves run into one sheet: the narrow lawn between them, as wide as the lanes leave room for */
@@ -133,19 +133,19 @@ export function draw(kit){
  for(const{w,C3}of[QA,QB]){const K=pen(kit,w);if(!K)continue;for(const i of[0,2]){const f=K.side(i,w.B);for(const u of C3)loggiaColumn(K,f,(i?-u:u)-2.6,(i?-u:u)+2.6,{o:.4,b:11,out:1.15,niche:C('#4c4a45'),slab:SANDS,iron:[.06,.06,.065]});for(let l=1;l<12;l++)f.R(M.met,-w.A+1.6,w.A-1.6,.7+l*3-.12,.7+l*3+.1,.03,[.16,.17,.165])}}
  // ---- the restaurant: a white portal round golden slats over the doors, leaning golden fins before the glass, a terrace on the roof
  {const W=wall('food');if(W){const L=W.L;W.B(M.trim,.45,5.4,.5,.9,10.8,1,PORTAL);W.B(M.trim,8.55,5.4,.5,.9,10.8,1,PORTAL);W.B(M.trim,4.5,10.35,.5,7.2,.9,1,PORTAL);
-  showcase(kit,W,4.5,6.6,{bottom:.2,top:3.2,depth:.3,color:[.06,.08,.095]});for(let i=0;i<21;i++)W.B(M.met,1.2+i*.33,5.1,.3,.17,3.2,.24,GOLD);sign(kit,W,4.5,5.2,4.6,{text:'РЕСТОРАН',color:[.12,.085,.03],height:1.05,offset:.52,depth:.12});showcase(kit,W,4.5,6.6,{bottom:7,top:9.7,depth:.24,color:[.07,.095,.115]});
-  const N3=[W.nx,0,W.nz],n=Math.round((L-10)/1.75);for(let i=0;i<n;i++){const u=9.9+i*1.75,s=(i%3-1)*.32,q=o=>[W.at(u-s,.4,o),W.at(u-s+.16,.4,o),W.at(u+s+.16,8.4,o),W.at(u+s,8.4,o)],[a,b,c,d]=q(.42),[e,f,g,h]=q(.12);M.met.quad(a,b,c,d,N3,null,GOLD);M.met.quad(e,a,d,h,[W.nz,0,-W.nx].map(v=>-v),null,GOLD.map(v=>v*.8));M.met.quad(b,f,g,c,[W.nz,0,-W.nx],null,GOLD.map(v=>v*.8))}
+  for(let i=0;i<21;i++)W.B(M.met,1.2+i*.33,5.1,.3,.17,3.2,.24,GOLD);sign(kit,W,4.5,5.2,4.6,{text:'РЕСТОРАН',color:[.12,.085,.03],height:1.05,offset:.52,depth:.12});showcase(kit,W,4.5,6.6,{bottom:7,top:9.7,depth:.24,color:[.07,.095,.115]});
+  const N3=[W.nx,0,W.nz],n=Math.round((L-10)/1.75);for(let i=0;i<n;i++){const u=9.9+i*1.75;if(Math.abs(u-13.4)<2.3)continue;/* a door of the map */const s=(i%3-1)*.32,q=o=>[W.at(u-s,.4,o),W.at(u-s+.16,.4,o),W.at(u+s+.16,8.4,o),W.at(u+s,8.4,o)],[a,b,c,d]=q(.42),[e,f,g,h]=q(.12);M.met.quad(a,b,c,d,N3,null,GOLD);M.met.quad(e,a,d,h,[W.nz,0,-W.nx].map(v=>-v),null,GOLD.map(v=>v*.8));M.met.quad(b,f,g,c,[W.nz,0,-W.nx],null,GOLD.map(v=>v*.8))}
   W.B(M.trim,(L+9)/2,8.75,.25,L-9,.6,.5,PORTAL);W.B(M.met,(L+9)/2,4.5,.12,L-9,.3,.18,[.2,.21,.21]);for(let u=9.6;u<L;u+=2.4)W.B(M.met,u,9.6,-.1,.06,1.1,.06,DARK);W.B(M.met,(L+9)/2,10.15,-.1,L-9.4,.07,.07,DARK);W.B(M.met,(L+9)/2,9.62,-.1,L-9.4,.9,.03,[.13,.15,.16])}}
  // ---- the flower shop: a dark band of sheets over low glass, yellow letters to those who come from the west
  {const W=wall('flowers');if(W){W.B(M.trim,W.L/2,5,.14,W.L,3,.24,C('#6d7072'));wallText(kit,W,'ГҮЛДЕР ЦВЕТЫ',W.L/2,5.5,.86,INK,{offset:.3,w:.44});}
-  const G=wall('glass');if(G){G.B(M.trim,G.L/2,5.05,.22,G.L+.4,3,.42,C('#5f6365'));for(let i=1;i<7;i++)G.B(M.met,G.L*i/7,5.05,.44,.05,3,.03,C('#4b4f51'));for(const[p,q]of[[.4,6.6],[9.6,G.L-.4]])if(q-p>1)showcase(kit,G,(p+q)/2,q-p,{bottom:.6,top:3.1,depth:.14});sign(kit,G,5,5.1,5.4,{text:'ГҮЛДЕР • ЦВЕТЫ',color:C('#2c4a35'),offset:.5});sign(kit,G,G.L-3.4,5.1,3,{text:'ОПТИКА',color:C('#24466a'),offset:.5})}}
+  const G=wall('glass');if(G){G.B(M.trim,G.L/2,5.05,.22,G.L+.4,3,.42,C('#5f6365'));for(let i=1;i<7;i++)G.B(M.met,G.L*i/7,5.05,.44,.05,3,.03,C('#4b4f51'));showcase(kit,G,4.2,7.6,{bottom:.6,top:3.1,depth:.14});sign(kit,G,5,5.1,5.4,{text:'ГҮЛДЕР • ЦВЕТЫ',color:C('#2c4a35'),offset:.5});sign(kit,G,G.L-3.4,5.1,3,{text:'ОПТИКА',color:C('#24466a'),offset:.5})}}
  // ---- the store of three floors: pale piers, a sea-green band over the second floor and a red one over the first, the open frames before the front
- for(const[k,step]of[['store',4.4],['side',4.6]]){const W=wall(k);if(!W)continue;const n=Math.round(W.L/step);for(let i=0;i<=n;i++)W.B(M.trim,Math.min(W.L-.3,Math.max(.3,W.L*i/n)),5.8,.2,.6,11.6,.44,PIER);W.B(M.met,W.L/2,7.75,.16,W.L,.95,.3,SEA);W.B(M.met,W.L/2,4.1,.16,W.L,.95,.3,ROSE);W.B(M.trim,W.L/2,11.5,.2,W.L+.3,.5,.5,PIER)}
+ for(const[k,step]of[['store',4.4],['side',4.6]]){const W=wall(k);if(!W)continue;const n=Math.round(W.L/step);for(let i=0;i<=n;i++)if(k!=='store'||i!==4/* the door of the stairs */)W.B(M.trim,Math.min(W.L-.3,Math.max(.3,W.L*i/n)),5.8,.2,.6,11.6,.44,PIER);W.B(M.met,W.L/2,7.75,.16,W.L,.95,.3,SEA);W.B(M.met,W.L/2,4.1,.16,W.L,.95,.3,ROSE);W.B(M.trim,W.L/2,11.5,.2,W.L+.3,.5,.5,PIER)}
  {const W=wall('store');if(W){sign(kit,W,W.L*.3,4.1,7,{text:'СУПЕРМАРКЕТ',color:ROSE.map(v=>v*.8),height:.92,offset:.36});sign(kit,W,W.L*.74,7.75,5,{text:'КИІМ • ОДЕЖДА',color:SEA.map(v=>v*.8),height:.9,offset:.36})}}
  {const W=wall('shop');if(W)W.B(M.met,W.L/2,3.55,.14,W.L,.6,.24,C('#4a5a52'))}
  // ---- the metro: two vaults that face east
  metroVault(place(246.1,-12.5),{l:17.4,w:7.4});metroVault(place(252.1,48.6),{l:19.4,w:8});
- bikeDock(place(223.4,-13.6,40),{n:6});
+ bikeDock(place(222.6,-16.4),{n:6});
  // ---- the green fence before the trees between Marshak and Brusilovsky
  tinFence((a,b)=>place(a,37.7+(a-120)*.0583+b,3.34),120,152.6,0,{color:C('#3f6e55'),side:-1});
  // ---- wires of the trolley buses; the first point is the last post of the piece before
