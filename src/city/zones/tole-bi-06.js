@@ -1,7 +1,8 @@
 // Zone almaly: Tole bi from Nauryzbai Batyr to Seifullin, both sides. Outlines, storeys and addresses: OpenStreetMap. Looks: KartaView drives 6349993 of 14 November 2022 (107-122), 4904905 of 24 March 2022 (136-153), 6204873 of October 2022 and 4812537 of March 2022
 // at Seifullin, only looked at. Kerbs, pavements and roofs: Esri World Imagery, checked on the zebras of the map (under 1 m). The road is 20 m wide, the map had drawn 12.7; its middle lines are `redraw` in almaly.js.
 // Tole bi 84: the shape of the portal after a printed description (pink plaster, paired eight-sided half columns, a high attic with three arches); from the road only its pink wall behind the trees was seen. Tole bi 86 stands 70 m back behind the park and is on no picture: storeys and year from the university's report. Format: README.md here.
-import {PALE,WHITE,STEEL,DARK,walls,shops,unhang,PANE} from './opera-kit.js';
+import {PALE,WHITE,STEEL,DARK,unhang,PANE} from './opera-kit.js';
+import {stalin,door,streetLamp,board,walls,shopSigns,roadFrame} from './street-kit.js';
 const L0=Math.hypot(278,25),U=[-278/L0,25/L0],N=[-U[1],U[0]],r2=v=>Math.round(v*100)/100;
 /** a = metres along the street from Nauryzbai to the west, b = metres across, north is plus */
 export const at=(a,b)=>[r2(-1371+a*U[0]+b*N[0]),r2(511+a*U[1]+b*N[1])];
@@ -22,7 +23,7 @@ export const inlay=[[0,R(verge(17,262))],[2,R(walk(17,262))],
  [2,R([[17,-6.4],[38,-6],[38,-17],[34.4,-17.4],[34.4,-33.4],[23.6,-33.6],[23.6,-17.6],[17,-17]])],[2,R([[220,-1],[245,0],[245,-5.6],[220,-6.2]])]];
 /** shop doors: metres along the street, b of the wall, trade. The house stands higher to the west, so the steps grow from none to eight */
 const SHOP73=[[21.4,31,11],[36.6,31.1,8],[76.3,31.3,4],[88.6,31.3,0],[97.7,31.4,13],[109.9,31.4,55]],SHOP472=[[204.5,51.8,12],[196,51.8,1],[168.5,51.7,24],[226,51.8,3],[218.5,51.8,30]];
-export const fronts=[...SHOP73,...SHOP472].map(([a,b,k])=>[...at(a,b),k]);
+export const fronts=[...SHOP73,...SHOP472].map(([a,b,k])=>door(at(a,b),k));
 const box4=(a0,a1,b0,b1)=>R([[a0,b0],[a1,b0],[a1,b1],[a0,b1]]);
 /** straight edges instead of the wavy ones of the map before the house */
 inlay.push([0,R([[16.9,27.1],[121.8,27.1],[121.8,31.4],[16.9,30.9]])]);
@@ -37,7 +38,7 @@ export const clear=[R([[8,7],[8,20.4],[124,22.2],[262,23.8],[262,9]]),R([[39,-6.
 const P=(lv,wall,o)=>({lv,kind:4,k:1,sd:.8,wall,...o}),STONE={lv:5,kind:4,k:10,sd:.7,wall:'#b3aea3',h:16.9,shape:0};
 export const houses=[
  // the north side: yellow plaster of the fifties under a brown hipped roof, the cream office house with its narrow side to the street, five storeys of grey stone slabs in an L round the yard, with a passage
- [...at(70,38),P(4,'#e9c67e',{kind:3,h:14.2,shape:1,roof:'#7d5848'})],[...at(140,70),P(4,'#ead9ac',{h:13.6,shape:1,roof:'#c3c8c8'})],[...at(185,58),STONE],[...at(224,58),STONE],[...at(211,58),{...STONE,pass:true}],
+ [...at(70,38),stalin()],[...at(140,70),P(4,'#ead9ac',{h:13.6,shape:1,roof:'#c3c8c8'})],[...at(185,58),STONE],[...at(224,58),STONE],[...at(211,58),{...STONE,pass:true}],
  // the south side behind the park: two pink institutes under red tin, the long house of 1966
  [...at(28,-50),P(3,'#e0a19a',{h:12.4,shape:1,roof:'#a8423c'})],[...at(205,-50),P(3,'#d8a3b4',{h:12.4,shape:1,roof:'#a8423c'})],[...at(115,-100),{lv:4,kind:4,k:7,sd:.4,wall:'#cfc8b8',h:13.6,shape:0}]];
 // ---- trees: rows behind the kerbs, an old elm that hangs over the lanes, shrubs before the yellow house, a clipped hedge behind the pavement further west
@@ -49,8 +50,8 @@ const LINKS=[21.4,38.5,52,76.3,83.5,88.5,91.5,97.7,109.9],DOORS=SHOP73.map(p=>p[
 const HEDGE=[];for(let a=167;a<260;a+=1.15)if(Math.abs(a-213.6)>3.6&&off(a,[182.5,195],1.9)&&/* a tree of the map stands in the hedge */off(a,[236.34],.7))HEDGE.push([a,wn(a)+WD+.75,.95,4]);
 export const trees=[...TREES,...SHRUBS,...HEDGE].map(([a,b,t,k])=>[...at(a,b),t,k]);
 const south=Math.atan2(-N[1],-N[0]);
-export const lamps=[...lampN.map(a=>[...at(a,kn(a)+.7),south,1]),...lampS.map(a=>[...at(a,ks(a)-.75),south+Math.PI,1])];
-export const boards=BOARD.map((a,i)=>[...at(a,kn(a)+1.5),265,i?2:6,1]);
+export const lamps=[...lampN.map(a=>streetLamp(at(a,kn(a)+.7),south)),...lampS.map(a=>streetLamp(at(a,ks(a)-.75),south+Math.PI))];
+export const boards=BOARD.map((a,i)=>board(at(a,kn(a)+1.5),265,i?2:6));
 /** lights and blue signs over the lanes to the west, before Seifullin */
 export const masts=[[...at(258.5,19.5),265,9]];
 const north=[N[0],N[1]];
@@ -64,7 +65,7 @@ const TEAL=[.03,.2,.17],NAVY=[.03,.05,.22],WINE=[.22,.03,.05],ORANGE=[.5,.17,.03
 const strips=[['y73',99.5,107,3.5,0,TEAL],['y73e',.5,6,3.5,1,TEAL],['y73',85.4,89.6,3.5,0,ORANGE],['y73',45.2,50.4,3.5,0,TEAL],['y73',24.3,28.5,3.5,0,WINE],['y73',12.3,16.1,3.5,0,WINE],
  ['a73',.3,18.2,3.95,0,NAVY,NAVY,NAVY],['s472',1.5,45,3.7,0,DARK,WINE,TEAL,DARK,NAVY,WINE,DARK],['s472',12,19,3.2,1.2,WINE],['s472w',1,16.5,3.7,0,DARK,ORANGE]];
 const BLUE=[.03,.17,.42],YELLOW=[.62,.4,.04],CREAM=[.62,.52,.33],LILAC=[.7,.66,.66];
-export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WALL),post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});shops(kit,wall,strips);
+export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WALL),post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});shopSigns(kit,wall,strips);
  /** half a ring over the middle u,h on a wall */
  const arch=(W,u,h,r,w,o,c)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,h+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,r),p(a,r+w),p(b,r+w),p(b,r),[W.nx,0,W.nz],null,c)}},
   disc=(W,u,h,r,o,c)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,h+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,0),p(a,r),p(b,r),p(b,0),[W.nx,0,W.nz],null,c)}};
@@ -97,9 +98,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WAL
  // ---- 88: white pilasters on the middle block and at the corners of both wings
  for(const[n,c]of[['c88',[.35,3.8,7,10.7,13.9,17.4]],['e88',[.35,7.3]],['f88',[.35,7.2]],['s88',[.35,7,14,21,27.9]]]){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,12.2,.25,W.L+.4,.4,.5,WHITE);for(const u of c)W.B(S.trim,Math.min(u,W.L-.35),6,.14,.6,12,.24,WHITE)}
  // ---- the frame over Nauryzbai at the corner: blue columns on a yellow foot, a lattice of steel, a no-entry sign
- {const a=at(6.6,19),b=at(-13.5,19),l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l;for(const p of[a,b])if(here(...p)){const Y=y(...p),x=p[0]-X,z=p[1]-Z;box(S.met,x,Y+1.15,z,tx,tz,.62,2.7,.62,YELLOW);box(S.met,x,Y+4.8,z,tx,tz,.6,4.7,.6,BLUE);post(x,z,.45)}
-  if(here(...a)){const Y=Math.max(y(...a),y(...b))+7.1,q=(u,h,o)=>[a[0]-X+tx*u-tz*o,Y+h,a[1]-Z+tz*u+tx*o];for(const h of[0,.9])for(const o of[-.35,.35])rod(S.met,q(0,h,o),q(l,h,o),.05,STEEL);const n=14;for(let i=0;i<n;i++)for(const o of[-.35,.35])rod(S.met,q(i*l/n,i%2?.9:0,o),q((i+1)*l/n,i%2?0:.9,o),.03,STEEL);
-   for(const o of[-.45,.45]){box(S.met,...q(l*.42,.45,o),tx,tz,1,1,.06,[.5,.02,.02],true);box(S.met,...q(l*.42,.45,o*1.12),tx,tz,.7,.2,.05,WHITE,true)}}}
+ roadFrame(kit,at(6.6,19),at(-13.5,19),{legs:BLUE,foot:YELLOW,noEntry:true});
  // ---- the mast behind the crossing: lights for both ways, boards with arrows that look at the traffic to the east
  {const p=at(15.5,14.7);if(here(...p)){const Y=y(...p),q=(b,h,o=0)=>{const w=at(15.5+o,14.7-b);return[w[0]-X,Y+h,w[1]-Z]};post(p[0]-X,p[1]-Z,.18);rod(S.met,q(0,-.2),q(0,7.3),.13,PALE);for(const h of[6.3,6.9])rod(S.met,q(0,h),q(17,h),.055,STEEL);for(let i=0;i<12;i++)rod(S.met,q(i*17/12,i%2?6.9:6.3),q((i+1)*17/12,i%2?6.3:6.9),.025,STEEL);
    const B=(b,h,o,w,v,c)=>box(S.met,...q(b,h,o),N[0],N[1],w,v,.06,c,true);for(const b of[8.2,16.6]){B(b,6.2,.12,.36,1.05,DARK);B(b,6.2,-.12,.36,1.05,DARK)}for(const b of[11,14]){B(b,6.6,.12,2.4,1,BLUE);B(b,6.6,-.02,2.4,1,[.2,.205,.21]);for(const e of[-.7,0,.7]){B(b+e,6.5,.17,.11,.55,WHITE)}}}}
