@@ -23,7 +23,7 @@ export const houses=[
  [...at(160,72),tower(.7,'#b5826a')],[...at(152,104),tower(.62,'#a39683')],[...at(236,85),tower(.74,'#968a79')],[...at(368,88),tower(.66,'#a59985')],[...at(303,87),F(.6,'#b0a28c',{lv:7,h:23.2,shape:0})],[...at(306,103),F(.6,'#b0a28c',{lv:7,h:23.2,shape:0})],
  [...at(425,99),{lv:1,kind:1,k:3,sd:.4,wall:'#c6cbce',h:4.6,shape:0}],
  // south: the trade house, nine storeys behind it, the long slab with banks, the cafe
- [...at(40,-27),{lv:2,kind:1,k:7,sd:.4,wall:'#8d9a9c',h:7.8,shape:0}],[...at(40,-45),{lv:2,kind:1,k:7,sd:.5,wall:'#a5a69e',h:7.4,shape:0}],[...at(56,-56),nine({wall:'#a49a87',shape:0})],[...at(50.6,-24),{gone:true}],[...at(50.6,-33),{gone:true}],[...at(29.4,-33.6),{gone:true}],[...at(31.5,-31.5),{lv:1,kind:1,k:15,sd:.4,wall:'#8d9a9c',h:3.6,shape:0}],
+ [...at(40,-27),{lv:2,kind:1,k:7,sd:.4,wall:'#8d9a9c',h:7.8,shape:0}],[...at(40,-45),{lv:2,kind:1,k:7,sd:.5,wall:'#a5a69e',h:7.4,shape:0}],[...at(56,-56),nine({wall:'#a49a87',shape:0})],[...at(50.6,-24),{gone:true,pass:true}],[...at(50.6,-33),{gone:true}],[...at(29.4,-33.6),{gone:true,pass:true}],[...at(31.5,-31.5),{lv:1,kind:1,k:15,sd:.4,wall:'#8d9a9c',h:3.6,shape:0}],
  [...at(121,-47),five('panel',{wall:'#b9ad99',shape:0})],[...at(168,-103),five('panel',{wall:'#aea795',shape:0})],[...at(124,-85),five('panel',{wall:'#c0b093',shape:0})],[...at(188,-50),{lv:2,kind:1,k:8,sd:.4,wall:'#b7a084',h:7.4,shape:0,roof:'#8d8f8e'}],
  // the yellow block with blue bays, its lower wings under red roofs
  [...at(225,-41),yellow(10,'#c9a869','#80827f')],[...at(252,-43),yellow(9,'#c2a167','#8c3f3a')],[...at(279,-41),yellow(10,'#cbab70','#85868a')],[...at(278,-69),yellow(9,'#c5a56c','#8c3f3a')],[...at(223,-68),yellow(9,'#c4a266','#934540')],[...at(330,-71),yellow(9,'#c0a06e','#8a3d38')],
@@ -36,12 +36,12 @@ export const build=[
 // ---------------------------------------------------------------- the ground
 const G=(code,P,over=true)=>[code,R(P),null,over];
 /** the map lays paths and ditches on the median and behind the northern kerb: the photographs show grass from kerb to kerb */
-const GRASS=[[box4(30.6,106.2,5.8,18.9)],[box4(113.2,162.4,5.6,18.9)],[box4(168.4,458,5.6,19)],[box4(146.4,192,28.4,35.4)],[[[206,28.4],[458,28.4],[458,36.4],[320,36],[250,34.6],[222,31.4]]]].map(q=>G(0,q[0]));
+const GRASS=[[box4(30.6,106.9,5.8,18.9)],[box4(113,163.4,5.6,18.9)],[box4(168.4,458,5.6,19)],[box4(143.6,192,28.4,35.4)],[[[206,28.4],[458,28.4],[458,36.4],[320,36],[250,34.6],[222,31.4]]]].map(q=>G(0,q[0]));
 /** the forecourt of the fuel station, a second row along the side road, places for cars on the south, the yard of the southern station */
-export const wide=[R([[33.4,27.6],[33.4,48],[50,48],[50.4,54.2],[80,54.2],[80,34.4],[77,30.4],[74.6,27.8]]),
+export const wide=[R([[33.4,27.6],[33.4,48],[50,48],[50.4,54.2],[68.8,54.2],[68.8,43.4],[77.4,43.4],[77.4,30.4],[74.6,27.8]]),
  R([[262.4,39.8],[262.4,46.6],[264.4,48.4],[314.6,48.8],[316.4,47],[316.4,40.4]]),R([[324.6,40.8],[324.6,47],[326.6,48.8],[400,49.2],[401.8,47.4],[401.8,41.4]]),R([[408,41.6],[408,47.4],[410,48.8],[444,48.8],[448.4,46.6],[450,42.4]]),
  R([[111.4,-2],[113.6,-13.4],[133,-14],[136,-2]]),R([[145.6,-2],[147.4,-14],[161.6,-14],[164.6,-12],[164.6,-2]]),R([[347.8,-13],[347.8,-26],[371,-26],[371,-13]])];
-export const inlay=[...GRASS,G(2,[[98.9,28.7],[98.9,33.2],[131.4,33.4],[133.6,31.2],[133.4,28.9]]),G(2,[[13.2,30.6],[13.2,38.2],[32.6,38.2],[32.6,30.6]])];
+export const inlay=[...GRASS,G(2,[[97.6,28.4],[97.6,33.2],[134,33.4],[136.4,31.2],[136.4,28.7]]),G(2,[[13.2,30.6],[13.2,38.2],[32.6,38.2],[32.6,30.6]])];
 export const clear=[R(box4(30.6,107,5,19.4)),R(box4(112,164,5,19.4)),R(box4(167.6,459,5,19.4)),R(box4(96,205.6,28,37)),R([[205.6,28],[460,28],[460,37],[206,37]]),R(box4(14,97,28,58.6)),R(box4(222,462,36.8,50)),R(box4(110,137,-15,-2)),R(box4(145,165,-15,-2)),R(box4(27,51,-21,-10.6)),R(box4(335,372,-27,-12.4)),R(box4(294,308,-37,-26))];
 
 // ---------------------------------------------------------------- green
@@ -67,7 +67,7 @@ export const fences=[...HEDGES.map(([a,b,k])=>({kind:2,h:k,P:R([[a,16.7],[b,16.7
  ...[[205.4,214,1.3],[238.2,249.6,1.4],[276,283.4,1.2],[318.6,331,1.35],[372.4,380.2,1.3]].map(([a,b,k])=>({kind:2,h:k,P:R([[a,7.6],[b,7.6]])})),
  {kind:2,h:2.5,P:R([[78.6,35.4],[78.6,43.6]])},
  // solid only, the picture is drawn below: tank and pumps
- {kind:5,h:2.4,P:R([[69.6,40.4],[74.8,40.4]])},{kind:5,h:1.5,P:R([[55.4,42.2],[62.6,42.2]])},{kind:5,h:1.5,P:R([[356.4,-19.4],[363.6,-19.4]])}];
+ {kind:5,h:2.4,P:R([[69.6,40.4],[74.8,40.4]])},{kind:5,h:1.5,P:R([[55.4,42.2],[62.6,42.2]])},{kind:5,h:1.5,P:R([[354.4,-19.4],[361.6,-19.4]])}];
 
 // ---------------------------------------------------------------- what stands on it
 /** tall posts with two arms on the northern kerb */
@@ -75,9 +75,9 @@ export const median=[{x0:-10480,x1:-10090,a:Math.atan2(N[1],N[0]),at:lampSpots.m
 export const boards=[board(at(33.6,12),WEST,4,1),board(at(22.6,35.2),WEST,1,1)];
 export const masts=[[...at(461,30.2),WEST,8]];
 export const things=[[...at(108.4,32.3),SOUTH,'stop'],[...at(113.2,31.9),SOUTH,'bin'],[...at(395.4,-7.6),SOUTH+180,'bin'],[...at(17.4,36.8),SOUTH,'bin']];
-const ROWCARS=[];for(let a=265;a<446;a+=5.5+h(a,31)*2.6)if(h(a,32)>.24&&!(a>312&&a<328)&&!(a>398&&a<411))ROWCARS.push([a,46.9+(h(a,33)-.5)*.5,h(a,34)>.3?1:-1,0]);
+const ROWCARS=[];for(let a=265;a<443;a+=5.5+h(a,31)*2.6)if(h(a,32)>.24&&!(a>312&&a<328)&&!(a>398&&a<411))ROWCARS.push([a,46.9+(h(a,33)-.5)*.5,h(a,34)>.3?1:-1,0]);
 const slant=(a0,a1,b,s,skew)=>{const o=[];for(let a=a0;a<a1;a+=s)if(h(a,35)>.22)o.push([a,b+(h(a,36)-.5)*.7,skew,-1]);return o};
-export const cars=[...ROWCARS,...slant(117,132,-9.6,2.9,.35),...slant(149.6,161,-9.4,2.9,-.2),[37.6,44.6,.1,1],[40.6,44.2,.1,1],[46.6,43.8,.15,-1],[70.4,49.8,1,.1]].map(([a,b,p,q])=>{const l=Math.hypot(p,q);return[...at(a,b),+((U[0]*p+N[0]*q)/l).toFixed(3),+((U[1]*p+N[1]*q)/l).toFixed(3)]});
+export const cars=[...ROWCARS,...slant(117,132,-9.6,2.9,.35),...slant(149.6,161,-9.4,2.9,-.2),[37.6,44.6,.1,1],[40.6,44.2,.1,1],[46.6,43.8,.15,-1]].map(([a,b,p,q])=>{const l=Math.hypot(p,q);return[...at(a,b),+((U[0]*p+N[0]*q)/l).toFixed(3),+((U[1]*p+N[1]*q)/l).toFixed(3)]});
 const paint=(p,q,w=.12,kind=0,v)=>{const a=at(...p),b=at(...q),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[+((a[0]+b[0])/2).toFixed(2),+((a[1]+b[1])/2).toFixed(2),(b[0]-a[0])/l,(b[1]-a[1])/l,+l.toFixed(2),w,kind,...v?[v]:[]]};
 /** the letter of the bus lane, read by those who ride west */
 const letter=a=>[paint([a,27],[a-3.4,26.4],.22),paint([a,27],[a-3.4,27.6],.22),paint([a-2.3,26.6],[a-2.3,27.4],.3)];
@@ -103,7 +103,7 @@ export function draw(kit){
   for(const[u,w,t]of[[3.4,4.4,'cafe'],[9.4,5.2,'food'],[16.6,5.6,'cafe']])displayWindow(kit,W,u,w,{trade:t})}
   const V=wall('southR');if(V){V.B(S.trim,V.L/2,7.95,.24,V.L+.5,.42,.6,CREAM);for(let k=0;k<11;k++)V.B(S.met,2.2+k*3.32,5.6,.07,1.15,2.1,.12,BROWN);V.B(S.met,V.L-7,3.35,.6,14.2,.8,1.2,C('#b9a79a'));V.B(S.met,V.L-7,2.98,1.2,14.2,.12,.05,RED);sign(kit,V,11,5.4,3.5,{text:'Асхана',color:RED,height:.8});for(const[u,w,t]of[[4,3,'cafe'],[10.6,3.4,'food'],[26.6,4.4,'cafe'],[33,4.4,'cafe']])displayWindow(kit,V,u,w,{trade:t})}}
  // ---- the northern fuel station: a white canopy with a green line, the shop, a car wash behind grey shutters, the tank for gas
- {const q=fuelCanopy(place(59,42.2),{l:13.4,w:9.4,posts:[[-4.2,-2.6],[4.2,-2.6],[-4.2,2.6],[4.2,2.6]],pumps:[-2.2,2.2]});if(q){q.B(S.met,-6.78,-3.1,5.3,.16,1.7,2.9,DARK,true);const d=q.dir(-1,0);strokeText(kit,{at:(u,v,o)=>q.p(-6.86-o,u,v),nx:d[0],nz:d[2]},'АЗС',-3.1,5.3,.95,[.6,.72,.6]);for(const v of[-4.25,-1.95])for(let k=0;k<3;k++)q.B(S.met,-6.88,v,4.85+k*.45,.04,.16,.24,[.05,.62,.12],true)}}
+ {const q=fuelCanopy(place(59,42.2),{l:13.4,w:9.4,posts:[[-4.2,-2.6],[4.2,-2.6],[-4.2,2.6],[4.2,2.6]],pumps:[-2.2,2.2]});if(q){q.B(S.met,-6.78,-3.1,5.3,.16,1.7,2.9,DARK,true);const d=q.dir(-1,0);strokeText(kit,{at:(u,v,o)=>q.p(-6.86-o,u,v),nx:d[0],nz:d[2]},'АЗС',-3.1,5.3,.8,[.6,.72,.6]);for(const v of[-4.25,-1.95])for(let k=0;k<3;k++)q.B(S.met,-6.88,v,4.85+k*.45,.04,.16,.24,[.05,.62,.12],true)}}
  {const W=wall('fuelS');if(W){W.B(S.met,W.L/2,4.05,.12,W.L+.3,.62,.3,GREEN);W.B(S.met,W.L/2,4.44,.12,W.L+.4,.18,.36,PALE);for(const[u,w]of[[3,3.6],[10,3.6]])displayWindow(kit,W,u,w,{trade:'food',frame:C('#2f6e3a')});W.B(S.met,6.4,1.15,.1,1.5,2.3,.1,C('#2f6e3a'));W.B(S.gl,6.4,1.2,.16,1.2,2,.04,[.05,.075,.09])}
   const E=wall('fuelE');if(E){E.B(S.met,E.L/2,4.05,.12,E.L+.3,.62,.3,GREEN);E.B(S.met,E.L/2,4.44,.12,E.L+.4,.18,.36,PALE);strokeText(kit,E,'АВТОМОЙКА',E.L/2,4.05,.42,[.62,.05,.04],.3);for(const u of[1.75,4.75]){E.B(S.met,u,1.45,.05,2.6,2.9,.1,SHUTTER);for(let k=0;k<9;k++)E.B(S.met,u,.3+k*.3,.11,2.5,.03,.02,SHUTTER.map(v=>v*.6))}}}
  gasTank(place(72.2,40.4),5.2,1);
@@ -123,7 +123,7 @@ export function draw(kit){
  bay('n90a',3.3,4.6,10,1);bay('n90b',5.4,3.2,10);bay('n88a',3.1,4.4,10,1);bay('n88b',3.6,3.2,10);for(const u of[5.4,14.4,23.6,32.8])bay('n89',u,3,9);
  for(const[n,H]of[['n90a',32.6],['n90b',32.6],['n88a',32.6],['n88b',32.6],['n89',29.4]]){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,H-.3,.3,W.L+.5,.5,.6,CREAM);W.B(S.trim,W.L/2,H-.85,.16,W.L+.3,.5,.34,CREAM);W.B(S.trim,W.L/2,3.75,.09,W.L,.3,.2,CREAM);W.B(S.trim,W.L/2,.2,.06,W.L,1.2,.14,C('#7a6f62'))}
  // ---- the southern fuel station, the office house, the supermarket, the cone over the round house
- fuelCanopy(place(359.6,-19.4),{l:21.6,w:9.4,line:C('#8b9094'),posts:[[-7,-2.6],[7,-2.6],[-7,2.6],[7,2.6]],pumps:[-2.4,2.4]});
+ fuelCanopy(place(358,-19.4),{l:18,w:9.4,line:C('#8b9094'),posts:[[-6,-2.6],[6,-2.6],[-6,2.6],[6,2.6]],pumps:[-2.4,2.4]});
  {const W=wall('shopS');if(W){W.B(S.met,W.L/2,3.75,.1,W.L+.2,.5,.26,C('#8b9094'));displayWindow(kit,W,3,3.6,{trade:'food'});W.B(S.met,7.6,1.15,.08,1.3,2.3,.1,DARK)}}
  {const W=wall('office');if(W){displayWindow(kit,W,3,3.4,{trade:'clinic'});displayWindow(kit,W,9.4,3.4,{trade:'office'});sign(kit,W,6.2,4.6,3.5,{text:'ОПТИКА',color:C('#1c4e92'),height:.8})}}
  {const W=wall('market');if(W){W.B(S.met,W.L/2,8.55,.12,W.L+.3,.7,.3,BLUE);for(let k=1;k<10;k++)W.B(S.met,W.L*k/10,6.3,.03,.05,3.7,.05,C('#a9aaa6'));for(let k=0;k<6;k++)displayWindow(kit,W,3.2+k*4.9,k===2?3:4.2,{trade:['food','bakery','showcase','food','cafe','food'][k],top:3.3});W.B(S.met,W.L/2,3.95,.9,W.L-2,.3,1.8,PALE);for(const u of[1.6,W.L/2-4,W.L/2+4,W.L-1.6])W.B(S.met,u,1.8,1.6,.16,4,.16,CONCRETE);sign(kit,W,W.L/2,11,6.1,{text:'СУПЕРМАРКЕТ',color:BLUE,height:1.35});W.B(S.trim,W.L/2,.1,.06,W.L,1,.12,CONCRETE)}
@@ -133,6 +133,6 @@ export function draw(kit){
  cameraPortal(kit,at(31.4,17.2),at(31.4,30.2),{side:1,cams:[.24,.36,.44,.6,.72,.8],light:-.02,bus:.78,posts:[C('#b9bab6'),C('#a39c90')],beam:C('#5a3f33')});
  cameraPortal(kit,at(473,13.2),at(492.6,13.2),{side:-1,cams:[.1,.16,.3,.34,.5,.56,.7,.78],posts:[C('#a39c90'),C('#a39c90')],beam:C('#4b4a48')});
  roadFrame(kit,at(408,17),at(408,30.6),{legs:CONCRETE,foot:CONCRETE,bays:12});
- {const q=place(408,23.2);if(q){const f=(r0,r1,o,c)=>{for(let k=0;k<12;k++){const t=k*Math.PI/6,v=t+Math.PI/6,p=(e,r)=>[-o,Math.cos(e)*r,8.65+Math.sin(e)*r];q.Q(S.met,[p(t,r0),p(v,r0),p(v,r1),p(t,r1)],[-1,0],c);q.Q(S.met,[p(t,r0),p(v,r0),p(v,r1),p(t,r1)].map(([u,...e])=>[.42-u*.1,...e]),[1,0],CONCRETE)}};f(0,.46,.42,PALE);f(.44,.6,.42,RED);const d=q.dir(-1,0);strokeText(kit,{at:(u,v,o)=>q.p(-.45-o,u,v),nx:d[0],nz:d[2]},'4,5',0,8.65,.34,DARK,0)}}
+ {const q=place(408,23.2);if(q){const f=(r0,r1,o,c)=>{for(let k=0;k<12;k++){const t=k*Math.PI/6,v=t+Math.PI/6,p=(e,r)=>[-o,Math.cos(e)*r,8.65+Math.sin(e)*r];q.Q(S.met,[p(t,r0),p(v,r0),p(v,r1),p(t,r1)],[-1,0],c);q.Q(S.met,[p(t,r0),p(v,r0),p(v,r1),p(t,r1)].map(([u,...e])=>[-.37,...e]),[1,0],CONCRETE)}};f(0,.44,.42,PALE);f(.44,.6,.42,RED);const d=q.dir(-1,0);strokeText(kit,{at:(u,v,o)=>q.p(-.45-o,u,v),nx:d[0],nz:d[2]},'4,5',0,8.65,.34,DARK,0)}}
  // ---- signs of the turns through the median, the crossings, the bus lane
  turnSign(place(114.4,17.2),{kind:'ahead'});turnSign(place(171,17.2),{kind:'back'});turnSign(place(105.2,7.2),{kind:'back',g:1});roadSign(place(138.6,29.6),{kind:'bus',h:2.7});roadSign(place(104.4,29.7),{kind:'bus',h:2.7});roadSign(place(18.6,30.6),{h:2.7});roadSign(place(463.6,30.6),{h:2.7});roadSign(place(462.4,-5.6),{h:2.7,g:1})}
