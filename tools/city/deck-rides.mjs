@@ -1,4 +1,4 @@
-// node tools/city/deck-rides.mjs — revisit the six deck flags from kerbs.mjs.
+// node tools/city/deck-rides.mjs — revisit the nine original deck flags from kerbs.mjs.
 // Compare a stationary query with riding the same lines in both directions. No traffic.
 import fs from 'node:fs';
 import { decodeTile, gunzip } from './decode.mjs';
@@ -6,7 +6,7 @@ import { realGround } from '../people/real-ground.mjs';
 import { createPlayer } from '../../src/drive.js';
 import { createRig } from '../../src/jolt/rig.js';
 
-const sites = [[-7590,-498],[902,3303],[4539,-9756],[4670,-9674],[4684,-9797],[4693,-9780]];
+const sites = [[-13489,6139],[-7590,-498],[902,3303],[4539,-9756],[4670,-9674],[4684,-9797],[4693,-9780],[4703,-9838],[4716,-9811]];
 const R = await realGround({start:{x:sites[0][0],z:sites[0][1]}}), {C,q} = R, rig = await createRig();
 const {hit,info,ramps} = C.solids, cm = d => Math.round(d*100);
 function sample(x,z) {
