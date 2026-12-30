@@ -76,7 +76,7 @@ export const fences=[
  fence(R([[17,13.7],[34,13.9],[48.6,14.2]]),0,1.8)
 ];
 export const things=[bin(at(52.5,-10.2),90)];
-export const boards=[board(at(25,12.0),172,4,3)];
+export const boards=[board(at(25,12.0),0,4,1)];
 const toEast=Math.atan2(N[1],N[0]);
 export const lamps=[streetLamp(at(190.5,-6.4),toEast,1),streetLamp(at(173,7.25),toEast+Math.PI,1)];
 
@@ -105,7 +105,7 @@ const TT=[
  [219.6,-9.8,5.4,2],[224.8,-9.2,3.8,3],[229.8,-10.4,1.3,4]
 ];
 const HEDGE=[];
-for(let a=133.5;a<183;a+=1.15){if(a>155.2&&a<161.2)continue;if(a>167.2&&a<170.2)continue;HEDGE.push([a+h(a,31)*.16,13.2+h(a,32)*.14,.92+h(a,33)*.3,4])}
+for(let a=133.5;a<183;a+=1.15){if(a>155.2&&a<161.2)continue;if(a>136.8&&a<139.4)continue;if(a>167.2&&a<170.2)continue;HEDGE.push([a+h(a,31)*.16,13.2+h(a,32)*.14,.92+h(a,33)*.3,4])}
 export const trees=[...TT,...HEDGE].map(([a,b,t,k])=>[...at(a,b),t,k]);
 
 // ---------------------------------------------------------------- patches and tar seams on the asphalt
@@ -134,7 +134,7 @@ export function draw(kit){
   if(W){W.B(S.trim,1.9,6.4,.12,2.6,4.6,.22,[.68,.69,.68]);W.B(S.met,1.9,8.3,.3,1.6,1.1,.06,[.04,.25,.13])}}
  // ---- the hotel: cream stone piers, belt and cornice, white fascia with a red sign, dark canopy
  {const W=walls(kit,{a:[at(208,25),at(227.05,17.45),at(190.85,15.65)]}).a;
-  if(W){const st=[.66,.6,.48],u=W.L-(227.05-207.5);
+  if(W){const st=[.66,.6,.48],u=227.05-207.5;
    for(const e of[.55,W.L-.55])W.B(S.trim,e,10,.14,1,20,.28,st);
    W.B(S.trim,W.L/2,4.35,.12,W.L+.4,.35,.24,st);
    W.B(S.trim,W.L/2,19.6,.25,W.L+.3,.8,.5,st);
