@@ -12,6 +12,7 @@ import {B,L,P,F,M} from './kit.js';
 import {C,tools,WHITE as ivory} from './republic-parts.js';
 import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
 import {NAMES} from '../../buildings.js';
+import {letters} from '../../landmarks/parts.js';
 import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash} from '../series.js';
 export {walls} from './opera-kit.js';
 export {frame,rect,vol,pen} from './tall-kit.js';
@@ -279,4 +280,40 @@ export function column(q,h,r=.4,color=ivory){
  q.B(q.S.trim,0,0,.3,r*2.7,.6,r*2.7,color);q.B(q.S.trim,0,0,h-.2,r*2.6,.4,r*2.6,color,true);
  for(let k=0;k<n;k++){const a=(k+.5)*Math.PI*2/n;q.Q(q.S.trim,[p(k,r,.6),p(k+1,r,.6),p(k+1,r*.86,h-.4),p(k,r*.86,h-.4)],[Math.cos(a),Math.sin(a),0],color)}
  q.post(0,0,r);
+}
+/** letters on a wall, h high, middle at u and up; for words the shop atlas has not. No trade marks */
+export function wallText({S},W,text,u,up,h,color=WHITE,{offset=.2,w=h*.62}={}){
+ const n=[W.nx,0,W.nz],m=S.met;
+ return letters({q:1,quad:(_,...P)=>{if(P.every(p=>p[2]===P[0][2]&&p[2]>0))m.quad(...P.map(p=>W.at(p[0],p[1],offset+p[2])),n,null,color)}},m,text,u,up-h/2,h,{align:.5,d:.02,w});
+}
+/** flat paint on a wall that leaves the windows free. polygons: [colour, [[u,h],…]] convex; free: rectangles [u0,u1,h0,h1] of plain wall */
+export function wallPaint({S},W,polygons,free){
+ const N=[W.nx,0,W.nz],cut=(P,k,v,s)=>{const o=[];P.forEach((b,i)=>{const a=P.at(i-1),p=(a[k]-v)*s,q=(b[k]-v)*s;if(p*q<0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}if(q>=0)o.push(b)});return o};
+ for(const[c,Q]of polygons){let A=0;Q.forEach((b,i)=>{const a=Q.at(i-1);A+=a[0]*b[1]-b[0]*a[1]});const P0=A<0?[...Q].reverse():Q;
+  for(const[u0,u1,h0,h1]of free){let P=P0;for(const[k,v,s]of[[0,u0,1],[0,u1,-1],[1,h0,1],[1,h1,-1]]){P=cut(P,k,v,s);if(P.length<3)break}
+   if(P.length<3)continue;const p=i=>W.at(...P[i],.045);for(let i=1;i+1<P.length;i+=2)S.trim.quad(p(0),p(i),p(i+1),p(Math.min(i+2,P.length-1)),N,null,c)}}
+}
+/** a thing from the lathe: profile [[radius, height],…] from the ground up, round the place q */
+export function turned(q,profile,color,n=10,material=q?.S.trim){
+ if(!q)return;const p=(k,[r,h])=>{const a=(k+.5)*Math.PI*2/n;return[Math.cos(a)*r,Math.sin(a)*r,h]};
+ for(let i=0;i+1<profile.length;i++){const A=profile[i],B=profile[i+1],dr=B[0]-A[0],dh=B[1]-A[1],l=Math.hypot(dr,dh)||1;
+  for(let k=0;k<n;k++){const a=(k+1)*Math.PI*2/n;q.Q(material,[p(k,A),p(k+1,A),p(k+1,B),p(k,B)],[Math.cos(a)*dh/l,Math.sin(a)*dh/l,-dr/l],color)}}
+}
+/** the two rails of a tram line that is no longer used, let into the ground: P = points of its middle in the world */
+export function tramTrack({S,X,Z,here,y},P,{gauge=1.52,color=[.105,.075,.055]}={}){
+ for(let i=0;i+1<P.length;i++){const[a,b]=[P[i],P[i+1]];if(!here(...a))continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];
+  for(const s of[-1,1])for(const[w,h,c]of[[.17,.022,color.map(v=>v*1.7)],[.07,.045,color]]){const p=(q,o)=>{const x=q[0]+n[0]*(s*gauge/2+o),z=q[1]+n[1]*(s*gauge/2+o);return[x-X,y(x,z)+h,z-Z]};
+   S.met.quad(p(b,-w/2),p(a,-w/2),p(a,w/2),p(b,w/2),[0,1,0],null,c)}}
+}
+/** pipes painted in two colours by turns along the kerb, l long */
+export function pipeRail(q,l,colors=[C('#2f7fb5'),C('#d9b53a')],h=1){
+ if(!q)return;const n=Math.max(1,Math.round(l/1.9)),d=l/n;for(let i=0;i<=n;i++){const u=-l/2+i*d;q.rod(q.S.met,[u,0,-.2],[u,0,h],.032,colors[i%2]);q.post(u,0,.08)}
+ for(let i=0;i<n;i++)for(const y of[.35,.68,h])q.rod(q.S.met,[-l/2+i*d,0,y],[-l/2+(i+1)*d,0,y],.026,colors[(i+(y>.5?1:0))%2]);
+}
+/** a railing of dark bars on a low wall of rough stone, l long */
+export function stoneRail(q,l,{stone=C('#4c4a47'),foot=.55,h=1.9}={}){
+ if(!q)return;const S=q.S,black=[.022,.023,.025],n=Math.max(1,Math.round(l/2.4));
+ for(let u=-l/2,i=0;u<l/2-.05;i++){const w=Math.min(l/2-u,.55+((i*7)%5)*.13);q.B(S.trim,u+w/2,(i%3-1)*.015,foot/2-.15,w-.02,foot+.3,.42,stone.map(v=>v*(.72+((i*5)%7)*.09)),false);u+=w}
+ q.B(S.trim,0,0,foot+.03,l,.08,.5,stone.map(v=>v*1.25));for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2,.07,h-foot+.1,.07,black,false);
+ for(const y of[foot+.16,h-.12])q.rod(S.met,[-l/2,0,y],[l/2,0,y],.02,black);for(let u=-l/2+.14;u<l/2;u+=.15)q.rod(S.met,[u,0,foot+.06],[u,0,h],.011,black);
 }
