@@ -89,7 +89,8 @@ row(23.6,1741,1859,4.6,59,8,14);row(27.4,1743,1859,6.2,61,8.5,15,1.8);row(32,174
 // the south: a dense row behind the walk
 row(-9.2,1440,1520,5.4,71,9.5,16,1.6);row(-9.4,1546,1566,6.2,73,10,15,1);row(-9.2,1713,1824,5,79,8.5,15.5,1.8);
 export const trees=TREES.map(([a,c,...o])=>[...at(a,c),...o]);
-export const boards=[[...at(BOARDS[0],24.2),WEST+.6,2,1],[...at(BOARDS[1],23.4),WEST+.6,5,1],[...at(BOARDS[2],25),WEST+.6,3,1],[...at(BOARDS[3],25),WEST+.6,6,1],[...at(1657.8,26.4),WEST+.6,1,1],[...at(1517.4,-9.4),EAST+.6,0,1],[...at(1636.4,-9.8),EAST+.6,4,1]];
+export const boards=[[...at(BOARDS[0],24.2),WEST+.6,2,1],[...at(BOARDS[1],23.4),WEST+.6,5,1],[...at(BOARDS[2],25),WEST+.6,3,1],[...at(BOARDS[3],25),WEST+.6,6,1],[...at(1657.8,26.4),WEST+.6,1,1],[...at(1517.4,-9.4),EAST+.6,0,1],[...at(1636.4,-9.8),EAST+.6,4,1],[...at(1768,26.6),WEST+.6,7,1],[...at(1584.6,-10.4),EAST+.6,5,1]];
+export const wires=[{P:[...at(1433,8),...at(1864,8)],w:11.4}];
 export const things=[bin(at(1713.2,27.6),SOUTH),bin(at(1575.8,-9.4),NORTH),bin(at(1646.6,34.6),SOUTH),[...at(1537,-9.2),NORTH,'rack'],[...at(1541,-9.2),NORTH,'rack'],[...at(1605.2,25.8),SOUTH,'cabinet'],[...at(1650.2,-9.4),NORTH,'cabinet'],[...at(1724.6,27.4),SOUTH,'bench']];
 /** the lot before the mall in two rows with places free, the bay before 191, cars at the drive beside 216 */
 export const cars=[];{const put=(a,c,ux,uz,i,k)=>{const q=rnd(i,k),w=(q-.5)*.06,x=ux*U[0]-uz*U[1],z=ux*U[1]+uz*U[0];cars.push([...at(a+(q-.5)*.3,c+(q-.5)*.5),x-z*w,z+x*w])};

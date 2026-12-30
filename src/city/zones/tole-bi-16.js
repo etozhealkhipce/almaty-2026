@@ -73,7 +73,8 @@ const TREES=[
 [[27,870,1014,4.6,0],[29.2,872,1014,6.4,1],[35.6,868,1014,6.6,2],[39.4,870,904,7,3],[39,958,1014,7.4,4]].forEach(([c,a0,a1,step,k])=>{for(let a=a0,i=0;a<a1;i++){const p=rnd(i,k+11),q=rnd(i,k+23);if(p>.17&&Math.abs(a-876)>2&&!TREES.some(t=>Math.hypot(t[0]-a-q*1.6,t[1]-c)<2.6))TREES.push([+(a+q*1.6).toFixed(2),+(c+(p-.5)*(k?2:1)).toFixed(2),+(9.5+q*8).toFixed(1),q>.66?'street':q>.2?'elm':p>.7?'oak':'birch']);a+=step*(.7+.6*q)}});
 const HEDGE=[];for(const[a0,a1,c]of[[797.2,799.6,31.2],[803.2,809.6,31.2],[834.2,840,32.6],[843.4,847.8,32.6],[886.4,902,-15.6]])for(let a=a0,i=0;a<=a1;a+=.95,i++){const k=rnd(a,c);if(k>.1)HEDGE.push([a,c+(k-.5)*.2,.75+k*.35,4])}
 export const trees=[...TREES,...HEDGE].map(([a,c,...o])=>[...at(a,c),...o]);
-export const boards=[board(at(876.4,27.2),WEST,2,2),board(at(1012.4,-10.4),EAST,5,2)];
+export const boards=[board(at(876.4,27.2),WEST,2,2),board(at(1012.4,-10.4),EAST,5,2),board(at(752.6,19.5),WEST,6,1),board(at(846,-9.4),EAST,1,1)];
+export const wires=[{P:[...at(733,6),...at(1020,6)],w:10.6}];
 export const things=[[...at(907,23.6),SOUTH,'stop'],bin(at(911.6,24.4),SOUTH),bench(at(806.4,30.2),SOUTH),bin(at(853,-8.2),NORTH),bin(at(822.6,-7),NORTH),[...at(850.6,23),SOUTH,'cabinet']];
 /** cars along the kerbs with some places free */
 export const cars=[];{const row=(a0,a1,c,step,k,s)=>{for(let a=a0,i=0;a<=a1;a+=step,i++){const q=rnd(i,k);if(q<.2||Math.abs(a-935.4)<5.4)continue;const w=(q-.5)*.05;cars.push([...at(a+(q-.5)*.6,c+(q-.5)*.3),(U[0]-U[1]*w)*s,(U[1]+U[0]*w)*s])}};row(747,791,21.9,6.2,1,1);row(748,802,-7.3,6.4,2,-1);row(892,1006,-7.3,6.3,3,-1);row(931.5,1011,23.1,6.2,4,1)}
