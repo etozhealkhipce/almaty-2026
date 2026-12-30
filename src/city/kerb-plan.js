@@ -1,7 +1,7 @@
 // Part of paths.js. T.lines has real pedestrian ways as well as yard drives, both clipped at the tile boundary.
-import seams from './kerb-seams.js';
+import seams, { ends, drives as over } from './kerb-seams.js';
 import { joinAt } from './deck-joins.js';
-import { crossing, neighbours, finish, meet, nearCuts, lowered, rectangle } from './crossings.js';
+import { crossing, neighbours, settle, finish, meet, nearCuts, lowered, rectangle } from './crossings.js';
 import { N, RES, fill } from './sim.js';
 
 // A service drive interrupts a mapped walk. Do not treat every end of every car park as a crossing.
@@ -26,14 +26,14 @@ function drives(lines, add) {
 export function kerbPlan(T, X, Z) {
   if (T.cuts !== undefined) return;
   const C = new Map(), Q = T.crossings = [];
-  const add = (x, z, u, v, w, r = 0) => {
+  const add = (x, z, u, v, w, r = 0, guest = false) => {
     if (r && nearCuts(C, x, z)?.some(q => (x - q.x) ** 2 + (z - q.z) ** 2 < 1)) return;
     const main = !r && T.lines.some(l => l.cls <= 2 && l.w === w && l.P.some((a, i, P) => {
       if (i % 2 || i + 3 >= P.length) return false;
       const dx = P[i + 2] - a, dz = P[i + 3] - P[i + 1], t = Math.max(0, Math.min(1, ((x - a) * dx + (z - P[i + 1]) * dz) / (dx * dx + dz * dz)));
       return Math.abs(dx * u + dz * v) > .9 * Math.hypot(dx, dz) && Math.hypot(x - a - t * dx, z - P[i + 1] - t * dz) < 1;
     }));
-    Q.push(crossing(C, x, z, u, v, w, r || 2.08, main, !r));
+    const q = crossing(C, x, z, u, v, w, r || 2.08, main, !r); q.guest = guest; Q.push(q); // a guest is drawn by the tile it belongs to
   };
   for (const [x, z, a, w] of T.zebras) add(x, z, Math.cos(a), Math.sin(a), w);
   neighbours(add, seams[X / 512 * 256 + Z / 512], X, Z);
@@ -42,13 +42,15 @@ export function kerbPlan(T, X, Z) {
     if (rows) { q.join = rows; T.joins = true; }
   }
   drives(T.lines, add);
+  const far = over[X / 512 * 256 + Z / 512] || []; // those of the tiles beside this one that reach over the border
+  for (let i = 0; i < far.length; i += 5) add(far[i] * .05 - X, far[i + 1] * .05 - Z, Math.cos(far[i + 2] * Math.PI / 512), Math.sin(far[i + 2] * Math.PI / 512), far[i + 3] / 10, far[i + 4] / 100, true);
   for (const c of T.court?.covers || []) if (c.ramp) add(c.x, c.z, c.ux, c.uz, .25, c.r);
   T.cuts = Q.length ? C : null; if (!Q.length) return;
   let e = 0;
   for (const l of T.surfaces) if (l.code === 1) for (const p of l.polys) for (const r of p) for (let i = 0; i < r.length; i += 2, e++) {
     if (!T.noKerb.has(e)) meet(C, r[i], r[i + 1], r[(i + 2) % r.length], r[(i + 3) % r.length]);
   }
-  finish(Q);
+  settle(Q, ends, X, Z); finish(Q);
   const free = ([x, z]) => lowered(nearCuts(C, x, z), x, z, .14) >= .14;
   // Relief uses the original ordinal as the seed of the roots of a tree.
   const keys = [];
@@ -57,6 +59,12 @@ export function kerbPlan(T, X, Z) {
   T.lamps = T.lamps.filter(free);
 }
 export function paveCuts(T, a) {
+  // The lowered pavement takes its height over lawn too, but the lawn is still drawn there: the tactile strips keep off it.
+  const turf = T.turf = new Set();
+  for (const q of T.crossings) if (q.main && !q.guest) {
+    const l = Math.max(q.r + 1, q.hi + 2.4, 2.4 - q.lo) + 3, m = v => Math.max(0, Math.min(N, Math.round(v / RES)));
+    for (let j = m(q.z - l); j < m(q.z + l); j++) for (let i = m(q.x - l); i < m(q.x + l); i++) { const c = a[j * N + i]; if (c === 0 || c > 9) turf.add(j * N + i); }
+  }
   for (const q of T.crossings) {
     if (q.zebra) fill(a, N, RES, [rectangle(q, q.r, -q.l, q.l)], 2, 3);
     const p = [rectangle(q, q.r + 1, q.lo - 2.4, q.hi + 2.4)];

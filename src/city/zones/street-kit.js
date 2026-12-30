@@ -154,4 +154,24 @@ export function displayWindow({S},W,u,w,{trade='food',bottom=.5,top=2.95,frame=[
  W.B(S.trim,u,(bottom+top)/2,offset/2-.01,w+.1,h+.1,offset,frame.map(v=>v*.35));
  for(let k=0;k<n;k++){const p=u-w/2+k*d,x0=a+.006+(k%2)*.119,x1=x0+.119;S.pane.quad(at(p,bottom),at(p+d,bottom),at(p+d,top),at(p,top),N,[x0,b+.006,x1,b+.006,x1,b+.31,x0,b+.31],[1,1,1])}
  for(let k=0;k<=n;k++)W.B(S.trim,u-w/2+k*d,(bottom+top)/2,offset+.02,.07,h+.08,.06,frame);for(const y of[bottom,top])W.B(S.trim,u,y,offset+.02,w+.08,.08,.08,frame);
+
+// Open painted shutters on old plaster houses. Match the first-floor bays of facade style 1.
+export function shutters(color){
+ const blue=C(color),edge=blue.map(v=>v*.64);
+ return (e,B,T)=>{
+  if(e.blind||e.bw<2.6)return;
+  B(T,e.L/2,4.12,.34,e.L,.16,.12,edge);
+  for(let i=0;i<e.n;i++){
+   if(e.used.has(i))continue;
+   const x=.45+(i+.5)*e.bw;
+   for(const side of [-1,1]){
+    const u=x+side*.96;
+    B(T,u,2.29,.055,.56,1.98,.11,blue);
+    for(const y of [1.46,3.12])B(T,u,y,.125,.55,.09,.04,edge);
+   }
+   B(T,x,1.29,.09,1.54,.12,.19,edge);
+   B(T,x,3.34,.08,1.6,.15,.17,blue);
+   B(T,x,3.46,.06,1.12,.1,.13,edge);
+  }
+ };
 }

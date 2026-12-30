@@ -3,7 +3,7 @@
 // file does not come, the plain paving of the map lies there, five centimetres lower.
 import { streetGround, streetRaster } from './streets.js';
 import { AREA, BOX, LAWNS, TREES, BUSHES, BEDS, LAMPS, POLES, EYES, BENCHES, PLANKS, BINS, HEDGES, FLOWERS, STANDS, BOOTHS, SHOP, WORN, inArea, inside } from './plan.js';
-import { CHURCH } from './church.js'; import { FORE, POSTS, WALLS } from './gate-plan.js'; import { createRelief, lawnAt, edge, hash, fade, sink, PAVE, KERB, STONE } from './relief.js'; import { cells, normals } from './mesh.js';
+import { CHURCH } from './church.js'; import { FORE, POSTS, WALLS } from './gate-plan.js'; import { createRelief, lawnAt, away, edge, hash, fade, sink, PAVE, KERB, STONE } from './relief.js'; import { cells, normals } from './mesh.js';
 export { AREA };
 const { hypot, floor, max, min } = Math;
 /** hedges and flower beds in the form of a tile of src/plants.js: leaves round the dark boxes of build.js. y(x, z): height of the soil in the world */
@@ -50,7 +50,7 @@ export function squareGround(W) {
   const t0 = W.trees.filter(t => { if (!inArea(t[0], t[1])) return !inside(t[0], t[1], FORE) && !POSTS.some(p => hypot(p[0] - t[0], p[1] - t[1]) < 1) && !WALLS.some(w => hypot(w.x - t[0], w.z - t[1]) < 3.4 || w.hl > 5 && w.hl < 6 && hypot(w.x - t[0], w.z - t[1]) < 7); const l = lawnAt(t[0], t[1]); return l?.wood && edge(l.P, t[0], t[1]).d > .9 && !TREES.some(q => hypot(q[0] - t[0], q[1] - t[1]) < 2.4); }), trees = t0.concat(TREES), R = createRelief(trees), { walls, posts } = solid();
   const pave = without(W.pave, .13), grass = without(W.grass, .13);
   add(pave, cells(AREA, 12, (x, z) => hypot(x + 39, z - 5) < 24 ? -.24 : .09)); /* under everything: never above the hollow before the west steps */
-  const seen = drawn(), h = (x, z) => { const l = lawnAt(x, z); if (l && inArea(x, z) && !inside(x, z, CHURCH) && edge(l.P, x, z).d >= STONE) { const y = seen.at(x, z); if (y === y) return y; } return R.h(x, z); };
+  const seen = drawn(), h = (x, z) => { const l = lawnAt(x, z); if (l && inArea(x, z) && !inside(x, z, CHURCH) && away(l.P, x, z) >= STONE) { const y = seen.at(x, z); if (y === y) return y; } return R.h(x, z); };
   for (const l of LAWNS) { const g = cells(l.P, l.fine ? .55 : 1.6, (x, z) => R.soil(l, x, z), { box: BOX }); add(grass, g); seen.add(g); }
   const out = { ...W, square: { ...R, h, lawn: lawnOf(trees), kerbs: kerbLines(), up: (x, z) => KERB * fade(x, z) + PAVE - .165 + sink(x, z), green: green(h, W), benches: BENCHES, bins: BINS.map(b => [b[0], b[1], hash(b[0] * 9, b[1] * 9, 7) * 6.28]) }, pave, grass: { ...grass, n: normals(grass) }, aryk: W.aryk, trees, shrubs: (W.shrubs || []).filter(b => !inArea(b[0], b[1]) || lawnAt(b[0], b[1])?.wood).concat(bushes().map(b => b.slice(0, 4))), lamps: W.lamps.filter(l => !inside(l[0], l[1], FORE) && !inArea(l[0], l[1]) || lawnAt(l[0], l[1])?.wood && !POLES.some(p => hypot(p[0] - l[0], p[1] - l[1]) < 12)), walls: (W.walls || []).concat(walls), posts: posts.concat(W.streetPosts || []),
   };

@@ -65,7 +65,9 @@ export function courses(T) {
   for (let k = 0; k < M * M; k++) { let c = C[k * 2], s = C[k * 2 + 1], h = H[k * 2], g = H[k * 2 + 1]; let a = a0; if (c * c + s * s > 9) { const b = Math.atan2(s, c) / 4; if (near(a0, b) > .05) a = Math.round(b / .00436) * .00436; } // the quarter turn nearest to what most of the edges here say
     if (Math.cos(2 * a) * h + Math.sin(2 * a) * g < 0) a += Math.PI / 2; o[k] = (a % Math.PI + Math.PI) % Math.PI; }
   return o; }
-/** every triangle of the sheet gets the direction of its square: two bytes, 180 degrees */
+/** the sides of a square where the pavers beyond run another way, and every border of the tile: 1 west, 2 east, 4 north, 8 south. There the shader lays two straight courses along the line */
+const turns = (A, i, j) => { const a = A[j * M + i], other = (u, v) => { if (u < 0 || v < 0 || u >= M || v >= M) return true; const d = Math.abs(A[v * M + u] - a) % Math.PI; return Math.min(d, Math.PI - d) > .004; }; return (other(i - 1, j) ? 1 : 0) + (other(i + 1, j) ? 2 : 0) + (other(i, j - 1) ? 4 : 0) + (other(i, j + 1) ? 8 : 0); };
+/** every triangle of the sheet gets the direction of its square: two bytes, 180 degrees, and a byte of sides */
 export function turned(T, S) { if (!S.i.n) return S; const A = courses(T), n = S.p.n / 3, B = S.x = new Buf(Uint8Array, 8192), P = S.p.a, I = S.i.a; B.need(n * 4); B.n = n * 4; const o = B.a;
-  for (let k = 0; k < S.i.n; k += 3) { const a = I[k], b = I[k + 1], c = I[k + 2], x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3, t = Math.round(A[Math.max(0, Math.min(M - 1, z / Q | 0)) * M + Math.max(0, Math.min(M - 1, x / Q | 0))] * TURN); for (const v of [a, b, c]) { o[v * 4] = t >> 8; o[v * 4 + 1] = t & 255; o[v * 4 + 2] = 0; o[v * 4 + 3] = 255; } }
+  for (let k = 0; k < S.i.n; k += 3) { const a = I[k], b = I[k + 1], c = I[k + 2], x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3, i = Math.max(0, Math.min(M - 1, x / Q | 0)), j = Math.max(0, Math.min(M - 1, z / Q | 0)), t = Math.round(A[j * M + i] * TURN), s = turns(A, i, j); for (const v of [a, b, c]) { o[v * 4] = t >> 8; o[v * 4 + 1] = t & 255; o[v * 4 + 2] = s; o[v * 4 + 3] = 255; } }
   return S; }

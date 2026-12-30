@@ -21,7 +21,7 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
  *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  10 is there a mirror for wet ground (grade.js), and the look, 0 = off: how much of the sky matte and hidden places stop mirroring, how much deeper joints are, how much of the sky the shade does not see (setLook)
  *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, how far the fog of a morning counts (0 = none), how thick it still is at the height of the eye · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
- *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
+ *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade (below 0: the glow of the sunset on what faces it) · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
 export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=wx[51]=1;wx.set([1,.82,.58,0],24);
 /** wind for the plants: x, z its direction (as the drops of weather-fx.js), strength 0..1 smoothed there */export const wind=new THREE.Vector4(.8716,.4902,.15,0);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
@@ -71,7 +71,7 @@ vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod
 // ---- the air, one rule for everything that has fog: thicker with the way through it, thinner with the height (the city lies in its haze, the foothills stand
 // out of it), and bright and warm where one looks towards the sun. Plain exp(-x) at first, so that far houses pale one after another instead of ending in a white
 // wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
-export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*uWx[6].w*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
+export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*max(0.,uWx[6].w)*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
 float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */float k=mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens));
  /* a foggy morning: plain exp(-x) with a long tail, trees and houses pale one row after the other instead of standing dark in front of a white wall. It lies on the slope of the land and thins out upwards, to half in 100 m, no further: a house beyond must not float dark over the white */
  if(uWx[12].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*.0143,-2.,1.5);k=mix(k,.88*dens*length(v)*uWx[12].w/(1.+g*(.5+g*.0833)),uWx[12].z);}
@@ -128,7 +128,7 @@ const BODY=`
 #endif
 `;
 {const S=THREE.ShaderChunk;S.common+=UNI+`\n#define BOUNCE vec3(${BOUNCE})\n`+SEASON;S.lights_physical_pars_fragment=PARS()+S.lights_physical_pars_fragment;S.lights_fragment_begin=BODY+S.lights_fragment_begin;
- S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;if(uWx[6].w>.001){vec3 bN=inverseTransformDirection(normal,viewMatrix);irradiance+=uWx[6].w*BOUNCE*(.62-.38*dot(bN,uWx[9].xyz))*(1.-.5*max(0.,bN.y));}radiance*=uWx[2].rgb*uWx[8].w*(1.-wxOn);\n#endif\n${ANSWER}`;
+ S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;if(abs(uWx[6].w)>.001){vec3 bN=inverseTransformDirection(normal,viewMatrix);float bS=dot(bN,uWx[9].xyz);irradiance+=abs(uWx[6].w)*BOUNCE*(uWx[6].w>0.?.62-.38*bS:.5+.5*bS)*(1.-.5*max(0.,bN.y));}radiance*=uWx[2].rgb*uWx[8].w*(1.-wxOn);\n#endif\n${ANSWER}`;
  // alpha of the picture: 1 and less = as ever, below 0 = wet ground that mirrors so much (grade.js). Only solid materials, so nothing is blended with it
  S.opaque_fragment+=`
 #if defined( STANDARD ) && defined( OPAQUE )
@@ -239,12 +239,14 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const st=T.sky.copy(t);
  // what lights the shade: with the looks the sky's own neutral light, the warm of the evening and the brown of a grey day stay in the sky and in the sun
  if(co>0){const e=low*.8*(1-cloud*.6)*(1-.8*rift)*(1-night*.9)*co*.92,g=cloud*(1-.6*night)*(1-rift)*co*.9;t.r*=(1-(1-1/T.dusk.r)*e)*(1-(1-1/T.grey.r)*g)*(1-.05*co*day);t.g*=1+(1/T.dusk.g-1)*e;t.b*=(1+(1/T.dusk.b-1)*e)*(1+(1/T.grey.b-1)*g)*(1+.09*co*day);k*=1+.10*grey*day*co}
+ // After sunset the dome of the sky fades much later than the sun and holds the shade. A sun on the horizon still paints what it reaches: that contrast of warm and cool, not a brighter shade, gives the evening its depth
+ const fine=(1-thick)*(1-.7*Math.min(1,smog)),twilight=ss(12,-3,el)*ss(-13,0,el)*fine;k+=.5*twilight;t.r*=1-.09*twilight;t.b*=1+.1*twilight;if(!moon)L.intensity+=2.7*ss(-4,0,el)*(1-ss(1,10,el))*fine;
  scene.environmentIntensity=light.env0*k;wx[8]=t.r;wx[9]=t.g;wx[10]=t.b;
  const ro=light.ro0-(az-light.az0/RAD)*RAD*(s&&!light.fixed?1:0),c=Math.cos(ro),n=Math.sin(ro),A=ambient.uAmb.value,a=light.env0*k;scene.environmentRotation.y=ro;
  // turned by ro about y: x' = x c + z s, z' = z c - x s
  A[0].copy(A0[0]).multiplyScalar(a);A[2].copy(A0[2]).multiplyScalar(a);A[1].copy(A0[1]).multiplyScalar(c*a).addScaledVector(A0[3],n*a);A[3].copy(A0[3]).multiplyScalar(c*a).addScaledVector(A0[1],-n*a);for(let i=0;i<4;i++){const v=A[i];v.x*=t.r;v.y*=t.g;v.z*=t.b}
  // ---- a low sun rakes over the upper floors of one side of the street, and they light the other side and the road: against the sun more than towards it
- {const b=.75*(1-.5*co)*ss(-4,5,el)*(1-ss(9,25,el))*(1-thick)*(1-.5*Math.min(1,smog))*(moon?0:1),q=1.5*b/Math.PI/* leaves let it through as well */,d=T.dir;wx[27]=b;for(const[i,s]of[[0,.62],[1,-.38*d.x],[3,-.38*d.z]]){A[i].x+=BOUNCE[0]*q*s;A[i].y+=BOUNCE[1]*q*s;A[i].z+=BOUNCE[2]*q*s}}
+ {const b=.75*(1-.5*co)*ss(-4,5,el)*(1-ss(9,25,el))*(1-thick)*(1-.5*Math.min(1,smog))*(moon?0:1),v=b-ss(3,-1,el)*ss(-11,-1,el)*fine/* below 0: the glow over the sunset itself lights what faces it, the rest keeps the cool sky */,q=1.5*Math.abs(v)/Math.PI/* leaves let it through as well */,d=T.dir,o=v>0?.62:.5,x=v>0?-.38*d.x:.5*Math.sin(az*RAD),z=v>0?-.38*d.z:-.5*Math.cos(az*RAD);wx[27]=v;for(const[i,s]of[[0,o],[1,x],[3,z]]){A[i].x+=BOUNCE[0]*q*s;A[i].y+=BOUNCE[1]*q*s;A[i].z+=BOUNCE[2]*q*s}}
  // Keep the solar bearing after the key light switches to the moon at -5 degrees.
  const fair=1-ss(0,.35,Math.max(fog,rain,snow,dust)),blue=ss(1,-4,el)*ss(-12,-5,el)*fair,after=blue*(1-.65*cloud);
  const tw=U.uTw.value.set(Math.sin(az*RAD),-Math.cos(az*RAD),after,night+(ss(-6,-12,el)-night)*fair);

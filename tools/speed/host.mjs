@@ -88,6 +88,6 @@ export function install(search) {
       getElementById: () => null, createElement: node, createElementNS: (_, tag) => node(tag), hasFocus: () => true }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }), localStorage: { getItem: () => null, setItem: noop },
     addEventListener: events.addEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events),
-    requestAnimationFrame(fn) { if (fn.name === 'frame') frame = fn; else setImmediate(fn); },
+    requestAnimationFrame(fn) { if (fn.name === 'frame' && fn.length) frame = fn; /* the game loop takes the time, the map's painter takes nothing */ else setImmediate(fn); },
   });
 }

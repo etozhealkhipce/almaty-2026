@@ -1,5 +1,6 @@
 import { centreCuts } from './centre-cuts.js';
 import { centreFix as toleBi01 } from './zones/tole-bi-01.js';
+import { centreFix as toleBi02 } from './zones/tole-bi-02.js';
 // The hand-made centre as one more piece of the city: cut to the rectangle that the tiles leave free.
 import {centreSites} from '../landmarks/sites.js';import {squareGround} from '../square/ground.js';
 import {BufferGeometry,BufferAttribute,Mesh,Sphere,Vector3} from 'three';
@@ -14,7 +15,7 @@ export function cropLines(L,R){const out=[];for(const P of L){let q=[];for(let i
    if(a>=b){if(q.length>2)out.push(q);q=[];continue}if(a>0||!q.length){if(q.length>2)out.push(q);q=[ax+dx*a,az+dz*a]}q.push(ax+dx*b,az+dz*b);if(b<1){out.push(q);q=[]}}if(q.length>2)out.push(q)}return out}
 /** world.json without what lies outside the rectangle. Houses stay in the list (their numbers are keys elsewhere), see cropHouses */
 export function cropCentre(W,R){// the ground reaches a hand's breadth under the tiles: two edges cut separately leave a hairline of sky between them
- W=toleBi01(W);
+ W=toleBi02(toleBi01(W));
  const S={x0:R.x0-.12,x1:R.x1+.12,z0:R.z0-.12,z1:R.z1+.12},pt=l=>(l||[]).filter(p=>inR(R,p[0],p[1])),marks=[];for(let i=0;i<W.marks.length;i+=4)if(inR(R,W.marks[i],W.marks[i+1]))marks.push(W.marks[i],W.marks[i+1],W.marks[i+2],W.marks[i+3]);
  return centreCuts(squareGround(centreSites({...W,centre:R,road:cropMesh(W.road,S),pave:cropMesh(W.pave,S),grass:cropMesh(W.grass,S),aryk:cropMesh(W.aryk,S),roadEdge:cropLines(W.roadEdge,R),arykEdge:cropLines(W.arykEdge,R),marks,zebra:pt(W.zebra),trees:pt(W.trees),shrubs:pt(W.shrubs),lamps:pt(W.lamps),signals:pt(W.signals),busStops:pt(W.busStops),shops:pt(W.shops),inter:pt(W.inter),fences:cropLines(W.fences,R),outRoads:[]},R)))}
 /** takes the houses whose middle lies outside out of the meshes of createBuildings */

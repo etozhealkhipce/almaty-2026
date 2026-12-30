@@ -32,7 +32,7 @@ export function createRelief(q, centre = null) {
     const kp = R.kept; return shape(x, z, o, e, dip, amp, kp ? ((kp[m] * (1 - pf) + kp[m + 1] * pf) * (1 - rf) + (kp[m + 65] * (1 - pf) + kp[m + 66] * pf) * rf) / 255 : 0); }
   let soil = 0, up = 0; const trunks = { reset: () => { soil = up = 0; }, collar: (dx, dz, T, w) => collar(dx, dz, T, w) };
   /** one trunk, dx, dz from it, T thick: a mound with roots like spokes in it, outside of it the hollow that the watering has left */
-  const collar = (dx, dz, T, w) => { const l = Math.hypot(dx, dz), far = T * 2.8 + .45; if (l > far + .6) return;
+  const collar = (dx, dz, T, w) => { const l = Math.sqrt(dx * dx + dz * dz), far = T * 2.8 + .45; if (l > far + .6) return;
       const an = Math.atan2(dz, dx), sp = .5 + .5 * Math.sin(an * 5 + w * 1.7 + 1.3 * Math.sin(an * 2 + w)), y0 = Math.min(.17, .02 + T * .5) * (1 - ss(T * .7, far, l)) * (.45 + .75 * sp) - .045 * ss(far - .5, far, l) * (1 - ss(far, far + .6, l)); if (Math.abs(y0) > Math.abs(up)) up = y0; soil = Math.max(soil, 1 - ss(far * .55, far + .3, l)); };
   /** the height out of all that is known of a place: e distance to the edge, dip trodden down, amp how lively, kept 1 in the yard of a new house (13 floors and more): a third of the wear; the trunks have been put in by collar() before */
   function shape(x, z, o, e, dip, amp, kept = 0) { const n1 = lump(x / 4.7, z / 4.7), n2 = lump(x / 1.63 + 91, z / 1.63), n3 = lump(x / .61, z / .61 + 37), worn = -dip / .075 * (1 - .67 * kept), wx = x + 3.2 * (n2 - .5) + 1.1 * (n3 - .5), wz = z + 3.2 * (lump(x / 1.9, z / 1.9 + 53) - .5); dip *= 1 - .67 * kept; amp *= 1 - .3 * kept;
