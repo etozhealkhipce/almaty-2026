@@ -68,8 +68,9 @@ export const trees=row([
 ]);
 export const lamps=[[34,8.6],[85,8.1],[127.7,7.8],[161,6.9],[195,6.4],[226,6],[260,5.4]].map(([a,b])=>streetLamp(at(a,b),1.471));
 const park=(A,b,g)=>A.map(a=>[...at(a,b),g*U[0],g*U[1]]);
+// Only the north pocket: the outer lane of the game runs along the south kerb, a row there would stand in it.
 export const cars=[...park([52,63,70.3,77,84,91],6.1,1),...park([113.8,119.7,131],5.3,1),...park([158,166,173,187,194,201],4.6,1),
- ...park([211,218,225.7,233.5,240],3.7,1),...park([23,29.3,36,49,56],-7.3,-1),...park([80,88,102,109,117],-7.8,-1),...park([160,173,180,193,201,211,219,226,239],-8.6,-1)];
+ ...park([211,218,225.7,233.5,240],3.7,1)];
 const {line,patch,crack}=roadPaint(at);
 export const marks=[...patch(48,2.6,4.3,1.1,.28),...patch(162,-2,3.1,1.5,.4),...crack([[83,2],[92,2.2],[99,1.9],[104,2],[109,1.8]]),
  ...crack([[217,-2],[226,-2.3],[230,-2.1],[244,-2.5]]),line([17,5.5],[42,5.5],.12),...[18,23,28,33,38].map(a=>line([a,5.5],[a+2,7.5],.12))];
