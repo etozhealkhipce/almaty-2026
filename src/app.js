@@ -7,7 +7,8 @@ export const SKIES=[['clear','Ясно'],['cloudy','Облачно'],['rain','Д
 export function createApp(ctx){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch{}
  const num=(v,d)=>Number.isFinite(v)?v:d;
- const state={clock:num(old.clock,9*60+30),flow:old.flow!==false,sky:SKIES.some(s=>s[0]===old.sky)?old.sky:'clear',day:14,seen:Array.isArray(old.seen)?old.seen.filter(i=>PLACES.some(p=>p.id===i)):[],km:num(old.km,0),set:{gfx:'auto',volume:.7,/** how he rides: 'real' or 'game' */drive:'real',...old.set},wx:{seed:2026}};
+ const state={clock:num(old.clock,9*60+30),flow:old.flow!==false,sky:SKIES.some(s=>s[0]===old.sky)?old.sky:'clear',day:14,seen:Array.isArray(old.seen)?old.seen.filter(i=>PLACES.some(p=>p.id===i)):[],km:num(old.km,0),set:{gfx:'auto',volume:.7,...old.set},wx:{seed:2026}};
+ delete state.set.drive;// a choice that older saves still have
  const route={pts:[],dist:0,to:null};let job=null,look=0,saveT=0,seeT=0,lx=null,lz=null,skyOn='';
  const P=()=>ctx.player,emit=(n,p)=>ctx.bus.emit(n,p);
  function save(){const p=P();if(!p||ctx.q?.has('bench')||!document.body.classList.contains('ready'))return;const b=p.base==='foot'&&p.bike&&Math.hypot(p.bike.x-p.x,p.bike.z-p.z)<300?p.bike:p,r=v=>Math.round(v*10)/10;

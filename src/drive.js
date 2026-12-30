@@ -5,11 +5,11 @@
 // How the bicycle moves on the ground is told by src/bike.js: power against air, rolling and slope, a lean reached through the bars, two tyres with a friction circle and their loads. The numbers
 // of each kind are in src/bikes.js. This file asks it what comes next, and does the rest: hops and flights, kerbs, collisions, falling, getting on and off, walking.
 // With setRig(rig, lay) the wheels stand on springs of Jolt (src/jolt/rig.js) on the drawn ground: kerbs, bumps, landings, pitch. Without it (the engine is still loading) simple springs do.
-// me.pose is the frame as it has to be drawn, see seatPose. ?drive=arcade: the riding before this one, src/drive-arcade.js.
+// me.pose is the frame as it has to be drawn, see seatPose.
 //
 // step(dt, inp): throttle, brake 0..1, steer -1..1 (left +), boost (out of the saddle, as long as his strength lasts), space held (tap = hop, hold = the back brake locks the wheel), wheelie held,
 // skip / hop: one-frame presses, hand: handbrake directly; on foot mx, mz, run, hop.
-import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCranks} from './gait.js';import {createBike} from './bike.js';import {PUSH,FINISH,REACH,LEFT,SWING,landIn,plan,whirl,balance,poise,swing} from './tricks.js';import {createGameBike,OFF} from './bike-game.js';import {playOf,tricksOf,BIKES,GROUND,G,CURB,bikeOf} from './bikes.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
+import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCranks} from './gait.js';import {createBike} from './bike.js';import {PUSH,FINISH,REACH,LEFT,SWING,landIn,plan,whirl,balance,poise,swing} from './tricks.js';import {tricksOf,BIKES,GROUND,G,CURB,bikeOf} from './bikes.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
 export {G};export const SPEC=BIKES;
 const GETUP=2.5;// seconds of getting up when nobody tells (rise.go)
 const TAP=.15;// a shorter press of Space is a hop, a longer one the handbrake
@@ -21,9 +21,9 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return 
  *  weather(surface) → what rain or ice leaves of the grip, 0..1.
  *  gy(x,z) → height of the terrain (slope is the old plane); ramps: solids.ramps.
  *  people() → live sim objects {x,z,a,v,live,fade}; cars() → [moving, parked] with {x,z,ux,uz,ty,v,live}; bins: [[x,z,ry]]. */
-export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,bounds=null,bus,/** 'real': src/bike.js, 'game': src/bike-game.js; setDrive changes it while he rides */drive='real',people=()=>[],cars=()=>[],bins=[],leaves=()=>false,rails=null,hold=null,weather=()=>1,rnd=Math.random,physics=null,pose=null,/** {gather(body, free, first), go(body) → {x, z, a, T}}: how he gets up, src/hero.js */rise=null,relief=()=>0/* bumps of the lawns, src/relief.js */}){
+export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,bounds=null,bus,people=()=>[],cars=()=>[],bins=[],leaves=()=>false,rails=null,hold=null,weather=()=>1,rnd=Math.random,physics=null,pose=null,/** {gather(body, free, first), go(body) → {x, z, a, T}}: how he gets up, src/hero.js */rise=null,relief=()=>0/* bumps of the lawns, src/relief.js */}){
  const emit=(n,p)=>bus?.emit(n,p),land=gy||((x,z)=>slope[0]*x+slope[1]*z),rampH=ramps?ramps.h:()=>0,tread=(x,z)=>{const s=level(at(x,z));return s>.1?s+relief(x,z):s},ground=(x,z)=>tread(x,z)+rampH(x,z);
- const models={real:createBike(),game:createGameBike()};let game=drive==='game',bk=models[game?'game':'real'];
+ const bk=createBike();
  let kerb=tread,rig=null,wheels=null,rode=false,drop=0,cold=true,wallT=0;const sup=[{},{}],ask={acc:0,lift:.6},from={a:0,v:0,vl:0,lean:0,yr:0},want_={thr:0,sprint:false,brk:0,steer:0,skid:false,front:false,mu:1,crr:0,grade:0,wheels:3,pedal:true,off:1};
  const locks=new Set();let base='ride',T=0,mounting=0,stuck=0,overlapT=0,back=0,crashCool=0,edgeT=-9,scrapeT=0,grace=0;
  // what the vertical model remembers: height and speed upwards in the real (sloping) world, the floor of the last step under each wheel; f, r: springs
@@ -31,7 +31,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  const cranks={a:0,w:0,still:true};let rockK=0;
  /** a mistake at a kerb: seconds left to save himself, the gas was held then, which way is away from it. rub: the kerb pushes him along, seconds, which way */
  const upset={t:0,sev:0,ok:0,gas:false,away:0,v:0,what:''},rub={t:0,away:0};let breathT=0,spent=false;
- let charge=0,skidT=false,spaceT=0,hopT=0,spaceOld=false,spaceSlow=false;
+ let spaceT=0,hopT=0,spaceOld=false,spaceSlow=false;
  /** the jump */
  const fly={t:0,x:0,z:0,top:0,what:'',p0:0,hop:false};
  /** tricks (src/tricks.js). wind: he gathers himself on the ground, front wheel up, shoulders round; spin: what he has taken into the air of it; back_wards: he rolls backwards (fakie), turn: he swings round to the front again.
@@ -53,8 +53,8 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   vault:0,/** false: after a fall he gets up on foot, R (reset) puts him back on the bicycle. true: he is in the saddle again by himself */quick:false,
   /** below 1 for a moment after a wipe-out: main.js slows the whole world by it */
   get timeScale(){return slowT<=0?1:slowT>.12?slowK:1-(1-slowK)*slowT/.12},
-  get mode(){return base==='ragdoll'?'ragdoll':locks.size?'busy':base},get base(){return base},/** which riding: 'real' or 'game' */get drive(){return game?'game':'real'},get mounting(){return mounting>0},/** he rolls backwards */get fakie(){return !!fakie},/** degrees he has turned in the air */get spun(){return spin?spin.phi*spin.dir:0}};
- const spec=()=>(game?playOf:bikeOf)(me.kind);
+  get mode(){return base==='ragdoll'?'ragdoll':locks.size?'busy':base},get base(){return base},get mounting(){return mounting>0},/** he rolls backwards */get fakie(){return !!fakie},/** degrees he has turned in the air */get spun(){return spin?spin.phi*spin.dir:0}};
+ const spec=()=>bikeOf(me.kind);
 
  // ---------- solids ----------
  let WB=1.05,lift=0;
@@ -96,7 +96,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** wheels on the floor where he is now */
  function settle(){kR=kerb(me.x,me.z);rR=rampH(me.x,me.z);const fx=me.x-Math.sin(me.a)*WB,fz=me.z-Math.cos(me.a)*WB;kF=kerb(fx,fz);rF=rampH(fx,fz);me.y=kR+rR;alt=land(me.x,me.z)+me.y;me.air=me.airT=0;me.vy=0;sus.f=sus.r=sus.vf=sus.vr=0;lift=me.y}
  /** everything that belongs to motion back to rest */
- function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=me.bank=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.warn=me.watts=me.hill=me.upset=me.surge=me.crouch=0;charge=0;skidT=false;upset.t=rub.t=0;seen.on=false;bk.reset();me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
+ function calm(){me.v=me.vl=0;me.steer=me.lean=me.leanV=me.bank=0;me.wheelie=me.stoppie=me.hopPitch=me.pitch=me.dive=me.diveV=me.tilt=0;me.wobble=me.bump=me.skid=me.drift=me.slip=0;me.brake=me.throttle=me.warn=me.watts=me.hill=me.upset=me.surge=me.crouch=0;upset.t=rub.t=0;seen.on=false;bk.reset();me.wish=me.rock=me.rough=me.ahead=me.calm=rockK=0;cranks.w=0;
   leaving=false;walkTo=null;if(lift_){bike.lean=lift_.lean;lift_=bike.lift=null}/* let go of: it lies there again */me.boost=false;yr=pr=spaceT=hopT=frontV=0;high=false;wind=spin=fakie=jump=null;spaceQ=false;tuck_.y=softT=0;for(const k in me.trick)me.trick[k]=0}
 
  /** sure: this one throws him, so it is told even right after a bump */
@@ -188,11 +188,9 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // Q and Space: a bunny hop. It begins with the press, and that press is no brake
   if(inp.space&&!spaceOld&&!spaceQ&&!spaceT&&inp.wheelie&&!locked&&!me.air&&!wind&&!fakie&&Math.hypot(me.v,me.vl)>1.5){gather('bunny');spaceOld=true}
   const space=!!inp.space&&!spaceOld;
-  if(game){// a tap hops, a long press gathers and hops higher when he lets go; held in a bend the back wheel comes round
-   if(space&&!locked){spaceT+=h;if(spaceT>TAP&&Math.abs(str)>.2&&me.v>2.5&&!me.air)skidT=true}else{if(spaceT>0&&!locked&&!skidT){hopQ=true;charge=ss(TAP,.5,spaceT)}spaceT=0;skidT=false}me.crouch=skidT||!spaceT?0:.3+.7*ss(0,.25,spaceT)}
-  else if(space&&!locked){if(!spaceT)spaceSlow=Math.hypot(me.v,me.vl)<1;spaceT+=h;me.crouch=spaceT<TAP||spaceSlow||fakie?.4+.6*ss(0,.15,spaceT):Math.max(0,me.crouch-6*h)}else{me.crouch=0;if(spaceT>0&&(spaceT<=TAP||spaceSlow&&me.v<2.5||fakie)&&!locked)hopQ=true;spaceT=0}
+  if(space&&!locked){if(!spaceT)spaceSlow=Math.hypot(me.v,me.vl)<1;spaceT+=h;me.crouch=spaceT<TAP||spaceSlow||fakie?.4+.6*ss(0,.15,spaceT):Math.max(0,me.crouch-6*h)}else{me.crouch=0;if(spaceT>0&&(spaceT<=TAP||spaceSlow&&me.v<2.5||fakie)&&!locked)hopQ=true;spaceT=0}
   if(hopQ)hopT=.14;hopQ=false;if(hopT>0){hopT-=h;if(!me.air&&!wind&&!locked&&!fakie?.turn){hopT=0;gather('hop')}}
-  const hand=!locked&&!fakie&&(!!inp.hand||(game?skidT:spaceT>TAP)),lean_=!locked&&!fakie&&!!inp.wheelie;
+  const hand=!locked&&!fakie&&(!!inp.hand||spaceT>TAP),lean_=!locked&&!fakie&&!!inp.wheelie;
   me.boost=!!inp.boost&&!locked&&brk<.5&&!hand;if(me.boost)thr=1;if(grace>0)grace-=h;
   if(me.wheelie<.12)freeShift=false;else if(!inp.boost)freeShift=true;pull_=!!inp.boost&&freeShift;// Shift on the back wheel: too much, it goes over
   // ---- on the back wheel he balances. Q with W = wheelie: W only keeps a slow pace with a few light turns, faster than that he rolls and loses speed; Q without W = manual: level cranks, the speed falls slowly. Over FAST_Q the front wheel comes up only for a moment
@@ -218,16 +216,16 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    if(thr>0&&me.v>0)me.v=Math.min(me.v,.1);yr=me.v*Math.tan(str*.6)/WB;me.a+=yr*h;me.vl*=Math.exp(-12*h);bk.reset()}
   else if(back>.2&&!air){me.v=Math.max(-1.4*brk,me.v-4*h);me.vl=0;yr=0;bk.reset()}
   else if(air&&spin){// ---- a turn in the air: the spin he took along stays, he is quick when small and slow when stretched
-   const S=Math.hypot(me.v,me.vl),b=S>.2?-Math.atan2(me.vl,me.v):0,th=me.a-b;if(spin.far&&!spin.open&&str*spin.dir<=0&&spin.phi+spin.L/tricksOf(me.kind,game).I[0]/1.2*landIn(me.air,tuck_.y,tuck_.most,me.vy)<Math.PI+.45){spin.open=true;spin.goal=Math.PI}/* he has thought better of it, while there is still time: else he turns on, that is safer */
-   yr=spin.dir*whirl(spin,h,tricksOf(me.kind,game),landIn(me.air,tuck_.y,tuck_.most,me.vy));me.a+=yr*h;const n=wrap(me.a-th);me.v=S*Math.cos(n);me.vl=-S*Math.sin(n);me.slip=S>1?n:0;
+   const S=Math.hypot(me.v,me.vl),b=S>.2?-Math.atan2(me.vl,me.v):0,th=me.a-b;if(spin.far&&!spin.open&&str*spin.dir<=0&&spin.phi+spin.L/tricksOf(me.kind).I[0]/1.2*landIn(me.air,tuck_.y,tuck_.most,me.vy)<Math.PI+.45){spin.open=true;spin.goal=Math.PI}/* he has thought better of it, while there is still time: else he turns on, that is safer */
+   yr=spin.dir*whirl(spin,h,tricksOf(me.kind),landIn(me.air,tuck_.y,tuck_.most,me.vy));me.a+=yr*h;const n=wrap(me.a-th);me.v=S*Math.cos(n);me.vl=-S*Math.sin(n);me.slip=S>1?n:0;
    bk.lean+=(spin.dir*.14-bk.lean)*ease(6,h);bk.S=S;bk.b=n;bk.kap=bk.leanV=bk.wish=bk.wishV=bk.lift=bk.liftV=0}
   else if(air){// ---- in the air nothing holds him: the way of flight stays, he can only turn the bicycle a little under him
-   const S=Math.hypot(me.v,me.vl),b=S>.2?-Math.atan2(me.vl,me.v):0,th=me.a-b,b_=Math.abs(b)>Math.PI/2?wrap(b-Math.PI):b;yr+=((game?str*2.4-clamp(b_*(str?1.5:4),-2,2):str*.5-clamp(b_*5,-3,3))-yr)*ease(game?12:7,h);me.a+=yr*h;const n=wrap(me.a-th-(game?str*.8*h:0));me.v=S*Math.cos(n);me.vl=-S*Math.sin(n);me.slip=S>1?n:0;
-   if(game){bk.lean+=(str*.3-bk.lean)*ease(5,h);bk.wish+=(str*.6-bk.wish)*ease(8,h)}bk.S=S;bk.b=n;bk.kap*=Math.exp(-6*h);bk.leanV=0;if(!game){bk.lean*=Math.exp(-2.2*h);bk.wish+=(0-bk.wish)*ease(4,h)}bk.wishV=0;bk.lift=bk.liftV=0}
+   const S=Math.hypot(me.v,me.vl),b=S>.2?-Math.atan2(me.vl,me.v):0,th=me.a-b,b_=Math.abs(b)>Math.PI/2?wrap(b-Math.PI):b;yr+=(str*.5-clamp(b_*5,-3,3)-yr)*ease(7,h);me.a+=yr*h;const n=wrap(me.a-th);me.v=S*Math.cos(n);me.vl=-S*Math.sin(n);me.slip=S>1?n:0;
+   bk.S=S;bk.b=n;bk.kap*=Math.exp(-6*h);bk.leanV=0;bk.lean*=Math.exp(-2.2*h);bk.wish+=(0-bk.wish)*ease(4,h);bk.wishV=0;bk.lift=bk.liftV=0}
   else{// ---- on the wheels: what others did to his speed (walls, kerbs, people) counts, the rest is bike.js
    let S=Math.hypot(me.v,me.vl);bk.S=S;bk.b=S>.2?wrap(-Math.atan2(me.vl,me.v)):0;const th=me.a-bk.b,c=want_;
-   c.thr=thr;c.sprint=me.boost;c.brk=brk;c.steer=str;c.skid=hand;c.front=lean_&&brk>.5&&S>2;c.mu=mu;c.crr=crr*K.bump**.5;c.grade=me.grade;c.wheels=rolled?rig.contacts||0:3;c.pedal=!(Math.abs(bk.lean)>.42&&S>2);c.off=OFF[surf];
-   if(Math.abs(bk.b)>1.2&&!game){bk.b*=Math.exp(-7*h);bk.S*=Math.exp(-2*h)}// came down facing the wrong way
+   c.thr=thr;c.sprint=me.boost;c.brk=brk;c.steer=str;c.skid=hand;c.front=lean_&&brk>.5&&S>2;c.mu=mu;c.crr=crr*K.bump**.5;c.grade=me.grade;c.wheels=rolled?rig.contacts||0:3;c.pedal=!(Math.abs(bk.lean)>.42&&S>2);
+   if(Math.abs(bk.b)>1.2){bk.b*=Math.exp(-7*h);bk.S*=Math.exp(-2*h)}// came down facing the wrong way
    bk.step(h,K,c);S=bk.S;acc=bk.acc;if(S<.12&&!thr&&Math.abs(me.grade)<.02){S=bk.S=0}
    const way=th+bk.yr*h;if(wind){const b=(wind.b??bk.b)+gathering(h,str,S,mu,bk.yr)*h;if(wind)wind.b=b;else if(jump)jump.b=b;if(S<.25){me.a+=wind?wind.b:jump?jump.b:0;if(wind)wind.b=0;bk.b=0}else if(wind?.dir||jump?.spin)bk.b=wind?wind.b:jump.b}me.a=S<.25&&(wind||jump)?me.a:way+bk.b;me.v=S*Math.cos(bk.b);me.vl=-S*Math.sin(bk.b);me.slip=S>1?bk.b:0;yr=bk.yr+(bk.slew||0);
    if(bk.fell&&grace<=0&&!locks.size){const over=bk.fell==='bars';crash(S,over?'bars':'slip',null,true);const x=-Math.sin(way),z=-Math.cos(way);throwRider(x*S*.85,z*S*.85,over?2.2:.5,S>9?2:1);return}
@@ -235,7 +233,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const v=Math.abs(me.v),S=Math.hypot(me.v,me.vl);
   me.watts=air?0:bk.P;me.reserve=bk.res;me.surge=air?0:ss(120,380,bk.hit);breathe(h);me.warn=air?0:bk.warn;me.hill=me.grade<-.01?Math.max(0,S-9):0;
   me.drift=0;me.brake=brk>0&&me.v>.1?brk:hand&&S>1?1:0;me.throttle=thr;
-  me.skid=air?0:clamp((hand&&S>.8&&(!game||bk.slide)?.5:0)+Math.abs(me.slip)*.8*Math.min(1,S/4)+me.warn*.4,0,1);
+  me.skid=air?0:clamp((hand&&S>.8?.5:0)+Math.abs(me.slip)*.8*Math.min(1,S/4)+me.warn*.4,0,1);
   // ---- end of the map
   if(bounds)edge(h,thr);
   // a tile of the city that is not loaded yet: he slows down in front of it and never gets in (hold: 0…1 of the way he looks ahead)
@@ -250,7 +248,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   // how long nothing has asked for his hands or eyes: riding straight or standing, no brake, no car or walker close by
   me.calm=str||brk||hand||air||wind||fakie||me.wheelie||locked||me.boost||me.wobble||me.near||edgy(h)||leaving||thr&&v<.5||Math.abs(me.lean)>.12||me.grade>.04?0:me.calm+h;
   stuck=thr>.4&&!locked&&!air&&Math.abs(moved)<.3*h?stuck+h:0;
-  if(stuck>(game?.22:.4)){// walk the front wheel round; if even that fails, step the whole bike out
+  if(stuck>.4){// walk the front wheel round; if even that fails, step the whole bike out
    const dirs=str?[Math.sign(str),-Math.sign(str)]:[1,-1];let done=false;for(const d of dirs){const na=me.a+d*2.4*h,m=WB*.5,cx=me.x-Math.sin(me.a)*m,cz=me.z-Math.cos(me.a)*m,x=cx+Math.sin(na)*m,z=cz+Math.cos(na)*m;if(!overlap(x,z,na)){me.x=x;me.z=z;me.a=na;done=true;break}if(!overlap(me.x,me.z,na)){me.a=na;done=true;break}}
    if(!done||stuck>2.2){const p=freePose(me.x+Math.sin(me.a)*.7,me.z+Math.cos(me.a)*.7,me.a+dirs[0]*.6);me.x=p.x;me.z=p.z;me.a=p.a;me.v=me.vl=0;stuck=0}}
   if(!vertical(h,inp,S))return;
@@ -264,7 +262,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   if(rig.owner!==me||rig.kindName!==me.kind){rig.owner=me;rig.kind(me.kind,WB);cold=true;rig.on=false}// one engine may serve several riders (tests)
   if(cold){cold=false;rig.calm()}if(!rig.on){from.a=me.a;from.v=me.v;from.vl=me.vl;from.lean=bk.lean;from.yr=yr;rig.start(from,sup,drop);drop=0}rode=true;
   if(Math.hypot(me.v,me.vl)<.12&&!me.throttle&&me.v>=0&&bk.S===0){me.v=me.vl=0;yr=0;rig.on=rode=false;return}
-  ask.acc=acc;ask.yr=yr;ask.lean=bk.lean;ask.leanV=bk.leanV;ask.glue=game;ask.climb=Math.max(0,me.v*(sup[0].F+sup[1].F)/2);wallT-=h;rig.step(h,me,sup,ask)}
+  ask.acc=acc;ask.yr=yr;ask.lean=bk.lean;ask.leanV=bk.leanV;ask.climb=Math.max(0,me.v*(sup[0].F+sup[1].F)/2);wallT-=h;rig.step(h,me,sup,ask)}
 
  // the last metres before the end of the map: brakes, and turns round if he insists
  function edge(h,thr){const m=60,q=[[me.x-bounds.x0-m,1,0],[bounds.x1-m-me.x,-1,0],[me.z-bounds.z0-m,0,1],[bounds.z1-m-me.z,0,-1]];let e=q[0];for(const k of q)if(k[0]<e[0])e=k;
@@ -284,14 +282,14 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  function gather(kind){const S=Math.hypot(me.v,me.vl);wind={kind,t:0,p:0,T:kind==='bunny'?PUSH[2]:S<.6?.3:PUSH[0],dir:0,far:false,plan:null,w:0,phi:0,still:S<.6}}
  /** a step of gathering; returns how much faster than his bend the bicycle turns under him, rad/s */
  function gathering(h,str,S,mu,yaw){
-  const w=wind,Q=tricksOf(me.kind,game),K=spec(),bunny=w.kind==='bunny';w.t+=h;if(locks.size){wind=null;return 0}
+  const w=wind,Q=tricksOf(me.kind),K=spec(),bunny=w.kind==='bunny';w.t+=h;if(locks.size){wind=null;return 0}
   if(!w.dir&&!w.no&&strS&&(bunny||strT<FRESH||w.still)&&w.p<w.T*.5){w.dir=strS;w.far=bunny&&strT>CARVE&&S>2.5;if(!bunny&&!w.still)w.T=PUSH[1]}
   else if(w.dir&&strS!==w.dir){w.dir=0;w.plan=null;w.w=0}// let go of before he is off the ground: nothing has happened
   if(bunny&&!w.up&&!(w.up=me.wheelie>Q.high*.82||w.t>.42))return 0;
-  w.p+=h;const P=K.play,most=Q.tuck[bunny?1:0],hop=P?P.hop[0]+(P.hop[1]-P.hop[0])*charge:K.hop,up=bunny?Q.up:P?Math.sqrt(Math.max(1,hop*hop-2*G*most)):hop;
+  w.p+=h;const most=Q.tuck[bunny?1:0],up=bunny?Q.up:K.hop;
   if(w.dir&&!w.plan){w.plan=plan(K,Q,{push:w.T-w.p+h,up,tuck:most,yr:yaw*w.dir,mu,far:w.far});w.y0=Math.max(0,yaw*w.dir);if(!w.plan.goal){w.dir=0;w.no=true}/* no room for it: a plain hop */}
   let extra=0;if(w.dir){const k=Math.min(1,w.p/w.T);w.w=w.y0+(w.plan.L/Q.I[0]-w.y0)*k;extra=w.dir*w.w-yaw;w.phi+=Math.max(0,extra*w.dir)*h}
-  if(w.p>=w.T-1e-6){jump={kind:w.kind,up,tuck:most,spin:w.dir?{L:Math.min(w.plan.most,Math.max(w.plan.L*.85,(w.plan.goal-FINISH*.5-w.phi)/w.plan.T*w.plan.mid)),I:Q.I[0],phi:w.phi,goal:w.plan.goal,dir:w.dir,far:w.plan.goal>4,open:false}:null};charge=0;wind=null}
+  if(w.p>=w.T-1e-6){jump={kind:w.kind,up,tuck:most,spin:w.dir?{L:Math.min(w.plan.most,Math.max(w.plan.L*.85,(w.plan.goal-FINISH*.5-w.phi)/w.plan.T*w.plan.mid)),I:Q.I[0],phi:w.phi,goal:w.plan.goal,dir:w.dir,far:w.plan.goal>4,open:false}:null};wind=null}
   return extra}
  /** backwards: nobody pushes, the pedals go round backwards with the wheel. A or D: he throws the front round on the back tyre and rides on forwards. S: brakes. Space: a hop, with A or D a half turn out of it */
  function rollBack(h,str,brk){
@@ -302,7 +300,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   S=Math.max(0,S+(G*Math.sin(Math.atan(me.grade))-.14-.012*S*S-(S>4.5?1.3:0)-brk*3.6)*h);f.err*=Math.exp(-8*h);let w=0;
   if(wind){w=gathering(h,str,S,1,0);f.err+=w*h}else if(f.key&&strT>.07&&f.t>.12&&S>.7&&!spaceT){f.turn={t:0,dir:strS,a0:0,th:0,S};f.turn.a0=me.a;f.turn.th=me.a+strS*Math.PI}
   me.a+=wrap(th+Math.PI+f.err-me.a);me.v=S*Math.cos(Math.PI+f.err);me.vl=-S*Math.sin(Math.PI+f.err);me.slip=wrap(Math.PI+f.err);yr=w;bk.lean+=(0-bk.lean)*ease(8,h);bk.leanV=0;bk.S=S;
-  {const y0=kerb(me.x,me.z),y1=kerb(me.x+Math.sin(me.a)*S*h*1.5,me.z+Math.cos(me.a)*S*h*1.5);if(y1-y0>REAL&&S>2.2&&!game){me.v=-S;return trip(S,'kerb')}}
+  {const y0=kerb(me.x,me.z),y1=kerb(me.x+Math.sin(me.a)*S*h*1.5,me.z+Math.cos(me.a)*S*h*1.5);if(y1-y0>REAL&&S>2.2){me.v=-S;return trip(S,'kerb')}}
   if(S<.12){fakie=null;wind=null;me.v=me.vl=me.slip=0;bk.reset()}}
  /** what the body shows of all that */
  function body(h,air,lean_,str){
@@ -336,28 +334,28 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    me.vy-=G*h;alt+=me.vy*h;fly.t+=h;me.airT=fly.t;fly.top=Math.max(fly.top,alt);
    // in the air he finds the wheels by himself; with the back wheel held he keeps the nose up and comes down on it. No somersaults on a city bicycle.
    // The catch (nearest wheels-down attitude, never unwinding a whole turn) follows pelican-bike-ride, MIT, see THIRD_PARTY.md
-   const level_=clamp(Math.atan2(me.vy-me.grade*me.v,Math.max(S,3))*.55,-.45,.5),d=wrap((inp.wheelie&&(fly.kind==='bunny'&&fly.hop?fly.left<.2&&!spin:high)&&!locks.size?clamp(fly.p0,.3,.6):spin||fly.hop?Math.atan(me.grade)+(spin?0:clamp(level_,-.05,fly.kind==='bunny'?.3:.07))/* a plain hop: both wheels level */+(game&&inp.brake?.6*ss(G1+.08,G1+.35,alt):0):level_+(game&&inp.brake?.6*ss(G1+.08,G1+.35,alt):0)/* S in the air: the nose up */)-me.hopPitch);{const b=fly.hop&&fly.kind==='bunny';/* the hands push the bars away and down, the feet draw the back up: not in a flash */pr+=(b?clamp(d*8,-4.6,4.6)-pr:clamp(d*10,-8,8)-pr)*ease(b?11:15,h)}
+   const level_=clamp(Math.atan2(me.vy-me.grade*me.v,Math.max(S,3))*.55,-.45,.5),d=wrap((inp.wheelie&&(fly.kind==='bunny'&&fly.hop?fly.left<.2&&!spin:high)&&!locks.size?clamp(fly.p0,.3,.6):spin||fly.hop?Math.atan(me.grade)+(spin?0:clamp(level_,-.05,fly.kind==='bunny'?.3:.07))/* a plain hop: both wheels level */:level_)-me.hopPitch);{const b=fly.hop&&fly.kind==='bunny';/* the hands push the bars away and down, the feet draw the back up: not in a flash */pr+=(b?clamp(d*8,-4.6,4.6)-pr:clamp(d*10,-8,8)-pr)*ease(b?11:15,h)}
    me.hopPitch+=pr*h;
    const u=under(),floor=G1;
    if(u.top){fly.what=u.what;if(alt-g0<u.top-.1&&me.vy<0){// off the roof, off the bonnet, off a fence
      const down=-me.vy;alt=g0+u.top-.1;me.vy=u.what==='car'?Math.max(3.1,down*.5):Math.max(1.8,down*.3);me.bump=1;me.trauma=Math.min(1,me.trauma+.25+down*.03);me.diveV-=.8;
      if(u.what==='car'){crash(Math.max(2.6,down),'car',u.obj);emit('drive:bounce',{x:me.x,z:me.z,speed:down,car:u.obj})}else emit('drive:scrape',{x:me.x,z:me.z,speed:S,what:u.what})}}
-   if(alt<=floor&&me.air>0){alt=floor;if(!touch(S,-(me.vy-(game?clamp(me.grade,-.3,.3):me.grade)*me.v),inp))return false}}
+   if(alt<=floor&&me.air>0){alt=floor;if(!touch(S,-(me.vy-me.grade*me.v),inp))return false}}
   me.air=me.air>0?Math.max(.0005,alt-G1):0;me.floor_=k1+r1;return true}
  /** the wheels meet the ground. false: he did not stay on */
  function touch(S,hard,inp){
-  const t=fly.t,up=rR>0?(rampH(me.x-Math.sin(me.a)*.3,me.z-Math.cos(me.a)*.3)-rR)/.3:0,slope_=me.grade+(up>0?up:0),err=wrap(me.hopPitch-Math.atan(slope_)),b=wrap(me.slip),dist=Math.hypot(me.x-fly.x,me.z-fly.z);me.air=0;me.airT=0;me.vy=0;hard=Math.max(0,hard);drop=Math.min(hard,game?4.5:9);
+  const t=fly.t,up=rR>0?(rampH(me.x-Math.sin(me.a)*.3,me.z-Math.cos(me.a)*.3)-rR)/.3:0,slope_=me.grade+(up>0?up:0),err=wrap(me.hopPitch-Math.atan(slope_)),b=wrap(me.slip),dist=Math.hypot(me.x-fly.x,me.z-fly.z);me.air=0;me.airT=0;me.vy=0;hard=Math.max(0,hard);drop=Math.min(hard,9);
   const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a),wx=nfx*me.v+lx*me.vl,wz=nfz*me.v+lz*me.vl;
   // on his head, across his own way, or from more than two metres
   // how far he is from straight, forwards or backwards. Slowly it matters less
-  const lim=tricksOf(me.kind,game).land,rev=Math.abs(b)>Math.PI/2,off=rev?Math.PI-Math.abs(b):Math.abs(b),slow_=1+1.2*clamp((4-S)/3,0,1),bad=S>1&&(spin||!game)&&off>lim[1]*slow_/57.3,near_=S>1&&off>lim[0]*slow_/57.3,sp=spin;
+  const lim=tricksOf(me.kind).land,rev=Math.abs(b)>Math.PI/2,off=rev?Math.PI-Math.abs(b):Math.abs(b),slow_=1+1.2*clamp((4-S)/3,0,1),bad=S>1&&off>lim[1]*slow_/57.3,near_=S>1&&off>lim[0]*slow_/57.3,sp=spin;
   if(sp)emit('drive:trick',{what:sp.goal>4?'360':'180',turned:sp.phi*57.3,off:off*57.3,ok:!bad,dabbed:near_,height:fly.top-alt,dist,air:t,x:me.x,z:me.z});else if(fly.hop)emit('drive:trick',{what:fly.kind,ok:true,height:fly.top-alt,dist,air:t,x:me.x,z:me.z});spin=null;tuck_.y=0;
-  if(!locks.size&&(bad||(game?hard>spec().play.land:Math.abs(err)>1.2&&t>.4||hard>6.6))){emit('drive:land',{x:me.x,z:me.z,speed:hard,air:t,dist});crash(Math.max(hard,S*.5),'land',null,true);throwRider(wx*.9,wz*.9,1.4+hard*.12,S>9||hard>7?2:1);return false}
+  if(!locks.size&&(bad||Math.abs(err)>1.2&&t>.4||hard>6.6)){emit('drive:land',{x:me.x,z:me.z,speed:hard,air:t,dist});crash(Math.max(hard,S*.5),'land',null,true);throwRider(wx*.9,wz*.9,1.4+hard*.12,S>9||hard>7?2:1);return false}
   softT=Math.max(softT,Math.min(1.25,.35+hard/3.6));
   if(near_){me.wobble=Math.max(me.wobble,.75);me.v*=.75;me.vl*=.75;me.trick.dab=1}
   if(rev&&S>.8){fakie={t:0,err:wrap(b-Math.PI),key:false,turn:null};emit('drive:fakie',{x:me.x,z:me.z,speed:S})}
   if(inp.wheelie&&err>.12&&!rev)me.wheelie=Math.min(err,.6),me.hopPitch=0,frontV=0;else me.hopPitch=err;
-  if(Math.abs(err)>.65&&!game){me.v*=.85;me.wobble=Math.max(me.wobble,.6)}
+  if(Math.abs(err)>.65){me.v*=.85;me.wobble=Math.max(me.wobble,.6)}
   me.bump=Math.max(me.bump,Math.min(1,hard/5));me.trauma=Math.min(1,me.trauma+Math.max(0,hard-2)*.075);sus.vf-=hard*.36;sus.vr-=hard*.42;me.diveV-=hard*.09;
   emit('drive:land',{x:me.x,z:me.z,speed:hard,air:t,dist});
   return true}
@@ -389,7 +387,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** looks along the way he is taking, bend and all */
  function lookOut(h,K,inp){
   if(seen.on){seen.t+=h;const away=seen.away&&inp.str*seen.away>.3;if(!inp.thr&&(seen.gas||seen.sev<1.35)||inp.brk>.3||inp.hand||away||wind||me.air)seen.ok+=h;if(seen.t>1.7)seen.on=false}
-  if((lookT-=h)>0)return;lookT=1/15;const v=me.v;if(game||me.air>0||v<SLOW||grace>0||locks.size||upset.t>0||me.wheelie>.2){seen.twice=0;return}
+  if((lookT-=h)>0)return;lookT=1/15;const v=me.v;if(me.air>0||v<SLOW||grace>0||locks.size||upset.t>0||me.wheelie>.2){seen.twice=0;return}
   const step=.12,n=Math.min(130,Math.ceil(v*AHEAD/step)),grow=1+Math.max(0,bk.acc)*AHEAD*.5/v;let a=me.a,x=me.x-Math.sin(a)*WB,z=me.z-Math.cos(a)*WB,y=kerb(x,z);
   for(let i=0;i<n*grow;i++){a+=bk.kap*step;const fx=-Math.sin(a),fz=-Math.cos(a),x1=x+fx*step,z1=z+fz*step,q=kerb(x1,z1);
    if(q-y>REAL*.8){const H=edgeOf(x-fx*.1,z-fz*.1,x1+fx*.1,z1+fz*.1),s=H>0?slant(x1,z1,fx,fz,H):0,wet=clamp(+weather(me.surface)||1,.4,1),r=risk(H,Math.abs(s),v*grow,wet,K);
@@ -402,8 +400,6 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
  /** the front wheel meets a step of dh m. Straight and not too fast he only lifts the bars and feels it; too fast he may fall; along the kerb the wheel cannot climb and it pushes him along, too fast he may fall there too */
  function step_(dh,v,fx,fz,x,z,K){
   const up=dh>0,H=Math.abs(dh),hs=Math.min(1.7,H/CURB),wet=clamp(+weather(me.surface)||1,.4,1);
-  if(game){// over it, at any angle: a bump and a little speed
-   const q=Math.min(1,H/CURB),k=1-(up?.035:.01)*q;me.v*=k;me.vl*=k;me.bump=Math.max(me.bump,(up?.55:.4)*q*Math.min(1,.4+v/12));if(H>FLUSH)emit('drive:kerb',{x:me.x,z:me.z,speed:v,up,height:dh,angle:0});return true}
   if(H<=FLUSH){me.bump=Math.max(me.bump,H*3*Math.min(1,v/6));return true}
   const q=up?slant(x,z,fx,fz,dh):0,s=Math.abs(q);emit('drive:kerb',{x:me.x,z:me.z,speed:v,up,height:dh,angle:s});
   if(!up){me.bump=Math.max(me.bump,Math.min(.6,v/18)*hs);sus.vf+=0;return true}
@@ -428,10 +424,10 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const D=clamp(acc,-9,6)*.007,wd=13;me.diveV+=(wd*wd*(D-me.dive)-1.5*wd*me.diveV)*h;me.dive+=me.diveV*h;me.stoppie=air?0:bk.lift;
   body(h,air,lean_,str);
   // ---- the front wheel up: Q held, he pulls it up and keeps it there for as long as his arms can
-  if(!air){const up=lean_&&tooFast<SHOW_Q&&brk<.5&&S>1.5&&!locked&&(game||bk.res>.02),w=me.wheelie,Q=tricksOf(me.kind,game),bunny=wind?.kind==='bunny',over=poise(K);if(up&&!game)bk.res=Math.max(0,bk.res-.12*h);
-   if(bunny||up||w>0){[me.wheelie,frontV]=balance(w,frontV,h,K,Q,{to:bunny?Q.high:up?over+.025*Math.sin(T*2.1):null,grade:bunny?0:me.grade,kick:bunny,pedal:pull_&&up&&!bunny&&!game?.8:0,brake:bunny?0:Math.max(brk>.3?1:0,w>over+.14&&!(pull_&&!game)?.35:0)});
+  if(!air){const up=lean_&&tooFast<SHOW_Q&&brk<.5&&S>1.5&&!locked&&bk.res>.02,w=me.wheelie,Q=tricksOf(me.kind),bunny=wind?.kind==='bunny',over=poise(K);if(up)bk.res=Math.max(0,bk.res-.12*h);
+   if(bunny||up||w>0){[me.wheelie,frontV]=balance(w,frontV,h,K,Q,{to:bunny?Q.high:up?over+.025*Math.sin(T*2.1):null,grade:bunny?0:me.grade,kick:bunny,pedal:pull_&&up&&!bunny?.8:0,brake:bunny?0:Math.max(brk>.3?1:0,w>over+.14&&!pull_?.35:0)});
     // too far: a little he saves with the brake and a foot, beyond that he goes off over the back
-    if(!bunny&&me.wheelie>over+.13){me.wobble=Math.max(me.wobble,.35);if(me.wheelie>.98&&!locks.size){emit('drive:trick',{what:'wheelie',ok:false,x:me.x,z:me.z});me.trick.dab=1;if(!game&&grace<=0){crash(v,'loop',null,true);throwRider(nfx*v*.45,nfz*v*.45,.7,1);return}me.wheelie=.98;frontV=-2.5}}}
+    if(!bunny&&me.wheelie>over+.13){me.wobble=Math.max(me.wobble,.35);if(me.wheelie>.98&&!locks.size){emit('drive:trick',{what:'wheelie',ok:false,x:me.x,z:me.z});me.trick.dab=1;if(grace<=0){crash(v,'loop',null,true);throwRider(nfx*v*.45,nfz*v*.45,.7,1);return}me.wheelie=.98;frontV=-2.5}}}
    else frontV=0;
    if(me.wheelie>.25)high=true;else if(high&&me.wheelie<.05){high=false;me.bump=Math.max(me.bump,.5);me.diveV-=.5;me.wheelie=0;emit('drive:land',{x:me.x,z:me.z,speed:1.5})}}
   // ---- the front wheel over kerbs, and each wheel on its own spring
@@ -440,7 +436,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    if(v>1.2&&me.wheelie<.2&&!fakie){const e=cut?step:lip;if(Math.abs(e)>.012&&!step_(e,v,nfx,nfz,fx,fz,K))return}
    // tram rails: across them is only a bump, along them a narrow wheel is caught
    const r=rails&&v>2?rails(fx,fz):null;if(!Number.isFinite(r))onRail=0;else if(!onRail&&me.wheelie<.2){onRail=1;const s=Math.sin(me.a-r),flat=Math.abs(s)<.42,thin=K.tyre.t<.0165;emit('drive:rail',{x:fx,z:fz,speed:v,caught:flat&&thin});sus.f+=.012;me.bump=Math.max(me.bump,Math.min(.5,v/24));
-    if(flat&&!game&&!locks.size){me.wobble=Math.max(me.wobble,thin?1:.4);if(thin&&v>4.5&&grace<=0)return trip(v,'rail')}}}
+    if(flat&&!locks.size){me.wobble=Math.max(me.wobble,thin?1:.4);if(thin&&v>4.5&&grace<=0)return trip(v,'rail')}}}
   else{sus.f*=Math.exp(-9*h);sus.r*=Math.exp(-9*h);sus.vf=sus.vr=0}
   // the ground itself is not smooth: the same bumps at the same spot, met as fast as he rides over them
   const k=18,z=.5,q=air?0:rough*Math.min(1,v/5),gF=q*bumps(fx,fz),gR=q*bumps(me.x,me.z);
@@ -470,20 +466,20 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   overlapT=0;wallT=.25;
   const fx=-Math.sin(me.a),fz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a),rel=Math.hypot(wx-cx,wz-cz);
   // a glancing hit has to be far harder to throw him: along a wall he only scrapes.
-  const deep=impact/(rel+.01),round=what==='tree'||what==='lamp'||what==='post',struck=car&&cx*n[0]+cz*n[1]>4&&impact>5,lim=game?struck?5:deep>.8?spec().play.crash:1e9:spec().crash*(deep<(round?.82:.62)?1.55:1);
+  const deep=impact/(rel+.01),round=what==='tree'||what==='lamp'||what==='post',lim=spec().crash*(deep<(round?.82:.62)?1.55:1);
   if(impact>lim&&grace<=0){crash(impact,what,obj,true,deep);
    // over the bars; over the bonnet, if it is a car: he keeps the speed he had, the bike stops
    const big=impact>lim*1.28,over=car&&car.ty<3;me.v=impact*.18*-Math.sign(me.v||1);me.vl=0;
    return throwRider(wx*(over?.82:.8)+n[0]*impact*.1,wz*(over?.82:.8)+n[1]*impact*.1,(over?3.4:2)+Math.min(2.4,impact*.17),big?2:1)}
-  if(impact>1.9){crash(impact,what,obj,false,deep);me.bump=Math.max(me.bump,Math.min(1,impact/7));me.diveV-=Math.min(1,impact*.13);bk.leanV+=(rnd()-.5)*impact*.12;me.wobble=Math.max(me.wobble,game?Math.min(.3,impact*.04):clamp(impact/lim*.9,0,1))}
+  if(impact>1.9){crash(impact,what,obj,false,deep);me.bump=Math.max(me.bump,Math.min(1,impact/7));me.diveV-=Math.min(1,impact*.13);bk.leanV+=(rnd()-.5)*impact*.12;me.wobble=Math.max(me.wobble,clamp(impact/lim*.9,0,1))}
   // bounce off along the normal, keep what runs along the wall
-  const vn=(wx-cx)*n[0]+(wz-cz)*n[1],e=impact>1.9?game?1.08:1.22:1.02;let ox=wx,oz=wz;if(vn<0){ox-=e*vn*n[0];oz-=e*vn*n[1]}
-  if(game&&round&&deep>.7){const s=Math.sign(bk.wish||fx*n[1]-fz*n[0])||1,k=Math.min(sp*.45,3);ox+=n[1]*s*k;oz-=n[0]*s*k}/* a trunk, a post: he slips round it */const fr=Math.exp(-(.15+1.4*Math.max(0,impact)/(sp+1))*h);ox*=fr;oz*=fr;
+  const vn=(wx-cx)*n[0]+(wz-cz)*n[1],e=impact>1.9?1.22:1.02;let ox=wx,oz=wz;if(vn<0){ox-=e*vn*n[0];oz-=e*vn*n[1]}
+  const fr=Math.exp(-(.15+1.4*Math.max(0,impact)/(sp+1))*h);ox*=fr;oz*=fr;
   // most of a glancing blow comes back as speed along the wall: he does not lose his way for touching something
-  {const t=Math.hypot(ox,oz);if(t>1&&(deep<.8||game)){const keep=sp+(t-sp)*(.35+.5*deep);if(keep>t){ox*=keep/t;oz*=keep/t}}}
+  {const t=Math.hypot(ox,oz);if(t>1&&deep<.8){const keep=sp+(t-sp)*(.35+.5*deep);if(keep>t){ox*=keep/t;oz*=keep/t}}}
   me.v=ox*fx+oz*fz;me.vl=ox*lx+oz*lz;yr*=.6;bk.kap*=.5;bk.lean*=.8;bk.leanV*=.5;
   // the front wheel is deflected along the wall
-  const tl=Math.hypot(ox,oz);let turn=0;if(tl>(rode?.08:.4)&&(rode||Math.abs(me.v)>.3)){const d=rode&&me.v>-.3?1:Math.sign(me.v),/* the tyres of the rig let no nose slide along by itself: the wall turns it */want=Math.atan2(-ox*d,-oz*d);turn=clamp(wrap(want-me.a),-(game?11:6)*h,(game?11:6)*h)}
+  const tl=Math.hypot(ox,oz);let turn=0;if(tl>(rode?.08:.4)&&(rode||Math.abs(me.v)>.3)){const d=rode&&me.v>-.3?1:Math.sign(me.v),/* the tyres of the rig let no nose slide along by itself: the wall turns it */want=Math.atan2(-ox*d,-oz*d);turn=clamp(wrap(want-me.a),-6*h,6*h)}
   // scraping along it: keep sliding, the noise and the sparks say what it costs
   if(tl>2&&tl>impact*1.6){scrapeT-=h;if(scrapeT<=0){scrapeT=.18;me.bump=Math.max(me.bump,.3);me.trauma=Math.min(1,me.trauma+.04);emit('drive:scrape',{x:px,z:pz,speed:tl,what,car})}}
   for(const[ta,k,off]of[[turn,1,.006],[0,1,.006],[turn,1,.02],[0,1,.02],[turn,0,.006],[0,0,.006]]){const x=me.x+n[0]*off+ox*h*k,z=me.z+n[1]*off+oz*h*k;if(!overlap(x,z,me.a+ta)){me.x=x;me.z=z;me.a+=ta;return}}
@@ -502,7 +498,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
    if(d<R){
     if(riding&&sp>1.2){if(cooled(p,3)){emit('hitPerson',{p,speed:sp,x:p.x,z:p.z});me.wobble=Math.max(me.wobble,clamp(sp/14,.2,.8));me.trauma=Math.min(1,me.trauma+.15+sp*.03);me.bump=Math.max(me.bump,Math.min(1,sp/8));bk.leanV+=(rnd()-.5)*sp*.1;
        // a body in the way costs speed; only flat out may it take him off the bike
-       const off=!game&&sp>15&&grace<=0&&rnd()<.3;me.v*=game?.88:sp>6?.8:.6;if(off){passed.delete(p);return throwRider(fx*sp*.7,fz*sp*.7,2.8,1)}}}
+       const off=sp>15&&grace<=0&&rnd()<.3;me.v*=sp>6?.8:.6;if(off){passed.delete(p);return throwRider(fx*sp*.7,fz*sp*.7,2.8,1)}}}
     else if(onFoot&&sp>3.4){if(cooled(p,3)){emit('hitPerson',{p,speed:sp,x:p.x,z:p.z});me.v*=.5;me.trauma=Math.min(1,me.trauma+.2)}}
     else{// standing against each other: he gives way, never into a wall
      const k=d>.02?(R-d)/d:0,x=me.x-ex*k,z=me.z-ez*k;if(k&&(onFoot?foot.free(x,z):!overlap(x,z,me.a))){me.x=x;me.z=z}if(riding)me.v*=.9}
@@ -526,8 +522,6 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
     if(gap>.1&&gap<1&&(c.v||0)>2&&cooled(c,3)){emit('nearMiss',{car:c,d:gap})}}}}
 
  // ---------- public ----------
- /** 'real' or 'game', at once, also in the middle of a ride: speed, lean, bars and strength go over */
- me.setDrive=d=>{if(!models[d]||(d==='game')===game)return;const old=bk;game=d==='game';bk=models[d];bk.reset();for(const k of['S','b','lean','leanV','kap','wish','low','brk','res','yr'])bk[k]=old[k];upset.t=rub.t=0;me.upset=me.warn=me.crouch=charge=spaceT=0;skidT=false;spaceOld=true};
  me.setKind=(kind,upgrades)=>{if(!SPEC[kind])return;me.kind=kind;me.upgrades=upgrades||{};WB=SPEC[kind].wb;PTS=outline();if(rig){rig.kind(kind,WB);rode=false}if(base==='ride'&&overlap(me.x,me.z,me.a)){const p=freePose(me.x,me.z,me.a);me.x=p.x;me.z=p.z;me.a=p.a}};
  me.place=(x,z,a=me.a)=>{doll?.remove();doll=null;dropBike();calm();bk.res=1;slowT=0;WB=spec().wb;PTS=outline();const p=freePose(x,z,a);base='ride';me.x=p.x;me.z=p.z;me.a=p.a;settle();stuck=overlapT=back=mounting=0;rode=rel.set=false;cold=true;rag.up=0;me.rise=me.vault=0;grace=0;crashCool=0;Object.assign(bike,{x:p.x,z:p.z,a:p.a,y:me.y,lean:0,down:false})};
  me.lock=(r='x')=>{locks.add(r)};me.unlock=r=>{r===undefined?locks.clear():locks.delete(r)};
