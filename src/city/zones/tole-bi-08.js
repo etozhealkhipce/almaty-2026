@@ -30,19 +30,21 @@ export const houses=[
 ];
 
 // ---------------------------------------------------------------- ground
-// Paved forecourt before the clinic between the pavement and its south wall
-const PAVE99=R([[158,13],[158,31.8],[161.5,33],[236.6,35.4],[239,13]]);
-export const inlay=[[2,PAVE99]];
+// Paved forecourt before the clinic; a grass strip with trees stays along the pavement, with a path to the entrance
+const PAVE99=R([[158,16],[158,32],[161.5,33],[236.6,35.4],[239,16]]);
+const PATH99=R([[221,13],[221,16.4],[230,16.4],[230,13]]);
+export const inlay=[[2,PAVE99],[2,PATH99]];
+// the median of the map between the carriageways from the clinic to Baitursynova is paved over as asphalt, as in the drives
+export const wide=[R([[204,-1.2],[204,1.6],[278,1.6],[278,-1.2]])];
 // a stray lamp of the map stands in the middle of the carriageway
 export const clear=[R([[228,-1.6],[232,-1.6],[232,2.4],[228,2.4]])];
 
 // ---------------------------------------------------------------- fences and hedges
 const hedge=(a0,a1,b,kind,h)=>fence(R([[a0,b],[a1,b]]),kind,h);
 export const fences=[
- // clipped hedge behind the north pavement in front of hospital 93 and the clinic
+ // clipped hedge behind the north pavement in front of hospital 93
  hedge(22,138,13.9,2,1.25),
- hedge(159,214,13.9,2,.95),
- hedge(232,241,13.9,2,.95),
+ // the clinic forecourt stays open to the street
  // hedge behind the south pavement, broken at the two campus drives
  hedge(24,70,-12.1,2,1.25),
  hedge(77,178,-12.1,2,1.25),
@@ -58,19 +60,19 @@ export const trees=[
  ...ROWA.map((a,i)=>[...at(a,8.45+.35*Math.sin(a*.61+1.2)),r2(12.5+5.5*hh(a,3)),FORMS[(i*3+((a*7)%5))%7]]),
  // trees inside the hospital garden behind the hedge
  ...[32,58,88,110].map((a,i)=>[...at(a,20.5+hh(a,9)*2.6),r2(13.5+hh(a,11)*4),['oak','elm','street','elm'][i]]),
- // two young trees on the clinic forecourt
- [...at(166,29),8.2,'oak'],[...at(235,30),7.5,'elm']
+ // two young trees on the grass strip before the clinic
+ [...at(166,15),8.2,'oak'],[...at(235,15),7.5,'elm']
 ];
 
 // ---------------------------------------------------------------- street furniture
 export const lamps=[
  streetLamp(at(128,8.5),1.47,1),
- streetLamp(at(230,8.3),1.47,1)
+ streetLamp(at(232,8.3),1.47,1)
 ];
-// two campaign-sized boards on the north pavement, as in the 2022 drives; pictures are the invented ones of the game
+// two campaign-sized boards at the back of the north pavement, as in the 2022 drives; pictures are the invented ones of the game
 export const boards=[
- board(at(74,11.2),264,0,1),
- board(at(204,11.2),264,5,1)
+ board(at(74,13.2),264,0,1),
+ board(at(204,13.2),264,5,1)
 ];
 export const cars=[
  ...[170,179,188,197,206].map(a=>[...at(a,25),...N])
