@@ -68,6 +68,16 @@ export function lowered(L, x, z, y) {
   }
   return y;
 }
+// Recess rails and low bridge kerbs only at marked crossings. Fade back over a metre
+// beyond the wings; yard drives and the long ditch covers are not level crossings.
+export function zebraCut(C, x, z) {
+  const L = nearCuts(C, x, z); let cut = 0;
+  if (L) for (const q of L) if (q.zebra) {
+    const a = x - q.x, b = z - q.z, s = Math.abs(a * q.u + b * q.v), t = b * q.u - a * q.v;
+    cut = Math.max(cut, Math.min(1, q.r + 1 - s, t - q.lo + 2.6, q.hi + 2.6 - t));
+  }
+  return cut;
+}
 export function crossingHeight(C, x, z, y) {
   const L = nearCuts(C, x, z); if (!L || y === 0 || y > .191) return y;
   if (y < -.4 && y > -.45) for (const q of L) {
