@@ -3,7 +3,7 @@
 // The Philharmonic (Tole Bi 21, 1933-1936): pictures of vlast.kz (2019) and iapn.kz, heights measured by its door. Tole Bi 25: its east gable after the repair of December 2026 (365info.kz) is plain, so it is plain here.
 // Tole Bi 23A was being finished in 2026: the picture of its owner and the roof on the satellite picture. Left out on purpose: the figure of the singer before the fountain and the bust at the west lawn (works of living sculptors), names of firms.
 // Not seen on any picture: the yards, the back walls, the lower floors of Tole Bi 20 and of the tower at Dostyk 30 behind the trees.
-import {stalin,nine,centreWall,centreKit,streetObjects,sign,showcase,awning,wallText,signalArm,stoneRail,canopy} from './street-kit.js';
+import {stalin,nine,centreWall,centreKit,streetObjects,sign,showcase,awning,wallText,signalArm,stoneRail,canopy,raisedBoom} from './street-kit.js';
 import {S as SHELL,SHOP} from './kit.js';
 import {C} from './republic-parts.js';
 import {laySquare,layPath} from '../../square/streets.js';
@@ -58,11 +58,11 @@ const KERBS=[R([[165.6,50.9],[165.6,47.6],[168.3,47.6],[168.3,40.2]]).flat()];
 const paths=[box4(134.2,139.4,24.3,26.1),box4(155,157,-39,-20.4)];
 
 // ---- what stands on the street
-const FOUNT=[225.3,29.2],LED=[186.6,-6.6],POSTER=[146.2,-6.5],BLUE=[79.2,-6.2],DECK=[150.4,163.2,-20.2,-12.2],KIOSK=[124.4,25.2],ARM=[17.6,11.5];
+const FOUNT=[225.3,29.2],LED=[186.6,-6.6],POSTER=[146.2,-6.5],BLUE=[79.2,-6.2],DECK=[150.4,163.2,-20.2,-12.2],KIOSK=[124.4,25.2],ARM=[17.6,11.5],BOOM=[161.5,15.7];
 /** the strings of lights of the terrace hang between these poles */
 const POLES=[[148.2,-11.4],[156.4,-11.2],[165.6,-11.6],[173.4,-13.4],[165.4,-22.6],[149.4,-22.4]];
 /** low wall of rough stone with a railing before the raised yard of number 12; the grey wall before the white pavilion */
-const RAILS=[[188.4,204.8],[209.6,229.6]],RB=-27.8,GREY=[[232.4,-28.2],[252.4,-28.2]];
+const RAILS=[[188.4,204.8],[209.6,229.6]],RB=-27.8,GREY=[[232.4,-28.2],[247.8,-28.2]];
 const PLAY=[229.2,-15.9];
 /** lamps that the map leaves out, by the pictures of both drives: one every 32 to 38 metres, not a row by the ruler */
 const lamps=[[29.6,11.05,4.8],[108.2,10.9,4.8],[134.6,10.8,4.8],[191,10.15,4.8],[56.8,-3.02,1.65],[144.4,-4.3,1.65],[229.9,-4.5,1.65],[250.9,-4.55,1.65]];
@@ -84,9 +84,9 @@ export function centreFix(W0){
  const T=W.trees.map(t=>{const p=ab(t[0],t[1]);if(p[0]<140||p[0]>255)return t;if(PINES.some(q=>is(p,q)))return[t[0],t[1],Math.min(t[2],16),2];const m=MOVED.find(q=>is(p,q));return m?[...at(m[2],m[3]),...t.slice(2)]:t}).filter(t=>{const p=ab(t[0],t[1]);return!inTerrace(...p)&&!square(...p)});
  const shrubs=(W.shrubs||[]).filter(s=>{const p=ab(s[0],s[1]);return!inTerrace(...p)&&!square(...p)});
  const wall=(a,b,l,w)=>{const p=at(a,b);return{x:p[0],z:p[1],ry:TURN,hl:l/2,hw:w/2}},mid=(s,e)=>(s+e)/2;
- const walls=[...RAILS.map(([a0,a1])=>wall(mid(a0,a1),RB,a1-a0,.5)),wall(mid(GREY[0][0],GREY[1][0]),GREY[0][1],20,.4),wall(...FOUNT,11.2,4.6),wall(...FOUNT,4.6,11.4),wall(...FOUNT,8.2,8.2),wall(...LED,.6,1.5),wall(...POSTER,.4,1.4),wall(...KIOSK,3.2,1.8),
+ const walls=[...RAILS.map(([a0,a1])=>wall(mid(a0,a1),RB,a1-a0,.5)),wall(mid(GREY[0][0],GREY[1][0]),GREY[0][1],GREY[1][0]-GREY[0][0],.4),wall(...FOUNT,11.2,4.6),wall(...FOUNT,4.6,11.4),wall(...FOUNT,8.2,8.2),wall(...LED,.6,1.5),wall(...POSTER,.4,1.4),wall(...KIOSK,3.2,1.8),
   wall(mid(DECK[0],DECK[1]),DECK[3],DECK[1]-DECK[0],.2),wall(DECK[0],mid(DECK[2],DECK[3]),.2,DECK[3]-DECK[2]),wall(PLAY[0],PLAY[1],4.6,1.5)];
- const posts=[[...at(...ARM),.24],[...at(...BLUE),.3],...POLES.map(p=>[...at(...p),.12])];
+ const posts=[[...at(...ARM),.24],[...at(...BLUE),.3],[...at(...BOOM),.25],...POLES.map(p=>[...at(...p),.12])];
  return{...W,buildings,trees:T.concat(trees.map(([a,b,t])=>[...at(a,b),t,3])),shrubs,lamps:W.lamps.concat(lamps.map(([a,b,f])=>[...at(a,b),f,1])),
   /* the shop of 23 has its own black front below */shops:W.shops.filter(s=>!is(ab(s[0],s[1]),[136.4,26.1],1.5)),
   benches:[...(W.benches||[]),...benches.map(([a,b,d])=>[...at(a,b),TURN-d*Math.PI/180])],walls:[...(W.walls||[]),...walls],streetPosts:[...(W.streetPosts||[]),...posts],
@@ -119,7 +119,7 @@ function draw(kit){
  // ---- Tole Bi 12: the bar on the corner of Zenkov street behind dark glass, a slab over it
  {const W=wall([162.7,-39.1],[153.1,-39]);if(W){W.B(S.trim,W.L/2,1.95,.08,W.L,3.7,.16,BLACK);for(const u of[1.7,4.8,7.9]){showcase(kit,W,u,2.7,{bottom:.35,top:3.1,depth:.24});for(const g of[-1.35,-.45,.45,1.35])W.B(S.met,u+g,1.72,.27,.06,2.8,.05,[.12,.12,.125])}W.B(S.met,W.L/2,3.5,.45,W.L+.2,.5,.9,DARK);wallText(kit,W,'БАР',W.L/2,3.5,.34,[.85,.6,.25],{offset:.91})}}
  for(const[a0,a1]of RAILS)stoneRail(place((a0+a1)/2,RB),a1-a0,{stone:C('#8d877c'),foot:.95,h:1.9});
- {const q=place((GREY[0][0]+GREY[1][0])/2,GREY[0][1]);if(q){const l=20,n=8,c=C('#9b9b96');for(let i=0;i<n;i++)q.B(S.trim,-l/2+l*(i+.5)/n,0,.95,l/n-.05,2.1,.12,c.map(v=>v*(.86+.24*h(i,3))),false);for(let i=0;i<=n;i++)q.B(S.trim,-l/2+l*i/n,0,1,.2,2.2,.22,c.map(v=>v*.8),false)}}
+ {const q=place((GREY[0][0]+GREY[1][0])/2,GREY[0][1]);if(q){const l=GREY[1][0]-GREY[0][0],n=6,c=C('#9b9b96');for(let i=0;i<n;i++)q.B(S.trim,-l/2+l*(i+.5)/n,0,.95,l/n-.05,2.1,.12,c.map(v=>v*(.86+.24*h(i,3))),false);for(let i=0;i<=n;i++)q.B(S.trim,-l/2+l*i/n,0,1,.2,2.2,.22,c.map(v=>v*.8),false)}}
  {const W=wall([252.7,-32.1],[240,-32]);if(W)W.B(S.met,W.L/2,3.85,.12,W.L+.3,.5,.24,[.36,.05,.035])}
  terrace(kit,place);street(kit,place);
 }
@@ -165,7 +165,7 @@ function terrace(kit,place){
 
 /** the light over the lanes at Dostyk, the screen pillar at the drive, a lit poster, a parking meter, the playground in the trees */
 function street(kit,place){
- const{S}=kit;signalArm(place(...ARM,180),6.6);
+ const{S}=kit;signalArm(place(...ARM,180),6.6);raisedBoom(place(...BOOM));
  {const q=place(...LED);if(q){q.B(S.met,0,0,.35,.36,.9,1.1,DARK,false);q.B(S.met,0,0,3.4,.4,5.5,1.34,BLACK,true)}
   const W0=[[.16,.02,.12],[.3,.03,.05],[.42,.1,.02],[.12,.02,.16],[.05,.03,.2]];
   for(const g of[1,-1]){const W=centreWall(kit,at(LED[0]+g*.2,LED[1]-g*.6),at(LED[0]+g*.2,LED[1]+g*.6));if(!W)continue;const m=W.L/2;W0.forEach((v,i)=>W.B(S.met,m,1.3+i*1.04,.02,1.12,1.04,.04,v));
