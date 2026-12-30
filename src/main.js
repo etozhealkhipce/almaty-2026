@@ -1,6 +1,6 @@
 import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {Grade} from './grade.js';import {createContact} from './contact.js';
-import {createLight,sunShadow,keepStill,wx,look as air,setLook} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains,readMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {createCensus,createStopwatch,table} from './census.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
-import {createGarage} from './garage/choice.js';import {settle} from './still.js';import {createLeaves} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
+import {createLight,sunShadow,keepStill,setNearShadows,wx,look as air,setLook} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains,readMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {startLevel,machine} from './level.js';import {createCensus,createStopwatch,table} from './census.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
+import {createGarage} from './garage/choice.js';import {settle} from './still.js';import {createLeaves} from './drive.js';import {rotate,JOINTS} from './physics-shared.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
 import {loadCity,createCity,cropCentre,cropHouses,mergeBlocks,seat} from './city/index.js';import {loadAtlas,createAtlas} from './city/atlas.js';import {createCitySource} from './city/street.js';import {createCityLights} from './city/citylights.js';import {joinSolids} from './city/join.js';import {createStuff} from './city/stuff.js';import YARDS from './city/yards.json' with {type:'json'};
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 // ---- loading: real shares of the work, and a pause for the page to paint between the heavy steps
@@ -12,7 +12,11 @@ const part_=(p,name)=>p.catch(e=>{console.error('module',name,e);return null});
 const modules=Promise.all([import('./hero.js'),import('./rides.js'),part_(import('./audio.js'),'audio')]);
 // ?lite: tests on a machine without a GPU: a tenth of the trees, no shadows, no post, a tiny picture
 const BENCH=q.has('bench')?await import('./bench.js'):null;let bench=null;// ?bench: he rides a fixed way by himself and shows the milliseconds
-const lite=q.has('lite'),PR=lite&&!q.has('post')?.5:1.25,r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,PR));r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=!lite||q.has('shadow');r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;/* only for ?lite, else src/grade.js */r.domElement.id='gl';r.domElement.style.background='#000';/* leaves with soft edges leave holes in the alpha of the picture: the grey of the page shone through every crown */document.body.prepend(r.domElement);
+const TOUCH=document.documentElement.classList.contains('is-phone');// fingers instead of keys and mouse (src/ui/touch.js)
+const lite=q.has('lite'),PR=lite&&!q.has('post')?.5:1.25,r=new THREE.WebGLRenderer({antialias:TOUCH/* it draws straight to the canvas, and the leaves need the samples; else the composer has its own */,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,PR));r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=!lite||q.has('shadow');r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;/* only for ?lite, else src/grade.js */r.domElement.id='gl';r.domElement.style.background='#000';/* leaves with soft edges leave holes in the alpha of the picture: the grey of the page shone through every crown */document.body.prepend(r.domElement);
+// phone, low, auto or high (src/level.js). SMALL: a phone, for it a part of the game is never loaded
+const LEVEL=startLevel({q,phone:TOUCH,saved:(()=>{try{return JSON.parse(localStorage.getItem('almaty2026')||'null')?.set}catch{return null}})(),machine:()=>machine(r.getContext())}),SMALL=LEVEL.gfx==='phone',LOW=LEVEL.gfx==='low';if(SMALL)r.shadowMap.enabled=false;
+const physics_=SMALL?null:import('./physics.js');// 4.7 MB: asked for at once, used when the world stands
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,70000);scene.add(cam);
 const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const SZ={world:3.2e6,mount:2.15e5,surf:3.1e5,sky:8.4e4,cars:7.8e5,'height.bin':1.3e6,'far.bin':1.74e5,'graph.bin':1.7e6,'overview.bin':2.5e5},got={};const part=(k,n,all)=>{if(all)SZ[k]=Math.max(all,n);got[k]=n;let a=0,b=0;for(const q in SZ){a+=Math.min(got[q]||0,SZ[q]);b+=SZ[q]}load(.03+.42*a/b)};
@@ -24,11 +28,11 @@ W0.pip=pip;const [sx,sz]=W0.slope,at0=(x,z)=>{const K=W0.rast,i=Math.floor((x-K.
 W0.at=at0;W0.fences=openFences(W0,at0);const W=cropCentre(W0,data.index.centre);cathedralRaster(W.rast,sfb);squareRaster(W.rast,sfb);await tick(.46);const sun=createLight(scene,hdr,W,q);
 const world=new THREE.Group();world.matrixAutoUpdate=false;world.matrix.set(1,0,0,0, sx,1,sz,0, 0,0,1,0, 0,0,0,1);world.matrixWorldNeedsUpdate=true;scene.add(world);
 const M=createMountains(W,mt,sun);scene.add(M);
-await tick(.5);const ground=createGround(W);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);world.add(ground,houses,createFences(W));await tick(.64);
+await tick(.5);const ground=createGround(W,SMALL?1200:undefined);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);world.add(ground,houses,createFences(W));await tick(.64);
 const mem=createMemorial(W);world.add(mem.group);const cath=createCathedral();world.add(cath);await tick(.66);
-const P=createProps(),city=await createCity({renderer:r,cull:q.get('cull')!=='0',W,centreAt:at0,ground,houses,mountains:M,props:P,data});scene.add(city.group);Object.assign(city,nav);const cityLights=createCityLights({roads:nav.roads,names:data.streets,boxes:data.far,y:data.hg.y});scene.add(cityLights.points);await tick(.7);
+const P=createProps(),city=await createCity({renderer:r,cull:q.get('cull')!=='0',W,centreAt:at0,ground,houses,mountains:M,props:P,data,level:LEVEL.gfx});scene.add(city.group);Object.assign(city,nav);const cityLights=createCityLights({roads:nav.roads,names:data.streets,boxes:data.far,y:data.hg.y});scene.add(cityLights.points);await tick(.7);
 // the known places of the town: own models instead of baked houses (src/landmarks), built in a worker when he comes near
-let land=null;const landReady=part_(import('./landmarks/index.js'),'landmarks').then(m=>{if(!m)return;land=m.createLandmarks({gy:city.gy,renderer:r,scene,cam,level:lite?.6:1});settle(land.group);land.group.userData.still=true;scene.add(land.group);city.landmarks=land;const tv=M.children.find(o=>o.geometry?.type==='LatheGeometry');if(tv)tv.visible=false;/* the real one is a landmark */});
+let land=null;const landReady=part_(import('./landmarks/index.js'),'landmarks').then(m=>{if(!m)return;land=m.createLandmarks({gy:city.gy,renderer:r,scene,cam,level:lite||SMALL||LOW?.6:1});settle(land.group);land.group.userData.still=true;scene.add(land.group);city.landmarks=land;const tv=M.children.find(o=>o.geometry?.type==='LatheGeometry');if(tv)tv.visible=false;/* the real one is a landmark */});
 // what moves stands in `flat`, a group without a matrix, and gets the height of its own place; the fixed things of the centre stay in the sheared `world`
 const flat=new THREE.Group();scene.add(flat);const at=city.at,gy=city.gy;W.gy=gy;W.bumps=city.bumps;W.seat=(a,o)=>seat(city.q,a,1,o);
 // where he begins: the address line, the saved place, or a new street of the city
@@ -38,7 +42,7 @@ await city.ready(from.x,from.z,{r:260,onprogress:k=>load(.7+.08*k)});await Promi
 const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from.x,from.z);await tick(.79);
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
 const spots=placeProps(W,at0);put(P.bench,spots.bench,{far:120});const binLod=put(P.bin,spots.bin,{far:90});put(P.trafficLight,spots.light);
-const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source});flat.add(tr.group);const pg=createPigeons(-52,2);world.add(pg.group);
+const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source,...(SMALL?{count:24,people:28,detail:null}:LOW&&{count:40,people:56})});flat.add(tr.group);const pg=createPigeons(-52,2,SMALL?24:undefined);world.add(pg.group);
 // wet leaves: slippery, so they have to be seen
 const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,COL=['#b8862b','#9c5a1e','#c9a23c','#7d4a1c','#a8761f','#6f5a22'];
  for(let i=0;i<260;i++){const a=R()*6.283,d=Math.sqrt(R())*112,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,l=7+R()*9;g.save();g.translate(x,y);g.rotate(R()*6.283);g.fillStyle=COL[R()*COL.length|0];g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.75,l,0);g.quadraticCurveTo(0,l*.75,-l,0);g.fill();g.restore()}
@@ -62,27 +66,27 @@ let stuffV=-1,lfx=1e9,lfz=0;const lfm=new THREE.Object3D();function litter(x,z){
  for(let i=0;i<L.length;i++){const p=L[i];lfm.position.set(p[0],p[4]===1?.006:.146,p[1]);lfm.rotation.y=p[3];lfm.scale.setScalar(p[2]);lfm.updateMatrix();W.seat(lfm.matrix.elements,0);m.setMatrixAt(i,lfm.matrix)}m.count=L.length;m.instanceMatrix.needsUpdate=true}
 const logged=new Set(),safe=(n,f)=>{try{return f()}catch(e){if(!logged.has(n)){logged.add(n);console.error('module',n,e)}return null}};
 const lists=[tr.moving,tr.parked];
-// one physics world for everybody (src/physics.js): crashes, things that fly, cars and the bike as things that push
-await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps,rub:(x,z)=>{const s=at(x,z),n=s===1?'road':s===2?'paving':s===3?'ditch':'grass';return(n==='grass'?1.4:n==='ditch'?1.6:1)*(ctx.weather?.grip?.(n)??1)}});
+// one physics world for everybody (src/physics.js): crashes, things that fly, cars and the bike as things that push. A phone goes without: he falls by the recorded movement and is back in the saddle
+await tick(.825);const physics=SMALL?null:await(await physics_).createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps,rub:(x,z)=>{const s=at(x,z),n=s===1?'road':s===2?'paving':s===3?'ditch':'grass';return(n==='grass'?1.4:n==='ditch'?1.6:1)*(ctx.weather?.grip?.(n)??1)}});
 // the joints of the rider as drawn, in the flat world: where a thrown body starts from
 let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}flat_.bones=h.turns?.(flat_.bones);return flat_}
-const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,rise:{gather:(d,free,first)=>ctx.hero?.gather?.(d,free,first)??false,go:d=>ctx.hero?.rise?.(d)},relief:city.bumps});
-const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
+const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,rise:{gather:(d,free,first)=>ctx.hero?.gather?.(d,free,first)??false,go:d=>ctx.hero?.rise?.(d)},relief:city.bumps});if(TOUCH)player.quick=true;// after a fall he is in the saddle again by himself: there is no F and no R
+const riding_=SMALL?{ready:false,update(){}}:startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
 const camera=createCamera({cam,view:solids.view,itemsIn:solids.itemsIn,cars:solids.cars,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
  *  H or the left mouse button = bell, G or the right one = look behind, M = map, Esc = menu. input.press('KeyF') / input.release(code) act as a key. */
-const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,
+const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,/* the fingers: x right, y forward, -1 … 1, hop = steps that Space is still held */pad:{x:0,y:0,hop:0},
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
-physics.focus(from.x,from.z);
-const app=ctx.app=createApp(ctx);bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
+physics?.focus(from.x,from.z);
+const app=ctx.app=createApp(ctx);Object.assign(app.state.set,LEVEL);bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
 // ---- the bike and the rider on the screen
 const rig=new THREE.Group(),man=new THREE.Group();rig.rotation.order='YXZ';man.rotation.order='YXZ';scene.add(rig,man);
 // what stands still throws its far shadow out of a store (light.js)
-for(const o of[world,M,city.group])o.userData.still=true;if(q.get('still')!=='0')keepStill(scene,r,{of:[rig,man],up:()=>player.y},[pg.group]);
+for(const o of[world,M,city.group])o.userData.still=true;if(q.get('still')!=='0'&&!SMALL)keepStill(scene,r,{of:[rig,man],up:()=>player.y},[pg.group]);
 const emptyGroup=()=>new THREE.Group();
 await tick(.83);// the bar is painted before the second and a half that the hero takes
 ctx.hero=await hrm()||{group:emptyGroup(),update(){},play(){},stop(){},hand:()=>new THREE.Vector3()};
@@ -96,12 +100,12 @@ function setModel(kind,up,pack=null){if(kind===kindShown&&up===upRef)return;upRe
 setModel('bike',{});ctx.hero.set?.({outfit:'jersey',helmet:'bike'});man.add(ctx.hero.group);
 // he goes on where he stopped; a new game begins on a random street
 // a jump into a part of the city that is not loaded: dark for a moment, the game stands still until the ground is there
-let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z);physics.focus(to.x,to.z);player.place(to.x,to.z,to.a);camera.reset();grade.fresh=true};
+let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z);physics?.focus(to.x,to.z);player.place(to.x,to.z,to.a);camera.reset();grade.fresh=true};
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
 // Background models need the same output colour space as the city pass.
-const sceneTarget=()=>lite&&!q.has('post')?null:comp.renderTarget1;
+const sceneTarget=()=>SMALL||lite&&!q.has('post')?null:comp.renderTarget1;
 scene.userData.warmModels=(camera,...meshes)=>{
  const old=r.getRenderTarget();
  try{
@@ -115,9 +119,9 @@ scene.userData.warmModels=(camera,...meshes)=>{
 ctx.garage=createGarage({ctx,r,scene,cam,target:sceneTarget,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
-physics.poses=safe('hero.fallPoses',()=>ctx.hero.fallPoses?.())||null;
+if(physics)physics.poses=safe('hero.fallPoses',()=>ctx.hero.fallPoses?.())||null;
 const hero=ctx.hero,anim=(n,o)=>safe('hero.play',()=>hero.play(n,o));
-let told=false;bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall');if(!told){told=true;bus.emit('toast',{text:'R: сразу на велосипед, F: дойти до него'})}});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
+let told=false;bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall');if(!told&&!TOUCH){told=true;bus.emit('toast',{text:'R: сразу на велосипед, F: дойти до него'})}});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
 bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;const c=e.car,rx=Math.cos(p.a),rz=-Math.sin(p.a),side=c?Math.sign((c.x-p.x)*rx+(c.z-p.z)*rz)||1:0,k=Math.min(1.3,(e.speed||0)/9);safe('hero.impulse',()=>e.mirror?hero.impulse(Math.sin(p.a)-rx*side*.5,Math.cos(p.a)-rz*side*.5,.35+k*.5,side):hero.impulse(-Math.sin(p.a),-Math.cos(p.a),.3+k*.7))});bus.on('up',()=>safe('hero.stop',()=>hero.stop('fall')));
 // after a fall the bike springs up under him: the picture swings over from where it lay
 const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
@@ -150,12 +154,12 @@ const calm=()=>{for(const k in keys)if(keys[k])press(k,false);drag=null;behind=f
 let drag=null,ownUnlock=false,behind=false,lockAt=-1e9;const canvas=r.domElement,locked=()=>document.pointerLockElement===canvas;
 // the mouse turns the camera without a button: it is captured at the start and again by the first key or click after a menu
 const pointing=()=>ctx.ui.blocking||ctx.ui.paused||!!bench;
-const wantLock=()=>{const n=performance.now();if(!on||locked()||q.has('nolock')||pointing()||n-lockAt<300)return;lockAt=n;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};
+const wantLock=()=>{const n=performance.now();if(TOUCH||!on||locked()||q.has('nolock')||pointing()||n-lockAt<300)return;lockAt=n;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};
 for(const n of['keydown','click'])addEventListener(n,()=>setTimeout(wantLock,30));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 // the right button looks behind while it is held; with the pointer captured the left one is the horn
 canvas.addEventListener('pointerdown',e=>{if(!on)return;if(e.button===2){behind=true;return}if(locked()){if(e.button===0){press('KeyH',true);press('KeyH',false)}return}drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now()};try{canvas.setPointerCapture(e.pointerId)}catch{}
- if(!pointing()&&!q.has('nolock'))try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}});
+ if(!TOUCH&&!pointing()&&!q.has('nolock'))try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}});
 canvas.addEventListener('pointermove',e=>{if(locked()){camera.look(e.movementX,e.movementY);return}if(!drag&&!pointing()){camera.look(e.movementX,e.movementY);return}/* the browser refused the capture: still no button needed */if(!drag||drag.id!==e.pointerId)return;camera.look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY});
 // no lock (?nolock, or the browser refused): a short still click is the horn too
 addEventListener('pointerup',e=>{if(e.button===2)behind=false;});
@@ -163,10 +167,10 @@ const drop=e=>{if(!drag||drag.id!==e.pointerId)return;if(e.type==='pointerup'&&e
 // Esc with a locked pointer never reaches the page: pass it on, so that the pause opens
 document.addEventListener('pointerlockchange',()=>{if(!locked()){if(!ownUnlock&&on&&!ctx.ui.blocking&&document.hasFocus()){press('Escape',true);press('Escape',false)}ownUnlock=false}});
 function controls(){
- const free=on&&!ctx.ui.blocking,k=c=>keys[c]?1:0;
- let x=free?Math.max(-1,Math.min(1,k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'))):0,y=free?Math.max(-1,Math.min(1,k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown'))):0;
+ const free=on&&!ctx.ui.blocking,pad=input.pad,k=c=>keys[c]?1:0;
+ let x=free?Math.max(-1,Math.min(1,k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft')+pad.x)):0,y=free?Math.max(-1,Math.min(1,k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+(player.base==='foot'?pad.y:0))):0;
  input.throttle=Math.max(0,y);input.brake=Math.max(0,-y);input.steer=-x;
- input.boost=input.run=free&&!!(keys.ShiftLeft||keys.ShiftRight);input.space=free&&!!keys.Space;input.wheelie=free&&!!keys.KeyQ;
+ input.boost=input.run=free&&!!(keys.ShiftLeft||keys.ShiftRight);input.space=free&&!!(keys.Space||pad.hop>0&&pad.hop--);input.wheelie=free&&!!keys.KeyQ;
  input.hop&&=free;camera.back=free&&(behind||!!keys.KeyG);
  const ya=camera.yaw,fx=-Math.sin(ya),fz=-Math.cos(ya);let mx=fx*y-fz*x,mz=fz*y+fx*x;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}input.mx=mx;input.mz=mz}
 
@@ -217,7 +221,7 @@ function lookAt_(){
 // seconds until he meets what is straight ahead, or null (a ray from just past the front wheel)
 const from_=[0,0,0],dir_=[0,0,0];
 function impact(p){
- if(p.base!=='ride'||p.v<2.5)return null;const fx=-Math.sin(p.a),fz=-Math.cos(p.a),s=SPEC[p.kind].wb+.45;
+ if(!physics||p.base!=='ride'||p.v<2.5)return null;const fx=-Math.sin(p.a),fz=-Math.cos(p.a),s=SPEC[p.kind].wb+.45;
  from_[0]=p.x+fx*s;from_[1]=p.y+.75;from_[2]=p.z+fz*s;dir_[0]=fx;dir_[2]=fz;
  const h=physics.ray(from_,dir_,p.v*1.2);return h&&h.kind!=='ragdoll'?h.toi/p.v:null}
 
@@ -225,7 +229,7 @@ function impact(p){
 const boxes=[[],[],[],[]],used=[0,0,0,0];let bikeK=null,legs=null;
 const yq={x:0,y:0,z:0,w:1},yaw=a=>{yq.y=Math.sin(a/2);yq.w=Math.cos(a/2);return yq};
 function movers(){
- const p=player;used.fill(0);
+ if(!physics)return;const p=player;used.fill(0);
  for(const c of tr.moving){if(c.live===false||Math.abs(c.x-p.x)>30||Math.abs(c.z-p.z)>30)continue;const t=c.ty,l=boxes[t]??=[],k=used[t]=(used[t]||0)+1;
   const b=l[k-1]??=physics.kinematic({shape:'car',size:t});b.move(c.x,0,c.z,yaw(Math.atan2(-c.ux,-c.uz)))}
  for(let t=0;t<boxes.length;t++){const l=boxes[t];if(l)for(let i=used[t]||0;i<l.length;i++)l[i].move(0,-50-t*3,i*8)}
@@ -246,7 +250,7 @@ function step(dt){controls();bench?.ride(dt);dt*=player.timeScale;T+=dt;ctx.T=T;
  const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;me.skid=ride&&!player.air?player.skid||0:0;
  tr.update(dt,me);pg.update(dt,me);mem.update(T);
  // the physics takes one step a frame, in the same (possibly slowed) time as everything else
- physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt));
+ if(physics){physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt))}
  show(dt);safe('fx',()=>fx.update(dt));camera.update(dt);if(dt>0)safe('weather.fx',()=>wxFx.update(dt))}
 const fx=createFx({r,scene,cam,player,bus,floor:ragFloor,spec:SPEC}),wxFx=createWeatherFx(ctx,ctx.weather,{lamps:(x0,z0,x1,z1,put)=>{for(const l of W.lamps)if(l[0]>x0&&l[0]<x1&&l[1]>z0&&l[1]<z1)put(l[0],l[1],l[2]||0,!!l[3]);
  for(const t of city.near((x0+x1)/2,(z0+z1)/2,300))for(const l of t.lamps){const x=l[0]+t.X,z=l[1]+t.Z;if(x>x0&&x<x1&&z>z0&&z<z1)put(x,z,-l[2],!!l[3])}lampsIn(x0,z0,x1,z1,put)}});ctx.weather.fx=wxFx;ctx.weather.onSeason=k=>{leaves.mesh.count=stuff.share(.06+.94*k)};
@@ -268,10 +272,12 @@ function stream(dt){if(moving_>0)return;const p=player,t0=performance.now(),v=dt
  safe('source',()=>source.update(p.x,p.z));safe('stuff',()=>litter(p.x,p.z));safe('city',()=>{city.update(cam,at_,dt);city.signals(tr.sim.T)});if(land)safe('landmarks',()=>land.update(cam,dt));cityLights.update();cityMs+=(performance.now()-t0-cityMs)*.05}
 let man_=q.has('shot');if(man_)document.body.classList.add('go');const cv=q.get('cam')?.split(',').map(Number);
 let qual=createQuality({max:Math.min(devicePixelRatio,PR)}),gfx='auto';
-// the menu's picture setting: low = lower ceiling, half-size shadow maps, no bloom; high = up to 1.5; both still give way when frames drop
-const GFX={low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:.85,shadow:2048,bloom:true,shade:12},high:{max:1.5,min:1,shadow:2048,bloom:true,shade:20}};
-bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;city.near_.few=e.gfx==='low';if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
- const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()});
+// the menu's picture setting: low = lower ceiling, half-size shadow maps, no bloom; high = up to 1.5; all give way when frames drop.
+// phone = neither shadows nor post, a small picture, and 30 pictures a second are enough
+const GFX={phone:{max:.85,min:.55,shadow:2048,bloom:false,shade:0,rate:{low:26,high:32}},low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:.85,shadow:2048,bloom:true,shade:12},high:{max:1.5,min:1,shadow:2048,bloom:true,shade:20}};
+const setPicture=e=>{const g=GFX[e?.gfx],few=e?.gfx==='low'||e?.gfx==='phone';if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max),...g.rate});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;city.near_.few=few;setNearShadows(e.gfx==='low');if(land)land.level=few?.6:e.gfx==='high'?1.5:1;
+ const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()};
+bus.on('ui:settings',setPicture);if(SMALL||LOW)setPicture(LEVEL);// 'high' of the last ride comes with the start of the ride, as every choice in the menu
 setLook(q.has('look')?+q.get('look'):2);
 const G_={ctx,player,bench,/** 0 … 3, which look (light.js LOOK); also ?look= */look:setLook,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),draw:()=>draw(0),/** milliseconds of the graphics card with and without culling: await __g.gpu() */gpu:n=>watch.start(n),/** what cannot be seen is drawn too: cull(false), and back: cull(true). The same as ?cull=0 */cull:v=>{city.view.cull.on=v;city.trees.redo();return v},cost:0,info:deep=>deep?(o=>{console.table(table(o));return o})(census()):({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
 import {createPace} from './pace.js';
@@ -288,7 +294,7 @@ let rang=0;function frame(n){requestAnimationFrame(frame);if(bench){bench.beat(n
  if(ctx.garage.eye.on||ctx.garage.lamp.value.x)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
  if(cv){cam.position.set(cv[0],cv[1]+gy(cv[0],cv[2]),cv[2]);cam.rotation.set(cv[4]*Math.PI/180,-cv[3]*Math.PI/180,0,'YXZ')}
  cam.updateMatrixWorld(true);bench?.city();stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */if(bench)bench.draw(real,()=>draw(dt));else if(!pace||watch.busy)watch.run(()=>draw(dt));else{pace.draw(()=>draw(dt));pace.cost(performance.now()-t0)}}
-const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
+const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(SMALL){r.toneMappingExposure=.67*air.exposure*(1+.9*ctx.weather.state.night);r.render(scene,cam)}/* the eye of grade.js opens at night, here a fixed step does */else if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
 /* only the rider, the bicycle, the camera and the sun get new matrices at every picture. Cars, people, birds, rain and dust move all the same: by instances, buffers and uniforms, their meshes stand at zero. A mesh that moves by its own position needs moves() of still.js */settle(scene,false);for(const o of [world,flat,M,city.group,wxFx.group,fx.group])settle(o);
 await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);const n0=r.info.programs?.length||0;try{if(!lite)await warmScene()}finally{clearInterval(c)}console.info('[programs] city warm-up: '+n0+' -> '+(r.info.programs?.length||0))}
 function warmScene(){
@@ -301,19 +307,19 @@ function warmScene(){
  if(land)extra.add(new THREE.Mesh(sample,land.M.spray),new THREE.InstancedMesh(sample,land.M.main,1));
  const shadow=cath.userData.near?.warm(extra,from,sample);
  try{
-  r.setRenderTarget(comp.renderTarget1);
+  r.setRenderTarget(sceneTarget());
   const jobs=[r.compileAsync(scene,cam),r.compileAsync(extra,cam,scene)];
   // Shadow casters share the light set but not the scene fog.
-  if(shadow){scene.fog=null;jobs.push(r.compileAsync(shadow,cam,scene))}
+  if(shadow&&!SMALL){scene.fog=null;jobs.push(r.compileAsync(shadow,cam,scene))}
   return Promise.all(jobs);
  }finally{scene.fog=fog;r.setRenderTarget(old)}
 }
 // first frame in parts: otherwise shadow programs, pipelines and textures all land in one long freeze
-{const parts=[];for(const c of scene.children)if(!c.isLight&&c.visible)(c===world?parts.push(...c.children.filter(o=>o.visible)):c.isMesh||c.isGroup)&&c!==world&&parts.push(c);for(const o of parts)o.visible=false;const tm=[];show(0);camera.update(1/60);cam.updateMatrixWorld(true);for(let i=0;i<parts.length;i++){const t0=performance.now();parts[i].visible=true;if(!lite)comp.render(0);tm.push(Math.round(performance.now()-t0));await tick(.9+.09*(i+1)/parts.length)}window.__warm=tm}
+{const parts=[];for(const c of scene.children)if(!c.isLight&&c.visible)(c===world?parts.push(...c.children.filter(o=>o.visible)):c.isMesh||c.isGroup)&&c!==world&&parts.push(c);for(const o of parts)o.visible=false;const tm=[];show(0);camera.update(1/60);cam.updateMatrixWorld(true);for(let i=0;i<parts.length;i++){const t0=performance.now();parts[i].visible=true;if(!lite&&!SMALL)comp.render(0);tm.push(Math.round(performance.now()-t0));await tick(.9+.09*(i+1)/parts.length)}if(SMALL)draw(0);window.__warm=tm}
 camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1);
 const start=()=>{if(on)return;on=true;camera.reset();camera.update(1/60);document.body.classList.add('go');$('go')?.blur();safe('audio',()=>ctx.audio.start())};
 bus.on('ui:start',start);
 safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot')||bench)start();
 window.__g=G_;
-import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses
+import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'||e.gfx==='phone'?0:1});// 'low' and 'phone' have no relief on the walls of houses
