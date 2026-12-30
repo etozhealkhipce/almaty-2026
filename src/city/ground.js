@@ -168,7 +168,8 @@ export function buildGround(T,hg,X,Z,ras=null){
      }else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
       if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
       wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov);
-      if(u===first&&k===0&&t0>0)end(u,wu,hu,-1);if(v===last&&k===m-1&&t1<1)end(v,wv,hv,1)}};
+      if(u===first&&k===0&&(t0>0||s.landing===i-1))end(u,wu,hu,-1);
+      if(v===last&&k===m-1&&(t1<1||s.landing===i+1))end(v,wv,hv,1)}};
      const first=u,last=v;
      const join=!low&&s.kind===0&&T.joins&&beside(T.cuts,u[0],u[2],v[0],v[2])?.some(q=>q.join);
      // Only open a high parapet where the apron reaches the embankment.

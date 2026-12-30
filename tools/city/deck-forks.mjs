@@ -33,6 +33,21 @@ for (const [i, j] of index.tiles) {
     for (let x = Math.floor(c[0][0] / 8); x <= c[0][1] / 8; x++) for (let z = Math.floor(c[1][0] / 8); z <= c[1][1] / 8; z++) { const o = x * 4096 + z; bins.has(o) ? bins.get(o).push(t) : bins.set(o, [t]); }
   }
   const deck = packTile({ ...T, surfaces: [], rails: [] }, earcut).deck, F = deckCells(T.strips), seen = new Set();
+  if (i === -15 && j === -1) {
+    // Across the three low arms, including the approaches from the tiled pavement.
+    const landing = T.strips.filter(s => s.landing != null);
+    if (landing.length !== 3) throw Error('Missing footbridge landing');
+    for (const s of landing) for (const r of rims(s)) {
+      const a = r[s.landing], b = r[s.landing + 1];
+      for (const t of [.25, .5, .75]) {
+        const [x, y, z] = a.map((v, k) => v + (b[k] - v) * t);
+        q.focus.y = y;
+        if (Math.abs(y + .02 - hg.y(x + X, z + Z) - .14) > .08 || q.still(x + X, z + Z) !== false ||
+            crossed(bins.get(bin(x, z)) || [], [x - .1, y + .12, z - .07], [x + .1, y + .12, z + .07]) ||
+            deck.stone[look(deck, x, z)] > 0) throw Error(`Blocked landing at ${x + X},${z + Z}`);
+      }
+    }
+  }
   for (const l of F.values()) for (const e of l) {
     const s = T.strips[e.n]; if (seen.has(e) || s.kind > 1 || s.open) continue; seen.add(e);
     rims(s).forEach((r, side) => {
@@ -44,10 +59,19 @@ for (const [i, j] of index.tiles) {
         const others = (F.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)) || []).filter(f => f.n !== e.n).map(f => {
           const dx = x - f.ax, dz = z - f.az, u = dx * f.ux + dz * f.uz, v = dz * f.ux - dx * f.uz; return { in: Math.min(u, f.L - u) > .6 && Math.abs(v) < f.h - .8, near: Math.abs(v) < f.h + 1.2 && u > -1.2 && u < f.L + 1.2 }; });
         if (open ? !others.some(o => o.in) || others.some(o => o.near && !o.in) : others.some(o => o.near)) continue;
-        q.focus.y = y; const wall = q.still(x + X - nx * .15, z + Z - nz * .15) !== false && q.info.what === 'fence';
+        // A mitred corner can project beyond the entire collision segment at a tile seam.
+        // Probe the corresponding point on the square collision edge in that case.
+        const u = (x - e.ax) * e.ux + (z - e.az) * e.uz;
+        let px = x - nx * .15, pz = z - nz * .15;
+        if (!open && (u < 0 || u > e.L)) {
+          const d = e.L * (a + b) / 2;
+          px = e.ax + d * e.ux + nx * (e.h - .15);
+          pz = e.az + d * e.uz + nz * (e.h - .15);
+        }
+        q.focus.y = y; const wall = q.still(px + X, pz + Z) !== false && q.info.what === 'fence';
         // in a sharp bend the mitred edge comes nearer to the middle than half the width: the wall has always been further out there
         if (!open && Math.abs((z - e.az) * e.ux - (x - e.ax) * e.uz) < e.h - .15) continue;
-        if (!open) { sum.closed++; if (!wall) sum.lost++; continue; }
+        if (!open) { sum.closed++; if (!wall) { sum.lost++; console.log('Missing outer wall', i, j, e.n, e.k, side, x + X, z + Z, y, s); } continue; }
         sum.mouths++; sum.metres += (b - a) * L;
         const drawn = crossed(bins.get(bin(x, z)) || [], [x - nx * .4, y + .12, z - nz * .4], [x + nx * .4, y + .12, z + nz * .4]);
         const k = look(deck, x + nx * .15, z + nz * .15), stone = k === k && deck.stone[k] > 0;

@@ -49,13 +49,20 @@ export function deckCells(strips) {
   const R = strips.map(s => s.kind < 2 && !s.open ? rims(s) : null);
   for (const e of all) {
     if (!R[e.n]) continue;
+    // Flush pedestrian landing: both edges meet paving, not just the other strips.
+    if (strips[e.n].landing === e.k) { e.free = [[[0, 1]], [[0, 1]]]; continue; }
     const near = new Set(), m = e.h;
     for (let a = Math.floor((Math.min(e.ax, e.ax + e.ux * e.L) - m) / 16); a <= (Math.max(e.ax, e.ax + e.ux * e.L) + m) / 16; a++) for (let b = Math.floor((Math.min(e.az, e.az + e.uz * e.L) - m) / 16); b <= (Math.max(e.az, e.az + e.uz * e.L) + m) / 16; b++)
       for (const f of F.get(a * 4096 + b) || []) if (f.n !== e.n && f.kind < 2) near.add(f);
     if (!near.size) continue;
     const free = R[e.n].map(r => {
       const p = r[e.k], q = r[e.k + 1], L = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1, out = [];
-      for (const [a, b] of [...near].map(f => overlap(p, q, f)).filter(Boolean).sort((a, b) => a[0] - b[0])) {
+      for (const [a, b] of [...near].map(f => {
+        const gap = overlap(p, q, f);
+        // Leave the full 30 cm end cap and a little steering clearance off the paving.
+        if (!gap || strips[f.n].landing !== f.k) return gap;
+        return [Math.max(0, gap[0] - .4 / L), Math.min(1, gap[1] + .4 / L)];
+      }).filter(Boolean).sort((a, b) => a[0] - b[0])) {
         const o = out.at(-1); if (o && (a - o[1]) * L < .3) o[1] = Math.max(o[1], b); else out.push([a, b]);
       }
       for (const o of out) { if (o[0] * L < .05) o[0] = 0; if ((1 - o[1]) * L < .05) o[1] = 1; }
