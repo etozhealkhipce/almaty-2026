@@ -31,8 +31,8 @@ export function ways(T,X,Z){
   if(a0<START-1){const Q=P.filter(p=>p[0]<START-1);Q[up?'push':'unshift']([START,b(START)]);LN.push(low({off:dist(Q[0][0]),P:Q.flatMap(p=>put(p[0],p[1],0).slice(0,2))}))}
   for(const[c,d,kind]of[[Math.max(a0,START),Math.min(a1,END),0],[Math.max(a0,END),a1,1]]){if(d-c<.5)continue;const K=[c,...KNOTS.filter(a=>a>c+.4&&a<d-.4),d>390&&d<400?d+3:d];if(!up)K.reverse();S.push({...s,kind,w:HALF*2,rail:.25,off:dist(K[0]),P:K.flatMap(a=>{const e=a===P[0][0]?P[0]:a===P.at(-1)[0]?P.at(-1):null;return put(a,e?e[1]:b(a),y(a))})})}}
  if(!any&&!S.some(s=>s.edge===71164||s.edge===71263))return;
- // the tram bed: one more raised way between the two, over their inner edges, so these have no parapet. At the far end it runs onto the southern half
- const M=[[...KNOTS.filter(a=>a<END),END],[END,376,392.7,430,500,600,700,750,760,771]],bed=a=>a>750?[bM(750)+(.85-bM(750))*(a-750)/21,yM(a)+(yS(a)-yM(a))*(a-750)/21]:[bM(a),yM(a)];
+ // the tram bed: one more raised way between the two, over their inner edges, so these have no parapet. tole-bi-28.js takes it over at a = 750
+ const M=[[...KNOTS.filter(a=>a<END),END],[END,376,392.7,430,500,600,700,750]],bed=a=>[bM(a),yM(a)];
  M.forEach((K,i)=>{const L=K.map(a=>put(a,...bed(a)));let run=[];const end=()=>{if(run.length>3)S.push({kind:i,cls:11,flags:68,w:9.4,lanes:1,street:0,edge:-1,off:0,rail:.25,P:run});run=[]};
   for(let k=0;k+1<L.length;k++){const p=L[k],q=L[k+1];let t0=0,t1=1;for(const[d,v]of[[p[0]-q[0],p[0]],[q[0]-p[0],512-p[0]],[p[1]-q[1],p[1]],[q[1]-p[1],512-p[1]]]){if(d<0)t0=Math.max(t0,v/d);else if(d>0)t1=Math.min(t1,v/d);else if(v<0)t1=-1}
    if(t1-t0<1e-6){end();continue}const e=t=>p.map((v,n)=>v+(q[n]-v)*t),g=3/Math.hypot(q[0]-p[0],q[1]-p[1]);if(t0>0)end();if(!run.length)run.push(...e(t0>0?Math.max(0,t0-g):0));run.push(...e(t1<1?Math.min(1,t1+g):1));if(t1<1)end()}end()});
