@@ -118,6 +118,8 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  const sim={obstacles:[],spring,kick,rocking,extra:src.extra||[],lit:src.lit,cars,parked,source:src,st:src.st||[],lanes:src.all||near,T:0,density:1,jams:[],
   /** what the street module listens to: honk(c,why 'me'|'queue'|'front'), bump(c,speed) it ran into the rider, screech(c), stall(c), halt(c) a taxi stopped where it liked */
   on:{honk:none,bump:none,screech:none,stall:none,halt:none},
+  /** the rider's bell: cars going the same way up to 14 m ahead ease off for a moment (f = rider's forward) */
+  heed(x,z,fx,fz){for(const c of cars){if(!c.live||c.hold||c.ctl||c.v<1.5)continue;const dx=c.x-x,dz=c.z-z,fw=dx*fx+dz*fz;if(fw<2||fw>14||Math.abs(dx*fz-dz*fx)>3.2||c.ux*fx+c.uz*fz<.6)continue;c.yield=Math.max(c.yield,1.1)}},
   putCar,slot,nearest,rejoin,drop,near,place,get want(){return want},
   phase:()=>sim.T%PHASE,go:ew=>{const p=sim.T%PHASE;return ew?p<GO:p>=18&&p<18+GO},left:ew=>{const p=sim.T%PHASE;return ew?GO-p:18+GO-p}};
  const since=ew=>{const p=sim.T%PHASE;return ew?p-GO:(p+PHASE-32)%PHASE};// seconds since that side turned red
