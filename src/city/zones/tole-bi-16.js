@@ -40,9 +40,9 @@ export const fronts=[[739.8,43.4,17],[781.2,43.4,27],[800,32.6,2],[844,42,5],[81
 /** bays where cars stand along the kerb: before 187, before 180 and 182, before 1 and 188 to 190, along the park */
 export const wide=[[at(741,16),at(796.5,16),at(794.4,23.1),at(743,23.1)],[at(741,-4),at(808,-4),at(805.4,-8.4),at(744,-8.4)],[at(884.5,-3),at(1013,-3),at(1010,-8.45),at(888,-8.45)],strip(900.9,905,5.5,12),[at(924.5,17),at(1016.4,17),at(1015,24.3),at(928,24.3)]];
 /** the raised strips between the two ways: a pointed nose at Zharokov, a gap to turn at a = 903 */
-const EAST_ISLE=[[848.4,4.7],[849.2,3.9],[899.6,3.9],[900.9,4.9],[900.9,9.4],[899.8,10.3],[866,10],[858,9.3],[852,7.2]],WEST_ISLE=[[905,4.5],[905.8,3.9],[1011,3.9],[1023.4,6.3],[1023.4,10.2],[905.8,10.25],[905,9.7]];
+const EAST_ISLE=[[848.4,4.7],[849.2,3.9],[899.6,3.9],[900.9,4.9],[900.9,9.4],[899.8,10.3],[866,10],[858,9.3],[852,7.2]],WEST_ISLE=[[905,4.5],[905.8,3.9],[1023.4,3.9],[1023.4,10.3],[905.8,10.25],[905,9.7]];
 /** only what lies over the asphalt; the strip of the map between them is paved by inlay, so that no grass grows through */
-export const ground=[[848.4,4.7,849.2,3.9,899.6,3.9,900.9,4.9,900.9,8.35,855.4,8.35,852,7.2],[905,4.5,905.8,3.9,1011,3.9,1023.4,6.25,960,6.5,935,6.55,909,6.85,905,6.85]].map(P=>[2,P.flatMap((v,i)=>i%2?[]:[at(v,P[i+1])])]);
+export const ground=[[848.4,4.7,849.2,3.9,899.6,3.9,900.9,4.9,900.9,8.35,855.4,8.35,852,7.2],[905,4.5,905.8,3.9,1023.4,3.9,1023.4,6.4,960,6.5,935,6.55,909,6.85,905,6.85]].map(P=>[2,P.flatMap((v,i)=>i%2?[]:[at(v,P[i+1])])]);
 /** no ditch on any picture of these two sides, and none on the median. Soil of the beds, then what is walked on. Short rings, four corners each */
 export const inlay=[
  ...[[849.6,900.4,6.3,10.2],[905,964,6.4,10.25],[964,1023.3,6.25,10.3]].map(q=>[2,strip(...q),null,true]),
