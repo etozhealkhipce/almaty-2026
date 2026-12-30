@@ -100,5 +100,5 @@ export function draw(kit){
   const F={nx:q.dir(g,0)[0],nz:q.dir(g,0)[2],at:(u,h,o)=>q.p(g*o,-g*u,h)};wallText(kit,F,text,0,7.55,.3,BLACK,{offset:.05,w:.17});
   const r=place(a-6.6*g,b+g*.5,90);if(!r)continue;r.B(S.met,0,0,7.55,.07,1.7,1,BLUE,true);for(const v of[-.45,.45]){r.B(S.met,g*.05,v,7.42,.03,.12,.5,WHITE,true);const m=[g*.07,v,7.95];r.Q(S.met,[[g*.07,v-.2*g,7.64],[g*.07,v+.2*g,7.64],m,m],[g,0],WHITE)}
  }
- noStopSign(place(268.8,16,90));lightPoster(place(268.4,24,0),{color:C('#2c6b46')});
+ noStopSign(place(268.8,16,90));lightPoster(place(268.4,24,90),{color:C('#2c6b46')});
 }
