@@ -5,11 +5,11 @@ export default {id:'mikro',box:[-11500,1700,-5600,7600],
  paving:[{o:[-9642,2071],u:[-.95335,.30185],a:[-2,398],b:[-60,60],band:[98,99]},
   /* west of Yassaui: old grey asphalt */{o:[-10481,2339],u:[-.95616,.29286],a:[14,440],b:[-60,60],band:[98,99]},
   /* Abai avenue between Yassaui and Taitory batyr: grey asphalt */{o:[-9770,4814],u:[-.9674,.25323],a:[14,505],b:[-60,60],band:[98,99]},
-  /* Abai avenue west of Yantarnaya: the red-brown slabs of the square over the metro, elsewhere old grey asphalt */{o:[-7672,3867],u:[-.80484,.5935],a:[-20,99.5],b:[4,64],band:[-99,99],pale:[.225,.15,.118]},{o:[-7672,3867],u:[-.80484,.5935],a:[99.5,347],b:[-60,60],band:[-99,99],pale:[.2,.193,.18]},{o:[-7672,3867],u:[-.80484,.5935],a:[2,99.5],b:[-60,4],band:[-99,99],pale:[.215,.207,.192]}],
+  /* Abai avenue west of Yantarnaya: the red-brown slabs of the square over the metro, elsewhere old grey asphalt */{o:[-7672,3867],u:[-.80484,.5935],a:[-20,99.5],b:[4,64],band:[-99,99],pale:[.225,.15,.118]},{o:[-7672,3867],u:[-.80484,.5935],a:[99.5,347],b:[-60,60],band:[-99,99],pale:[.2,.193,.18]},{o:[-7672,3867],u:[-.80484,.5935],a:[2,99.5],b:[-60,4],band:[-99,99],pale:[.215,.207,.192]},{o:[-7672,3867],u:[-.80484,.5935],a:[347,692],b:[-60,60],band:[-99,99],pale:[.2,.193,.18]}],
  nopark:[[-9736,2077,9],[-9735,2102,9],[-9803,2110,14],[-9812,2125,5],[-10000,2172,13],[-10564,2340,5],[-10580,2345,5],[-10741,2395,5],[-10777,2408,5]],
  // Abai avenue between Altynsarin and Yantarnaya: its cars stand in the bays that abaya-24.js describes, none on the lanes
- // Abai avenue, Utegen Batyr to Altynsarin: its cars stand in the bays that abaya-23.js describes, none on the lanes
- noslots:[[-7680,3530,-7340,3890],[-7380,3240,-7070,3570],[-10275,4775,-9790,5010]],
+  // Abai avenue, Utegen Batyr to Altynsarin: its cars stand in the bays that abaya-23.js describes, none on the lanes
+  noslots:[[-7680,3530,-7340,3890],[-8225,4040,-7950,4290],[-7380,3240,-7070,3570],[-10275,4775,-9790,5010]],
  // the same piece of Abai avenue is wider than on the map: four lanes each way, three beside the footbridge (abaya-32.js draws the asphalt)
  redraw:[{w:15,lanes:4,street:1,L:[[[-9804.9,4807.1],[-9838.7,4816.0],[-9911.1,4835.6],[-9945.8,4845.1],[-9981.4,4855.6]],[[-10097.0,4887.7],[-10144.3,4900.3],[-10164.3,4907.1]],[[-10199.4,4938.9],[-10153.3,4925.2],[-10133.2,4919.0],[-10095.1,4906.9]],[[-9877.4,4845.9],[-9831.0,4833.7],[-9798.4,4823.9],[-9779.4,4817.5]]]},
   {w:11.6,lanes:3,street:1,L:[[[-9981.4,4855.6],[-10008.2,4863.5],[-10097.0,4887.7]],[[-10164.3,4907.1],[-10171.8,4910.1],[-10193.5,4918.0]],[[-10095.1,4906.9],[-10001.0,4879.3],[-9877.4,4845.9]]]}],
