@@ -37,7 +37,7 @@ export const houses=[
 // ---------------------------------------------------------------- what the map does not have
 export const build=[
  // the shop of the filling station, north of the canopy
- {ring:[...at(190,46),...at(204,46),...at(204,36),...at(190,36)],kind:1,lv:1,h:4.3,k:3,sd:.4,wall:'#e4dfd3',shape:0,roof:'#8d8a84',shops:1,one:'tb12 fuel'}
+ {ring:[...at(190,46),...at(204,46),...at(204,36),...at(190,36)],kind:1,lv:1,h:4.3,k:3,sd:.4,wall:'#e4dfd3',shape:0,roof:'#8d8a84',shops:1}
 ];
 
 // ---------------------------------------------------------------- doors on the walls
@@ -110,9 +110,9 @@ export function draw(kit){
  // the filling station: canopy on four white posts, two islands with six pumps, a red price pole at the corner
  const q=thing(198,27);
  if(q){
-  q.B(S.trim,0,0,5.78,22.4,18.4,.26,CREAM);
-  q.B(S.met,0,0,5.42,22.5,18.5,.64,RED);
-  q.B(S.met,0,0,5.05,22.7,18.7,.1,WHITE);
+  q.B(S.trim,0,0,5.82,22.4,.26,18.4,CREAM);
+  q.B(S.met,0,0,5.42,22.5,.64,18.5,RED);
+  q.B(S.met,0,0,5.05,22.7,.1,18.7,WHITE);
   for(const u of[-9.4,9.4])for(const v of[-7.6,7.6]){q.rod(S.trim,[u,v,-.3],[u,v,5.15],.3,WHITE);q.post(u,v,.36)}
   for(const v of[-4,3]){
    q.B(S.trim,0,v,.11,16.5,.22,1.3,CREAM,false);
