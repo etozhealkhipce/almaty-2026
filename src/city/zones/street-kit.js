@@ -615,3 +615,61 @@ export function tinGable({S},W,{depth,eave,top,over=.5,color,face,rim=C('#d8cdb4
 export function hungSignal(q,h=6.1,g=-1){
  if(!q)return;const S=q.S,K=[.02,.022,.024];q.rod(S.met,[0,0,h+.4],[0,0,h+1.1],.03,K);q.B(S.met,0,0,h,.24,1,.36,K,true);for(let k=0;k<3;k++)q.B(S.met,g*.14,0,h+.3-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true);
 }
+// ---- parts met first on Tole bi between Baglanova and the Eastern bypass: the flyover with its bend
+/** a row of round pillars under a beam across a bridge. P = [[x, z, height of the underside over the sea], …] in one line, r = radius, out = how far the beam goes past the last pillars */
+export function pierRow(kit,P,{r=.7,out=1.1,color=C('#c2bfb6'),foot=C('#4d5052')}={}){
+ const {S,X,Z,y}=kit,{quad}=tools(kit),a=P[0],b=P.at(-1),L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],place=streetObjects(kit,(x,z)=>[x,z],u);if(!kit.here((a[0]+b[0])/2,(a[1]+b[1])/2))return;
+ for(const p of P){const q=place(p[0],p[1]);if(!q)continue;const h=p[2]-y(p[0],p[1]);turned(q,[[r+.08,-.4],[r+.08,.8]],foot,12);turned(q,[[r,.8],[r,h-.9]],color,12);q.post(0,0,r+.02)}
+ const Q=[[a[0]-u[0]*out,a[1]-u[1]*out,a[2]],...P.slice(1,-1),[b[0]+u[0]*out,b[1]+u[1]*out,b[2]]],f=(p,o,d)=>[p[0]+n[0]*o-X,p[2]-d,p[1]+n[1]*o-Z];
+ for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1];for(const g of[-1,1])quad(S.trim,f(p,g*.8,0),f(q,g*.8,0),f(q,g*.8,1),f(p,g*.8,1),[n[0]*g,0,n[1]*g],color);quad(S.trim,f(p,-.8,1),f(q,-.8,1),f(q,.8,1),f(p,.8,1),[0,-1,0],color.map(v=>v*.7))}
+ for(const[p,g]of[[Q[0],-1],[Q.at(-1),1]])quad(S.trim,f(p,-.8,0),f(p,.8,0),f(p,.8,1),f(p,-.8,1),[u[0]*g,0,u[1]*g],color);
+}
+/** a yellow board with a black arrow on a short post at the outside of a bend, read by those who ride along +u; side 1 = the road turns to +v. base = height of the edge of the road over the ground there */
+export function bendSign(q,{base=0,h=1.55,w=.72,side=1}={}){
+ if(!q)return;const S=q.S;q.rod(S.met,[0,0,Math.min(-.1,base-.3)],[0,0,base+h],.035,STEEL);q.B(S.met,0,0,base+h,.04,w,w,C('#dfa21a'),true);
+ for(const g of[-1,1])q.Q(S.met,[[-.03,-side*w*.28,base+h+g*w*.36],[-.03,-side*w*.02,base+h+g*w*.36],[-.03,side*w*.3,base+h],[-.03,side*w*.04,base+h]],[-1,0],DARK);
+}
+/** a mast at the nose where a side road leaves: a beam on two stays with a white board over each way, arrows and dark bars instead of names. Seen by those who ride along +u */
+export function laneBoards(q,{h=7,reach=4.6,w=3.4}={}){
+ if(!q)return;const S=q.S,post=[.6,.61,.6],white=[.7,.7,.68];q.B(S.met,0,0,h/2,.3,h+.2,.3,post,false);q.post(0,0,.24);q.rod(S.met,[0,-reach,h-.5],[0,reach,h-.5],.06,post);for(const g of[-1,1])q.rod(S.met,[0,0,h+.05],[0,g*reach*.75,h-.5],.02,post);
+ for(const g of[-1,1]){const m=g*(reach-w/2),f=(P,c)=>q.Q(S.met,P.map(([a,b])=>[-.16,m+a,h-1.25+b]),[-1,0],c);q.B(S.met,-.08,m,h-1.25,.1,1.35,w,post,true);f([[-w/2+.04,-.63],[w/2-.04,-.63],[w/2-.04,.63],[-w/2+.04,.63]],white);
+  const k=(P,c)=>q.Q(S.met,P.map(([a,b])=>[-.18,m+a,h-1.25+b]),[-1,0],c);
+  for(const b of[-.33,.3]){const l=b>0?1.7:2.1,x=g<0?.2:-.35;k([[x-l/2,b-.1],[x+l/2,b-.1],[x+l/2,b+.1],[x-l/2,b+.1]],DARK);const e=g<0?-w/2+.35:w/2-.4;
+   if(g<0){k([[e-.05,b-.2],[e+.05,b-.2],[e+.05,b+.05],[e-.05,b+.05]],DARK);k([[e-.15,b+.02],[e+.15,b+.02],[e,b+.23],[e,b+.23]],DARK)}else{k([[e-.2,b-.2],[e-.1,b-.24],[e+.12,b+.02],[e+.02,b+.08]],DARK);k([[e-.06,b+.17],[e+.17,b-.06],[e+.21,b+.22],[e+.21,b+.22]],DARK)}}}
+}
+// ---- parts met first on Tole bi between Sharipov and Muratbaev: the long five-storey slabs of shell stone of about 1970, screens of concrete honeycomb and piles of glazed loggias by turns
+/** a screen of concrete honeycomb on a wall of walls(): u = its middle, from h0 to h1, w wide, r = size of a cell. holes = [[u from the middle, height, width, height]] where people cut windows into it; slats = height up to which its right half is upright slats; deep = false: flat, for walls behind trees */
+export function honeyScreen({S},W,u,h0,h1,{w=6.4,r=.5,depth=.3,color=C('#b5a88e'),holes=[],slats=0,deep=true}={}){
+ const N=[W.nx,0,W.nz],D=[0,-1,0],t=.05,dx=r*Math.sqrt(3),dy=r*1.5,cols=Math.floor(w/dx),rows=Math.floor((h1-h0-r*.5)/dy),x0=u-cols*dx/2,dark=color.map(v=>v*.55);
+ const cut=(x,y)=>x<x0-.01||x>x0+cols*dx+.01||holes.some(o=>Math.abs(x-u-o[0])<o[2]/2+.1&&Math.abs(y-o[1])<o[3]/2+.1)||slats&&x>u&&y<slats;
+ const edge=(ax,ay,bx,by)=>{if(cut((ax+bx)/2,(ay+by)/2))return;const l=Math.hypot(bx-ax,by-ay),p=-(by-ay)/l*t,q=(bx-ax)/l*t;
+  S.trim.quad(W.at(ax-p,ay-q,depth),W.at(bx-p,by-q,depth),W.at(bx+p,by+q,depth),W.at(ax+p,ay+q,depth),N,null,color);
+  if(deep)S.trim.quad(W.at(ax-p,ay-q,.02),W.at(bx-p,by-q,.02),W.at(bx-p,by-q,depth),W.at(ax-p,ay-q,depth),D,null,dark)};
+ for(let j=0;j<rows;j++)for(let i=0;i<=cols;i++){const x=x0+(i+.5+(j%2?.5:0))*dx,y=h0+r+j*dy,p=k=>[x+Math.cos((k*60-90)*Math.PI/180)*r,y+Math.sin((k*60-90)*Math.PI/180)*r];
+  /* from left to right, so that the face below looks down */edge(...p(5),...p(0));edge(...p(0),...p(1));edge(...p(1),...p(2))}
+ if(slats)for(let k=1;k<=5;k++)W.B(S.trim,u+k*w/11,(h0+slats)/2,depth/2,.1,slats-h0,depth,color);
+ for(const e of[-1,1])W.B(S.trim,u+e*(cols*dx/2+.06),(h0+h1)/2,depth/2,.1,h1-h0,depth,color);
+ for(const[,y,,H]of holes)if(H>1.9)W.B(S.trim,u,y-H/2-.1,depth/2,cols*dx,.1,depth,color);
+}
+/** loggias one over the other, w wide, u = their middle: a parapet of stone slabs to every floor, above it what the tenants built, windows in white frames, boards of siding, a box of cold air here and there; a sheet of dark tin over the last. h0 = the lowest slab, fh = height of a floor */
+export function loggiaStack(kit,W,u,w,{h0=4,floors=4,fh=3.1,depth=1.2,rail=1.05,color=C('#c4b699'),cell=1.55,seed=0,roof=C('#4d4a47')}={}){
+ const {S}=kit,N=[W.nx,0,W.nz],T=[W.nz,0,-W.nx],F=[0,0,1,0,1,1,0,1],h=(i,j)=>hash(seed+i*3.5+u,j*7.5+w,71),SIDE=['#b9ab90','#a4967d','#cfc8b8','#8d7a62'].map(C),n=Math.max(1,Math.round((w-.2)/cell)),d=(w-.2)/n;
+ for(let j=0;j<floors;j++){const y=h0+j*fh,a=y+rail,b=y+fh-.16,tone=.88+.2*h(j,1);
+  W.B(S.trim,u,y+rail/2-.08,depth/2,w,rail+.16,depth,color.map(v=>v*tone));W.B(S.trim,u,(a+b)/2,(depth-.1)/2,w-.08,b-a+.16,depth-.1,SIDE[h(j,2)*4|0]);
+  W.B(S.trim,u,y-.12,depth/2,w+.06,.12,depth+.05,color.map(v=>v*.6));
+  for(let i=0;i<n;i++){const x=u-w/2+.1+i*d,q=h(i+9,j+3);if(q>.8)continue;const g=.75+.5*h(i,j+20),c=[.085*g,.105*g,.125*g];S.gl.quad(W.at(x+.05,a+.06,depth-.07),W.at(x+d-.05,a+.06,depth-.07),W.at(x+d-.05,b,depth-.07),W.at(x+.05,b,depth-.07),N,F,c)}
+  for(const e of[-1,1]){if(h(e+5,j+30)>.7)continue;const x=u+e*(w/2-.01),[p,q]=e>0?[depth-.15,.2]:[.2,depth-.15];S.gl.quad(W.at(x,a+.06,p),W.at(x,a+.06,q),W.at(x,b,q),W.at(x,b,p),T.map(v=>v*e),F,[.08,.1,.12])}
+  if(h(j,40)<.6){const x=u+(h(j,41)-.5)*(w-1.4);W.B(S.met,x,y+rail-.42,depth+.17,.82,.56,.3,[.5,.5,.48])}}
+ W.B(S.met,u,h0+floors*fh+.02,depth/2+.1,w+.36,.1,depth+.4,roof);
+}
+/** the way down to an underpass: slabs of cream metal, a leaning portal at the open end, a flat roof over the stairs. q = its middle, g = 1 when the stairs go down towards +u. Solid only with a fence of kind 5 round it */
+export function underpassHall(q,{l=7,w=3.4,h=2.8,g=1,color=C('#cfc4a6'),seam=C('#8f8468')}={}){
+ if(!q)return;const S=q.S,u=v=>v*g;
+ for(const e of[-1,1]){q.B(S.trim,0,e*w/2,h/2-.1,l,h+.2,.2,color,false);for(let k=1;k<5;k++)q.B(S.trim,0,e*(w/2+.105),k*h/5,l-.06,.03,.02,seam);
+  const v=e*(w/2+.16),f=y=>[-l/2-1.3+y*.42,-l/2+.3+y*.3];for(let i=0;i<8;i++){const a=i*(h+.5)/8,b=a+(h+.5)/8-.03,[p,r]=f(a),[s,t]=f(b);for(const o of[1,-1])q.Q(S.trim,[[u(p),v+o*.05,a],[u(r),v+o*.05,a],[u(t),v+o*.05,b],[u(s),v+o*.05,b]],[0,o],color)}
+  const[p]=f(0),[s]=f(h+.5);q.Q(S.trim,[[u(p),v-.05,0],[u(p),v+.05,0],[u(s),v+.05,h+.5],[u(s),v-.05,h+.5]],[-g,0],seam)}
+ q.B(S.trim,0,0,h+.25,l+.7,.5,w+.6,color);q.B(S.trim,u(l/2-.1),0,h/2,.2,h,w,color,false);
+ q.Q(S.met,[[u(-l/2+.2),-w/2+.1,.03],[u(l/2-.2),-w/2+.1,.03],[u(l/2-.2),w/2-.1,.03],[u(-l/2+.2),w/2-.1,.03]],[0,0,1],[.03,.036,.042]);
+ for(let k=0;k<5;k++)q.B(S.trim,u(-l/2+.4+k*.34),0,.05-k*.006,.3,.03,w-.24,C('#a5a49e').map(v=>v*(1-k*.17)),false);
+ q.rod(S.met,[u(-l/2-.3),0,.95],[u(l/2-1),0,.35],.03,STEEL);q.rod(S.met,[u(-l/2-.3),0,-.1],[u(-l/2-.3),0,.95],.03,STEEL);q.post(u(-l/2-.3),0,.08);
+}
