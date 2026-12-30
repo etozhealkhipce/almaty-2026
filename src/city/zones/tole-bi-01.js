@@ -16,14 +16,17 @@ export const houses=[
  // north side, west to east: 31 institute (two storeys, arched windows, cornice, flat grey roof), 29 consulate, 27 library
  [-44.5,340.6,{kind:4,lv:2,h:7.4,k:1,sd:.8,wall:'#d9ccad',shape:0,roof:'#9a9ea1'}],
  [40.7,349.6,{kind:4,lv:1,h:4.25,k:1,sd:.45,wall:'#d8c8a6',shape:1,roof:'#93442f'}],
+ // the low house in the yard behind 29: no photograph shows it, so plain pale plaster like its neighbours
+ [5.5,315,{kind:4,lv:1,h:4.25,k:1,sd:.4,wall:'#d3cab4',shape:1,roof:'#a9abab'}],
  [132,300,{kind:4,lv:1,h:4.25,k:1,sd:.8,wall:'#dfd2b4',shape:1,roof:'#7d3e2d'}],
  // the small exchange pavilion at Dostyk, kept
  [153.5,382.2,{kind:4,lv:1,h:4.25,k:8,sd:.35,wall:'#d6c3a4',shape:1,roof:'#5f6b62'}]
 ];
-/** dark metal fence on the walk before the consulate (gap at the gate) and before Tole Bi 40 (gap at the drive) */
+/** closed fence of dark green ribbed sheet on a stone plinth before the consulate (gaps at the drive and at the wicket), open bars and before Tole Bi 40 (gap at the drive) */
 export const fences=[
- {kind:0,h:1.7,P:[[27,360.7],[34,359.6],[40,359.5],[42,359.4]]},
- {kind:0,h:1.7,P:[[47,358.6],[50,358.5],[54,358.5],[58,357.5]]},
+ {kind:0,h:2.4,sheet:true,P:[[5,362.4],[12,361.9],[19.5,361.2]]},
+ {kind:0,h:2.4,sheet:true,P:[[25.3,360.5],[36,359.4],[42.4,358.9]]},
+ {kind:0,h:2.4,sheet:true,P:[[46.4,358.6],[56.6,357.6]]},
  {kind:0,h:1.7,P:[[-82,396.5],[-70,395.5],[-55,393.5],[-40,392.5],[-36,392.2]]},
  {kind:0,h:1.7,P:[[-20,390.5],[-10,389.5],[0,388.5],[16,387.5]]}
 ];
@@ -34,6 +37,8 @@ export const trees=[
 ];
 /** hedge along the walk before the library: x, z, height, tone */
 export const hedges=[];for(let x=84,i=0;x<=156;x+=1.55,i++)hedges.push([+x.toFixed(2),+(355.6-.11*(x-84)).toFixed(2),+(.95+.14*(.5+.5*Math.sin(i*1.7))).toFixed(2),0]);
+/** lamps the map puts into a trunk: from x, z to x, z, along the same strip into the gap between two trees */
+const lampMoves=[[-52.04,387.43,-48.55,387.12]];
 /** shop fronts of Tole Bi 24v (x, z, along x, along z, kind); kinds only, no names */
 export const shops=[[68.6,386.44,-.08,-1,'convenience'],[64.3,386.79,-.08,-1,'cafe'],[60,387.14,-.08,-1,'pharmacy']];
 const inRing=(x,z,P)=>{let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>z)!==(P[j+1]>z)&&x<(P[j]-P[i])*(z-P[i+1])/(P[j+1]-P[i+1])+P[i])c=!c;return c};
@@ -51,5 +56,6 @@ export function centreFix(W){
  const T=W.trees.slice();for(const[x,z,h]of trees)if(!T.some(t=>Math.hypot(t[0]-x,t[1]-z)<1))T.push([x,z,h,0]);
  const S=(W.shrubs||[]).filter(s=>!(s[0]>=83&&s[0]<=157&&s[1]>=343&&s[1]<=357)).concat(hedges.map(h=>h.slice()));
  const P=W.shops.slice();for(const s of shops){let bi=-1,bd=5;for(let i=0;i<B.length;i++){const d=segD(s[0],s[1],B[i].P);if(d<bd){bd=d;bi=i}}if(bi>=0&&!P.some(q=>Math.hypot(q[0]-s[0],q[1]-s[1])<2))P.push([s[0],s[1],s[2],s[3],s[4],bi])}
- return{...W,buildings:B,fences:F,trees:T,shrubs:S,shops:P};
+ const LA=(W.lamps||[]).map(l=>{const m=lampMoves.find(m=>Math.hypot(l[0]-m[0],l[1]-m[1])<.5);return m?[m[2],m[3],...l.slice(2)]:l});
+ return{...W,buildings:B,fences:F,trees:T,shrubs:S,shops:P,lamps:LA,sheets:fences.filter(f=>f.sheet).map(f=>f.P.flat())};
 }
