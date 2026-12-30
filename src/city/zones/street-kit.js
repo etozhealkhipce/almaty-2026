@@ -9,10 +9,11 @@
 // streetObjects(kit, at, tangent): local axes for gatePost, raisedBoom and gateway (drive-through portal).
 // roadFrame(kit, left, right, options): two posts and a lattice truss, optionally with a no-entry sign.
 import {B,L,P,F,M} from './kit.js';
-import {C,tools,WHITE as ivory} from './republic-parts.js';
+import {C,r2,tools,WHITE as ivory} from './republic-parts.js';
 import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
 import {NAMES} from '../../buildings.js';
 import {letters} from '../../landmarks/parts.js';
+import {frame,rect,vol,plain} from './tall-kit.js';import {bit,BIT} from '../../bits.js';
 import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash} from '../series.js';
 export {walls} from './opera-kit.js';
 export {frame,rect,vol,pen} from './tall-kit.js';
@@ -545,4 +546,33 @@ export function cameraArm(q,{reach=8,h=6.6,cams=[],bus,side=-1,g=-1,color=[.5,.5
 export function lowWall(place,a0,a1,c,{h=.55,w=.32,step=3,color=C('#b9b5aa')}={}){
  const n=Math.max(1,Math.round((a1-a0)/step)),l=(a1-a0)/n;
  for(let i=0;i<n;i++){const q=place(a0+(i+.5)*l,c);if(!q)continue;const k=.84+.2*(.5+.5*Math.sin(i*2.7+a0));q.B(q.S.trim,0,0,h/2-.1,l-.015,h+.2,w,color.map(v=>v*k));q.B(q.S.trim,0,0,.03,l,.2,w+.02,color.map(v=>v*k*.66))}
+/** a new panel house of one stair: painted upright strips, the middle steps forward, columns of loggias, blind dark ends, the stair tower with the door on the yard side goes over the roof (Alma City, Tole bi 39). L, R = the corners of its front
+ *  as seen from outside, d = depth without the steps; ends = [left, right]: 1 where no other house adjoins. Gives the volumes for `build` and draw(kit): loggias and the yellow gas pipe */
+export function loggiaBlock(L,R,{d=13.3,lv=10,h=31,main='#b5654c',pale='#a3a29e',dark='#5c5e61',roof='#77766f',far='#ad7a68',ends=[0,0]}={}){
+ const w=frame(L,R,d),W=w.w,{A,B:D}=w,build=[],bays=[],fh=(h-1)/lv,put=(u0,u1,b0,b1,wall,top=h,o)=>build.push(vol(w,rect(u0-A,u1-A,b0,b1),top,lv,11,wall,{kind:3,sd:.8,balconies:false,shops:0,entrances:[],roof,...o})),
+  blind=(u0,u1,b0,b1,wall,top)=>build.push(vol(w,plain(u0-A,u1-A,b0,b1),top,lv,4,wall,{kind:3,balconies:false,shops:0,entrances:[],roof})),
+  /* a pale strip a hand before the wall with loggias on it; side 1 front, -1 yard */strip=(side,u0,u1,out,n=1)=>{const b=side*(D+out);put(u0,u1,Math.min(b-side*.6,b+side*.17),Math.max(b-side*.6,b+side*.17),pale,h-.5);const l=(u1-u0)/n;for(let i=0;i<n;i++)bays.push([side,u0+(i+.5)*l,l-.24,out+.17])};
+ put(0,W,-D,D,main,h,{far:{k:11,lv,h,wall:far}});put(10.8,W-10.7,D,D+2.5,main,h-.05);put(7.4,W-6.8,-D-1.1,-D,main,h-.05);
+ put(7.1,10.8,D,D+1.25,dark,h-.3);put(W-10.7,W-7,D,D+1.25,dark,h-.3);
+ put(16.2,19.9,-D-2.8,-D-1.1,pale,h-.1,{entrances:[r2(w.at(18.05-A,-D-2.8))]});blind(16.4,19.7,-D-2.6,-D+2.4,pale,h+2.2);
+ strip(1,W/2-3.7,W/2+3.7,2.5,2);strip(-1,9.2,13.8,1.1);strip(-1,W-13.2,W-8.8,1.1);
+ ends.forEach((on,i)=>{if(!on)return;const s=u=>i?W-u:u,o=(a,b)=>[Math.min(s(a),s(b)),Math.max(s(a),s(b))];blind(...o(-.2,1.2),-D+.05,D-.05,dark,h-.35);for(const side of[1,-1])strip(side,...o(-.1,3.3),0)});
+ return{build,w,draw(kit){const{S,X,Z,here,hash,rod}=kit;if(!here(...w.c))return;const H=tools(kit).house(...w.c);if(!H)return;const at=(a,b,y)=>{const q=w.at(a,b),x=q[0]-X,z=q[1]-Z;return[x,H.y(x,z,y),z]};
+  for(const[s,u,l,o]of bays)for(let f=1;f<lv;f++){const p=at(u-A,s*(D+o),.7+f*fh-.17),r=hash(w.c[0]+u*3+f*7,w.c[1]+s*5+f,61),q=hash(w.c[0]+u+f*3,w.c[1]-f*5,62),e={A:[p[0],p[2]],t:w.t.map(v=>v*s),N:w.n.map(v=>v*s)},c=q<.55?[.5,.5,.48]:q<.8?[.33,.33,.325]:[.075,.08,.085];
+   r<.6?bit(S.bits,e,0,p[1],l,fh-.14,.95,c,BIT.glazed,q,3):bit(S.bits,e,0,p[1],l,1.12,.95,c,BIT.open,q)}
+  ends.forEach((on,i)=>{if(!on)return;const a=(i?1:-1)*(A+.28),Y=[.62,.4,.05];rod(S.met,at(a,-D+.4,3.6),at(a,D-.4,3.6),.04,Y);rod(S.met,at(a,D-1,3.6),at(a,D-1,-.4),.04,Y)})}};
+}
+
+// ---- parts met first on Tole bi between Ormanov and Baglanova: the lamps of the flyover
+/** two round baskets of flowers on curved arms at a lamp in the middle of a road. place = streetObjects(…), a, b = where the lamp stands, base = height of its foot over the ground there, h = height of the arms */
+export function flowerBaskets(place,a,b,base=0,{h=2.7,out=1,r=.42}={}){
+ const m=place(a,b);if(!m)return;const y=base+h;
+ for(const g of[-1,1]){m.rod(m.S.met,[0,0,y-.75],[0,g*out*.7,y-.35],.028,STEEL);m.rod(m.S.met,[0,g*out*.7,y-.35],[0,g*out,y-.02],.028,STEEL);m.rod(m.S.met,[0,0,y-.05],[0,g*out,y-.05],.022,STEEL);
+  const q=place(a,b+g*out);if(!q)continue;turned(q,[[r*.35,y],[r*.9,y+.28]],[.09,.075,.055],8);turned(q,[[r*.9,y+.28],[r*1.2,y+.4],[r*.8,y+.62],[.02,y+.72]],[.07,.13,.035],8);
+  for(let k=0;k<7;k++){const t=k*.9+g,e=r*(k%2?.95:.6);q.B(q.S.trim,Math.cos(t)*e,Math.sin(t)*e,y+(k%2?.5:.66),.13,.1,.13,k%3?[.5,.035,.05]:[.6,.2,.3],true)}}
+}
+/** a mast with a straight beam over both ways and pairs of cameras at its ends. base = height of its foot over the ground */
+export function cameraMast(q,{base=0,h=8.2,reach=4.4}={}){
+ if(!q)return;const S=q.S,Y=base+h;q.rod(S.met,[0,0,base-.1],[0,0,Y+.35],.12,STEEL);q.rod(S.met,[0,-reach,Y],[0,reach,Y],.07,STEEL);
+ for(const g of[-1,1])for(const v of[reach-.2,reach-1.5]){q.rod(S.met,[0,g*v,Y],[0,g*v,Y+.4],.03,STEEL);q.B(S.met,0,g*v,Y+.5,.62,.26,.3,[.33,.34,.34],true);q.B(S.met,g*.33,g*v,Y+.5,.04,.2,.24,DARK,true)}
 }
