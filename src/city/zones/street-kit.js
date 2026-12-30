@@ -1056,3 +1056,20 @@ export function gasCabinet(q,{l=4.6,w=3.4,color=C('#d9a92a')}={}){
  for(const u of[-.57,.57])for(const s of[-1,1]){q.B(S.met,u,s*.59,1.15,1.04,1.7,.03,color.map(v=>v*.88));q.B(S.met,u,s*.61,1.75,.5,.3,.03,color.map(v=>v*.4))}
  const P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[u*(l/2-.1),v*(w/2-.1)]);P.forEach((p,i)=>{const e=P[(i+1)%4],n=Math.round(Math.hypot(e[0]-p[0],e[1]-p[1])/1.1);for(const h of[.55,1.2])q.rod(S.met,[...p,h],[...e,h],.03,color);for(let k=0;k<n;k++){const u=p[0]+(e[0]-p[0])*k/n,v=p[1]+(e[1]-p[1])*k/n;q.rod(S.met,[u,v,.1],[u,v,1.2],.03,color)}q.post(...p,.1)});
 }
+/** where a side street may only turn: a red and white triangle "give way", a blue disc with a bent white arrow, a white plate with a camera and a dark foot; seen from u*g. turn: 1 right, -1 left, 0 without the disc */
+export function yieldSign(q,{h=3.1,g=1,w=.9,turn=1,plate=true}={}){
+ if(!q)return;const S=q.S,ivory=[.72,.72,.7],blue=C('#1553a8'),red=C('#c22a24'),e=g*.05,r=w*.42;
+ q.rod(S.met,[0,0,-.2],[0,0,h+w*.42],.035,STEEL);q.post(0,0,.09);
+ const f=(P,y,c,o)=>{const T=P.map(([a,b])=>[e+g*o,-a*g,y+b]);q.Q(S.met,T,[g,0],c)},tri=(k,y,c,o)=>f([[-k,k*.58],[0,-k*1.15],[k,k*.58],[k,k*.58]],y,c,o);
+ q.B(S.met,0,0,h,.03,.12,w*.5,STEEL,true);tri(w*.5,h,red,.02);tri(w*.34,h,ivory,.03);
+ const back=(P,y)=>q.Q(S.met,P.map(([a,b])=>[e-g*.01,-a*g,y+b]),[-g,0],STEEL);back([[-w*.5,w*.29],[0,-w*.575],[w*.5,w*.29],[w*.5,w*.29]],h);
+ let y=h-w*.62-r;
+ if(turn){for(const[R,c,o]of[[r,ivory,.02],[r*.93,blue,.03]])for(let k=0;k<12;k++){const t=k*Math.PI/6,u=t+Math.PI/6;f([[0,0],[Math.cos(t)*R,Math.sin(t)*R],[Math.cos(u)*R,Math.sin(u)*R],[Math.cos(u)*R,Math.sin(u)*R]],y,c,o)}
+  back([[-r*.7,-r*.7],[r*.7,-r*.7],[r*.7,r*.7],[-r*.7,r*.7]],y);
+  const m=P=>f(P.map(([a,b])=>[a*r*turn,b*r]),y,ivory,.04);m([[-.5,-.6],[-.28,-.6],[-.28,.2],[-.5,.2]]);m([[-.5,.02],[.2,.02],[.2,.24],[-.5,.24]]);m([[.2,-.16],[.62,.13],[.2,.42],[.2,.42]]);y-=r+.45}
+ if(plate){q.B(S.met,g*.03,0,y,.03,.8,.52,ivory,true);f([[-.24,-.38],[.24,-.38],[.24,-.24],[-.24,-.24]],y,DARK,.01);f([[-.12,-.14],[.12,-.14],[.12,.03],[-.12,.03]],y,DARK,.01);f([[-.17,.12],[.17,.12],[.12,.28],[-.12,.28]],y,C('#3f8a55'),.01)}
+}
+/** grey steel posts that keep cars off a pavement: place = streetObjects(…), P = [[along, across],…] */
+export function steelPosts(place,P,{h=.95,r=.07,color=[.36,.38,.39]}={}){
+ for(const[a,b]of P){const q=place(a,b);if(!q)continue;q.rod(q.S.met,[0,0,-.15],[0,0,h],r,color);q.B(q.S.met,0,0,h+.01,r*2.3,.05,r*2.3,color.map(v=>v*1.25),true);q.post(0,0,r+.03)}
+}
