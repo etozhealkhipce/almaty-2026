@@ -905,3 +905,57 @@ export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,
 export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
  W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
 }
+// ---- parts met first on Abai avenue between Yassaui and Taitory batyr: the footbridge over a wide street
+/** the steel of a footbridge over its deck (the deck itself is a strip of the map): two trusses with leaning struts, a railing of bars inside, plates along the edge, cross beams below, globes on the upper chord.
+ *  a, b = the ends of the middle line [x, z, height of the deck over the sea of the game], w = width of the deck */
+export function trussWalk(kit,a,b,{w=3.3,h=1.35,step=2.5,deep=1.1,color=C('#8d989c'),globes=12}={}){
+ const {S,X,Z,here,rod,bars}=kit,{quad}=tools(kit);if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;
+ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],N=2*Math.round(L/step/2),d=L/N,dark=color.map(v=>v*.62),place=streetObjects(kit,(x,z)=>[x,z],u);
+ const p=(t,v,e)=>[a[0]+u[0]*t+n[0]*v-X,a[2]+(b[2]-a[2])*t/L+e,a[1]+u[1]*t+n[1]*v-Z];
+ for(const s of[-1,1]){const v=s*w/2;rod(S.met,p(0,v,.1),p(L,v,.1),.08,color);rod(S.met,p(0,v,h),p(L,v,h),.08,color);
+  for(let i=0;i<N;i++){rod(S.met,p(i*d,v,i%2?h:.1),p((i+1)*d,v,i%2?.1:h),.05,color);if(i%6===0)rod(S.met,p(i*d,v,.1),p(i*d,v,h),.06,color)}
+  const o=v+s*.02,A=p(0,o,-deep-.03),B=p(L,o,-deep-.03),D=p(0,o,.12),E=p(L,o,.12);quad(S.met,...(s>0?[A,B,E,D]:[B,A,D,E]),[n[0]*s,0,n[1]*s],color.map(c=>c*.86));
+  const r=v-s*.16;bars.quad(p(0,r,.05),p(L,r,.05),p(L,r,1.12),p(0,r,1.12),[n[0]*s,0,n[1]*s],[0,0,L,0,L,1,0,1],dark)}
+ for(let i=0;i<=N;i+=2)rod(S.met,p(i*d,-w/2,-deep-.08),p(i*d,w/2,-deep-.08),.07,dark);
+ for(let t=globes/2,i=0;t<L;t+=globes,i++){const v=(i%2?1:-1)*w/2,c=p(t,v,h);rod(S.met,c,p(t,v,h+1),.03,dark);const x=c[0]+X,z=c[2]+Z,q=place(x,z);if(q)globe(q,c[1]-kit.y(x,z)+1.15,.2)}
+}
+/** a stair or landing under an arched roof of pale sheets: a = upper end, b = lower end of the middle line [x, z, height over the sea], w = width, wall = where the arch starts over the steps, rise = its height. steps draws treads over a sloping strip */
+export function barrelCover(kit,a,b,{w=3.4,wall=1.1,rise=1.5,step=2.4,color=C('#c3c8c8'),iron=C('#8d989c'),steps=true}={}){
+ const {S,X,Z,here,rod,box,bars}=kit,{quad}=tools(kit);if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;
+ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],k=Math.max(1,Math.round(L/step)),M=6;
+ const p=(t,v,e)=>[a[0]+u[0]*t+n[0]*v-X,a[2]+(b[2]-a[2])*t/L+e,a[1]+u[1]*t+n[1]*v-Z],arc=(t,j)=>{const f=Math.PI*j/M;return p(t,-Math.cos(f)*w/2,wall+Math.sin(f)*rise)};
+ for(let i=0;i<k;i++){const t0=L*i/k,t1=L*(i+1)/k,c=color.map(v=>v*(.9+.2*(i*5%3)/2));for(let j=0;j<M;j++){const f=Math.PI*(j+.5)/M,m=[-n[0]*Math.cos(f)*rise,Math.sin(f)*w/2,-n[1]*Math.cos(f)*rise],l=Math.hypot(...m),q=m.map(v=>v/l),P=[arc(t0,j),arc(t1,j),arc(t1,j+1),arc(t0,j+1)];quad(S.met,...P,q,c);quad(S.met,...[...P].reverse(),q.map(v=>-v),c.map(v=>v*.7))}}
+ for(let i=0;i<=k;i++){const t=L*i/k;for(let j=0;j<M;j++)rod(S.met,arc(t,j),arc(t,j+1),.035,iron);for(const s of[-1,1])rod(S.met,p(t,s*w/2,0),p(t,s*w/2,wall),.04,iron)}
+ for(const s of[-1,1]){rod(S.met,p(0,s*w/2,wall),p(L,s*w/2,wall),.04,iron);bars.quad(p(0,s*w/2,.05),p(L,s*w/2,.05),p(L,s*w/2,1),p(0,s*w/2,1),[n[0]*s,0,n[1]*s],[0,0,L,0,L,1,0,1],iron.map(v=>v*.7))}
+ if(steps){const m=Math.round(L/.6);for(let i=0;i<m;i++){const c=p((i+.5)*L/m,0,.03);box(S.trim,...c,u[0],u[1],.06,.07,w-.7,C('#7c7d7a'))}}
+}
+/** the support of a footbridge at the kerb: two round legs that lean apart along u under a cross head, on one block. h = underside of the deck over the ground */
+export function legPair(q,h,{spread=1,foot=1.35,r=.36,color=C('#a2a5a3')}={}){
+ if(!q)return;const S=q.S;q.B(S.trim,0,0,.12,foot*2+1.4,.6,1.5,C('#b4b2ab'),false);
+ for(const g of[-1,1]){q.rod(S.trim,[g*foot,0,.3],[g*spread,0,h-.5],r,color);q.post(g*foot,0,r+.1)}
+ q.B(S.met,0,0,h-.28,spread*2+1.5,.5,.7,C('#8d989c'),true);
+}
+// ---- parts met first on Abai avenue between Taitory batyr and Aitei batyr: a new quarter in stripes of colour
+/** stripes of colour over whole bays of a wall in style 11, cut out round its windows: S = [[bay from the left, from storey, to storey, colour], …]. The house needs sd:.73 (every third window wide, from either end, white insets) and lv, h as here.
+ *  low, foot = the lowest storeys of all other bays in one dark colour; open = bays with a column of open balconies, slab their colour */
+export function bayStripes(kit,W,S,{lv=9,h=28,low=0,foot=[.03,.028,.027],open=[],slab=foot,out=.045}={}){
+ if(!W)return;const {S:M}=kit,n=Math.max(1,Math.floor((W.L-.9)/2.9)),d=(W.L-.9)/n,f=(h-1)/lv,N=[W.nx,0,W.nz],{quad}=tools(kit),o0=W.at(0,0,0),e={A:[o0[0],o0[2]],t:[W.nz,-W.nx],N:[W.nx,W.nz]};
+ const R=(u0,u1,h0,h1,c)=>quad(M.trim,W.at(u0,h0,out),W.at(u1,h0,out),W.at(u1,h1,out),W.at(u0,h1,out),N,c);
+ const bay=(i,a,b,c)=>{const x=.45+i*d-(i?0:.45),y=.45+(i+1)*d+(i===n-1?.45:0),m=.45+(i+.5)*d,k=(i%3===1?1.1:.85)+.05,lo=a?.7+a*f:0,hi=b>=lv?h-.05:.7+b*f;R(x,m-k,lo,hi,c);R(m+k,y,lo,hi,c);
+  for(let j=a;j<=b;j++){const p=j===a?lo:.7+(j-1)*f+2.5,q=j===b?hi:.7+j*f+.45;if(q>p+.02)R(m-k,m+k,p,q,c)}};
+ const busy=new Set();for(const[i,a,b,c]of S)if(i<n){bay(i,a,Math.min(b,lv),c);if(!a)busy.add(i);else if(low&&a<low)busy.add(i),bay(i,0,a,foot)}
+ if(low)for(let i=0;i<n;i++)if(!busy.has(i))bay(i,0,low,foot);
+ for(const i of open)for(let j=1;j<lv;j++){const u=.45+(i+.5)*d,y=W.at(u,.7+j*f-.15,0)[1];bit(M.bits,e,u,y,2.5,1.12,1.05,j<low?foot:slab,BIT.open,.5)}
+}
+/** the yellow board that warns of blind walkers: a white plate with dark glasses and three dots on two legs. Seen from u*g */
+export function blindBoard(q,{g=-1,foot=2.1,w=1.1,h=1.9}={}){
+ if(!q)return;const S=q.S,t=foot+h/2,{f}=boardFace(q,g),dot=(x,y,r,o)=>{for(let k=0;k<8;k+=2){const p=a=>[x+Math.cos(a*Math.PI/4)*r,y+Math.sin(a*Math.PI/4)*r];f([[x,y],p(k),p(k+1),p(k+2)],DARK,o)}};
+ for(const s of[-1,1]){q.rod(S.met,[-g*.03,s*w*.34,-.2],[-g*.03,s*w*.34,t],.035,STEEL);q.post(0,s*w*.34,.08)}
+ q.B(S.met,0,0,t,.06,h,w,C('#e39a12'),true);const y=foot+h*.36;f([[-w*.42,y-.3],[w*.42,y-.3],[w*.42,y+.3],[-w*.42,y+.3]],WHITE,1);
+ for(const s of[-1,1])dot(s*.2,y,.13,2);f([[-.1,y+.02],[.1,y+.02],[.1,y+.07],[-.1,y+.07]],DARK,2);for(let k=0;k<4;k++){const v=foot+h-.24-k*.21,l=w*(k%2?.3:.38);f([[-l,v-.055],[l,v-.055],[l,v+.055],[-l,v+.055]],DARK,1)}
+}
+/** a railing of black steel between two points, a leaning cross in every bay: platforms of stops and kerbs of the wide avenues in the west. Solid only with a fence of kind 5 beside it */
+export function crossRail(kit,a,b,{h=1.1,step=1.5,color=[.022,.023,.025]}={}){
+ const {S,X,Z,here,y,rod}=kit,L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),p=(i,v)=>{const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n;return[x-X,y(x,z)+v,z-Z]};
+ if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;for(let i=0;i<=n;i++){rod(S.met,p(i,-.05),p(i,h),.035,color);if(i===n)break;for(const v of[.12,h-.03])rod(S.met,p(i,v),p(i+1,v),.03,color);rod(S.met,p(i,.12),p(i+1,h-.03),.022,color);rod(S.met,p(i,h-.03),p(i+1,.12),.022,color)}
+}
