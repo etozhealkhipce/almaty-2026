@@ -49,6 +49,8 @@ export const inlay=[
  walk([[5,-16.3],[100,-16.3],[100,-18.5],[5,-18.5]]),
  // before the houses on Zhunisov the strip under and behind the screens is paved up to the drive
  walk([[202,-12.8],[240,-13],[301.6,-12.7],[301.6,-15.9],[202,-15.6]]),
+ // the last metres of the sliver of paving between the ditches that piece 38 takes away
+ [0,R(box4(-2,13,33.6,35.2))],
  // from the doors in the stair towers to the drives of the yards
  ...[[134.8,-40.8,-49.5],[169.5,-46.3,-53.5],[216.6,-52.7,-61],[251.4,-58.2,-66],[324.8,-46.5,-53]].map(([a,b0,b1])=>walk(box4(a-1.2,a+1.2,b1,b0))),...[[153,156.8,-80.7],[223.8,227.6,-88.3],[245.4,249.7,-93]].map(([a0,a1,b])=>walk(box4(a0,a1,b-1.2,b+1.2))),
  // the forecourts of the little shops, down from the drive
