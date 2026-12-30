@@ -1,6 +1,6 @@
 // Zone koktobe, street by street: every street has a file of its own, this one only puts them together. Format: README.md here.
-import * as BE from './koktobe-begalin.js';import * as T46 from './tole-bi-46.js';
-const S=[BE,T46],all=k=>S.flatMap(s=>s[k]||[]);
+import * as BE from './koktobe-begalin.js';import * as T46 from './tole-bi-46.js';import * as T47 from './tole-bi-47.js';
+const S=[BE,T46,T47],all=k=>S.flatMap(s=>s[k]||[]);
 export const houses=all('houses'),build=all('build'),clear=all('clear'),ground=all('ground'),fences=all('fences'),trees=all('trees'),lamps=all('lamps'),cars=all('cars');
-export const wide=all('wide'),inlay=all('inlay'),moveStops=all('moveStops'),median=all('median'),marks=all('marks');
+export const wide=all('wide'),inlay=all('inlay'),moveStops=all('moveStops'),median=all('median'),marks=all('marks'),things=all('things');
 export const ways=(...a)=>S.forEach(s=>s.ways?.(...a)),draw=kit=>S.forEach(s=>s.draw(kit));
