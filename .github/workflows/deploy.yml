@@ -22,7 +22,9 @@ jobs:
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}/app
-          tags: type=raw,value=main-{{date 'X'}}-{{sha}}
+          tags: |
+            type=raw,value=main-{{date 'X'}}-{{sha}}
+            type=raw,value=last
       - uses: docker/build-push-action@v7
         with:
           push: true
