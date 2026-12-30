@@ -53,15 +53,15 @@ export const inlay=[
  // path from the pavement across the Aito lawn to the showroom door
  G(2,box4(47.5,50.8,-24.2,-8.2)),
  // path to the door of 15/12 and the paved apron before its north end
- G(2,box4(106.8,109.8,-17.8,-7.8)),G(2,box4(123,135.6,-16.8,-10)),
+ G(2,box4(106.8,109.8,-17.8,-7.8)),G(2,[[123,-10],[135.6,-10],[135.6,-17.6],[123,-17.9]]),
  // the forecourt before 15/4 and the strip from the pavement to its door
- G(2,box4(145.2,190,-16.8,-10.2)),G(2,box4(166.2,168.6,-10.2,-5.8)),
+ G(2,[[145.2,-10.2],[190,-10.2],[190,-15.7],[145.2,-17.5]]),G(2,box4(166.2,168.6,-10.2,-5.8)),
  // paved apron before the shops of Zheltoksan 24
- G(2,box4(50,84.8,10.0,16.7)),
+ G(2,[[50,10],[84.8,10],[84.8,17.8],[50,16.3]]),
  // forecourt of the hotel and walk along the kindergarten front from its gate
  G(2,[[190.8,12],[227.1,12],[227.1,17.5],[190.8,15.7]]),G(2,box4(159.3,168.3,29.2,31.7)),
  // paths along the north wing of Zheltoksan 22 to its entrances and out to the yard road
- G(2,box4(112.2,114.4,33.8,79.4)),G(2,box4(114.4,119,53.2,55.8))
+ G(2,[[112.4,33.8],[114.6,33.8],[114.6,79.2],[110.2,79.2]]),G(2,box4(114.4,119,53.2,55.8))
 ];
 export const clear=[
  [at(159.4,19.5),at(160.2,19.5),at(160.2,20.3),at(159.4,20.3)],
@@ -130,10 +130,10 @@ export function draw(kit){
  for(let i=0;i<5;i++){const q=place(15.05+i*3.7,-10.4);if(!q)continue;q.B(S.trim,0,0,.58,3.72,1.16,.26,[.64,.65,.62])}
  const qw=place(17,-10.15);if(qw)qw.B(S.met,0,.15,.74,1.8,.5,.05,[.04,.045,.05]);
  // ---- the white sign panel and green emblem of the showroom on the corner
- {const W=walls(kit,{h39:[at(45,-60),at(44.1,-23.9),at(47.6,-25.1)]}).h39;
+ {const W=walls(kit,{h39:[...at(45,-60),-1277.45,-1278.65,-1279.15,-1281.95]}).h39;
   if(W){W.B(S.trim,1.9,6.4,.12,2.6,4.6,.22,[.68,.69,.68]);W.B(S.met,1.9,8.3,.3,1.6,1.1,.06,[.04,.25,.13])}}
  // ---- the hotel: cream stone piers, belt and cornice, white fascia with a red sign, dark canopy
- {const W=walls(kit,{a:[at(208,25),at(227.05,17.45),at(190.85,15.65)]}).a;
+ {const W=walls(kit,{a:[at(208,25),-1260.35,-1465.4,-1257.45,-1429.2]}).a;
   if(W){const st=[.66,.6,.48],u=227.05-207.5;
    for(const e of[.55,W.L-.55])W.B(S.trim,e,10,.14,1,20,.28,st);
    W.B(S.trim,W.L/2,4.35,.12,W.L+.4,.35,.24,st);
@@ -143,7 +143,7 @@ export function draw(kit){
    for(const e of[-1.2,0,1.2])W.B(S.met,u+e,4.8,1.06,.3,.28,.04,[.78,.6,.12]);
    W.B(S.met,u,3.75,.95,5.8,.22,1.9,[.18,.2,.21])}}
  // ---- 15/12: white corner panel with a green sign, white fascia and blue sign boards, roof frame
- {const W=walls(kit,{a:[at(108,-30),at(82.9,-18.3),at(134,-17.2)]}).a;
+ {const W=walls(kit,{a:[at(108,-30),-1276.95,-1317.8,-1282.55,-1368.6]}).a;
   if(W){
    W.B(S.trim,1.5,3.8,.12,2.8,7.6,.24,[.68,.69,.68]);
    W.B(S.met,1.5,6.4,.26,1.8,1.25,.06,[.05,.26,.14]);
@@ -153,7 +153,7 @@ export function draw(kit){
    rod(S.met,W.at(1.5,8.6,.35),W.at(W.L-1.5,8.6,.35),.04,STEEL);
    rod(S.met,W.at(1.5,8,.35),W.at(W.L-1.5,8,.35),.03,STEEL)}}
  // ---- 15/4: white fascia, green service band, white blank north bay with strip window, canopy, roof frame
- {const W=walls(kit,{a:[at(168,-32),at(147.4,-17.3),at(188.4,-15.8)]}).a;
+ {const W=walls(kit,{a:[at(168,-32),-1284.35,-1381.9,-1288.3,-1422.75]}).a;
   if(W){
    W.B(S.trim,W.L/2,10.2,.18,W.L,.9,.36,[.70,.71,.70]);
    W.B(S.met,10,6.6,.2,15,.7,.35,[.04,.24,.12]);
@@ -167,7 +167,7 @@ export function draw(kit){
    for(let u=2;u<W.L-1;u+=4.8)rod(S.met,W.at(u,10.5,.35),W.at(u,11.8,.35),.035,STEEL);
    rod(S.met,W.at(1.5,11.8,.35),W.at(W.L-1.5,11.8,.35),.04,STEEL)}}
  // ---- Zheltoksan 15: the silver ribbed band under the roof
- {const W=walls(kit,{a:[at(213,-28),at(191.5,-14),at(233.5,-12.4)]}).a;
+ {const W=walls(kit,{a:[at(213,-28),-1286.9,-1426.05,-1290.8,-1467.9]}).a;
   if(W){W.B(S.met,W.L/2,9.7,.2,W.L,.85,.4,[.47,.49,.5]);W.B(S.trim,W.L/2,10.25,.16,W.L,.3,.24,[.62,.63,.62])}}
  // ---- flags before the showrooms, the boom and the guard box at the drive a=144
  for(const [i,a] of [127,129.4,131.8,134.2].entries()){const q=place(a,-15.3);if(!q)continue;
