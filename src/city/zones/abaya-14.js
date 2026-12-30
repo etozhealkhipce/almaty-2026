@@ -154,7 +154,7 @@ export function draw(kit){
  // ---- the restaurant: a wide green band under the roof, white frames round tall windows, thin green posts
  for(const k of['joy','joyE','joyW']){const W=wall(k);if(!W)continue;W.B(M.met,W.L/2,6.9,.2,W.L+.4,1.7,.4,TEAL);W.B(M.trim,W.L/2,5.9,.24,W.L+.5,.18,.5,WALLW);for(let i=0,n=Math.round(W.L/2.4);i<=n;i++)W.B(M.trim,Math.min(W.L-.12,Math.max(.12,i*W.L/n)),2.9,.14,.24,5.8,.28,WALLW);if(k==='joy')sign(kit,W,6,6.4,6.9,{text:'РЕСТОРАН',color:TEAL,height:1.1,offset:.42,depth:.05})}
  // ---- frames with signs and lights before both crossings, their feet yellow under blue
- roadFrame(kit,at(19.5,-7),at(19.5,8.8));roadFrame(kit,at(354.4,30),at(354.4,44.6));
+ roadFrame(kit,at(19.5,-7),at(19.5,8.8));roadFrame(kit,at(354.4,29.5),at(354.4,44.6));
  for(const[b,n]of[[4.6,2],[-1.2,2]])plate(place(19.5,b),1,n);yellow(place(19.5,1.8),1);hungSignal(place(19.5,-4),6.4,1);
  for(const[b,n]of[[33.6,2],[40,2]])plate(place(354.4,b),-1,n);yellow(place(354.4,36.8),-1);hungSignal(place(354.4,42.6),6.4,-1);
  // ---- wires of the trolley buses on the lamp posts of both sides
