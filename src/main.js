@@ -173,7 +173,7 @@ document.addEventListener('pointerlockchange',()=>{if(!locked()){if(!ownUnlock&&
 function controls(){
  const free=on&&!ctx.ui.blocking,k=c=>keys[c]?1:0;
  let x=free?Math.max(-1,Math.min(1,k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'))):0,y=free?Math.max(-1,Math.min(1,k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown'))):0;
- if(!isTouch||input.steer===undefined){input.throttle=Math.max(0,y);input.brake=Math.max(0,-y);input.steer=-x}
+ input.throttle=Math.max(0,y);input.brake=Math.max(0,-y);if(!isTouch||input.steer===undefined)input.steer=-x;
  input.boost=input.run=free&&!!(keys.ShiftLeft||keys.ShiftRight);input.space=free&&!!keys.Space;input.wheelie=free&&!!keys.KeyQ;
  input.hop&&=free;camera.back=free&&(behind||!!keys.KeyG);
  const ya=camera.yaw,fx=-Math.sin(ya),fz=-Math.cos(ya);if(!isTouch||input.mx===undefined||input.mz===undefined){let mx=fx*y-fz*x,mz=fz*y+fx*x;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}input.mx=mx;input.mz=mz}}
