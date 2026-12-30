@@ -48,6 +48,8 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
  const path=itemsIn&&lensPath(itemsIn,view,gy);
  let yaw=player.a,orbit=0,pitch=0,idle=9,level=1,fp=false,dist=DIST[1],fov=60,T=0,shot=null,blend=0,kick=0,y=null,dodge=0,side=0,wantD=0,think=0,near=cam.near,hidden=0,shoulder=0,roll=0,lever=.45,ahead=1,pull=0,vWas=0,fast=0,fly=0,slipW=.6,free_=1,lurch=0,glance=0,auto=0,seated=1,tall=null,was=null,ox=0,oz=0,ovx=0,ovz=0,rx0=0,rz0=0,yawV=0;const hs=[0,0],fs=[60,0],ps=[0,0],gs=[0,0]/* gaze into the bend, + left */,ss=[0,0]/* slope of the way, + up */,os=[0,0],ts=[0,0]/* the way home after the mouse */;
  const pos={x:0,y:0,z:0},look={x:0,y:0,z:0};
+ let reverseT=0,reverseOrbit=false;
+ function releaseReverse(){reverseT=0;if(reverseOrbit){orbit=os[1]=0;reverseOrbit=false}}
  /** how far back along yaw a the camera can go before a wall. A trunk or a post is thin: it only counts when thinToo is set,
   *  otherwise every tree he rides past would throw the camera forward */
  function room(tx,tz,a,max,thinToo,wide=true){
@@ -60,7 +62,7 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
   return max}
  const api={/** true while he looks behind himself */back:false,get yaw(){return yaw+(player.base==='foot'?0:orbit)},get fp(){return fp},get level(){return level},
   /** mouse or finger movement in pixels */
-  look(dx,dy){if(player.base==='foot')yaw-=dx*.0032;else orbit=wrap(orbit-dx*.0032);pitch=clamp(pitch+dy*.0026,-.45,1.05);idle=0},
+  look(dx,dy){reverseOrbit=false;reverseT=0;if(player.base==='foot')yaw-=dx*.0032;else orbit=wrap(orbit-dx*.0032);pitch=clamp(pitch+dy*.0026,-.45,1.05);idle=0},
   cycle(){if(fp){fp=false}else level=(level+1)%DIST.length},
   first(){fp=!fp;orbit=0},
   /** a, b: {x,z} of the two talking. No arguments: back to the normal camera. */
@@ -72,12 +74,22 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
   shake(k){kick=Math.min(1,kick+k)},
   /** a short glance to the side something is coming at: 1 right, -1 left */
   nudge(s){lurch=s},
-  reset(){path?.reset();yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;free_=1;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=yawV=0;ps[0]=ps[1]=fs[1]=hs[1]=gs[0]=gs[1]=ss[0]=ss[1]=os[1]=ts[1]=0},
+  reset(){releaseReverse();path?.reset();yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;free_=1;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=yawV=0;ps[0]=ps[1]=fs[1]=hs[1]=gs[0]=gs[1]=ss[0]=ss[1]=os[1]=ts[1]=0},
   update(dt){
    seated=player.base==='foot'?0:player.base==='ride'?Math.min(1,seated+dt*(.3+seated*2.2)):1;// on the way into the saddle it turns behind him slowly
    T+=dt;idle+=dt;const p=player,base=p.base,sp=base==='ragdoll'?0:Math.abs(p.v),folder=base==='ride',rag=base==='ragdoll';
+   if(!folder||fp||api.back||shot)releaseReverse();
    if(base==='ride'){
-    if(idle>1.3&&Math.abs(p.v)>.6){os[0]=orbit;ts[0]=pitch;orbit=glide(os,0,RIDE.home,dt);pitch=glide(ts,0,RIDE.home,dt)}else os[1]=ts[1]=0;// it leaves softly and arrives softly
+    // S rolls along the negative bike axis. A fakie already follows its velocity through slip below.
+    reverseT=p.v<-.6&&!fp&&!api.back&&!shot&&!p.air&&!p.fakie&&!p.spun?reverseT+dt:0;
+    const home=idle>1.3&&sp>.6,backing=home&&reverseT>.18;
+    if(backing)reverseOrbit=true;
+    if(home||reverseOrbit){
+     // Stay on the nearer shoulder after a mouse pan. Finish coming home even if he stops.
+     os[0]=orbit;orbit=glide(os,backing?(orbit<-.08?-1.65:1.65):0,reverseOrbit?5:RIDE.home,dt);
+     if(reverseOrbit&&!backing&&Math.abs(orbit)+Math.abs(os[1])<.001)releaseReverse()}
+    else os[1]=0;
+    if(home){ts[0]=pitch;pitch=glide(ts,0,RIDE.home,dt)}else ts[1]=0;
     // follows the way he goes with a little delay: in a slide the machine turns across the picture, in the air it whirls in front of a quiet camera
     slipW+=((p.air>0?1:.62)-slipW)*ease(8,dt);const d=wrap(p.a-p.slip*Math.max(slipW,p.fakie||p.spun?1:0)-yaw);/* a turn in the air or rolling backwards: it keeps looking where he is going */const w=RIDE.turn*(Math.abs(d)>2.2?1.4:p.air>.3?.6:1)*(.25+.75*seated),j=yawV-d*w,e=Math.exp(-w*dt);yaw=wrap(yaw+d+e*(j*dt-d));yawV=e*(yawV-j*w*dt)}
    else{yawV=0;if(orbit){yaw=wrap(yaw+orbit);orbit=0}

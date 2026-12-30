@@ -1,4 +1,4 @@
-import earcut from 'earcut';import {TILE} from '../sim.js';
+import earcut from 'earcut';import {TILE} from '../sim.js';import {redrawTile} from './redraw.js';
 // Corrections of the ground of the map: `nudge`, `asphalt`, `wide`, `lawn`, `inlay` (README.md here). Shared by the picture (apply.js) and by the ground under the wheels (src/jolt/layers-worker.js), so that nobody rides over a kerb that is not drawn.
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
 // Free path ends on zebras: x, z, original strip height (guard against a rebake), hg.y at the joint.
@@ -71,10 +71,11 @@ function joined(T,X,Z,ring){
  for(const p of road)for(const r of p)for(let i=0,n=r.length;i<n;i+=2,k++){
   const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12,u=(ax+bx)/2,v=(az+bz)/2;
   if(u<x0||v<z0||u>x1||v>z1)continue;
-  if(on(u+ox,v+oz)&&on(u-ox,v-oz)){K.add(k);inner.add(k)}}
+  // the border of the tile is no edge: the asphalt goes on in the next one
+  if(on(u+ox,v+oz)&&on(u-ox,v-oz)||[ax+bx,az+bz].some(q=>q<.02||q>TILE*2-.02)){K.add(k);inner.add(k)}}
  T.noKerb=K}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
-export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
+export function level(T,X,Z,D){redrawTile(T,X,Z);const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(T.strips?.length) for(const [x,z,y,ground] of landings){
   const a=x-X,b=z-Z;if(a<0||a>TILE||b<0||b>TILE)continue;
   for(const {kind,cls,P} of T.strips)if(kind===0&&cls===7)for(const k of [0,P.length-3]){

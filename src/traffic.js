@@ -2,12 +2,15 @@
 // Cars live in a ring round the player (RING in street/source.js) and take their roads from a source, so the map may be streamed.
 //
 // A car c, for everybody else: {live, id (new number every time the slot gets a new car), ty 0..5 (LEN, HW in street/source.js), x,z, ux,uz (forward), v (m/s along ux,uz),
-//  vx,vz (true velocity, m/s, sideways motion included), tp (driver: calm, late, taxi, show, learner), brake, hold, haz (hazard lights)}.
+//  vx,vz (true velocity, m/s, sideways motion included), tp (driver: calm, late, taxi, show, learner), brake, hold, haz (hazard lights),
+//  sig (turn signal: -1 left, 1 right, 0 off), sigT (seconds since it was switched on)}.
 // The object itself is a stable reference as long as c.live stays true and c.id does not change.
 // c.ctl: somebody else drives it; it still counts as an obstacle. sim.rejoin(c) gives it back to the traffic.
 import {rng} from './util.js';
 import {createWorldSource,RING,LEN,HW,BUS} from './street/source.js';
 export {LEN,HW,BUS};
+/** the signal comes on this many metres (from the nose) before a corner */
+export const SIGNAL=28;
 export const PHASE=36,GO=14; // the lights: east-west 0-14 s, north-south 18-32 s, all red in between
 const CIRC=[[-1.42,0,1.42],[-1.42,0,1.42],[-1.15,0,1.15],[-2.75,-.92,.92,2.75],[-2.1,-.7,.7,2.1],[-4.75,-2.4,0,2.4,4.75]],RAD=[.96,.99,.92,1.27,1.08,1.3],AXLE=[1.42,1.4,1.25,2.12,1.75,2.76],TYRE=[.36,.37,.325,.448,.36,.512];
 /** v: speed, acc: how he pulls away, k: how close he follows, gap: metres left when standing, pat: seconds before he honks,
@@ -28,7 +31,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  const pickType=()=>{const q=R();return q<.36?0:q<.6?1:q<.73?2:q<.9?4:q<.95?3:5};
  const pickTemper=ty=>{if(BUS[ty])return'calm';const q=R();if(ty===4)return q<.65?'calm':'late';return q<.4?'calm':q<.6?'late':q<.8?'taxi':q<.89?(ty===2?'late':'show'):'learner'};
  let uid=0,want=0,scan=0,spawnT=0,rush=0,big=0,full=false,hour=null;const centre={x:src.start?.x??-45,z:src.start?.z??10};
- const blank=(i,ty)=>({pit:0,pv:0,rol:0,rv:0,st:0,off:0,ow:0,yaw:0,push:0,want:0,ty,i,id:0,x:1e6,z:1e6,ux:1,uz:0,v:0,vx:0,vz:0,vm:10,tp:'calm',wheel:R()*6,fade:0,live:false,ctl:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,pass:null,lead:null,gap:0,P:null,S:null,segs:null,bs:null,rl:null,rd:0,end:false,d:0,si:0,think:0,honk:0,fear:0,stall:0,tx:0,red:false,brake:false,bt:0,evade:0,weave:0,skid:0,gone:false,bn:0,flee:0,broken:0,lv:null,plate:0,seen:-1,kind:undefined,look:undefined,livery:0,dirt:0,paint:undefined});
+ const blank=(i,ty)=>({pit:0,pv:0,rol:0,rv:0,st:0,off:0,ow:0,yaw:0,push:0,want:0,ty,i,id:0,x:1e6,z:1e6,ux:1,uz:0,v:0,vx:0,vz:0,vm:10,tp:'calm',wheel:R()*6,fade:0,live:false,ctl:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,pass:null,lead:null,gap:0,P:null,S:null,segs:null,bs:null,rl:null,rd:0,end:false,d:0,si:0,think:0,honk:0,fear:0,stall:0,tx:0,red:false,brake:false,bt:0,evade:0,turns:[],turn:0,sig:0,sigT:0,sigK:0,weave:0,skid:0,gone:false,bn:0,flee:0,broken:0,lv:null,plate:0,seen:-1,kind:undefined,look:undefined,livery:0,dirt:0,paint:undefined});
 
  // ---------- routes: a car's way as one polyline with 1 m steps [x,z,ux,uz,limit], lengthened as it drives ----------
  const push=(c,L,a,b)=>{const P=c.P;if(b<=a)return;c.segs.push({L,p0:P.length,k0:a,p1:P.length+b-a});
@@ -41,14 +44,19 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   if(!tg){const e=Math.min(L.pts.length-1,Math.ceil(q.d+q.half+5));push(c,L,d,e);c.rd=e;if(e>=L.pts.length-1)c.end=true;return}
   const end=Math.max(d,Math.round(q.d-q.half-1.5));push(c,L,d,end);
   // the corner is where the two lane lines cross
-  const a=L.pts[end],k=Math.min(tg.lane.pts.length-2,Math.round(tg.k+L.w/2+2.5)),b=tg.lane.pts[k],den=a[2]*b[3]-a[3]*b[2]||1,u=((b[0]-a[0])*b[3]-(b[1]-a[1])*b[2])/den,cx=a[0]+a[2]*u,cz=a[1]+a[3]*u;let px=a[0],pz=a[1],acc=0;
+  const a=L.pts[end],k=Math.min(tg.lane.pts.length-2,Math.round(tg.k+L.w/2+2.5)),b=tg.lane.pts[k],den=a[2]*b[3]-a[3]*b[2]||1,u=((b[0]-a[0])*b[3]-(b[1]-a[1])*b[2])/den,cx=a[0]+a[2]*u,cz=a[1]+a[3]*u;const w=a[2]*b[3]-a[3]*b[2],turn={a:P.length,b:0,s:w>0?1:-1};let px=a[0],pz=a[1],acc=0;
   for(let i=1;i<=80;i++){const t=i/80,m=1-t,x=m*m*a[0]+2*m*t*cx+t*t*b[0],z=m*m*a[1]+2*m*t*cz+t*t*b[1],s=Math.hypot(x-px,z-pz);acc+=s;if(acc>=1){acc-=1;const l=s||1;P.push([x,z,(x-px)/l,(z-pz)/l,4.6])}px=x;pz=z}
-  c.rl=tg.lane;c.rd=k}
+  turn.b=P.length;c.turns.push(turn);c.rl=tg.lane;c.rd=k}
  const extend=(c,need)=>{for(let n=0;n<12&&!c.end&&c.P.length-c.d<need;n++)advance(c)};
  const stops=c=>{const b=[];if(!BUS[c.ty])return b;for(const[x,z,ux,uz]of src.busStops||[]){let m=1e9,n=0;for(let i=c.d|0;i<c.P.length;i++){const p=c.P[i],d=Math.hypot(p[0]-x,p[1]-z);if(d<m){m=d;n=i}}if(m<4.8&&c.P[n][2]*ux+c.P[n][3]*uz>.7)b.push(n)}return b.sort((p,q)=>p-q)};
  /** a fresh route from index k of lane L, with a few metres of it behind the car */
- function onLane(c,L,k){const a=Math.max(0,k-6);c.P=[];c.S=[];c.segs=[];c.si=0;c.end=false;c.rl=L;c.rd=a;c.d=k-a;extend(c,170);c.bs=stops(c);c.bn=c.P.length}
- function trim(c){const n=180;c.P.splice(0,n);c.d-=n;c.bn-=n;for(const s of c.S){s.d-=n;s.out-=n}c.S=c.S.filter(s=>s.out>0);c.si=0;for(const s of c.segs){s.p0-=n;s.p1-=n}c.segs=c.segs.filter(s=>s.p1>0);if(c.pass)c.pass.to-=n;for(let i=0;i<c.bs.length;i++)c.bs[i]-=n;}
+ function onLane(c,L,k){const a=Math.max(0,k-6);c.P=[];c.S=[];c.segs=[];c.turns=[];c.si=0;c.end=false;c.rl=L;c.rd=a;c.d=k-a;extend(c,170);c.bs=stops(c);c.bn=c.P.length}
+ function trim(c){const n=180;c.P.splice(0,n);c.d-=n;c.bn-=n;for(const s of c.S){s.d-=n;s.out-=n}c.S=c.S.filter(s=>s.out>0);c.si=0;for(const s of c.segs){s.p0-=n;s.p1-=n}c.segs=c.segs.filter(s=>s.p1>0);for(const t of c.turns){t.a-=n;t.b-=n}if(c.pass)c.pass.to-=n;for(let i=0;i<c.bs.length;i++)c.bs[i]-=n;}
+ /** the turn signal: for the next corner from SIGNAL metres before it until the car is round, else for a shift to the side (another lane, round an obstacle, past the rider).
+  *  Once on it stays for a moment, so that it blinks and does not flicker. A swerve at the last moment and a drunken line have no signal */
+ function signal(c,dt){while(c.turns.length&&c.d>c.turns[0].b)c.turns.shift();const t=c.turns[0],side=c.want-c.off;let s=0;
+  if(t&&t.a-c.d-LEN[c.ty]/2<SIGNAL){s=t.s;c.sigK=0}else if(!c.weave&&!(c.evade>0)&&!(c.dw>0)&&Math.abs(side)>(c.sig===Math.sign(side)?.2:.7)){s=Math.sign(side);c.sigK=1}else if(c.sigK>0){c.sigK-=dt;s=c.sig}
+  c.sigT=s&&s===c.sig?c.sigT+dt:0;c.sig=s}
  const segOf=c=>{for(const s of c.segs)if(c.d>=s.p0&&c.d<s.p1)return s;return null};
 
  // ---------- where the car stands ----------
@@ -100,7 +108,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  const crowded=(c,r)=>{for(const o of cars)if(o!==c&&o.live&&Math.hypot(o.x-c.x,o.z-c.z)<r+(BUS[o.ty]?5:0)+(BUS[c.ty]?5:0))return true;return false};
  const fits=(ty,L)=>!BUS[ty]||L.w>12&&L.outer&&!L.s?.park&&(L.to||!!L.next||L.pts.length>160);// the lanes of the city have no `to`
  function fresh(c,L,k,{v=7,fade=0,tp,room=14}={}){if(k<8||!L.next&&L.pts.length-k<40)return false;c.tp=tp||pickTemper(c.ty);onLane(c,L,k);
-  Object.assign(c,{v,off:0,ow:0,yaw:0,push:0,want:0,pit:0,pv:0,rol:0,rv:0,st:0,pass:null,lead:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,fear:0,stall:0,honk:0,ctl:null,evade:0,red:false,flee:0,broken:0,weave:0,think:R(),tx:12+R()*30,fade,gone:false});
+  Object.assign(c,{v,off:0,ow:0,yaw:0,push:0,want:0,pit:0,pv:0,rol:0,rv:0,st:0,pass:null,lead:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,fear:0,stall:0,honk:0,ctl:null,evade:0,red:false,sig:0,sigT:0,sigK:0,flee:0,broken:0,weave:0,think:R(),tx:12+R()*30,fade,gone:false});
   place(c);if(crowded(c,room)){c.live=false;c.x=c.z=1e6;return false}c.vm=(10.8+R()*3.8)*TEMPER[c.tp].v;c.live=true;c.id=++uid;c.vx=c.ux*v;c.vz=c.uz*v;return true}
  // places on the lanes round the player, one every 12 m: where a car may appear
  const canL=[],canK=[],JUMP=60,CLEAR=12;
@@ -127,7 +135,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  /** back into the traffic from wherever somebody else drove it: true when it is on a lane again */
  const rejoin=c=>{const q=nearest(c.x,c.z,4.8,c.ux,c.uz);if(!q||q.k<8||!q.L.next&&q.L.pts.length-q.k<45)return false;onLane(c,q.L,q.k);settle(c,c.x,c.z);const p=c.P[c.d|0];
   c.yaw=Math.atan2(p[2]*c.uz-p[3]*c.ux,p[2]*c.ux+p[3]*c.uz);c.ctl=null;c.hold=false;c.want=0;c.ow=0;c.pass=null;c.stuck=0;return true};
- const drop=c=>{Object.assign(c,{live:false,x:1e6,z:1e6,vx:0,vz:0,v:0,ctl:null,hold:false,haz:false,fade:0})};
+ const drop=c=>{Object.assign(c,{live:false,x:1e6,z:1e6,vx:0,vz:0,v:0,ctl:null,hold:false,haz:false,sig:0,fade:0})};
  const none=()=>{};
  const sim={obstacles:[],spring,kick,rocking,extra:src.extra||[],lit:src.lit,cars,parked,source:src,st:src.st||[],lanes:src.all||near,T:0,density:1,/* hour of the day, from the weather; null = no time of day */hour:null,jams:[],
   /** what the street module listens to: honk(c,why 'me'|'queue'|'front'), bump(c,speed) it ran into the rider, screech(c), stall(c), halt(c) a taxi stopped where it liked */
@@ -182,7 +190,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   // ---- sideways
   if(c.pass&&c.d>c.pass.to)c.pass=null;if(c.evade>0)c.evade-=dt;
   const o0=c.off;c.want=c.pass?c.pass.off:far?0:dodge(c);if(c.weave&&!c.want&&road(c,Math.sin(sim.T*2)*c.weave,8))c.want=Math.sin(sim.T*2)*c.weave;if(c.dw>0&&c.haz&&!c.pass)c.want=Math.max(c.want,.35);
-  const quick=c.evade>0,step=(quick?3.4:1.8)*Math.min(1,(c.v+(c.pass?.5:0))/(quick?6:4.5))*dt;c.off+=Math.max(-step,Math.min(step,c.want-c.off));
+  signal(c,dt);const quick=c.evade>0,step=(quick?3.4:1.8)*Math.min(1,(c.v+(c.pass?.5:0))/(quick?6:4.5))*dt;c.off+=Math.max(-step,Math.min(step,c.want-c.off));
   if(c.push){c.off+=c.push*dt;c.push*=Math.exp(-dt*4);if(Math.abs(c.push)<.02)c.push=0}if(Math.abs(c.off)<1e-3&&!c.want)c.off=0;c.ow=dt>0?(c.off-o0)/dt:0;if(c.yaw){c.yaw*=Math.exp(-dt*(.4+c.v*.5));if(Math.abs(c.yaw)<.002)c.yaw=0}
   // ---- off the stage: too far away, at the end of the world, or hopelessly stuck where it hardly matters
   const dist=Math.hypot(c.x-centre.x,c.z-centre.z);c.gone=!c.hold&&(dist>RING.car[2]-(full?60*rush:0)||c.stuck>32&&dist>40||c.stuck>75);

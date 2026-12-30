@@ -32,7 +32,7 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
  bs.forEach(b=>{b.e=planes[b.ix]});const cells=new Map();{// quarter the tile until a batch has at most 70 houses
   const cut=(l,x,z,s)=>{if(!l.length)return;if(l.length<=70||s<40){cells.set(x+','+z+','+s,l);return}s/=2;const q=[[],[],[],[]];for(const b of l)q[(b.cx>=x+s?1:0)+(b.cz>=z+s?2:0)].push(b);q.forEach((m,i)=>cut(m,x+(i&1)*s,z+(i>>1)*s,s))};cut(bs.filter(b=>!b.gone),0,0,TILE)}
  const at=a?(x,z)=>{const i=x/RES|0,j=z/RES|0;return x<0||z<0||i>=N||j>=N?0:a[j*N+i]}:null;
- const aprons=[],shops=new Map();if(a)for(const f of T.fronts){let l=shops.get(f.house);l||shops.set(f.house,l=[]);l.push([f.x,f.z,Math.cos(f.a),Math.sin(f.a),tab.shops[f.kind]||'_']);if(f.deco)l.at(-1).deco=true}
+ const aprons=[],shops=new Map();if(a)for(const f of T.fronts){let l=shops.get(f.house);l||shops.set(f.house,l=[]);l.push([f.x,f.z,Math.cos(f.a),Math.sin(f.a),tab.shops[f.kind]||'_']);if(f.deco||f.out)l.at(-1).deco=true}
  const F=[],roof=new Soup(),trim=new Soup(),met=new Soup(),gl=new Soup(),sign=new Soup(),frame=new Soup(),pane=new Soup(),bits=new Soup(),walls=new Map(),feet=[],/* the ground seen from the floor of a house */ground=(h,x,z)=>{const e=planes[h];return hg.y(x+X,z+Z)-e.a-e.gx*x-e.gz*z};
  const ek=(x,z,u,v)=>Math.fround(x)+','+Math.fround(z)+','+Math.fround(u)+','+Math.fround(v);
  for(const own of cells.values()){const L=new Batch();const W0=Math.min(...own.map(b=>b.x0))-6,W1=Math.max(...own.map(b=>b.x1))+6,V0=Math.min(...own.map(b=>b.z0))-6,V1=Math.max(...own.map(b=>b.z1))+6;for(const b of own)L.push(b);L.own=own.length;for(const b of bs)if(!b.gone&&b.x1>W0&&b.x0<W1&&b.z1>V0&&b.z0<V1&&!own.includes(b))L.push(b);
@@ -61,7 +61,7 @@ export function buildHouses(T,tab,hg,X,Z,a=null){
    else{if(!down(2.3,1.6,.42))for(let i=0;i<3;i++)B(trim,0,.07+i*.13,.75-i*.17,2.3,.18,1.5-i*.34,CONC);B(trim,0,1.7,.06,1.7,2.55,.12,tr);{/* two leaves of glass: the material draws the white frame at 0, 1 and 2 of uv, a box with uv in metres came out white */const e=be,P=(i,y)=>[e.ax+e.tx*(x+i)+nx*.145,y,e.az+e.tz*(x+i)+nz*.145];gl.quad(P(-.625,.5),P(.625,.5),P(.625,2.7),P(-.625,2.7),[nx,0,nz],[0,0,2,0,2,1,0,1],[.07,.075,.08])}B(trim,0,3.06,.6,2.2,.12,1.2,CONC)}owner.i=-1}}
  // the landing before a shop door lies at the height of the floor: where the ground is lower it gets a body and steps like every porch
   if(a)for(const[p,q,r]of aprons){const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,w=Math.hypot(q[0]-p[0],q[1]-p[1]),d=Math.hypot(r[0]-q[0],r[1]-q[1]);let bd=1e9,h=-1;for(const b of bs){if(b.gone||x<b.x0-3||x>b.x1+3||z<b.z0-3||z>b.z1+3)continue;const v=seg2(x,z,b.P);if(v<bd){bd=v;h=b.ix}}if(h<0)continue;owner.i=h;
-   porch({trim,met},planes[h],hg,X,Z,a,[x,z],[(q[0]-p[0])/w,(q[1]-p[1])/w],[(r[0]-q[0])/d,(r[1]-q[1])/d],w,d,.155,false,{door:(u,v)=>T.doors.some(o=>Math.hypot(o.x-u,o.z-v)<1.3)});owner.i=-1}
+   porch({trim,met},planes[h],hg,X,Z,a,[x,z],[(q[0]-p[0])/w,(q[1]-p[1])/w],[(r[0]-q[0])/d,(r[1]-q[1])/d],w,d,.155,false,{door:(u,v)=>T.doors.some(o=>Math.hypot(o.x-u,o.z-v)<1.3),out:T.fronts.some(o=>o.out&&Math.hypot(o.x-x,o.z-z)<2.6)});owner.i=-1}
  plinths(F,bs,T.doors,T.fronts);if(a){sills(trim.late=new Soup(),owner,F,bs,T.fronts,at);balconies(bits,owner,at)}
  return{feet,F,roof,trim,met,gl,sign,frame,pane,bits,planes,bs}}
 /** everything between ankle and handlebar height over the ground becomes solid in the raster; houses = so many of the planes belong to houses, the rest to things that already stand on the lawn */
