@@ -546,6 +546,7 @@ export function cameraArm(q,{reach=8,h=6.6,cams=[],bus,side=-1,g=-1,color=[.5,.5
 export function lowWall(place,a0,a1,c,{h=.55,w=.32,step=3,color=C('#b9b5aa')}={}){
  const n=Math.max(1,Math.round((a1-a0)/step)),l=(a1-a0)/n;
  for(let i=0;i<n;i++){const q=place(a0+(i+.5)*l,c);if(!q)continue;const k=.84+.2*(.5+.5*Math.sin(i*2.7+a0));q.B(q.S.trim,0,0,h/2-.1,l-.015,h+.2,w,color.map(v=>v*k));q.B(q.S.trim,0,0,.03,l,.2,w+.02,color.map(v=>v*k*.66))}
+}
 /** a new panel house of one stair: painted upright strips, the middle steps forward, columns of loggias, blind dark ends, the stair tower with the door on the yard side goes over the roof (Alma City, Tole bi 39). L, R = the corners of its front
  *  as seen from outside, d = depth without the steps; ends = [left, right]: 1 where no other house adjoins. Gives the volumes for `build` and draw(kit): loggias and the yellow gas pipe */
 export function loggiaBlock(L,R,{d=13.3,lv=10,h=31,main='#b5654c',pale='#a3a29e',dark='#5c5e61',roof='#77766f',far='#ad7a68',ends=[0,0]}={}){
