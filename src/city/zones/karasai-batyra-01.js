@@ -3,7 +3,7 @@
 // and KartaView 6211849 of October 2022; the corner house with the green drum from KartaView 6312889 of November 2022; the brick house Pushkin 64 (2005, eleven storeys) from the pages of a property site; number 34, the consistory of
 // 1914, from Vlast of February 2025. No picture was found of Pushkin 62 and 83, Valikhanov 84, 86 and 94, Karasai Batyr 36: their walls are a modest guess, their roofs come from Esri World Imagery, like spruces, parked cars and paving.
 // The walk was paved anew in 2025, no picture of that either: benches and lamps are ordinary ones. Format: README.md here.
-import {five,frame,rect,vol,pen,walls,door,bench,bin,streetLamp,fence,streetObjects,signalArm,raisedBoom,turned,towerFront,tinGable,mansard,archWindow,loggiaStack,awning,bentLoggias,guardBooth,pillarFence} from './street-kit.js';
+import {five,frame,rect,vol,pen,walls,door,bench,bin,streetLamp,fence,streetObjects,raisedBoom,turned,towerFront,tinGable,mansard,archWindow,loggiaStack,awning,bentLoggias,guardBooth,pillarFence} from './street-kit.js';
 import {C} from './tall-kit.js';
 const A0=[346,723],L=Math.hypot(415,39),U=[-415/L,39/L],N=[-U[1],U[0]],c2=v=>Math.round(v*100)/100;
 /** a = metres west of Zenkov street, b = metres north of the middle of Karasai Batyr */
@@ -136,6 +136,4 @@ export function draw(kit){
  for(const[p,q]of PILLARS)pillarFence(kit,at(p,-3.4),at(q,-3.4));
  for(const[a,b]of[[247.4,-6.6],[208.8,-6.9]])turned(place(a,b),[[1.75,0],[1.75,.42],[1.42,.42],[1.42,.05]],C('#a97b6d'),14);
  guardBooth(place(186.9,-14.4));raisedBoom(place(185.1,-12.6),C('#c9501e'));guardBooth(place(100.5,-12),{wall:C('#d3d1c9'),roof:C('#a9b4b0'),size:1.7});raisedBoom(place(100.2,-9.6,90),undefined,undefined,1);
- // ---- the lights of the crossing as on the drives of 2022: dark posts with a striped foot, one before each half of the avenue
- signalArm(place(147.6,-18.4,-90),6.2);signalArm(place(130.2,4.4,90),6.2);
 }
