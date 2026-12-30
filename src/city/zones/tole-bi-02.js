@@ -1,7 +1,7 @@
 // Valikhanov to Tulebaev. OSM footprints in the hand-built centre, keyed by world building id.
 // KartaView 6543113, 6312809, 6349993, 6312985 and 7764281 (2022–23), Commons aerial from Pushkin (2023).
 import { O, SHOP } from './kit.js';
-import { stalin, modern, shutters, door, fence } from './street-kit.js';
+import { stalin, modern, shutters, door, fence, centreKit, streetObjects, roadFrame, framePlate } from './street-kit.js';
 import { layPath, stopPad } from '../../square/streets.js';
 
 const looks=new Map([
@@ -41,6 +41,26 @@ const garden=fence([[-138,366.85],[-143.7,367.4],[-144.4,360.1]]);
 const trees=[[-260.6,386.45,16.3],[-281.8,388.4,14.7],[-310.6,391.05,17.4],
  [-356.2,394.8,15.2],[-316.1,415.37,16.2],[-334.3,416.47,14.6],[-341.1,417.07,17.7]];
 
+// Kunaev, KartaView 6312809 frames 2–5. The western carriageway is wider.
+const U=[.99603,-.089],at=(a,d)=>[-243.75+U[0]*a-U[1]*d,397.09+U[1]*a+U[0]*d];
+const frames=[[-20,10.75],[16,7.75]],feet=[],heads=[];
+for(const [a,w] of frames)for(const g of [-1,1]){
+ feet.push([...at(a,g*w),.43]);
+ heads.push([...at(a+g*.46,-g*1.85),Math.atan2(g*U[0],g*U[1])]);
+}
+function kunaev(chunk){
+ const kit=centreKit(chunk,-244,397,()=>true),place=streetObjects(kit,at,U);
+ for(const [a,w] of frames){
+  roadFrame(kit,at(a,-w),at(a,w),{bays:16,foot:[.21,.23,.24],legs:a<0?[.035,.16,.29]:[.32,.32,.31]});
+  for(const g of [-1,1]){
+   const q=place(a,-g*1.85);
+   q.B(q.S.met,g*.46,0,6.53,.28,1.22,.47,[.016,.019,.02],true);
+   if(a*g>0){framePlate(place(a,-g*2.85),'',{g});framePlate(place(a,-g*5),'lsr',{g})}
+   else framePlate(place(a,-g*5.5),'s',{g});
+  }
+ }
+}
+
 export function centreFix(W){
  const buildings=W.buildings.map(b=>{
   const look=looks.get(b.id);if(!look)return b;
@@ -59,5 +79,6 @@ export function centreFix(W){
  const lamps=W.lamps.map(l=>l[0]===-115.83?[-119.5,395.05,...l.slice(2)]:l[0]===-148.93?[-154.2,381.3,...l.slice(2)]:l);
  return {...W,buildings,shops,lamps,trees:W.trees.concat(trees.map(t=>[...t,0])),
   fences:W.fences.concat([garden.P.flat()]),sheets:[...W.sheets,garden.P.flat()],
-  busSigns:[...W.busSigns,sign],streetPosts:[...W.streetPosts,[sign[0],sign[1],.18]]};
+  extra:[...(W.extra||[]),kunaev],overheadEW:[...(W.overheadEW||[]),...heads],
+  busSigns:[...W.busSigns,sign],streetPosts:[...W.streetPosts,...feet,[sign[0],sign[1],.18]]};
 }
