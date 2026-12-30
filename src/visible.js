@@ -35,7 +35,7 @@ const DX=new Float64Array(BINS),DZ=new Float64Array(BINS);for(let i=0;i<BINS;i++
 export function createHorizon({reach=450}={}){
  const H=new Float32Array(RINGS*BINS),far=new Float32Array(BINS),
   // a bin where a house begins or ends: what part of it is filled from the right and from the left, how far off and how high. Two houses wall to wall fill it together
-  up=new Float32Array(BINS),upT=new Float32Array(BINS),upD=new Float32Array(BINS),dn=new Float32Array(BINS),dnT=new Float32Array(BINS),dnD=new Float32Array(BINS),sets=new Map(),E={x:1e9,y:0,z:0,near:0};let ver=0,ms=0,used=0,dirty=true,U=new Float64Array(64);
+  up=new Float32Array(BINS),upT=new Float32Array(BINS),upD=new Float32Array(BINS),dn=new Float32Array(BINS),dnT=new Float32Array(BINS),dnD=new Float32Array(BINS),sets=new Map(),one=new Float64Array(6),E={x:1e9,y:0,z:0,near:0};let ver=0,ms=0,used=0,dirty=true,U=new Float64Array(64);
  const put=(b,d,t)=>{const r=ring(d+1)+1;if(r<RINGS&&H[r*BINS+b]<t)H[r*BINS+b]=t};
  function house(A,o,n,ex,ez,h,D0){let a=turn(A[o]-ex,A[o+1]-ez),lo=a,hi=a,last=a;if(U.length<n+1)U=new Float64Array(n*2);U[0]=a;
   // unrolled round the eye: a house takes one closed interval of directions
@@ -66,14 +66,16 @@ export function createHorizon({reach=450}={}){
   /** the eye is here now; near = near plane of the lens */
   look(x,y,z,near=.1){if(dirty||Math.abs(x-E.x)+Math.abs(y-E.y)+Math.abs(z-E.z)>1e-4||near>E.near+.01||near<E.near-.5){E.x=x;E.y=y;E.z=z;E.near=near;build()}},
   /** true: nothing of the box can be seen */
-  hidden(x0,y0,z0,x1,y1,z1){const ax=x0-E.x,bx=x1-E.x,az=z0-E.z,bz=z1-E.z,nx=ax>0?ax:bx<0?bx:0,nz=az>0?az:bz<0?bz:0,d2=nx*nx+nz*nz;if(d2<R0*R0)return false;const d=Math.sqrt(d2),o=ring(d)*BINS;if(o<0)return false;const h=y1-E.y,mx=-ax>bx?-ax:bx,mz=-az>bz?-az:bz,t=h>0?h/d:h/Math.sqrt(mx*mx+mz*mz);
+  hidden(x0,y0,z0,x1,y1,z1){one[0]=x0;one[1]=y0;one[2]=z0;one[3]=x1;one[4]=y1;one[5]=z1;return api.box(one,0)},
+  /** the same for the six numbers of B from k on: numbers handed over one by one would each be an object on the heap, thousands a frame */
+  box(B,k){const x0=B[k],z0=B[k+2],x1=B[k+3],y1=B[k+4],z1=B[k+5],ax=x0-E.x,bx=x1-E.x,az=z0-E.z,bz=z1-E.z,nx=ax>0?ax:bx<0?bx:0,nz=az>0?az:bz<0?bz:0,d2=nx*nx+nz*nz;if(d2<R0*R0)return false;const d=Math.sqrt(d2),o=ring(d)*BINS;if(o<0)return false;const h=y1-E.y,mx=-ax>bx?-ax:bx,mz=-az>bz?-az:bz,t=h>0?h/d:h/Math.sqrt(mx*mx+mz*mz);
    // from the one to the other of the two corners that stand out to the sides
    return nx>0?nz>0?scan(o,turn(ax,bz),turn(bx,az),t):nz<0?scan(o,turn(bx,bz),turn(ax,az),t):scan(o,turn(ax,bz),turn(ax,az),t):nx<0?nz>0?scan(o,turn(ax,az),turn(bx,bz),t):nz<0?scan(o,turn(bx,az),turn(ax,bz),t):scan(o,turn(bx,az),turn(bx,bz),t):nz>0?scan(o,turn(ax,az),turn(bx,az),t):scan(o,turn(bx,bz),turn(ax,bz),t)},
   /** the same for something that stands at x,z: half its width, its top */
   behind:(x,z,w,top)=>api.hidden(x-w,0,z-w,x+w,top,z+w),H,RAD,BINS};return api}
 
-/** six planes (24 numbers, inside is positive): 0 the box is outside, 1 cut, 2 inside. m = metres of slack */
-const side=(F,n,m,x0,y0,z0,x1,y1,z1)=>{let r=2;for(let i=0;i<n;i+=4){const a=F[i],b=F[i+1],c=F[i+2],w=F[i+3]+m;if((a>0?a*x1:a*x0)+(b>0?b*y1:b*y0)+(c>0?c*z1:c*z0)+w<0)return 0;if((a>0?a*x0:a*x1)+(b>0?b*y0:b*y1)+(c>0?c*z0:c*z1)+w<0)r=1}return r};
+/** six planes (24 numbers, inside is positive) and the box of B from k on: 0 it is outside, 1 cut, 2 inside. m = metres of slack */
+const side=(F,n,m,B,k)=>{const x0=B[k],y0=B[k+1],z0=B[k+2],x1=B[k+3],y1=B[k+4],z1=B[k+5];let r=2;for(let i=0;i<n;i+=4){const a=F[i],b=F[i+1],c=F[i+2],w=F[i+3]+m;if((a>0?a*x1:a*x0)+(b>0?b*y1:b*y0)+(c>0?c*z1:c*z0)+w<0)return 0;if((a>0?a*x0:a*x1)+(b>0?b*y0:b*y1)+(c>0?c*z0:c*z1)+w<0)r=1}return r};
 const GAP=3000;// corners of triangles
 /** Draws of each mesh only the cells that are needed: one list for the picture, one for each cascade of the shadow. A mesh stays one draw: the first run of
  *  neighbouring cells goes the usual way through three, the others follow in one multi-draw while everything is still bound.
@@ -87,7 +89,7 @@ export function createCuller({gl,info,horizon}){const all=new Map(),md=gl.getExt
  const begin=(o,R)=>o.m.geometry.setDrawRange(R.s[0],R.n?R.c[0]:0);
  return{stat,horizon,get on(){return on},set on(v){on=v;ver=-1;eyeKey=''},
   /** C = cells(), X,Z = where the tile starts, yOf = lift of the ground under a box (the sheared centre) */
-  add(m,C,X=0,Z=0){const g=m.geometry,n=C.length/8,B=new Float64Array(n*6),box=[1e9,1e9,1e9,-1e9,-1e9,-1e9],a=new Int32Array(n*2);for(let i=0;i<n;i++){const o=i*8;a[i*2]=C[o];a[i*2+1]=C[o+1];for(let k=0;k<6;k++){const v=C[o+2+k]+(k%3===0?X:k%3===2?Z:0);B[i*6+k]=v;box[k]=k<3?Math.min(box[k],v):Math.max(box[k],v)}}
+  add(m,C,X=0,Z=0){const g=m.geometry,n=C.length/8,B=new Float64Array(n*6),box=new Float64Array([1e9,1e9,1e9,-1e9,-1e9,-1e9]),a=new Int32Array(n*2);for(let i=0;i<n;i++){const o=i*8;a[i*2]=C[o];a[i*2+1]=C[o+1];for(let k=0;k<6;k++){const v=C[o+2+k]+(k%3===0?X:k%3===2?Z:0);B[i*6+k]=v;box[k]=k<3?Math.min(box[k],v):Math.max(box[k],v)}}
    const I=g.index,o={m,n,a,B,box,full:g.drawRange.count===Infinity?(I||g.attributes.position).count:g.drawRange.count,cast:m.castShadow,bytes:I?I.array.BYTES_PER_ELEMENT:1,type:I?I.array.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT:0,main:list(n),sh:m.userData.casts!==false?[list(n),list(n)]:null,seen:new Uint8Array(n),at:-1,all:false,cur:null};whole(o,o.main);
    m.onBeforeRender=()=>{begin(o,o.main)};m.onAfterRender=()=>{rest(o,o.main)};if(o.sh){for(const R of o.sh)whole(o,R);m.onBeforeShadow=()=>{begin(o,o.cur||o.main)};m.onAfterShadow=()=>{if(o.cur)rest(o,o.cur)}}all.set(m,o);return o},
   remove(m){if(!all.delete(m))return;m.onBeforeRender=m.onAfterRender=m.onBeforeShadow=m.onAfterShadow=()=>{};m.layers.set(0)},
@@ -95,12 +97,12 @@ export function createCuller({gl,info,horizon}){const all=new Map(),md=gl.getExt
   /** once a picture: F = planes of the view. The horizon has looked already */
   update(F){const t0=performance.now();stat.cells=stat.drawn=stat.behind=0;V.set(F);
    for(const o of all.values()){const m=o.m;if(!m.visible)continue;const R=o.main;if(!on){whole(o,R);m.layers.set(0);continue}
-    const b=o.box,w=side(V,24,0,b[0],b[1],b[2],b[3],b[4],b[5]);R.n=0;if(w){/* most of the tiles are behind the first rows as a whole */if(o.at!==horizon.ver)o.all=horizon.hidden(b[0],b[1],b[2],b[3],b[4],b[5]);if(o.all){o.at=horizon.ver;o.seen.fill(2);stat.behind+=o.n;m.layers.set(1);continue}if(o.at!==horizon.ver){o.at=horizon.ver;o.seen.fill(0)}const{B,a,seen}=o;
-     for(let i=0,k=0;i<o.n;i++,k+=6){stat.cells++;if(w===1&&!side(V,24,0,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5]))continue;if(!seen[i])seen[i]=horizon.hidden(B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5])?2:1;if(seen[i]===2){stat.behind++;continue}stat.drawn++;push(o,R,a[i*2],a[i*2+1])}}
+    const b=o.box,w=side(V,24,0,b,0);R.n=0;if(w){/* most of the tiles are behind the first rows as a whole */if(o.at!==horizon.ver)o.all=horizon.box(b,0);if(o.all){o.at=horizon.ver;o.seen.fill(2);stat.behind+=o.n;m.layers.set(1);continue}if(o.at!==horizon.ver){o.at=horizon.ver;o.seen.fill(0)}const{B,a,seen}=o;
+     for(let i=0,k=0;i<o.n;i++,k+=6){stat.cells++;if(w===1&&!side(V,24,0,B,k))continue;if(!seen[i])seen[i]=horizon.box(B,k)?2:1;if(seen[i]===2){stat.behind++;continue}stat.drawn++;push(o,R,a[i*2],a[i*2+1])}}
     close(R);m.layers.set(R.n?0:1)}
    stat.ms+=(performance.now()-t0-stat.ms)*.05},
   /** before a cascade is drawn: C = planes of its camera, S = planes behind which no shadow can come into the picture (reach()), n of them */
-  cascade(i,C,S,n,slack){for(const o of all.values()){const m=o.m;if(!o.sh){continue}if(!m.visible||!o.cast){m.castShadow=false;continue}const R=o.cur=o.sh[i];if(!on){whole(o,R);m.castShadow=true;continue}R.n=0;const b=o.box,p=side(C,24,.5,b[0],b[1],b[2],b[3],b[4],b[5]),q=p&&side(S,n,slack,b[0],b[1],b[2],b[3],b[4],b[5]);
-    if(q){const{B,a}=o;for(let e=0,k=0;e<o.n;e++,k+=6)if((p===2||side(C,24,.5,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5]))&&(q===2||side(S,n,slack,B[k],B[k+1],B[k+2],B[k+3],B[k+4],B[k+5])))push(o,R,a[e*2],a[e*2+1]);close(R)}m.castShadow=R.n>0}}}}
+  cascade(i,C,S,n,slack){for(const o of all.values()){const m=o.m;if(!o.sh){continue}if(!m.visible||!o.cast){m.castShadow=false;continue}const R=o.cur=o.sh[i];if(!on){whole(o,R);m.castShadow=true;continue}R.n=0;const b=o.box,p=side(C,24,.5,b,0),q=p&&side(S,n,slack,b,0);
+    if(q){const{B,a}=o;for(let e=0,k=0;e<o.n;e++,k+=6)if((p===2||side(C,24,.5,B,k))&&(q===2||side(S,n,slack,B,k)))push(o,R,a[e*2],a[e*2+1]);close(R)}m.castShadow=R.n>0}}}}
 /** the planes that a shadow cannot cross on its way (it goes along lx,ly,lz without end), out of F, and the two ends n0, n1 of a cascade in metres from the eye along fx,fy,fz. Returns how many numbers of `out` count */
 export function reach(F,out,eye,fx,fy,fz,n0,n1,lx,ly,lz){let n=0;const put=(a,b,c,d)=>{if(a*lx+b*ly+c*lz<=0){out[n++]=a;out[n++]=b;out[n++]=c;out[n++]=d}},e=fx*eye.x+fy*eye.y+fz*eye.z;for(let i=0;i<16;i+=4)put(F[i],F[i+1],F[i+2],F[i+3]);put(fx,fy,fz,-e-n0);put(-fx,-fy,-fz,e+n1);return n}

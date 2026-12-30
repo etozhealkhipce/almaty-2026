@@ -178,7 +178,7 @@ let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ag
 /** he walks across the line of the bicycle and would meet it: he lets it pass */
  const yields=(p,me,a)=>{const mv=Math.abs(me.v||0);if(mv<1.2)return false;const s=me.v<0?-1:1,fx=-Math.sin(me.a||0)*s,fz=-Math.cos(me.a||0)*s,dx=p.x-me.x,dz=p.z-me.z,al=dx*fx+dz*fz,lat=-dx*fz+dz*fx;if(al<-.3||al>mv*2.6+2||Math.abs(lat)>4.5)return false;const px=-Math.sin(a),pz=-Math.cos(a),over=(-px*fz+pz*fx)*-Math.sign(lat);/* how squarely he comes towards the line */if(over<.45||Math.abs(lat)<1.1)return false;const t=(Math.abs(lat)-.9)/Math.max(.5,p.sp*over),far=(Math.abs(lat)+1)/Math.max(.5,p.sp*over),m=al/mv;return m>t-.7&&m<far+(p.v<.12?1.4:.5)/* setting off takes him a second */};
  /** is there ground for the next steps in this direction */
- const way=(p,a)=>{const n=-Math.sin(a),o=-Math.cos(a);for(const l of[.4,.8]){const c=cell(p.x+n*l,p.z+o*l);if(c<0||!cost[c])return false}return true};
+ const way=(p,a)=>{const n=-Math.sin(a),o=-Math.cos(a);for(let l=.4;l<1;l+=.4){const c=cell(p.x+n*l,p.z+o*l);if(c<0||!cost[c])return false}return true};
  /** an edge close by on one side: how far he bends away from it */
  const shy=(p,a)=>{const f=q=>{const c=cell(p.x-Math.sin(a+q)*.5,p.z-Math.cos(a+q)*.5);return c<0||!cost[c]},l=f(.75),r=f(-.75);return l===r?0:l?-.4:.4};
  /** may he step on to this crossing now */
@@ -196,23 +196,25 @@ let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ag
   *  Cheap (about 100 distance checks). Pass your own array as `out` to avoid garbage; it is emptied first.
   *  People leave the way of the bicycle by themselves (see avoid), so a hit happens only when they have nowhere to go. */
  const near=(x,z,r,out=[])=>{out.length=0;for(const p of list)if(p.live&&p.fade>.3){const dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<r*r)out.push({x:p.x,z:p.z,ux:-Math.sin(p.a),uz:-Math.cos(p.a),v:p.v,r:.27})}return out};
- sim={ring,startle:(p,k=1)=>stir(p,.06,k,false),list,cost,cell,near,yard,open,win,free,route,snap,path,pull,X,Z,inCar,count,late:false,source:src,
-  /** f({cost,open,cell,X,Z,w,h}) closes cells  now and in every window to come */
-  mark(f){marks.push(f);f(api())},update(dt,me){const far=!me||Math.abs(me.x)>9e4&&Math.abs(me.z)>9e4,f=far?home:me;at_=f;rider=far?null:me;if(!far){const v=Math.abs(me.v||0),loud=me.skid>=.5&&v>2.5;shy_-=dt;if(shy_<=0&&(loud||pace-v>1&&pace>3)){shy_=2.5;fright(me,loud)}pace+=(v-pace)*(1-Math.exp(-dt*5));if(dt>0)bend+=(Math.max(-1.2,Math.min(1.2,wrap((me.a||0)-head)/dt))-bend)*(1-Math.exp(-dt*6));head=me.a||0}else pace=bend=0;most=!win.comp?0:!far&&Math.abs(me.v||0)>9?1:3;budget=most===1?++beat%2:2;/* on a fast ride the whole crowd is renewed every few seconds: one way in every second frame is enough */tick++;sight=Math.max(48,far?0:Math.abs(me.v||0)*2.6+6);const q0=src.pavement(f.x,f.z);if(q0!==win)use(q0);
-  ln=0;for(const p of list)if(p.live){LX[ln]=p.x;LZ[ln]=p.z;LP[ln++]=p}
-  slow=most>0&&sim.started&&ln>count*(sim.share??1)*.8;if(job)dig();
-  for(const p of list){if(p.alert>0)p.alert-=dt;if(p.ext||p.act){p.mv=null;continue}if(p.mate)continue;if(!p.live){if(budget>0&&!(slow&&job)&&p.i<Math.max(6,count*(sim.share??1))){budget--;spawn(p,f,sim.started?RING.man[0]:8,sim.started?RING.man[1]:120)}continue}
-   const df=Math.hypot(p.x-f.x,p.z-f.z);if(df>RING.man[2]){p.fade-=dt;if(p.fade<=0){p.live=false;p.x=p.z=1e6}continue}p.fade=Math.min(1,p.fade+dt*1.2);
-   const dg=far?0:dodge(p,me,dt);if(dg){if(p.idle<=0&&p.P[p.k]!==undefined)p.back=1;if(dg===2){p.lets=0;if(!p.mv){road(p);continue}}}
+ // Each of these does one person. They are functions of their own, not the bodies of loops in update(): one long function falls back to slow code again and again,
+ // and there every number in between is an object on the heap
+ const PASS=new Float64Array(2);/* what others() has found: how far to turn aside, how fast he may go */
+ function others(p,n,o_,want,dt4){let turn=0;p.cd=(p.cd||0)*(1-dt4);
+   for(let j=0;j<ln;j++){const dx=LX[j]-p.x;if(dx>4||dx<-4)continue;const dz=LZ[j]-p.z;if(dz>4||dz<-4)continue;const o=LP[j];if(o===p)continue;if(o.i<p.i&&o.v>.5){const f=o.ph-p.ph;if(Math.abs(f-Math.round(f))<.12)p.cd=Math.min(.07,p.cd+dt4*.12)}if(o.mate===p||p.mate===o)continue;
+    const d=Math.hypot(dx,dz),lx=dx*o_-dz*n,lf=-dx*n-dz*o_,rx=-Math.sin(o.a)*o.v+n*p.v,rz=-Math.cos(o.a)*o.v+o_*p.v,t=-(dx*rx+dz*rz)/(rx*rx+rz*rz+1e-4);if(lf<-.3)continue;if(d<.95)turn+=(lx>0?-1:1)*(.95-d)*1.3;if(t>0&&t<3){const mx=dx+rx*t,mz=dz+rz*t,m=Math.hypot(mx,mz),lm=mx*o_-mz*n;if(m<.8)turn+=(lm>.08?-1:1)*(1-m/.8)*(1-t/3.3)*.9}if(lf>0&&lf<1.4&&Math.abs(lx)<.42)want=Math.min(want,Math.max(.3,o.v*Math.max(0,Math.cos(o.a-p.a))))}
+  PASS[0]=turn;PASS[1]=want}
+ function person(p,dt,me,far,f){if(p.alert>0)p.alert-=dt;if(p.ext||p.act){p.mv=null;return}if(p.mate)return;if(!p.live){if(budget>0&&!(slow&&job)&&p.i<Math.max(6,count*(sim.share??1))){budget--;spawn(p,f,sim.started?RING.man[0]:8,sim.started?RING.man[1]:120)}return}
+   const df=Math.hypot(p.x-f.x,p.z-f.z);if(df>RING.man[2]){p.fade-=dt;if(p.fade<=0){p.live=false;p.x=p.z=1e6}return}p.fade=Math.min(1,p.fade+dt*1.2);
+   const dg=far?0:dodge(p,me,dt);if(dg){if(p.idle<=0&&p.P[p.k]!==undefined)p.back=1;if(dg===2){p.lets=0;if(!p.mv){road(p);return}}}
    /* TURNS. Far from the bicycle he decides where to put his next steps in every fourth frame, each in his own (p.i); in between he walks on
       towards what he has decided, so place, turn and step still move every frame. Whoever is near, has heard the bell or makes way thinks in every frame */
    const calm=df>sight&&!dg&&!p.ds&&!(p.alert>0||p.hear>0||p.stun>0);
-   if(p.mv){carry(p,dt,p.shut?kerb:move);road(p);if(p.st>2)lost(p);if(!p.mv)stood(p);p.chat=false;continue}
+   if(p.mv){carry(p,dt,p.shut?kerb:move);road(p);if(p.st>2)lost(p);if(!p.mv)stood(p);p.chat=false;return}
    if(p.back&&!dg){p.back=0;if(!cost[cell(p.x,p.z)]){const c=snap(cell(p.x,p.z));if(c>=0){p.P.splice(p.k,0,c);p.P[p.k-1]=c}}}
    if(p.idle>0){p.idle-=dt;if(p.v>0)walk(p,p.a,0,dt,move);about(p);const m=p.pal;p.chat=false;if(p.see>0&&!far&&!m&&p.alert>0&&!dg){const to=Math.atan2(p.x-me.x,p.z-me.z);if(Math.abs(wrap(to-p.a))>1.35)face(p,to,dt)}
     if(m&&m.live&&!m.act&&p.v<.2){const to=Math.atan2(p.x-m.x,p.z-m.z),d=wrap(to-p.a);face(p,to,dt);if(!p.mv&&(m.vs||0)<.3&&Math.abs(d)<1.2&&Math.hypot(m.x-p.x,m.z-p.z)<1.7){p.chat=true;p.look=Math.max(-.5,Math.min(.5,d*.6))}}
-    if(p.idle<=0){if(slow){p.idle=.01;if(!job)leave(p,df)}else if(!route(p))stay(p,df)}continue}p.look*=1-Math.min(1,dt*3);p.chat=false;
-   if(p.P[p.k]===undefined){if(p.v>.15){if(budget>0&&(budget--,R()<.7)&&ahead(p,most?6000:undefined))continue;p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(slow)p.idle=.01;else if(!route(p))p.idle=3}continue}
+    if(p.idle<=0){if(slow){p.idle=.01;if(!job)leave(p,df)}else if(!route(p))stay(p,df)}return}p.look*=1-Math.min(1,dt*3);p.chat=false;
+   if(p.P[p.k]===undefined){if(p.v>.15){if(budget>0&&(budget--,R()<.7)&&ahead(p,most?6000:undefined))return;p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(slow)p.idle=.01;else if(!route(p))p.idle=3}return}
    let q,e,qx,qz,ex,ez,sl,ux,uz,al;for(;;){q=p.P[p.k-1];e=p.P[p.k];qx=X(q);qz=Z(q);ex=X(e);ez=Z(e);sl=Math.hypot(ex-qx,ez-qz)||1;ux=(ex-qx)/sl;uz=(ez-qz)/sl;al=(p.x-qx)*ux+(p.z-qz)*uz;if(al>sl-.45&&p.P[p.k+1]!==undefined){p.k++;continue}break}
    const last=p.P[p.k+1]===undefined,rem=sl-al;if(last&&rem<.3)p.k++;
    // before he is at the end he knows where it goes on, or that he will stand there
@@ -222,35 +224,30 @@ let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ag
    let g=al+1.6,tx,tz;const n1=p.P[p.k+1];if(g>sl&&n1!==undefined){const l=Math.hypot(X(n1)-ex,Z(n1)-ez)||1,o=Math.min(g-sl,l,1.3);tx=ex+(X(n1)-ex)/l*o;tz=ez+(Z(n1)-ez)/l*o;p.look=Math.max(-.6,Math.min(.6,wrap(Math.atan2(ex-X(n1),ez-Z(n1))-p.a)))*.8}else{g=Math.min(sl,g);tx=qx+ux*g;tz=qz+uz*g}
    dir=Math.atan2(p.x-tx+uz*p.off,p.z-tz-ux*p.off);want=p.sp*(1+.06*Math.sin(sim.t*.13+p.i*1.9));const n=Math.sin(p.a),o_=Math.cos(p.a);if(Math.sin(sim.t*.21+p.i*1.7)>.94)p.look+=dt4*2*(own(p,1)<.5?-1:1);
    // the others: he sees early whom he would meet and goes past on the side that is nearer, else on the right; behind somebody slow he slows down. Nobody keeps step with a neighbour
-   let turn=0;p.cd=(p.cd||0)*(1-dt4);
-   for(let j=0;j<ln;j++){const dx=LX[j]-p.x;if(dx>4||dx<-4)continue;const dz=LZ[j]-p.z;if(dz>4||dz<-4)continue;const o=LP[j];if(o===p)continue;if(o.i<p.i&&o.v>.5){const f=o.ph-p.ph;if(Math.abs(f-Math.round(f))<.12)p.cd=Math.min(.07,p.cd+dt4*.12)}if(o.mate===p||p.mate===o)continue;
-    const d=Math.hypot(dx,dz),lx=dx*o_-dz*n,lf=-dx*n-dz*o_,rx=-Math.sin(o.a)*o.v+n*p.v,rz=-Math.cos(o.a)*o.v+o_*p.v,t=-(dx*rx+dz*rz)/(rx*rx+rz*rz+1e-4);if(lf<-.3)continue;if(d<.95)turn+=(lx>0?-1:1)*(.95-d)*1.3;if(t>0&&t<3){const mx=dx+rx*t,mz=dz+rz*t,m=Math.hypot(mx,mz),lm=mx*o_-mz*n;if(m<.8)turn+=(lm>.08?-1:1)*(1-m/.8)*(1-t/3.3)*.9}if(lf>0&&lf<1.4&&Math.abs(lx)<.42)want=Math.min(want,Math.max(.3,o.v*Math.max(0,Math.cos(o.a-p.a))))}
+   others(p,n,o_,want,dt4);const turn=PASS[0];want=PASS[1];
    if(dg)dir=keep(p,me,p.a);else{if(!far)dir=keep(p,me,dir);const d1=dir-Math.max(-.85,Math.min(.85,turn));if(way(p,d1))dir=d1;else if(!way(p,dir)){/* close to an edge: back to the line of his way */const g1=Math.min(sl,al+.7);dir=Math.atan2(p.x-qx-ux*g1,p.z-qz-uz*g1)}dir+=shy(p,dir)}
    // before a crossing he waits for the lights and the cars
    const here=cell(p.x,p.z);p.road=here>=0&&zeb[here]>0;kerbAt=9;if(!p.road)for(let d=1.1;d<3.3;d+=.7){const c=cell(p.x+ux*d,p.z+uz*d);if(c>=0&&zeb[c]){if(!mayCross(p,zeb[c]))kerbAt=d;break}}p.shut=kerbAt<9;
    if(list.wx>1.02&&(p.id??p.i??0)*37%100>=45)want*=list.wx;if(p.road){want*=1.15;if(inCar(p.x-n*.75,p.z-o_*.75)&&!inCar(p.x,p.z))want=0}
    p.lets=!far&&!p.road&&yields(p,me,p.v<.12?dir:p.a);if(p.lets||p.stun>0&&!p.road)want=0;p.td=dir;p.tw=want;p.tk=kerbAt}
    if(p.v<.12){// he stands, with a way before him
-    if(p.shut||want===0){p.v=0;p.wait=1;if(p.shut&&!p.lets)about(p);else p.look=0;continue}if(p.wait){p.wait=0;p.hold=.15+.6*own(p,2)}if(p.hold>0){p.hold-=dt;continue}start(p,dir,Math.max(.6,want));continue}
-   if(p.shut&&halt(p,kerbAt-.45,kerbAt<1.3)||last&&p.plan&&!dg&&halt(p,rem-.1)&&(p.then=1)||Math.abs(wrap(dir-p.a))>2.1&&p.v>.4&&halt(p,.3,true))continue;
+    if(p.shut||want===0){p.v=0;p.wait=1;if(p.shut&&!p.lets)about(p);else p.look=0;return}if(p.wait){p.wait=0;p.hold=.15+.6*own(p,2)}if(p.hold>0){p.hold-=dt;return}start(p,dir,Math.max(.6,want));return}
+   if(p.shut&&halt(p,kerbAt-.45,kerbAt<1.3)||last&&p.plan&&!dg&&halt(p,rem-.1)&&(p.then=1)||Math.abs(wrap(dir-p.a))>2.1&&p.v>.4&&halt(p,.3,true))return;
    if(!walk(p,dir,want,dt,p.shut||want===0?kerb:move,.9,want===0?2.6:1.7)){const c=cell(p.x,p.z);p.x+=(X(c)-p.x)*dt*2;p.z+=(Z(c)-p.z)*dt*2;p.st=(p.st||0)+dt;if(p.st>2)lost(p)}else p.st=0}
-  // ---- the second of a pair keeps beside the first: sets off a moment after him, stops with him, turns to him when they talk
-  for(const p of list)if(p.mate&&!p.act){const m=p.mate;if(m.act&&p.live){p.mv=null;face(p,Math.atan2(p.x-m.x,p.z-m.z),dt);if(p.mv)carry(p,dt,move);p.v*=Math.exp(-dt*5);continue}if(!m.live){p.live=false;p.x=p.z=1e6;continue}const rx=Math.cos(m.a)*.7*p.side,rz=-Math.sin(m.a)*.7*p.side;let tx=m.x+rx,tz=m.z+rz,c=cell(tx,tz);if(c<0||!cost[c]){tx=m.x+Math.sin(m.a)*.85;tz=m.z+Math.cos(m.a)*.85}
+ function second(p,dt,me,far){const m=p.mate;if(m.act&&p.live){p.mv=null;face(p,Math.atan2(p.x-m.x,p.z-m.z),dt);if(p.mv)carry(p,dt,move);p.v*=Math.exp(-dt*5);return}if(!m.live){p.live=false;p.x=p.z=1e6;return}const rx=Math.cos(m.a)*.7*p.side,rz=-Math.sin(m.a)*.7*p.side;let tx=m.x+rx,tz=m.z+rz,c=cell(tx,tz);if(c<0||!cost[c]){tx=m.x+Math.sin(m.a)*.85;tz=m.z+Math.cos(m.a)*.85}
    if(!p.live||p.id!==m.id){p.live=true;p.id=m.id;c=cell(tx,tz);p.x=c>=0&&cost[c]?tx:m.x;p.z=c>=0&&cost[c]?tz:m.z;p.a=m.a;p.v=p.vs=m.v;p.S=m.S;p.mv=null;p.hold=p.ds=p.ex=p.ez=p.st=p.hear=p.stun=p.fl=p.fv=p.fh=p.alert=0}p.fade=m.fade;
-   const dg=far?0:dodge(p,me,dt);if(dg===2&&!p.mv){road(p);continue}if(p.mv){carry(p,dt,m.shut?kerb:move);road(p);p.chat=false;continue}
+   const dg=far?0:dodge(p,me,dt);if(dg===2&&!p.mv){road(p);return}if(p.mv){carry(p,dt,m.shut?kerb:move);road(p);p.chat=false;return}
    p.chat=m.chat;const ex=tx-p.x,ez=tz-p.z,d=Math.hypot(ex,ez),al=-ex*Math.sin(p.a)-ez*Math.cos(p.a),goes=m.mv?m.mv.c.out!==undefined:m.v>.35;p.look=goes?p.side*.45*Math.max(0,Math.sin(sim.t*.35+p.i)):0;
-   if(p.v<.12){p.v=0;const late=d>.75&&!m.mv&&!m.chat;if(goes||late){p.hold=(p.hold>0?p.hold:.12+.3*own(p,3))-dt;if(p.hold<=0){p.hold=0;start(p,late?Math.atan2(-ex,-ez):m.mv?m.mv.to:m.a,goes?m.sp:.7)}}else{p.hold=0;const near=Math.hypot(p.x-m.x,p.z-m.z)<1.7&&m.idle>0;face(p,near?Math.atan2(p.x-m.x,p.z-m.z):m.a+p.side*.5,dt);if(!m.chat)about(p)}road(p);continue}
+   if(p.v<.12){p.v=0;const late=d>.75&&!m.mv&&!m.chat;if(goes||late){p.hold=(p.hold>0?p.hold:.12+.3*own(p,3))-dt;if(p.hold<=0){p.hold=0;start(p,late?Math.atan2(-ex,-ez):m.mv?m.mv.to:m.a,goes?m.sp:.7)}}else{p.hold=0;const near=Math.hypot(p.x-m.x,p.z-m.z)<1.7&&m.idle>0;face(p,near?Math.atan2(p.x-m.x,p.z-m.z):m.a+p.side*.5,dt);if(!m.chat)about(p)}road(p);return}
    if(!goes){const ds=al+togo(m);if(!halt(p,Math.max(.15,ds)))walk(p,ds>.6?Math.atan2(-ex,-ez):p.a,Math.max(.4,Math.min(p.v,ds*1.2)),dt,m.shut?kerb:move)}
    else{const o=(m.cd||0)>0?0:p.ph-m.ph;p.cd=Math.abs(o-Math.round(o))<.12?.05:(p.cd||0)*(1-dt);const w=Math.max(0,Math.min(2.3,m.v+Math.max(-.6,Math.min(.8,(-ex*Math.sin(m.a)-ez*Math.cos(m.a))*.8)))),nx=p.x-Math.sin(p.a)*.5,nz=p.z-Math.cos(p.a)*.5,cn=cell(nx,nz);let dir=dg?p.a:Math.atan2(-(ex-Math.sin(m.a)*2.2),-(ez-Math.cos(m.a)*2.2));if(!far)dir=keep(p,me,dir);if(!dg&&!way(p,dir))dir=Math.atan2(p.x-m.x-Math.sin(m.a)*.6,p.z-m.z-Math.cos(m.a)*.6);if(!dg)dir+=shy(p,dir);walk(p,dir,cn>=0&&zeb[cn]&&inCar(nx,nz)&&!inCar(p.x,p.z)?0:w,dt,move,1.3,2.2)}road(p)}
-  // last resort: nobody stands inside the bicycle; and people look at a rider who comes close
-  for(const p of list){if(!p.live)continue;let look=p.look;if(p.down){p.hl=0;continue}if(!far)feel(p,me,dt);if(!far){const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d<24){const fx=-Math.sin(me.a||0),fz=-Math.cos(me.a||0),t=Math.max(-.1,Math.min(1.3,dx*fx+dz*fz)),ex=dx-fx*t,ez=dz-fz*t,e=Math.hypot(ex,ez);
+ function gaze(p,dt,me,far){if(!p.live)return;let look=p.look;if(p.down){p.hl=0;return}if(!far)feel(p,me,dt);if(!far){const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d<24){const fx=-Math.sin(me.a||0),fz=-Math.cos(me.a||0),t=Math.max(-.1,Math.min(1.3,dx*fx+dz*fz)),ex=dx-fx*t,ez=dz-fz*t,e=Math.hypot(ex,ez);
     if(e<.62&&!sim.late||e<.4&&Math.abs(me.v||0)<3.5){const q=Math.min(.62-e,4.5*dt),k=e>.02?1/e:0,nx=k?ex*k:-fz*p.side,nz=k?ez*k:fx*p.side;if(free(p.x+nx*q,p.z+nz*q)){p.x+=nx*q;p.z+=nz*q}}
     // he hears or sees him come: a look a few seconds before he is there, held until he has passed; the quiet ones only when it is close
     const s=me.v<-.1?-1:1,mv=Math.abs(me.v||0),tt=(dx*fx+dz*fz)*s/Math.max(mv,.6),lat=Math.abs(dz*fx-dx*fz);if(p.ds||p.lets||d<3||mv>.6&&tt>-.35&&tt<2.3+1.4*own(p,4)&&lat<(own(p,5)<.25?2:4.5))p.see=.5+.5*own(p,6);
     if(p.see>0){let a=wrap(Math.atan2(dx,dz)-p.a);if(Math.abs(a)>2.5&&Math.abs(p.hl||0)>.15&&a*p.hl<0)a=-a;/* right behind him: over the shoulder he has begun with */if(Math.abs(a)<2.4||d<9||p.alert>0)look=Math.max(-1.15,Math.min(1.15,a))}}else if(!(d<30))p.see=0}p.see=(p.see||0)-dt;
    p.hw=(p.hw||0)+((look-(p.hl||0))*42-13*(p.hw||0))*Math.min(dt,.05);p.hl=(p.hl||0)+p.hw*Math.min(dt,.05)}
-  // steps follow the ground really covered: phase = distance / stride, so a standing foot does not slide
-  for(const p of list){const h=p.ht||1,dx=p.x-(p.lx??p.x),dz=p.z-(p.lz??p.z);let d=p.lid===p.id?-dx*Math.sin(p.a)-dz*Math.cos(p.a):0;if(Math.abs(d)>.3)d=0;p.lx=p.x;p.lz=p.z;p.lid=p.id;if(!p.live||!(dt>0))continue;
+ function tread(p,dt){const h=p.ht||1,dx=p.x-(p.lx??p.x),dz=p.z-(p.lz??p.z);let d=p.lid===p.id?-dx*Math.sin(p.a)-dz*Math.cos(p.a):0;if(Math.abs(d)>.3)d=0;p.lx=p.x;p.lz=p.z;p.lid=p.id;if(!p.live||!(dt>0))return;
    p.vs=(p.vs||0)+(d/dt-(p.vs||0))*(1-Math.exp(-dt*6));const want=Math.min(MAXS,strideAt(Math.max(0,p.vs)/h)*(p.cad||1)*(1+(p.cd||0))*(p.style===2?.86:1));if(!p.mv)p.S=(p.S||0)+(want-(p.S||0))*(1-Math.exp(-dt*(want<p.S?2.6:5)));
    // when stopping, the feet still finish the step and come together
    let S=Math.max(.12,p.S);let r=d/(S*h);if(p.S>.1)r=Math.max(r,dt*.75);
@@ -258,11 +255,23 @@ let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ag
    const tn=p.la===undefined?0:Math.abs(Math.atan2(Math.sin(p.a-p.la),Math.cos(p.a-p.la)))/dt;p.la=p.a;p.tn=(p.tn||0)+(Math.min(tn,6)-(p.tn||0))*(1-Math.exp(-dt*9));
    if(!p.mv&&p.tn>.45&&p.vs<.35&&!(p.pose&&p.pose[3]>.3)){p.S=Math.max(p.S,.2);S=Math.max(S,p.S);r=Math.max(r,dt*(.5+p.tn*.45))}if(!p.mv)p.ph=(p.ph+Math.max(0,Math.min(r,dt*1.7)))%1;
    // foot lock: the print of a standing foot stays in the world while the body turns, sidesteps or stops
-   const fx=-Math.sin(p.a),fz=-Math.cos(p.a),fo=p.fo??=[0,0,0,0],lk=p.lk??=[null,null];for(const k of[0,1]){const q=(p.ph+k*.5)%1,al=footprint(q,p.S)*h,s=(k?1:-1)*LEG.hx*h,wx=p.x+fx*al-fz*s,wz=p.z+fz*al+fx*s;let L=lk[k];if(L&&L.id!==p.id){L=lk[k]=null;fo[k*2]=fo[k*2+1]=0}
+   const fx=-Math.sin(p.a),fz=-Math.cos(p.a),fo=p.fo??=[0,0,0,0],lk=p.lk??=[null,null];for(let k=0;k<2;k++){const q=(p.ph+k*.5)%1,al=footprint(q,p.S)*h,s=(k?1:-1)*LEG.hx*h,wx=p.x+fx*al-fz*s,wz=p.z+fz*al+fx*s;let L=lk[k];if(L&&L.id!==p.id){L=lk[k]=null;fo[k*2]=fo[k*2+1]=0}
     if(q<LEG.off){L??=lk[k]={id:p.id,x:wx+(fx*fo[k*2]-fz*fo[k*2+1])*h,z:wz+(fz*fo[k*2]+fx*fo[k*2+1])*h};let ox=(L.x-wx)/h,oz=(L.z-wz)/h;const m=Math.hypot(ox,oz);if(m>.24){ox*=.24/m;oz*=.24/m;L.x=wx+ox*h;L.z=wz+oz*h}fo[k*2]=ox*fx+oz*fz;fo[k*2+1]=-ox*fz+oz*fx}
     else{lk[k]=null;const e=Math.exp(-dt*11);fo[k*2]*=e;fo[k*2+1]*=e}}
    // weight goes from one leg to the other every few seconds while standing
    const w=Math.sin(sim.t*.23+p.i*2.4)+.4*Math.sin(sim.t*.51+p.i);p.sway=(p.sway||0)+((w>0?1:-1)*Math.min(1,.55+Math.abs(w)*.4)-(p.sway||0))*(1-Math.exp(-dt*1.6))}
+ sim={ring,startle:(p,k=1)=>stir(p,.06,k,false),list,cost,cell,near,yard,open,win,free,route,snap,path,pull,X,Z,inCar,count,late:false,source:src,
+  /** f({cost,open,cell,X,Z,w,h}) closes cells  now and in every window to come */
+  mark(f){marks.push(f);f(api())},update(dt,me){const far=!me||Math.abs(me.x)>9e4&&Math.abs(me.z)>9e4,f=far?home:me;at_=f;rider=far?null:me;if(!far){const v=Math.abs(me.v||0),loud=me.skid>=.5&&v>2.5;shy_-=dt;if(shy_<=0&&(loud||pace-v>1&&pace>3)){shy_=2.5;fright(me,loud)}pace+=(v-pace)*(1-Math.exp(-dt*5));if(dt>0)bend+=(Math.max(-1.2,Math.min(1.2,wrap((me.a||0)-head)/dt))-bend)*(1-Math.exp(-dt*6));head=me.a||0}else pace=bend=0;most=!win.comp?0:!far&&Math.abs(me.v||0)>9?1:3;budget=most===1?++beat%2:2;/* on a fast ride the whole crowd is renewed every few seconds: one way in every second frame is enough */tick++;sight=Math.max(48,far?0:Math.abs(me.v||0)*2.6+6);const q0=src.pavement(f.x,f.z);if(q0!==win)use(q0);
+  ln=0;for(let i=0;i<list.length;i++){const p=list[i];if(!p.live)continue;LX[ln]=p.x;LZ[ln]=p.z;LP[ln++]=p}
+  slow=most>0&&sim.started&&ln>count*(sim.share??1)*.8;if(job)dig();
+  for(let i=0;i<list.length;i++)person(list[i],dt,me,far,f);
+  // ---- the second of a pair keeps beside the first: sets off a moment after him, stops with him, turns to him when they talk
+  for(let i=0;i<list.length;i++){const p=list[i];if(p.mate&&!p.act)second(p,dt,me,far)}
+  // last resort: nobody stands inside the bicycle; and people look at a rider who comes close
+  for(let i=0;i<list.length;i++)gaze(list[i],dt,me,far);
+  // steps follow the ground really covered: phase = distance / stride, so a standing foot does not slide
+  for(let i=0;i<list.length;i++)tread(list[i],dt);
   sim.t+=dt;if(sim.t>4)sim.started=true},t:0,started:false};
  for(const p of list)if(!p.mate&&!p.ext)spawn(p,home,8,110);return sim}
 /* ---------- rendering ---------- */
@@ -413,7 +422,7 @@ export function createPeople(W,at,traffic,o={}){const sim=createPeopleSim(W,at,t
     // close by he is a real figure; between 36 and 42 m one picture dissolves into the other, dot for dot
     const plain=p.ext||p.act||p.kind||p.down||p.pose&&p.pose[3]>.002||!crowd.has(p.look_),want=plain?0:1-ss(36,42,d*lens);p.nk=p.nk===undefined?want:p.nk+Math.max(-dt*2.5,Math.min(dt*2.5,want-p.nk));let nk=p.nk;
     if(nk>.01){let g=null;if((p.id??p.i)*37%100/100<brolly){grip[1]=1.86-.66*Math.cos(tilt(p));g=grip}if(!crowd.put(p,Math.min(nk,p.fade),p.x,Y,p.z,d*lens,g,gy))nk=0}else nk=0;if(nk>.99)continue;
-    const s=sets[(p.coat?0:8)+p.vr*2+(d<19?0:1)],i=s.n++;M.makeRotationY(p.a);const e=M.elements,bw=p.ht*(p.bw||1);for(let k=0;k<11;k++)e[k]*=k<3?bw:p.ht;M.setPosition(p.x,Y,p.z);s.m.setMatrixAt(i,M);s.I.setXYZW(i,p.ph,p.S||0,nk>0?-nk:p.fade,p.hl||0);s.T.setXYZ(i,...p.top);s.B.setXYZ(i,...p.bot);let ps=0;if(p.pose&&p.pose[3]>.002&&slot<SLOTS){if(!poseData)poses();poseData.set(p.pose,slot*24);ps=++slot}s.H.setXYZW(i,p.hr[0],p.hr[1],p.hr[2],ps+(p.kind||0)*256+((p.angry?1:0)+2*(p.mouth|0))*1024+(p.ext||p.act?0:p.chat?5:p.style||0)*8192+p.wear*65536);s.F.setXYZW(i,...(p.fo||[0,0,0,0]));s.S.setXYZW(i,p.sk,p.arm,p.sway||0,p.post)}
+    const s=sets[(p.coat?0:8)+p.vr*2+(d<19?0:1)],i=s.n++;M.makeRotationY(p.a);const e=M.elements,bw=p.ht*(p.bw||1);for(let k=0;k<11;k++)e[k]*=k<3?bw:p.ht;M.setPosition(p.x,Y,p.z);s.m.setMatrixAt(i,M);s.I.setXYZW(i,p.ph,p.S||0,nk>0?-nk:p.fade,p.hl||0);s.T.setXYZ(i,p.top[0],p.top[1],p.top[2]);s.B.setXYZ(i,p.bot[0],p.bot[1],p.bot[2]);let ps=0;if(p.pose&&p.pose[3]>.002&&slot<SLOTS){if(!poseData)poses();poseData.set(p.pose,slot*24);ps=++slot}s.H.setXYZW(i,p.hr[0],p.hr[1],p.hr[2],ps+(p.kind||0)*256+((p.angry?1:0)+2*(p.mouth|0))*1024+(p.ext||p.act?0:p.chat?5:p.style||0)*8192+p.wear*65536);{const f=p.fo;if(f)s.F.setXYZW(i,f[0],f[1],f[2],f[3]);else s.F.setXYZW(i,0,0,0,0)}s.S.setXYZW(i,p.sk,p.arm,p.sway||0,p.post)}
    crowd.end();if(slot)poses().needsUpdate=true;
    // Each build reserves the whole pool, but only its packed prefix is drawn.
    for(const s of sets){s.m.count=s.n;s.m.visible=s.n>0;if(s.n)for(const a of[s.m.instanceMatrix,s.I,s.T,s.B,s.H,s.S,s.F]){a.clearUpdateRanges();a.addUpdateRange(0,s.n*a.itemSize);a.needsUpdate=true}}}}}

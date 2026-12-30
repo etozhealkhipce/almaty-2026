@@ -138,7 +138,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   phase:()=>sim.T%PHASE,go:ew=>{const p=sim.T%PHASE;return ew?p<GO:p>=18&&p<18+GO},left:ew=>{const p=sim.T%PHASE;return ew?GO-p:18+GO-p}};
  const since=ew=>{const p=sim.T%PHASE;return ew?p-GO:(p+PHASE-32)%PHASE};// seconds since that side turned red
  /** the last word: the step from (x0,z0) has brought it closer to a car it now stands in. Merging lanes and full crossings get this far */
- const touches=(c,x0,z0)=>{for(const o of cars){if(o===c||!o.live)continue;const ex=o.x-c.x,ez=o.z-c.z;if(ex>13||ex<-13||ez>13||ez<-13)continue;if(ex*ex+ez*ez<(o.x-x0)**2+(o.z-z0)**2-1e-9&&overlap(c,o,.03)&&!(src.apart&&src.apart(o,c)))return true}return false};
+ const touches=(c,x0,z0)=>{for(let i=0;i<cars.length;i++){const o=cars[i];if(o===c||!o.live)continue;const ex=o.x-c.x,ez=o.z-c.z;if(ex>13||ex<-13||ez>13||ez<-13)continue;if(ex*ex+ez*ez<(o.x-x0)**2+(o.z-z0)**2-1e-9&&overlap(c,o,.03)&&!(src.apart&&src.apart(o,c)))return true}return false};
 
  function drive(c,dt,far){
   c.lv=src.level?src.level(c):null;/* height of its street where streets lie over each other, else null */
@@ -194,9 +194,9 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   for(const c of rocking){spring(c,dt,0,0);if(Math.abs(c.rol)+Math.abs(c.pit)+Math.abs(c.rv)*.1+Math.abs(c.pv)*.1<.001){c.rol=c.pit=c.rv=c.pv=0;rocking.delete(c)}c.still=true}
   if(sim.hour!==null){if(hour===null||Math.abs((sim.hour-hour+36)%24-12)>.5)cut=true;hour=sim.hour}
   if(cut)relay();else if((scan-=dt)<0){scan=1;look(centre)}
-  let live=0;for(const c of cars)if(c.live){if(c.P&&!c.ctl)live++;for(const o of CIRC[c.ty])put(c.x+c.ux*o,c.z+c.uz*o,RAD[c.ty],c)}
+  let live=0;for(let i=0;i<cars.length;i++){const c=cars[i];if(!c.live)continue;if(c.P&&!c.ctl)live++;const C=CIRC[c.ty];for(let k=0;k<C.length;k++)put(c.x+c.ux*C[k],c.z+c.uz*C[k],RAD[c.ty],c)}
   if(!far)for(const k of[-.6,.6])put(ME.x+ME.fx*k,ME.z+ME.fz*k,.45,ME);
-  if(peds)for(const p of peds)if(p.road&&p.live)put(p.x,p.z,.55,null);for(const o of sim.obstacles)put(o.x,o.z,o.r,null);
+  if(peds)for(let i=0;i<peds.length;i++){const p=peds[i];if(p.road&&p.live)put(p.x,p.z,.55,null)}for(const o of sim.obstacles)put(o.x,o.z,o.r,null);
   full=live>=want;if((spawnT-=dt)<0&&live<want){spawnT=.12;let i=R()*count|0;for(let k=0;k<count;k++,i=(i+1)%count)if(!cars[i].live){spawn(cars[i],centre,RING.car[0],RING.car[1],0);break}}
   for(const c of cars)if(c.live&&!c.ctl&&c.P)drive(c,dt,far)};
 

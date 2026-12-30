@@ -59,6 +59,7 @@ export function createPigeons(cx,cz){const n=74,R=rng(12),G=new THREE.Group(),P=
  const TI=[[1,1,1],[1,1,1],[.8,.8,.82],[.45,.45,.48],[1.3,1.3,1.28],[1.25,1,.82],[2.3,2.25,2.2]];
  const B=Array.from({length:n},(_,i)=>{const a=R()*6.283,r=Math.sqrt(R())*7.5;return{hx:cx+Math.cos(a)*r,hz:cz+Math.sin(a)*r,x:cx+Math.cos(a)*r,y:0,z:cz+Math.sin(a)*r,a:R()*6.283,ta:0,st:'idle',t:R()*3,ph:R()*6,pk:0,v:0,vy:0,roll:0,orb:9+R()*9,hy:7+R()*6,dir:R()<.86?1:-1,fl:0,c:TI[R()*TI.length|0],s:.94+R()*.14}});
  const M=new THREE.Matrix4(),X=new THREE.Matrix4(),L=new THREE.Matrix4(),E=new THREE.Euler(0,0,0,'YXZ'),flip=new THREE.Matrix4().makeScale(-1,1,1),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let T=0;
+ const size=new THREE.Vector3(),put=(m,i,Q,c)=>{const A=m.instanceMatrix.array,C=m.instanceColor.array,e=Q.elements,o=i*16;for(let k=0;k<16;k++)A[o+k]=e[k];C[i*3]=c[0];C[i*3+1]=c[1];C[i*3+2]=c[2]},show=(m,k)=>{m.count=k;m.visible=k>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true};
  const go=b=>{b.st='fly';b.t=6+R()*6;b.vy=2.6+R();b.v=2.5};
  return{group:G,birds:B,update(dt,me){T+=dt;let ng=0,nf=0,nh=0,nw=0;const mv=Math.abs(me.v||0),rad=3+Math.min(4,mv*.7);
   for(const b of B){const dx=b.x-me.x,dz=b.z-me.z,d=Math.hypot(dx,dz);b.t-=dt;
@@ -76,8 +77,7 @@ export function createPigeons(cx,cz){const n=74,R=rng(12),G=new THREE.Group(),P=
    if(b.st==='walk'){// the head stays still in space while the body moves on, then jumps forward
     const f=b.ph/6.283%1;bob=f<.65?.017-f/.65*.034:-.017+(f-.65)/.35*.034}
    if(b.st==='peck'){const f=(T*1.55+b.s*40)%1,k=smooth(0,.22,f)*(1-smooth(.5,.8,f));b.pk+=(k-b.pk)*(1-Math.exp(-dt*28))}else b.pk*=Math.exp(-dt*9);
-   E.set(pitch-b.pk*.62,b.a,b.roll);M.makeRotationFromEuler(E).scale(new THREE.Vector3(b.s,b.s,b.s)).setPosition(b.x,b.y+.14+.121*b.s,b.z);
-   const put=(m,i,Q)=>{m.setMatrixAt(i,Q);m.instanceColor.setXYZ(i,...b.c)};
-   put(air?fb:gb,air?nf++:ng++,M);const look=b.st==='idle'?Math.sin(T*.9+b.s*90)*.8:0;E.set(air?-.75:-b.pk*1.25,look,0);L.makeRotationFromEuler(E).setPosition(0,.028,-.082-bob);X.multiplyMatrices(M,L);put(hd,nh++,X);
-   if(air){const an=.18+Math.sin(b.fl)*1.02*b.am;for(const s of[0,1]){L.makeRotationZ(an).setPosition(.035,.03,.0);if(s)L.premultiply(flip);X.multiplyMatrices(M,L);put(wg,nw++,X)}}}
-  for(const[m,k]of[[gb,ng],[fb,nf],[hd,nh],[wg,nw]]){m.count=k;m.visible=k>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}}
+   E.set(pitch-b.pk*.62,b.a,b.roll);M.makeRotationFromEuler(E).scale(size.set(b.s,b.s,b.s)).setPosition(b.x,b.y+.14+.121*b.s,b.z);
+   put(air?fb:gb,air?nf++:ng++,M,b.c);const look=b.st==='idle'?Math.sin(T*.9+b.s*90)*.8:0;E.set(air?-.75:-b.pk*1.25,look,0);L.makeRotationFromEuler(E).setPosition(0,.028,-.082-bob);X.multiplyMatrices(M,L);put(hd,nh++,X,b.c);
+   if(air){const an=.18+Math.sin(b.fl)*1.02*b.am;for(let s=0;s<2;s++){L.makeRotationZ(an).setPosition(.035,.03,.0);if(s)L.premultiply(flip);X.multiplyMatrices(M,L);put(wg,nw++,X,b.c)}}}
+  show(gb,ng);show(fb,nf);show(hd,nh);show(wg,nw)}}}
