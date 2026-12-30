@@ -1,6 +1,7 @@
 // Zone circus: single houses so far, the streets are still to be described. Format: README.md here.
 import {bare} from './republic-parts.js';import * as AB from './circus-abai.js';import * as TB from './circus-tole-bi.js';import * as T11 from './tole-bi-11.js';import * as T12 from './tole-bi-12.js';
-const S=[AB,TB,T11,T12],all=k=>S.flatMap(s=>s[k]||[]);
+import * as T13 from './tole-bi-13.js';
+const S=[AB,TB,T11,T12,T13],all=k=>S.flatMap(s=>s[k]||[]);
 export const houses=all('houses'),build=all('build'),wide=all('wide'),inlay=all('inlay'),clear=all('clear'),lamps=all('lamps'),trees=all('trees'),fences=all('fences'),boards=all('boards'),wires=all('wires'),cars=all('cars'),marks=all('marks');
 export const fronts=all('fronts'),things=all('things');
 export const draw=kit=>{const g0=kit.S.gl.q.n;for(const s of S)s.draw(kit);bare(kit,g0)};
