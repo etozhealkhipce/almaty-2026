@@ -824,3 +824,17 @@ export function framePlate(q,lanes='ss',{g=1,h=7.55}={}){
  [...lanes].forEach((k,i)=>{const x=(i-(n-1)/2)*.95,s=k==='l'?-1:k==='r'?1:0;if(!s){f([[x-.06,-.45],[x+.06,-.45],[x+.06,.18],[x-.06,.18]],W);f([[x-.2,.16],[x+.2,.16],[x,.48],[x,.48]],W)}
   else{f([[x-.06-s*.12,-.45],[x+.06-s*.12,-.45],[x+.06-s*.12,.2],[x-.06-s*.12,.2]],W);f([[x-s*.18,.08],[x+s*.12,.08],[x+s*.12,.2],[x-s*.18,.2]],W);f([[x+s*.1,-.06],[x+s*.36,.14],[x+s*.36,.14],[x+s*.1,.34]],W)}});
 }
+// ---- parts met first on Abai between Chaikovsky and Seifullin: what the renewal of 2026 hangs on an old front
+/** an open balcony with a black rail and the glazed door behind it: u = its middle, h = floor of the storey over the floor of the house, l wide, d deep */
+export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,.023,.025],glass=[.075,.1,.125]}={}){
+ const {S,bars}=kit,p=(x,y,o)=>W.at(u+x,h+y,o),n=[W.nx,0,W.nz],t=[-W.nz,0,W.nx],e=l/2-.05,o=d-.05;
+ W.B(S.gl,u,h+1.2,.05,1.15,2.3,.1,glass);for(const g of[-1,1])W.B(S.trim,u+g*.67,h+1.2,.08,.18,2.4,.16,slab);W.B(S.trim,u,h+2.45,.09,1.7,.16,.18,slab);
+ W.B(S.trim,u,h-.05,d/2,l,.16,d,slab);for(const g of[-1,1])W.B(S.trim,u+g*(l/2-.25),h-.25,.3,.2,.26,.6,slab);
+ const net=(a,b,k,q)=>bars.quad(p(a[0],.08,a[1]),p(b[0],.08,b[1]),p(b[0],.98,b[1]),p(a[0],.98,a[1]),q,[0,0,k,0,k,1,0,1],iron);
+ net([-e,o],[e,o],l,n);for(const g of[-1,1])net([g*e,.02],[g*e,o],d,t.map(v=>v*g));
+ W.B(S.met,u,h+1,o,l,.05,.05,iron);for(const g of[-1,1])W.B(S.met,u+g*e,h+1,d/2,.05,.05,d,iron);
+}
+/** the black basket that hides an air conditioner */
+export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
+ W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
+}
