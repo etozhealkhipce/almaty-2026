@@ -13,12 +13,9 @@ export const wires=bars=>(a,b,sag,h,k,m)=>{let p0=a;for(let i=1;i<=m;i++){const 
 const HB=.25;// so much of a fence is under the ground
 export function drawPlots(T,hg,X,Z,{bits,met,trim},bars){const p=T.plots,y=(x,z)=>hg.y(x+X,z+Z)+.13;if(!p||!p.n)return;
  const rows=[],row=(x0,z0,x1,z1,ya,yb,h,look,c,seed,fl=0)=>rows.push(x0,z0,x1,z1,ya,yb,h,look,c[0],c[1],c[2],number(seed),fl,0);
- /** a leaf that stands ajar, turned into the yard round its hinge */
- const ajar=(x0,z0,x1,z1,at1,a)=>{const dx=x1-x0,dz=z1-z0,c=Math.cos(a),s=Math.sin(a),k=at1?-1:1,u=dx*c+k*dz*s,v=dz*c-k*dx*s;return at1?[x1-u,z1-v,x1,z1]:[x0,z0,x0+u,z0+v]};
  for(const f of p.fences){const[x0,z0,x1,z1]=f.P,ya=y(x0,z0)-HB,yb=y(x1,z1)-HB,L=Math.hypot(x1-x0,z1-z0),n=[-(z1-z0)/L,(x1-x0)/L],h=f.h+HB;
   if(f.look===LOOK.bars){bars.quad([x0,ya+HB+.1,z0],[x1,yb+HB+.1,z1],[x1,yb+h,z1],[x0,ya+h,z0],[n[0],0,n[1]],[0,0,L,0,L,1,0,1],f.col);for(let k=0,m=Math.max(1,Math.round(L/3.5));k<=m;k++){const t=k/m,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,v=ya+(yb-ya)*t;rod(met,[x,v,z],[x,v+h+.05,z],.04,f.col)}continue}
-  if(f.look===LOOK.gate){/* gates and garden doors; some stand ajar */const r=hash(x0+X,z0+Z,44),pair=count(LK.gate,L)>1,mx=(x0+x1)/2,mz=(z0+z1)/2,A=f.door?[[x0,z0,x1,z1,true]]:pair&&r<.1?[[x0,z0,mx,mz,false],[mx,mz,x1,z1,true]]:[[x0,z0,x1,z1,!!f.hinge1]];
-   for(let i=0;i<A.length;i++){let[a,b,c,d,at1]=A[i];if(f.door&&r<.14)[a,b,c,d]=ajar(a,b,c,d,at1,.16+r*2.4);else if(A.length>1&&i===(r<.05?0:1))[a,b,c,d]=ajar(a,b,c,d,at1,.10+r*2);const l=Math.hypot(c-a,d-b),ga=y(a,b),gb=y(c,d);sheet(bits,a,b,c,d,ga-HB,gb-HB,h,[-(d-b)/l,(c-a)/l],f.col,BIT.gate,f.seed,1);row(a,b,c,d,ga,gb,f.h,f.door?LK.door:LK.gate,f.col,f.seed,at1?FL.hinge1:0)}continue}
+  if(f.look===LOOK.gate){sheet(bits,x0,z0,x1,z1,ya,yb,h,n,f.col,BIT.gate,f.seed,1);row(x0,z0,x1,z1,ya+HB,yb+HB,f.h,f.door?LK.door:LK.gate,f.col,f.seed,f.door||f.hinge1?FL.hinge1:0);continue}
   /* on a slope walls and sheet go down in steps, boards and slate lean with the ground */const steep=f.look<LOOK.wood||f.look===LOOK.panel?Math.abs(yb-ya)/L>.055:false;row(x0,z0,x1,z1,ya+HB,yb+HB,f.h,f.look,f.col,f.seed,steep?FL.steps:0);
   /* grapes and hops over a fence at the street, 1.5 m wide */if(f.look!==LOOK.slate&&L>4&&hash(x0+X,z0+Z,45)<.09){const s=(.2+.6*hash(x0+X,z0+Z,46))*L,a=[x0+(x1-x0)*(s-.75)/L,z0+(z1-z0)*(s-.75)/L],b=[x0+(x1-x0)*(s+.75)/L,z0+(z1-z0)*(s+.75)/L],o=(f.look===LOOK.brick?.2:f.look===LOOK.panel?.1:.04),top=f.look===LOOK.wood?1.42:f.h,v=y((a[0]+b[0])/2,(a[1]+b[1])/2);sheet(bits,a[0]+n[0]*o,a[1]+n[1]*o,b[0]+n[0]*o,b[1]+n[1]*o,v+top-.95,v+top-.95,1.1,n,[.07,.15,.03],BIT.vine,f.seed);row(a[0]+n[0]*o,a[1]+n[1]*o,b[0]+n[0]*o,b[1]+n[1]*o,v,v,top,LK.vine,f.col,f.seed)}
   const w=f.look===LOOK.brick?.13:f.look===LOOK.panel?.07:0;

@@ -2,7 +2,7 @@
 // a gas pipe, poles with wires, bare earth along the lane. Pure numbers, no three: the same plan in `detail` (picture and solids) and in `sim` (the far end of a route).
 //   plan(T,X,Z,a)   T decoded tile, a = its raster of 0.5 m; adds solids to T.fences (kind 5…) and T.posts and returns what draw.js needs
 // The rule above all: a door that could be reached by bike before can be reached after. It is checked for every door with the steps of the route search (atlas.js); a fence in the way goes.
-import {RES,N,TILE,CELL,NC,stroke,fill} from './sim.js';import {hash} from './series.js';import {SITES} from '../landmarks/sites.js';
+import {RES,N,TILE,CELL,NC,stroke,fill} from './sim.js';import {hash} from './series.js';import {SITES} from '../landmarks/sites.js';import {count} from './bays.js';
 /** looks of a fence, numbers of the shader in src/bits.js */
 export const LOOK={sheet:0,brick:1,wood:2,panel:3,slate:4,gate:5,bars:6};
 const area=r=>{let a=0;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)a+=r[j]*r[i+1]-r[i]*r[j+1];return Math.abs(a/2)};
@@ -86,7 +86,18 @@ export function plan(T,X,Z,a){
   for(const f of F)if(!f.dead&&f.own===d.house&&(f.look!==LOOK.gate||f.door)&&near(f,d,30))drop(f);P=way(d);for(let r=8;!P&&r<60;r+=8){for(const f of F)if(!f.dead&&near(f,d,r))drop(f);P=way(d)}if(P)walked(P)}
  // some gates stand open anyway: that is where somebody is at home
  for(const h of H)if(h.gate&&!h.gate.open&&h.r1*17%1<.16)open(h.gate);
- for(const f of F)if(!f.dead){out.fences.push(f);T.fences.push(f)}out.gates=H.filter(h=>h.gate&&h.gate.leaf.some(f=>!f.dead)).map(h=>h.gate);out.n=H.length;out.keep=keep;
+ // Turn slightly open leaves once, for both the bike and the two levels of drawing.
+ const emit=f=>{out.fences.push(f);T.fences.push(f)};
+ const ajar=(f,at1,a)=>{const[x,z,u,v]=f.P,dx=u-x,dz=v-z,c=Math.cos(a),s=Math.sin(a)*(at1?-1:1),du=dx*c+dz*s,dv=dz*c-dx*s;
+  return {...f,P:at1?[u-du,v-dv,u,v]:[x,z,x+du,z+dv]}};
+ for(const f of F)if(!f.dead){
+  if(f.look!==LOOK.gate){emit(f);continue}
+  const[x,z,u,v]=f.P,r=hash(x+X,z+Z,44);
+  if(f.door){emit(r<.14?ajar(f,true,.16+r*2.4):f);continue}
+  if(r>=.1||count(LOOK.gate,Math.hypot(u-x,v-z))===1){emit(f);continue}
+  const mx=(x+u)/2,mz=(z+v)/2,a={...f,P:[x,z,mx,mz]},b={...f,P:[mx,mz,u,v],hinge1:true},angle=.10+r*2;
+  emit(r<.05?ajar(a,false,angle):a);emit(r<.05?b:ajar(b,true,angle))}
+ out.gates=H.filter(h=>h.gate&&h.gate.leaf.some(f=>!f.dead)).map(h=>h.gate);out.n=H.length;out.keep=keep;
  // ---------------------------------------------------------------- the yellow gas pipe on one side of the lane, poles with wires on the other
  const post=(x,z,r)=>{(T.posts??=[]).push({x,z,r,k:'post'})},clear=(x,z,r=0)=>{const c=code(x,z);return soft(c)&&x>1&&z>1&&x<TILE-1&&z<TILE-1&&!keep[(z|0)*TILE+(x|0)]&&!(r&&[[r,0],[-r,0],[0,r],[0,-r]].some(v=>!soft(code(x+v[0],z+v[1]))))};
  const done=new Set();for(const q of out.lanes){if(done.has(q))continue;done.add(q);const{t,l}=q,r=hash(l.P[0]+X,l.P[1]+Z,33),w2=l.w/2;if(l.cls<4||t.L<30)continue;const g=q.o[0]===undefined?1:q.o[1]===undefined?0:r<.5?0:1,sg=g?1:-1;
