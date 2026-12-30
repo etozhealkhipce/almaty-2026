@@ -59,11 +59,11 @@ ${TNOISE}`)
   const o = new THREE.Mesh(g, m); o.name = 'grass'; o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
 /** relief: createRelief(q); hg: heights; material: reliefMaterial(…) */
-export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS, noGrass = false }) {
+export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS, grassy = true }) {
   const V = rooms * relief.corners, I = rooms * relief.indices, g = new THREE.BufferGeometry(), at = {};
   const put = (n, k, a, s, norm = false) => { at[k] = new THREE.BufferAttribute(a, s, norm).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, at[k]); };
   put('position', 'pos', new Float32Array(V * 3), 3); put('normal', 'nor', new Int8Array(V * 4), 4, true); put('aRise', 'rise', new Float32Array(V * 3), 3); put('aMark', 'mark', new Uint8Array(V * 4), 4, true); put('aS', 'mix', new Uint8Array(V * 4), 4, true); g.setIndex(at.idx = new THREE.BufferAttribute(new Uint32Array(I), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const m = new THREE.Mesh(g, material); m.name = 'relief'; m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; const blades = noGrass ? null : grass(); group.add(m); if (blades) group.add(blades);
+  const m = new THREE.Mesh(g, material); m.name = 'relief'; m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; const blades = grassy ? grass() : null; group.add(m); if (blades) group.add(blades);
   const free = []; for (let k = rooms - 1; k >= 0; k--) free.push([k * relief.corners, k * relief.indices]); // rooms: [first corner, first index]
   const map = (n, a, f, t) => { const x = new THREE.DataTexture(a, n, n, f, t); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.unpackAlignment = 1; x.needsUpdate = true; return x; };
   const cut = cutting.tCut.value = map(CUT, new Uint8Array(CUT * CUT), THREE.RedFormat, THREE.UnsignedByteType), field = cutting.tField.value = map(FIELD, new Float32Array(FIELD * FIELD * 4).fill(-1), THREE.RGBAFormat, THREE.FloatType), SIDE = FIELD / M, owner = new Array(SIDE * SIDE).fill(null);

@@ -128,7 +128,7 @@ export function createAudio(ctx){
   // a dog in a far yard in the evening
   if(!paused&&(dogsT-=h)<=0){dogsT=R(12,40);const e=ctx.weather?.state?.hour??12;if(e>19||e<7)play(Math.random()<.5?'bark':'bark2',{x:p.x+R(-60,60),z:p.z+R(-60,60),ref:12,gain:.45,rate:R(.8,1.1)})}
   slow+=h;if(slow>.6){slow=0;park=inPark();let k=0;const L=ctx.tr?.people?.list;if(L)for(const q of L)if(q.live!==false&&(q.x-p.x)**2+(q.z-p.z)**2<400)k++;crowd=clamp((k-3)/14)}
-  ctx.weather?.sound(weatherLevel,play,paused);set('city',park?.1:.18);set('birds',park?.23:.08);set('crowd',crowd*.44);flush()}
+  ctx.weather?.sound(weatherLevel,play,paused);set('city',park?.1:.18);set('birds',park?.23:0);set('crowd',crowd*.44);flush()}
  const weatherLevel=(n,g,r)=>set(n,g*.28,r);
  // The driving raster folds unpaved roads into asphalt. Read the original tile code at the rear tyre.
  function surface(p){const c=ctx.city?.code?.(p.x,p.z)??ctx.at?.(p.x,p.z),s=p.surface;

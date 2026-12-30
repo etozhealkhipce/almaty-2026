@@ -1,78 +1,24 @@
-/* Touch controls: gas, brake, steer (joystick), jump, menu, map. Left half: joystick writes input.steer and input.mx/mz. Right half: free look calls input.look(dx,dy). */
+/* createTouch(ctx) -> {show(on)}. The controls for fingers on a phone: gas, brake, hop, a stick for the bars (on foot also for the way he walks), the menu and the map.
+ * They speak through ctx.input as the keys do. A finger on the free picture turns the camera: that is the drag of main.js. */
 import {t} from '../i18n.js';
+import {h,clamp,cls} from './dom.js';
 
-export function createTouch(ctx){
- const {input}=ctx,root=document.createElement('div');root.className='touch';
- const gas=btn('gas',t('ехать')),brake=btn('brake',t('тормоз')),jump=btn('jump',t('прыжок')),menu=btn('menu',t('меню')),map=btn('map',t('карта'));
- const steer=document.createElement('div');steer.className='tsteer';steer.setAttribute('data-touch','steer');
- const stick=document.createElement('div');stick.className='tstick';steer.appendChild(stick);
- root.append(steer,gas,brake,jump,menu,map);document.body.appendChild(root);
-
- const active=new Map();let stickId=null,lookId=null,sx=0,sy=0,sRadius=0;
-
- function btn(name,label){const b=document.createElement('button');b.className='tbtn';b.setAttribute('data-touch',name);b.textContent=label;return b}
-
- function updateLabels(){
-  gas.textContent=t('ехать');brake.textContent=t('тормоз');jump.textContent=t('прыжок');menu.textContent=t('меню');map.textContent=t('карта');
- }
-
- function update(){
-  const rect=steer.getBoundingClientRect();sx=rect.left+rect.width/2;sy=rect.top+rect.height/2;sRadius=Math.min(rect.width,rect.height)/2*.65;
- }
- update();addEventListener('resize',update);
-
- function start(e){
-  e.preventDefault();e.stopPropagation();
-  const el=e.currentTarget,id=e.pointerId;
-  active.set(id,{el,x:e.clientX,y:e.clientY});
-  try{el.setPointerCapture(id)}catch{}
-
-  const name=el.dataset.touch;
-  if(name==='gas'){input.press('KeyW');el.classList.add('on')}
-  else if(name==='brake'){input.press('KeyS');el.classList.add('on')}
-  else if(name==='jump'){input.hop=true;el.classList.add('on');setTimeout(()=>{input.hop=false;el.classList.remove('on')},100)}
-  else if(name==='menu'){input.press('Escape');el.classList.add('on');setTimeout(()=>{input.release('Escape');el.classList.remove('on')},150)}
-  else if(name==='map'){input.press('KeyM');el.classList.add('on');setTimeout(()=>{input.release('KeyM');el.classList.remove('on')},150)}
-  else if(name==='steer'){stickId=id;el.classList.add('on')}
- }
-
- function move(e){
-  const id=e.pointerId,state=active.get(id);
-  if(!state)return;
-
-  if(id===stickId){
-   const dx=e.clientX-sx,dy=e.clientY-sy,d=Math.hypot(dx,dy);
-   if(d<2){input.steer=0;input.mx=0;input.mz=0;stick.style.transform='translate(0,0)';return}
-   const a=Math.atan2(dx,dy),r=Math.min(d,sRadius),px=Math.sin(a)*r,py=Math.cos(a)*r;
-   stick.style.transform=`translate(${px}px,${py}px)`;
-   const strength=Math.min(d/sRadius,1);input.steer=-Math.sin(a)*strength;input.mx=Math.sin(a)*strength;input.mz=Math.cos(a)*strength;
-  }else if(id===lookId){
-   const dx=e.clientX-state.x,dy=e.clientY-state.y;
-   if(Math.abs(dx)>0||Math.abs(dy)>0)input.look(dx,dy);
-   state.x=e.clientX;state.y=e.clientY;
-  }
- }
-
- function end(e){
-  const id=e.pointerId,state=active.get(id);
-  if(!state)return;
-  active.delete(id);
-
-  const name=state.el.dataset.touch;
-  if(name==='gas'){input.release('KeyW');state.el.classList.remove('on')}
-  else if(name==='brake'){input.release('KeyS');state.el.classList.remove('on')}
-  else if(name==='steer'&&id===stickId){stickId=null;input.steer=0;input.mx=0;input.mz=0;stick.style.transform='translate(0,0)';state.el.classList.remove('on')}
-  if(id===lookId)lookId=null;
- }
-
- for(const el of[gas,brake,jump,menu,map,steer]){
-  el.addEventListener('pointerdown',start);
- }
- root.addEventListener('pointermove',move);
- root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
-
- // free right half for look
- const lookArea=document.createElement('div');lookArea.className='tlook';root.appendChild(lookArea);
- lookArea.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();lookId=e.pointerId;active.set(e.pointerId,{el:lookArea,x:e.clientX,y:e.clientY});try{lookArea.setPointerCapture(e.pointerId)}catch{}});
-
- return{root,update,updateLabels}}
+export function createTouch({input}){
+ const pad=input.pad,root=h('div','touch',document.body),free=[],names=[],show=v=>{cls(root,'on',v);if(!v)letGo()},letGo=()=>{for(const f of free)f()};
+ const button=(name,word)=>{const b=h('button','tbtn',root);b.type='button';b.dataset.touch=name;names.push(()=>{b.textContent=t(word)});return b};
+ /** one finger holds it: down(e), move(e) and up() once, however the finger left (lifted, called away by the system, the menu opened over it) */
+ function held(el,down,up,move){let id=null;const end=()=>{if(id===null)return;id=null;el.classList.remove('on');up()};free.push(end);
+  el.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch{}el.classList.add('on');down(e)});
+  if(move)el.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,e=>{if(e.pointerId===id)end()})}
+ const key=(name,word,code)=>held(button(name,word),()=>input.press(code),()=>input.release(code));
+ // the menu and the map open when the finger is lifted, or the same tap would press what appears under it
+ const open=(name,word,code)=>button(name,word).addEventListener('click',()=>{input.press(code);input.release(code)});
+ const steer=h('div','tsteer',root),knob=h('i','',steer);steer.dataset.touch='steer';let x0=0,y0=0,R=1;
+ const lean=e=>{let x=(e.clientX-x0)/R,y=(y0-e.clientY)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}knob.style.transform=`translate(${x*R}px,${-y*R}px)`;
+  // the middle tenth is still, and small movements steer finely
+  const soft=v=>{const a=clamp((Math.abs(v)-.1)/.9);return Math.sign(v)*a*(.45+.55*a)};pad.x=soft(x);pad.y=soft(y)};
+ held(steer,e=>{const b=steer.getBoundingClientRect();x0=b.left+b.width/2;y0=b.top+b.height/2;R=b.width*.34;lean(e)},()=>{pad.x=pad.y=0;knob.style.transform=''},lean);
+ key('gas','ехать','KeyW');key('brake','тормоз','KeyS');held(button('jump','прыжок'),()=>{pad.hop=2},()=>{});open('menu','меню','Escape');open('map','карта','KeyM');
+ const say=()=>{for(const f of names)f()};say();addEventListener('lang',say);addEventListener('blur',letGo);document.addEventListener('visibilitychange',letGo);root.addEventListener('contextmenu',e=>e.preventDefault());
+ return{show}}

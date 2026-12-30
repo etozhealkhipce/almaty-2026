@@ -6,7 +6,7 @@
 //   shade   w/2 x h/2      12 taps (high 20): how much of the sky the things within a metre or two hide; blur: 16 taps. Not in 'low'
 //   final   w x h          5 taps, with shade 10. It takes the glow (bloom) in as well, which saves the pass that blended it into the 4x MSAA picture.
 //                          In the rain, on wet ground only: about 17 taps of depth and 9 of the picture for its reflection (not in 'low', there the painted sky stays)
-import * as THREE from 'three';import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';import {look,wx} from './light.js';
+import * as THREE from 'three';import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';import {look,wx,sunDir} from './light.js';
 const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
 /** metres in front of the lens; uZ = two numbers of the projection matrix, taken together before the subtraction so that nothing is lost far away */
 const DEPTH='uniform highp sampler2D tDepth;uniform vec4 uZ;float dist(float d){return uZ.x/(d-uZ.y);}\n';
@@ -53,7 +53,7 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
   #ifdef GLOW
    c+=texture2D(tGlow,vU).rgb*uGlow;
   #endif
-  c=curve(c*vE);c+=uD.z*vec3(1.42,.90,.80)*max(0.,1.-6.*dot(c,vec3(.3333)));float l=dot(c,vec3(.2126,.7152,.0722));{float hi=max(c.r,max(c.g,c.b)),pure=hi>0.?1.-min(c.r,min(c.g,c.b))/hi:0.;c=mix(vec3(l),c,uL.y*mix(uC.z,uC.w,smoothstep(.45,.80,pure)));}c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
+  c=curve(c*vE);{float nt=uD.w;/* night tone: a soft shoulder squeezes white peaks and keeps the hue, a gentle contrast keeps the deepest shade anchored and opens the dark middle; the curve toe in uC.y lifts the shadows */if(nt>0.){float q=dot(c,vec3(.2126,.7152,.0722));c/=1.+nt*.26*smoothstep(.32,.92,q);q=dot(c,vec3(.2126,.7152,.0722));c*=1.+nt*.10*(smoothstep(.015,.32,q)-.5);}}c+=uD.z*vec3(1.42,.90,.80)*max(0.,1.-6.*dot(c,vec3(.3333)));float l=dot(c,vec3(.2126,.7152,.0722));{float hi=max(c.r,max(c.g,c.b)),pure=hi>0.?1.-min(c.r,min(c.g,c.b))/hi:0.;c=mix(vec3(l),c,uL.y*mix(uC.z,uC.w,smoothstep(.45,.80,pure)));}c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
   vec2 e=vU-.5;c*=1.-uL.z*dot(e,e)*dot(e,e)*4.;c=clamp(c,0.,1.);c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
   // half a step of noise: no bands in the sky and in the haze
   gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uD.y/255.,1.);}`;
@@ -76,7 +76,7 @@ export class Grade extends Pass{
   u.uK.value=this.fresh?1:1-Math.exp(-dt*1.4);this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
   if(this.taps){this.draw(r,this.m.shade,this.half[0]);u.tShade.value=this.half[0].texture;this.draw(r,this.m.blur,this.half[1]);u.tShade.value=this.half[1].texture}
   const glow=this.own&&this.bloom.enabled,f=this.m.final;if(glow!=='GLOW'in f.defines){if(glow)f.defines.GLOW='';else delete f.defines.GLOW;f.needsUpdate=true}if(glow)u.tGlow.value=this.bloom.renderTargetsHorizontal[0].texture;
-  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;u.uC.value.set(L.mid,L.toe,L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,(wx[6]-1)/.75);
+  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;const n0=Math.max(0,(wx[6]-1)/.75),d=Math.min(1,Math.max(0,(sunDir.y-.03)/.11)),nt=Math.min(1,Math.max(n0,.8*(1-d*d*(3-2*d))));/* night tone, also at a low sun in the evening: a gentler toe opens the lower part of the curve without touching the exposure or the day */u.uC.value.set(L.mid,L.toe*(1-.14*nt),L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,nt);
   // the plane of the street as the lens sees it, and whether it is wet at all: dry, the mirror costs one comparison
   {const p=this.up.set(-wx[28],1,-wx[29]).normalize().transformDirection(this.cam.matrixWorldInverse);u.uUp.value.set(p.x,p.y,p.z,wx[40]*wx[0]);u.uSky.value.fromArray(L.sky)}
   this.draw(r,f,this.renderToScreen?null:pic);r.autoClear=auto;if(this.bloom){this.bloom.threshold=3.3/L.exposure;this.bloom.strength=L.glow}}

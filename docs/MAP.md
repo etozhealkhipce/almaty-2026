@@ -16,12 +16,14 @@ z = −(широта − 43.2588) × 110574
 | что | где |
 |---|---|
 | сборка мира, цикл, ввод | `src/main.js` |
+| уровень графики при старте: телефон, слабая машина, обычная | `src/level.js`; кнопки для пальцев `src/ui/touch.js`, телефон или компьютер решает строка в `index.html`; что нужно от физики без движка: `src/physics-shared.js` |
 | замер скорости `?bench` | `src/bench.js`, таблица словами `src/bench-text.js`, без браузера `node tools/speed/bench.mjs`, по частям `node tools/speed/cost.mjs` |
 | что стоит и что движется: матрицы неподвижного считаются один раз | `src/still.js`; движущееся внутри неподвижной группы пометь `moves()` |
 | плитки города, рельеф, дома, дворы, газоны | `src/city/`, формат данных в `src/city/FORMAT.md` |
 | что видно: клетки плиток, горизонт домов, тени по каскадам | `src/visible.js`, счётчик в `src/census.js`, проверка без браузера `node tools/city/visible.mjs` |
 | дальние дома: коробки с окнами, цвет и стиль ближнего дома | `src/city/far.js`; после новой выпечки города, правки `series.js` или домов в зонах запусти `node tools/city/farlook.mjs` |
-| фонари: угол в плитке смотрит на дорогу | `src/city/index.js`, свет от них в `src/weather-fx.js`, проверка `node tools/city/lamps.mjs` |
+| огни города издали ночью: точки вдоль улиц и окна высоток, один вызов | `src/city/citylights.js`, край ночной равнины в `src/mountains.js` |
+| фонари: угол в плитке смотрит на дорогу | `src/city/index.js`, свет от них и от витрин (`src/city/shoplight.js`) в `src/weather-fx.js`, проверка `node tools/city/lamps.mjs` |
 | какой дом как выглядит | `src/city/series.js`, фасады в `src/facade.js`, балконы и двери в `src/bits.js`, измеренные цвета и размеры в [docs/HOUSES-COLOURS.md](HOUSES-COLOURS.md) |
 | **зоны города**: дома по фотографиям, деревья, ограды, поправки рельефа | `src/city/zones/`, формат в `src/city/zones/README.md` |
 | тропинки, мостики и решётки через арык, съезды с бордюра, площадки остановок | `src/city/paths.js` |

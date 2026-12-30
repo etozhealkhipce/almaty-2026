@@ -20,9 +20,10 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
 /** 0 wet, snow, puddles, rain · 1 time, lamps, gain of everything that glows, ice · 2 tint of the sky light, share of lit windows · 3 map x0, z0, 1/size, on ·
  *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  10 is there a mirror for wet ground (grade.js), and the look, 0 = off: how much of the sky matte and hidden places stop mirroring, how much deeper joints are, how much of the sky the shade does not see (setLook)
- *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, -, - · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
- *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
-export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.82,.58,0],24);
+ *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, how far the fog of a morning counts (0 = none), how thick it still is at the height of the eye · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
+ *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade (below 0: the glow of the sunset on what faces it) · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
+export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=wx[51]=1;wx.set([1,.82,.58,0],24);
+/** wind for the plants: x, z its direction (as the drops of weather-fx.js), strength 0..1 smoothed there */export const wind=new THREE.Vector4(.8716,.4902,.15,0);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
 export const MAP=512,wxMap=new THREE.DataTexture(new Uint8Array(MAP*MAP*4),MAP,MAP);wxMap.minFilter=wxMap.magFilter=THREE.LinearFilter;wxMap.needsUpdate=true;
 export const wxTex=Object.create(wxMap,{isTexture:{value:false}});
@@ -70,8 +71,10 @@ vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod
 // ---- the air, one rule for everything that has fog: thicker with the way through it, thinner with the height (the city lies in its haze, the foothills stand
 // out of it), and bright and warm where one looks towards the sun. Plain exp(-x) at first, so that far houses pale one after another instead of ending in a white
 // wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
-export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*uWx[6].w*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
+export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*max(0.,uWx[6].w)*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
 float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */float k=mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens));
+ /* a foggy morning: plain exp(-x) with a long tail, trees and houses pale one row after the other instead of standing dark in front of a white wall. It lies on the slope of the land and thins out upwards, to half in 100 m, no further: a house beyond must not float dark over the white */
+ if(uWx[12].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*.0143,-2.,1.5);k=mix(k,.88*dens*length(v)*uWx[12].w/(1.+g*(.5+g*.0833)),uWx[12].z);}
  /* evening haze lies on the ground, a house high: one row of trees after the other pales in it, their crowns less than their feet. It follows the slope of the land, not its bumps */
  if(uWx[13].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*uWx[13].w,-2.,8.);k+=uWx[13].z*max(0.,length(v)-9.)/(1.+g*(.5+g*.0833));/* near enough to (1-exp(-g))/g */}return 1.-exp(-k);}`;
 {const S=THREE.ShaderChunk;S.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif\n';S.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
@@ -125,7 +128,7 @@ const BODY=`
 #endif
 `;
 {const S=THREE.ShaderChunk;S.common+=UNI+`\n#define BOUNCE vec3(${BOUNCE})\n`+SEASON;S.lights_physical_pars_fragment=PARS()+S.lights_physical_pars_fragment;S.lights_fragment_begin=BODY+S.lights_fragment_begin;
- S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;if(uWx[6].w>.001){vec3 bN=inverseTransformDirection(normal,viewMatrix);irradiance+=uWx[6].w*BOUNCE*(.62-.38*dot(bN,uWx[9].xyz))*(1.-.5*max(0.,bN.y));}radiance*=uWx[2].rgb*uWx[8].w*(1.-wxOn);\n#endif\n${ANSWER}`;
+ S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;if(abs(uWx[6].w)>.001){vec3 bN=inverseTransformDirection(normal,viewMatrix);float bS=dot(bN,uWx[9].xyz);irradiance+=abs(uWx[6].w)*BOUNCE*(uWx[6].w>0.?.62-.38*bS:.5+.5*bS)*(1.-.5*max(0.,bN.y));}radiance*=uWx[2].rgb*uWx[8].w*(1.-wxOn);\n#endif\n${ANSWER}`;
  // alpha of the picture: 1 and less = as ever, below 0 = wet ground that mirrors so much (grade.js). Only solid materials, so nothing is blended with it
  S.opaque_fragment+=`
 #if defined( STANDARD ) && defined( OPAQUE )
@@ -137,22 +140,21 @@ if(wxMir>.003)gl_FragColor.a=-wxMir;
 export function setSeason(date){return wx[31]=Math.min(1,Math.max(0,(date-.7)/1.7))}
 /** Cascade view depths: [begin, end, fade start]. */
 export const CASCADES=[[0,36,30],[30,160,144]];
-/** Shadow profile: 'low' = one 1024² cascade, 'phone' = one 512² cascade (lights already off), 'auto'/'high' = two 2048² cascades with keepStill. */
-let shadowProfile='auto';
-export const setShadowProfile=gfx=>{shadowProfile=gfx};
+/** 'low': only the near shadows are drawn, what lies beyond CASCADES[0] throws none */
+let oneMap=false;export const setNearShadows=v=>{oneMap=v};
 // Tightest stable sphere around each slice of the view; the stock fit wastes half of the near map
 /** The far cascade in two parts, as large open worlds do it: what stands still (houses, trees, lamps) is drawn once and kept, until the eye has moved three metres or turned
  *  two degrees, or 40 pictures have passed (a new tile, the sun); every other picture the kept half is copied back and only what moves is drawn over it.
  *  A frame of lag cannot be seen beyond 30 m. Roots of the scene that stand still say so: userData.still. Everything else counts as moving. */
 // three asks for the count twice: in the shadow pass (right after reading autoUpdate) and when it uploads the matrices, which always needs both
 const lensOf=v=>Math.tan((v.fov>50&&v.fov<WIDEST?WIDEST:v.fov)*Math.PI/360)*Math.hypot(1,v.aspect);
-function countCascades(){const S=this,K=S.store;if(!S.pass)return shadowProfile==='low'||shadowProfile==='phone'?1:2;S.pass=false;S.fresh=true;
+function countCascades(){const S=this,K=S.store;if(!S.pass)return 2;S.pass=false;S.fresh=true;if(oneMap){S.nearOnly=false;return 1}
  if(S.view&&S.map){const e=S.view.matrixWorld.elements,s=S.seen,turn=Math.abs(e[8]-s[8])+Math.abs(e[9]-s[9])+Math.abs(e[10]-s[10]),move=Math.abs(e[12]-s[12])+Math.abs(e[13]-s[13])+Math.abs(e[14]-s[14]),l=lensOf(S.view)/S.lens;
-  S.age++;S.fresh=shadowProfile==='low'||shadowProfile==='phone'?false:K?turn>=.04||move>=3||S.age>=40||K.width!==S.mapSize.x||l>1.02||l<.6||fitCascades.grid[1].dir.distanceToSquared(sunDir)>1e-7:turn>=.03||move>=1.2||S.nearOnly}
- S.nearOnly=!S.fresh&&!S.nearOnly;return shadowProfile==='low'||shadowProfile==='phone'?1:K&&S.fresh?3:2}
+  S.age++;S.fresh=K?turn>=.04||move>=3||S.age>=40||K.width!==S.mapSize.x||l>1.02||l<.6||fitCascades.grid[1].dir.distanceToSquared(sunDir)>1e-7:turn>=.03||move>=1.2||S.nearOnly}
+ S.nearOnly=!S.fresh&&!S.nearOnly;return S.nearOnly?1:K&&S.fresh?3:2}
 const hidden=[],hide=o=>{if(o.visible){o.visible=false;hidden.push(o)}},show=()=>{for(const o of hidden)o.visible=true;hidden.length=0};
 /** true: something d metres from the eye and `top` metres high throws no shadow into the far cascade, wherever he looks */
-export const farMisses=(d,top)=>shadowProfile==='low'||shadowProfile==='phone'?true:d+top*1.3*Math.hypot(sunDir.x,sunDir.z)/sunDir.y+4<CASCADES[1][0];
+export const farMisses=(d,top)=>oneMap||d+top*1.3*Math.hypot(sunDir.x,sunDir.z)/sunDir.y+4<CASCADES[1][0];
 /** the still half goes to the store or comes back from it; after that the pass goes on in the far tile */
 const tile=new THREE.Box2(),spot=new THREE.Vector2(),port=new THREE.Vector4();
 function swap(S){const K=S.store,r=S.r,w=S.mapSize.x,h=S.mapSize.y,v=S._viewports[1];if(K.width!==w||K.height!==h)K.setSize(w,h);r.initRenderTarget(K);
@@ -168,8 +170,8 @@ export function keepStill(scene,r,close,flit=[]){const S=sunShadow.s,K=new THREE
 function fitCascades(light,view){const S=this,ix=3/S.mapSize.x,D=fitCascades,e=(S.view=view).matrixWorld.elements,ty=Math.tan((view.fov>50&&view.fov<WIDEST?WIDEST:view.fov)*Math.PI/360)/* one layout for every speed: the picture opens and closes, the shadows stay as they are */,k2=ty*ty*(1+view.aspect*view.aspect);
  D.dir.setFromMatrixPosition(light.matrixWorld).normalize();D.rot.lookAt(D.dir,D.o.set(0,0,0),D.up.set(0,1,0));D.inv.copy(D.rot).transpose();
  if(S.map){S.map.scissorTest=!S.fresh;S.map.scissor.set(0,0,S.mapSize.x,S.mapSize.y)}if(S.fresh){S.seen.set(e);if(S.age<99)S.rest+=(Math.max(1,S.age)-S.rest)*.1;S.age=0;S.lens=lensOf(view)}
- const single=shadowProfile==='low'||shadowProfile==='phone';
- for(let i=0;i<(single?1:S.fresh?2:1);i++){const[n,f,fade]=single?CASCADES[0]:CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*(view.fov>WIDEST?1.18:1.001):G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
+ if(oneMap)S._cascadeData[1].set(1e9,1e9,1e9,1);/* the shader always walks both maps: no point lies in the second */
+ for(let i=0;i<(S.fresh&&!oneMap?2:1);i++){const[n,f,fade]=CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*(view.fov>WIDEST?1.18:1.001):G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
   // the texels keep their place: the size changes only with the window or a lens outside the range of the ride, and when the sun has moved the grid turns about the rider
   if(R!==G.R||tx!==G.tx||!G.dir.equals(D.dir)){D.q.set(e[12],e[13],e[14]);if(G.tx){D.a.copy(D.q).applyMatrix4(G.inv);D.p.copy(G.at).applyMatrix4(G.inv);const u=(D.a.x-D.p.x)/G.tx+G.u,v=(D.a.y-D.p.y)/G.tx+G.v;G.u=u-Math.floor(u);G.v=v-Math.floor(v)}G.at.copy(D.q);G.R=R;G.tx=tx;G.dir.copy(D.dir);G.inv.copy(D.inv)}
   D.a.copy(G.at).applyMatrix4(D.inv);const gx=D.a.x-G.u*tx,gy=D.a.y-G.v*tx;
@@ -240,17 +242,24 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const st=T.sky.copy(t);
  // what lights the shade: with the looks the sky's own neutral light, the warm of the evening and the brown of a grey day stay in the sky and in the sun
  if(co>0){const e=low*.8*(1-cloud*.6)*(1-.8*rift)*(1-night*.9)*co*.92,g=cloud*(1-.6*night)*(1-rift)*co*.9;t.r*=(1-(1-1/T.dusk.r)*e)*(1-(1-1/T.grey.r)*g)*(1-.05*co*day);t.g*=1+(1/T.dusk.g-1)*e;t.b*=(1+(1/T.dusk.b-1)*e)*(1+(1/T.grey.b-1)*g)*(1+.09*co*day);k*=1+.10*grey*day*co}
+ // After sunset the dome of the sky fades much later than the sun and holds the shade. A sun on the horizon still paints what it reaches: that contrast of warm and cool, not a brighter shade, gives the evening its depth
+ const fine=(1-thick)*(1-.7*Math.min(1,smog)),twilight=ss(12,-3,el)*ss(-13,0,el)*fine;k+=.5*twilight;t.r*=1-.09*twilight;t.b*=1+.1*twilight;if(!moon)L.intensity+=2.7*ss(-4,0,el)*(1-ss(1,10,el))*fine;
  scene.environmentIntensity=light.env0*k;wx[8]=t.r;wx[9]=t.g;wx[10]=t.b;
  const ro=light.ro0-(az-light.az0/RAD)*RAD*(s&&!light.fixed?1:0),c=Math.cos(ro),n=Math.sin(ro),A=ambient.uAmb.value,a=light.env0*k;scene.environmentRotation.y=ro;
  // turned by ro about y: x' = x c + z s, z' = z c - x s
  A[0].copy(A0[0]).multiplyScalar(a);A[2].copy(A0[2]).multiplyScalar(a);A[1].copy(A0[1]).multiplyScalar(c*a).addScaledVector(A0[3],n*a);A[3].copy(A0[3]).multiplyScalar(c*a).addScaledVector(A0[1],-n*a);for(let i=0;i<4;i++){const v=A[i];v.x*=t.r;v.y*=t.g;v.z*=t.b}
  // ---- a low sun rakes over the upper floors of one side of the street, and they light the other side and the road: against the sun more than towards it
- {const b=.75*(1-.5*co)*ss(-4,5,el)*(1-ss(9,25,el))*(1-thick)*(1-.5*Math.min(1,smog))*(moon?0:1),q=1.5*b/Math.PI/* leaves let it through as well */,d=T.dir;wx[27]=b;for(const[i,s]of[[0,.62],[1,-.38*d.x],[3,-.38*d.z]]){A[i].x+=BOUNCE[0]*q*s;A[i].y+=BOUNCE[1]*q*s;A[i].z+=BOUNCE[2]*q*s}}
+ {const b=.75*(1-.5*co)*ss(-4,5,el)*(1-ss(9,25,el))*(1-thick)*(1-.5*Math.min(1,smog))*(moon?0:1),v=b-ss(3,-1,el)*ss(-11,-1,el)*fine/* below 0: the glow over the sunset itself lights what faces it, the rest keeps the cool sky */,q=1.5*Math.abs(v)/Math.PI/* leaves let it through as well */,d=T.dir,o=v>0?.62:.5,x=v>0?-.38*d.x:.5*Math.sin(az*RAD),z=v>0?-.38*d.z:-.5*Math.cos(az*RAD);wx[27]=v;for(const[i,s]of[[0,o],[1,x],[3,z]]){A[i].x+=BOUNCE[0]*q*s;A[i].y+=BOUNCE[1]*q*s;A[i].z+=BOUNCE[2]*q*s}}
+ // Keep the solar bearing after the key light switches to the moon at -5 degrees.
+ const fair=1-ss(0,.35,Math.max(fog,rain,snow,dust)),blue=ss(1,-4,el)*ss(-12,-5,el)*fair,after=blue*(1-.65*cloud);
+ const tw=U.uTw.value.set(Math.sin(az*RAD),-Math.cos(az*RAD),after,night+(ss(-6,-12,el)-night)*fair);
  // ---- the air
  const f=T.fog.copy(FOG0),bad=Math.max(rain,cloud*.55);f.lerp(T.rainDay,bad*.8).lerp(T.snowDay,snow*.8).lerp(T.smogDay,Math.min(1,smog*.95)).lerp(T.dustDay,dust*.8).lerp(T.fogDay,fog);const dim=day**1.35;/* the sky stays bright longer than the ground does: a street at sunset lies dark under a pale sky */f.multiplyScalar(.02+.98*dim);f.r*=1+(st.r-1)*low;f.g*=1+(st.g-1)*low;f.b*=1+(st.b-1)*low;
  f.r+=T.fogNight.r*night+T.glow.r*glow;f.g+=T.fogNight.g*night+T.glow.g*glow;f.b+=T.fogNight.b*night+T.glow.b*glow;if(flash){f.r+=.2*flash;f.g+=.24*flash;f.b+=.34*flash}
 {const q=1-.57*rift;f.r*=q*(1-.06*rift);f.g*=q;f.b*=q*(1+.06*rift)}
+ f.r+=.032*after;f.g+=.038*after;f.b+=.055*after;
  scene.fog.color.copy(f);look.sky[0]=f.r;look.sky[1]=f.g;look.sky[2]=f.b;scene.fog.density=.00042+.0015*rift+.0005*(s?.wet??0)*(1-rain)+(AIR-.00042)*day+.0115*fog*fog+.0060*(s?.haze??0)+.0042*dust+.0014*rain+.0016*storm+.0042*snow*(.5+.5*(s?.wind??0));
+ wx[50]=ss(.2,.8,fog)*(1-night);
  // ---- the sky and the mountains
  const w=hazeW,K=.018+.982*dim;w[0]=K*st.r*(1-.35*cloud);w[1]=K*st.g*(1-.33*cloud);w[2]=K*st.b*(1-.3*cloud);w[3]=Math.min(1,fog*1.4+smog*1.15+rain*.75+snow*1.1+storm*.3);w[4]=night*power;w[5]=cloud;w[6]=(ro-light.ro0)/(2*Math.PI);
  U.uRo.value.set(c,n);{const v=.95*(1+.3*low*(1-thick));U.uTint.value.setRGB(w[0]/(1-.35*cloud)*v,w[1]/(1-.33*cloud)*v,w[2]/(1-.3*cloud)*v)}U.uSun.value.copy(T.dir);U.uK.value.set(cloud,night,low*(1-.8*cloud*(1-rift)),s?1-ss(9,17,Math.abs(el-31)):1);
@@ -260,6 +269,9 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const hazy=ss(-6,5,el)*(1-ss(18,46,el)),clear=(1-.92*thin)*(1-.5*Math.min(1,smog))*(1-dust*.5);scene.fog.density+=.00042*hazy*(1-thin);
  {const a=clear*(moon?.012:.16+.55*hazy)*(moon?1:ss(-7,5,el)),o=L.color,u=.2-.19*rift;wx[32]=o.r*a;wx[33]=(o.g*.8+u*o.r)*a;wx[34]=(o.b*.8+u*o.r)*a;wx[35]=1-.74*thick}
  {const e=Math.max(moon?47:-2,el)*RAD,b=(moon?205:az)*RAD;wx[36]=Math.sin(b)*Math.cos(e);wx[37]=Math.sin(e);wx[38]=-Math.cos(b)*Math.cos(e);wx[39]=1/260}
+ if(blue>0){ // the same amber strip in the haze on distant buildings
+  wx[32]+=(.21*(1-.65*cloud)-wx[32])*blue;wx[33]+=(.063*(1-.65*cloud)-wx[33])*blue;wx[34]+=(.018*(1-.65*cloud)-wx[34])*blue;
+  wx[36]+=(tw.x-wx[36])*blue;wx[37]*=1-blue;wx[38]+=(tw.y-wx[38])*blue}
  {const G=LOOKS,g=thick*(1-night),v=i=>{const a=G.day[i]+(G.low[i]-G.day[i])*hazy,b=a+(G.night[i]-a)*night;return b+(G.grey[i]-b)*g};for(let i=0;i<3;i++){look.low[i]=v(i);look.high[i]=v(i+3)}
   look.exposure=1.5*(1+.38*ss(-9,1,el)*(1-ss(5,24,el)))*(1+.12*night);look.sat=1.04-.1*g-.06*night;look.glow=.05+.06*night;const K=LOOK[lookN];look.shade=K.ao;look.exposure*=K.key+(K.eve-K.key)*(1-ss(4,16,el));{const E=1-ss(3,13,el),d=Math.max(s?.gap??0,.35*cloud);look.exposure*=(1+.09*grey*day*co)*(1-K.dim*(E*d+.35*rift+.55*(1-ss(5,24,el))*(1-night**3)*(1-d)*(1-rift)));look.lift=K.lift*(E*(.45+.55*d));look.sat*=(1-.10*rift*Math.sign(K.dim))*(1-.16*co*grey)*(1-.05*co*low*(1-rift))}look.toe=1.5+(K.toe-1.5)*(1-.7*Math.max(night,rift,.9*grey*day));/* at night the lamps make the contrast, what lies beside them has to stay readable */look.mid=K.mid;look.quiet=K.sat;look.clean=K.clean;look.soft=K.soft;look.grain=K.grain;look.answer=[K.spec*(1-.3*grey),K.joint,K.hid*(1-.75*night)*(1-.85*grey)];look.place=K.place*(1-.35*night);
  // what comes back from ground and walls, as strong as they are lit: about a quarter of what falls on them, in the colour of dust and plaster
@@ -267,9 +279,9 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  wx[49]=rift*(1-night*.6);light.el=el;light.layer=.0034*rift*(1-.55*night)+.0011*(s?.wet??0)*(1-rain)*(s?.gap??0)+co*(1-rift)*(1-night)*(.0009*ss(-4,3,el)*(1-ss(14,30,el))+.0004*grey);w[7]=rift*(1-.7*night);light.night=night;light.day=day;return light}
 // ---------------------------------------------------------------- the sky: the photograph, clouds, sunset, stars, moon, haze. One call, drawn last among the solid things, so only where the sky is seen
 function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
- const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uT:{value:0},uG:{value:0},uWx:{value:wx}},
+ const m=new THREE.ShaderMaterial({fog:true,depthWrite:false,side:THREE.BackSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tSky:{value:hdr},uRo:{value:new THREE.Vector2(1,0)},uTint:{value:C(.95,.95,.95)},uGrey:{value:C()},uSun:{value:new THREE.Vector3(0,1,0)},uK:V(),uF:V(),uB:V(),uTw:V(),uT:{value:0},uG:{value:0},uWx:{value:wx}},
  vertexShader:`varying vec3 vD;varying float vFogDepth;void main(){vD=position;vFogDepth=0.;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
- fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[14];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB;uniform float uT,uG;varying vec3 vD;
+ fragmentShader:`const vec3 ZEN=vec3(${SKY_ZEN}),LOW=vec3(${SKY_LOW});uniform vec4 uWx[14];uniform sampler2D tSky;uniform vec2 uRo;uniform vec3 uTint,uGrey,uSun,fogColor;uniform vec4 uK,uF,uB,uTw;uniform float uT,uG;varying vec3 vD;
  ${AIR_GLSL}
  float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.26+vn(p*4.3+9.)*.15+vn(p*8.7+1.)*.09;}
@@ -287,11 +299,18 @@ function createSky(hdr){const V=(...a)=>({value:new THREE.Vector4(...a)});
  {float f=exp(-max(e,0.)*4.);c=mix(c,mix(ZEN,LOW,f),uB.w*(.72+.23*f));}
  if(uK.w<1.)c=min(c,mix(vec3(1.5),vec3(200.),uK.w*uK.w*uK.w));c*=uTint;float sd=max(0.,dot(d,uSun)),clear=1.-uK.x;
  vec2 dh=normalize(d.xz+1e-5),sh=normalize(uSun.xz+1e-5);float side=clamp(.5+.5*dot(dh,sh),0.,1.);/* a hair below 0 opposite the sun would be no number in pow() */
- c+=uK.z*mix(vec3(.12,.10,.08),vec3(1.05,.44,.13),side*side*side)*exp(-abs(e)*mix(7.,4.,side))*(.35+.65*side);
+ if(uTw.z>0.){
+  float west=clamp(.5+.5*dot(dh,uTw.xy),0.,1.),h=max(e,0.);side=mix(side,west,smoothstep(0.,.25,uTw.z));west*=west;
+  vec3 band=mix(vec3(.014,.036,.105),vec3(.025,.19,.25),1.-smoothstep(.10,.48,h));
+  band=mix(band,vec3(.82,.22,.038),1.-smoothstep(.025,.19,h));
+  c+=uTw.z*mix(vec3(.008,.018,.052),band,west*west);
+ }
+ c+=uK.z*(1.-uTw.z)*mix(vec3(.12,.10,.08),vec3(1.05,.44,.13),side*side*side)*exp(-abs(e)*mix(7.,4.,side))*(.35+.65*side);
  if(uB.x<.5)c+=(1.-uK.w)*uB.y*clear*(vec3(1.,.62,.3)*.5*pow(sd,60.)+vec3(1.,.8,.55)*14.*smoothstep(.99985,.99994,sd));
- if(uK.y>.01){vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x+7.:d.xy/a.z+13.;q*=130.;vec2 i=floor(q),f=fract(q)-.5;float r=h2(i);
-  c+=uK.y*clear*(1.-uF.w*.45)*smoothstep(.0,.3,e)*step(.965,r)*smoothstep(.2,.02,length(f-(vec2(h2(i+3.),h2(i+9.))-.5)*.5))*(.12+.7*fract(r*337.))*vec3(.85,.92,1.);
-  if(uB.x>.5){float md=dot(d,uSun);c+=uK.y*clear*(vec3(.85,.88,.9)*(.75+.35*vn(d.xy*90.))*smoothstep(.99990,.99993,md)+vec3(.12,.15,.2)*pow(max(0.,md),220.));}}
+ if(uTw.w>0.){vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x+7.:d.xy/a.z+13.;q*=130.;vec2 i=floor(q),f=fract(q)-.5;float r=h2(i);
+  float bright=fract(r*337.); // faint stars emerge last
+  c+=uTw.w*clear*(1.-uF.w*.45)*smoothstep(.0,.3,e)*step(.965,r)*smoothstep(.2,.02,length(f-(vec2(h2(i+3.),h2(i+9.))-.5)*.5))*(.12+.7*bright)*smoothstep(.7,1.,bright+(1.-uK.y)+uTw.w)*vec3(.85,.92,1.);}
+ if(uB.x>.5){float md=dot(d,uSun);c+=uK.y*clear*(vec3(.85,.88,.9)*(.75+.35*vn(d.xy*90.))*smoothstep(.99990,.99993,md)+vec3(.12,.15,.2)*pow(max(0.,md),220.));}
  if(uK.x>.01&&uG<.99){vec2 p=d.xz/(max(e,0.)+.16);float n=fb(p*.9+uT*.012),m=fb(p*2.3-uT*.02+n);float cv=smoothstep(1.02-uK.x*1.05,1.3-uK.x*.75,n+.35*uK.x);vec3 g=uGrey*(.38+1.2*m*(.5+n))*(1.+.25*smoothstep(.0,.5,e));g+=uTint*vec3(.9,.5,.28)*uK.z*side*.6*(1.-uG);
   g+=uF.z*vec3(.55,.65,.95)*(.25+1.5*m*m);c=mix(c,g,clamp(cv,0.,1.));}
  c+=uF.w*vec3(.085,.060,.040)*exp(-max(e,0.)*4.);

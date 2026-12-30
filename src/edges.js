@@ -17,7 +17,7 @@ export const BED = 1, KERB = 2, LIP = 3, CRUMB = 4, SOFT = 5, FOOT = 6, BANK = 7
 const G = { stone: 4, soil: BED };
 /** laid surface → what lies beside it → its edge. `green` lawn, wood, steppe · `loose` gravel, scree, ballast, dirt road · 8 playground */
 export const RULES = {
-  paving:  { green: G, loose: G, 8: G, 4: G },            // pavement, path, square, paved yard: a garden kerb; 4: the last hand of lawn before a wall
+  paving:  { green: G, loose: G, 8: G, 4: G, 1: { stone: -1 } },            // pavement, path, square, paved yard: a garden kerb; 4: the last hand of lawn before a wall
   play:    { green: G },                            // playground: the same kerb
   sheet:   { green: { soil: CRUMB } },              // asphalt of a yard: crumbled away
   slab:    { green: { soil: FOOT } },               // concrete walk, slab over a ditch, platform of a stop, strip along a wall

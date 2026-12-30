@@ -1,0 +1,178 @@
+// Plain zone records (world metres):
+// five(material, options), stalin(options), nine(options), modern(options): looks for houses.
+// door(point, trade): fronts entry, including glazing, steps, rails and a sign.
+// bench, bin, lamp, kiosk, barrier(point, heading): existing models for things.
+// streetLamp(point, radians), board(point, heading, picture, size), fence(points, kind, height): lamps, boards, fences.
+// In draw(kit), on an opera-kit wall (metres from the left as seen from outside):
+// shopSigns(kit, wall, strips): signboards and awnings; sign: one board with optional atlas text;
+// showcase: divided glass; awning: one cloth or supported canopy.
+// streetObjects(kit, at, tangent): local axes for gatePost, raisedBoom and gateway (drive-through portal).
+// roadFrame(kit, left, right, options): two posts and a lattice truss, optionally with a no-entry sign.
+import {B,L,P,F,M} from './kit.js';
+import {C,tools,WHITE as ivory} from './republic-parts.js';
+import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
+import {NAMES} from '../../buildings.js';
+export {walls} from './opera-kit.js';
+export {frame,rect,vol,pen} from './tall-kit.js';
+
+// Keep the renderer's normal style seeds and floor rules. Entrance points are on the wall, not the pavement.
+const look=(base,{plinth,...options})=>plinth?{...base,...options,plinth:C(plinth)}:{...base,...options};
+export function five(material='panel',options={}){
+ const make={brick:B,panel:L,plaster:P}[material];
+ return look(make(5,material==='plaster'?'#dcdadc':undefined),options);
+}
+export function stalin(options={}){
+ const lv=options.lv??4;
+ return look({lv,kind:3,k:1,sd:.8,wall:'#e9c67e',h:1+3.3*lv,shape:1,roof:'#7d5848'},options);
+}
+export const nine=(options={})=>look(F(.7),options);
+export const modern=(options={})=>look(M(12,'#dfe0dd',.5,{shops:1}),options);
+export const door=(p,trade)=>[...p,trade];
+const model=name=>(p,heading=0,variant=name)=>[...p,heading,variant];
+export const bench=model('bench'),bin=model('bin'),lamp=model('lamp'),kiosk=model('kiosk'),barrier=model('x_barrier');
+export const streetLamp=(p,angle,kind=1)=>[...p,angle,kind];
+export const board=(p,heading,picture=0,size=1)=>[...p,heading,picture,size];
+export const fence=(P,kind=0,h=1.5)=>({P,kind,h});
+
+export const shopSigns=shops;
+export const awning=(kit,W,u,w,h,depth,c)=>shops(kit,()=>W,[[0,u-w/2,u+w/2,h,depth,c]]);
+export function showcase({S},W,u,w,{bottom=.45,top=2.95,depth=.16,color=[.05,.075,.105]}={}){
+ W.B(S.gl,u,(bottom+top)/2,depth/2,w,top-bottom,depth,color);
+}
+// Same order and 4 x 16 layout as the painted shop atlas. No canvas or material per shop.
+const words=[...new Set(Object.values(NAMES).flat())];
+export function sign({S},W,u,w,h,{text,color=DARK,height=.9,offset=.16,depth=.24}={}){
+ W.B(S.met,u,h,offset,w,height,depth,color);
+ if(!text)return;
+ const i=words.indexOf(text);if(i<0)throw new RangeError(`Unknown sign: ${text}`);
+ const a=(i>>4)/4,b=1-(i%16+1)/16,p=(x,y)=>(W.at??W.pt)(u+x*w/2,h+y*height/2,offset+depth/2+.01);
+ S.sign.quad(p(-1,-1),p(1,-1),p(1,1),p(-1,1),W.n??[W.nx,0,W.nz],[a,b,a+.25,b,a+.25,b+.0625,a,b+.0625],null);
+}
+
+// u along the street, v left in map coordinates (-tz,tx), h above ground at the centre.
+export function streetObjects(kit,at,U=[1,0]){
+ const {S,X,Z,here,y,box,rod}=kit,{quad,post}=tools(kit),N=[-U[1],U[0]];
+ return (t,c,yaw=0)=>{
+  const [x,z]=at(t,c);if(!here(x,z))return null;
+  const a=yaw*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),d=[U[0]*ca+N[0]*sa,U[1]*ca+N[1]*sa],n=[N[0]*ca-U[0]*sa,N[1]*ca-U[1]*sa],Y=y(x,z);
+  const p=(u,v,h)=>[x-X+d[0]*u+n[0]*v,Y+h,z-Z+d[1]*u+n[1]*v],dir=(u,v,h=0)=>[d[0]*u+n[0]*v,h,d[1]*u+n[1]*v];
+  return {S,p,dir,B:(m,u,v,h,l,hh,w,col,bottom=h>.6)=>box(m,...p(u,v,h),d[0],d[1],l,hh,w,col,bottom),
+   Q:(m,P,k,col)=>quad(m,...P.map(q=>p(...q)),dir(...k),col),rod:(m,a,b,r,col)=>rod(m,p(...a),p(...b),r,col),
+   post:(u,v,r)=>{const q=p(u,v,0);post(q[0],q[2],r)}};
+ };
+}
+export function gatePost(q,color,width=.6,height=2.1){
+ if(!q)return;
+ q.B(q.S.trim,0,0,height/2,width,height,width,color);
+ q.B(q.S.trim,0,0,height+.06,width+.12,.12,width+.12,color);q.post(0,0,width/2+.1);
+}
+// The lifted, striped arm at the tower gate, distinct from the ordinary x_barrier prop.
+export function raisedBoom(q,base=C('#f0a81a'),stripe=C('#b3261e'),side=-1){
+ if(!q)return;
+ q.B(q.S.met,0,0,.55,.3,1.1,.3,base);
+ for(let k=0;k<5;k++)q.rod(q.S.met,[side*(.1+k*.24),0,1+k*.85],[side*(.34+k*.24),0,1.85+k*.85],.045,k%2?stripe:ivory);
+ q.post(0,0,.25);
+}
+export function gateway(q,color,span=3.8,plate=[.55,.03,.015]){
+ if(!q)return;
+ for(const u of[-span/2,span/2]){
+  q.B(q.S.trim,u,0,1.65,.75,3.3,.75,color,false);
+  for(const h of[.2,3.1])q.B(q.S.trim,u,0,h,.92,.3,.92,color);q.post(u,0,.5);
+ }
+ q.B(q.S.trim,0,0,3.55,span+1.2,.55,1,color);
+ if(plate)q.B(q.S.met,0,.52,3.55,span-.6,.32,.05,plate);
+}
+export function roadFrame(kit,a,b,{legs=[.03,.17,.42],foot=[.62,.4,.04],bays=14,noEntry=false}={}){
+ const {S,X,Z,here,y,box,rod}=kit,{post}=tools(kit),l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l;
+ for(const p of[a,b])if(here(...p)){
+  const Y=y(...p),x=p[0]-X,z=p[1]-Z;
+  box(S.met,x,Y+1.15,z,tx,tz,.62,2.7,.62,foot);box(S.met,x,Y+4.8,z,tx,tz,.6,4.7,.6,legs);post(x,z,.45);
+ }
+ if(!here(...a))return;
+ const Y=Math.max(y(...a),y(...b))+7.1,q=(u,h,o)=>[a[0]-X+tx*u-tz*o,Y+h,a[1]-Z+tz*u+tx*o];
+ for(const h of[0,.9])for(const o of[-.35,.35])rod(S.met,q(0,h,o),q(l,h,o),.05,STEEL);
+ for(let i=0;i<bays;i++)for(const o of[-.35,.35])rod(S.met,q(i*l/bays,i%2?.9:0,o),q((i+1)*l/bays,i%2?0:.9,o),.03,STEEL);
+ if(noEntry)for(const o of[-.45,.45]){
+  box(S.met,...q(l*.42,.45,o),tx,tz,1,1,.06,[.5,.02,.02],true);
+  box(S.met,...q(l*.42,.45,o*1.12),tx,tz,.7,.2,.05,WHITE,true);
+ }
+}
+// ---- parts met first on Tole bi between Isaev and Aitiev. q = a place of streetObjects: u along the street, v to its left on the map, h up
+/** a square road sign seen from u*g: 'cross' yellow frame, white triangle on blue; 'parking' white P on blue; 'bus' an arrow up over a bar (bus lane) */
+export function roadSign(q,{h=2.6,w=.7,g=-1,v=0,kind='cross',post=true}={}){
+ if(!q)return;const S=q.S,blue=C('#1553a8'),white=[.72,.72,.7],e=g*.04,r=w/2,cross=kind==='cross';
+ if(post){q.rod(S.met,[0,0,-.2],[0,0,h+r],.035,STEEL);q.post(0,0,.09)}
+ q.B(S.met,e*.4,v,h,.05,w,w,cross?C('#eab012'):blue,true);const k=r*(cross?.78:.9),f=(P,c,o)=>q.Q(S.met,P.map(([a,b])=>[e*(.4+o)+g*.026,v-a*g,h+b]),[g,0],c);
+ if(cross){f([[-k,-k],[k,-k],[k,k],[-k,k]],blue,.2);f([[-k*.8,-k*.7],[k*.8,-k*.7],[0,k*.8],[0,k*.8]],white,.4);f([[-k*.16,-k*.5],[k*.2,-k*.5],[k*.1,k*.3],[-k*.06,k*.3]],DARK,.6)}
+ else if(kind==='parking'){f([[-r*.4,-r*.65],[-r*.14,-r*.65],[-r*.14,r*.65],[-r*.4,r*.65]],white,.2);for(const[a,b]of[[r*.42,r*.65],[-r*.12,r*.12]])f([[-r*.2,b],[r*.3,b],[r*.3,a],[-r*.2,a]],white,.2);f([[r*.16,r*.05],[r*.4,r*.05],[r*.4,r*.58],[r*.16,r*.58]],white,.3)}
+ else{f([[-r*.12,-r*.1],[r*.12,-r*.1],[r*.12,r*.45],[-r*.12,r*.45]],white,.2);f([[-r*.4,r*.35],[r*.4,r*.35],[0,r*.8],[0,r*.8]],white,.3);f([[-r*.5,-r*.6],[r*.5,-r*.6],[r*.5,-r*.25],[-r*.5,-r*.25]],white,.2)}
+}
+/** a post with an arm over the lanes that carries a crossing sign; side = 1 when the road lies on the side of +v */
+export function crossingArm(q,{side=-1,g=-1,reach=3.6}={}){
+ if(!q)return;const S=q.S,K=[[0,4.6],[.7,5.4],[2,5.9],[reach,6.1]];q.rod(S.met,[0,0,-.2],[0,0,4.6],.075,STEEL);q.post(0,0,.14);
+ for(let i=0;i<3;i++)q.rod(S.met,[0,K[i][0]*side,K[i][1]],[0,K[i+1][0]*side,K[i+1][1]],.05,STEEL);
+ roadSign(q,{h:5.6,w:.95,g,v:reach*side,post:false});roadSign(q,{h:2.75,w:.75,g,post:false});
+}
+/** a wall of slices with round-headed openings, u0…u1 along u at depth v, w thick; top(u) = its height; openings [middle, foot, spring line, radius], rim closes the soffits */
+export function arcadeWall(q,u0,u1,v,w,top,openings,color){
+ if(!q)return;const m=q.S.trim,X=new Set([u0,u1]);for(const[a,,,r]of openings)for(let k=0;k<=6;k++)X.add(+(a-r*Math.cos(k*Math.PI/6)).toFixed(3));
+ const U=[...X].filter(x=>x>=u0&&x<=u1).sort((a,b)=>a-b),soffit=color.map(c=>c*.6);
+ for(let i=0;i+1<U.length;i++){const a=U[i],b=U[i+1],mid=(a+b)/2;if(b-a<.004)continue;const cut=openings.filter(o=>Math.abs(mid-o[0])<o[3]).sort((p,s)=>p[1]-s[1]);let lo=()=>-.3;const face=(f0,f1)=>{for(const s of[-1,1])q.Q(m,[[a,v+s*w/2,f0(a)],[b,v+s*w/2,f0(b)],[b,v+s*w/2,f1(b)],[a,v+s*w/2,f1(a)]],[0,s],color)};
+  for(const[c,foot,spring,r]of cut){const arc=u=>spring+Math.sqrt(Math.max(0,r*r-(u-c)**2));if(foot>0){face(lo,()=>foot);q.Q(m,[[a,v-w/2,foot],[b,v-w/2,foot],[b,v+w/2,foot],[a,v+w/2,foot]],[0,0,1],color)}q.Q(m,[[a,v-w/2,arc(a)],[b,v-w/2,arc(b)],[b,v+w/2,arc(b)],[a,v+w/2,arc(a)]],[0,0,-1],soffit);lo=arc}
+  face(lo,top);q.Q(m,[[a,v-w/2,top(a)],[b,v-w/2,top(b)],[b,v+w/2,top(b)],[a,v+w/2,top(a)]],[0,0,1],color)}
+ for(const[a,foot,spring,r]of openings)for(const s of[-1,1])q.Q(m,[[a+s*r,v-w/2,Math.max(0,foot)],[a+s*r,v+w/2,Math.max(0,foot)],[a+s*r,v+w/2,spring],[a+s*r,v-w/2,spring]],[-s,0],soffit);
+ for(const[u,s]of[[u0,-1],[u1,1]])q.Q(m,[[u,v-w/2,-.3],[u,v+w/2,-.3],[u,v+w/2,top(u)],[u,v-w/2,top(u)]],[s,0],color);
+}
+/** a bay of wooden pales on a low wall of stone, l long; no pale has the tone or the height of its neighbour */
+export function pickets(q,l,{stone=C('#8d8981'),wood=C('#a98f68'),foot=.45,h=1.25,seed=0}={}){
+ if(!q)return;const S=q.S,n=Math.round(l/.17),R=k=>{const s=Math.sin((k+seed*37)*12.9898)*43758.5453;return s-Math.floor(s)};
+ q.B(S.trim,0,0,foot/2-.15,l,foot+.3,.3,stone,false);q.B(S.trim,0,0,foot+.03,l,.07,.36,stone.map(c=>c*1.15));for(const b of[foot+.22,h-.2])q.B(S.trim,0,0,b,l,.07,.04,wood.map(c=>c*.7));
+ for(let i=0;i<n;i++){const t=h-foot-.1+R(i)*.05;q.B(S.trim,-l/2+(i+.5)*l/n,-.04,foot+.1+t/2,.115,t,.025,wood.map(c=>c*(.78+.4*R(i+91))),false)}
+}
+/** a trough of dark stone with earth, solid */
+export function planter(q,l=1.8,w=.6,h=.6,color=C('#5a5654')){
+ if(!q)return;const S=q.S;for(const s of[-1,1]){q.B(S.trim,0,s*(w/2-.05),h/2-.1,l,h+.2,.1,color,false);q.B(S.trim,s*(l/2-.05),0,h/2-.1,.1,h+.2,w-.2,color,false)}
+ q.Q(S.trim,[[-l/2,-w/2+.05,h-.08],[l/2,-w/2+.05,h-.08],[l/2,w/2-.05,h-.08],[-l/2,w/2-.05,h-.08]],[0,0,1],C('#4b3b2c'));for(let u=-l/2+w/2;u<=l/2-w/2+.01;u+=w)q.post(u,0,w/2);
+}
+/** a fence of black bars l long between posts that carry pale globes */
+export function globeFence(q,l,n=Math.max(1,Math.round(l/1.3))){
+ if(!q)return;const S=q.S,black=[.02,.021,.023];for(let i=0;i<=n;i++){const u=-l/2+l*i/n;q.B(S.met,u,0,.8,.09,1.8,.09,black,false);for(const[r,h]of[[.1,1.75],[.15,1.83],[.1,1.91]])q.B(S.trim,u,0,h,r*1.7,.08,r*1.7,[.68,.67,.62],true)}
+ for(const h of[.3,1.35])q.rod(S.met,[-l/2,0,h],[l/2,0,h],.022,black);for(let u=-l/2+.13;u<l/2;u+=.14)q.rod(S.met,[u,0,.12],[u,0,1.5],.011,black);
+}
+/** a lattice mast of a power line: four legs that lean in, crossed braces, three arms by turns left and right, strings of insulators. Returns the ends of the arms for the wires */
+export function pylon(q,{h=23,base=2.7}={}){
+ if(!q)return[];const m=q.S.met,c=[.075,.07,.062],half=t=>t<.5?base/2-(base/2-.5)*t/.5:.5-.32*(t-.5)/.5,L=[0,.13,.26,.38,.5,.6,.7,.79,.88,1];
+ for(let i=0;i+1<L.length;i++){const a=half(L[i]),b=half(L[i+1]),y=L[i]*h-(i?0:.3),z=L[i+1]*h;for(const s of[-1,1])for(const t of[-1,1])q.rod(m,[s*a,t*a,y],[s*b,t*b,z],.065,c);
+  for(const s of[-1,1]){q.rod(m,[-a,s*a,y],[b,s*b,z],.032,c);q.rod(m,[a,s*a,y],[-b,s*b,z],.032,c);q.rod(m,[s*a,-a,y],[s*b,b,z],.032,c);q.rod(m,[s*a,a,y],[s*b,-b,z],.032,c)}}
+ for(const s of[-1,1])for(const t of[-1,1]){q.B(q.S.trim,s*base/2,t*base/2,.1,.5,.5,.5,[.36,.35,.33],true);q.post(s*base/2,t*base/2,.28)}
+ return[[1,.62,3.1],[-1,.7,3.1],[1,.8,2.6]].map(([s,t,r])=>{const y=t*h,a=half(t);for(const e of[-1,1]){q.rod(m,[s*a,e*a,y],[s*r,0,y+.1],.04,c);q.rod(m,[s*a,e*a,y+1.1],[s*r,0,y+.15],.03,c)}q.rod(q.S.trim,[s*r,0,y],[s*r,0,y-1.1],.07,[.2,.12,.08]);return q.p(s*r,0,y-1.1)});
+}
+const TRADES=['books','clothes','cafe','food','pharmacy','bank','salon','showcase','clinic','bakery','flowers','office'];
+/** a shop window with goods behind the glass, in panes with frames; trade: a name of TRADES, the cells of the display sheet of src/buildings.js. The wall behind is covered */
+export function displayWindow({S},W,u,w,{trade='food',bottom=.5,top=2.95,frame=[.5,.5,.48],offset=.14}={}){
+ const n=Math.max(1,Math.round(w/1.5)),d=w/n,h=top-bottom,m=Math.max(0,TRADES.indexOf(trade)),a=m%4/4,b=1-((m>>2)+1)/3,at=(x,y)=>(W.at??W.pt)(x,y,offset),N=W.n??[W.nx,0,W.nz];
+ W.B(S.trim,u,(bottom+top)/2,offset/2-.01,w+.1,h+.1,offset,frame.map(v=>v*.35));
+ for(let k=0;k<n;k++){const p=u-w/2+k*d,x0=a+.006+(k%2)*.119,x1=x0+.119;S.pane.quad(at(p,bottom),at(p+d,bottom),at(p+d,top),at(p,top),N,[x0,b+.006,x1,b+.006,x1,b+.31,x0,b+.31],[1,1,1])}
+ for(let k=0;k<=n;k++)W.B(S.trim,u-w/2+k*d,(bottom+top)/2,offset+.02,.07,h+.08,.06,frame);for(const y of[bottom,top])W.B(S.trim,u,y,offset+.02,w+.08,.08,.08,frame);
+}
+
+// Open painted shutters on old plaster houses. Match the first-floor bays of facade style 1.
+export function shutters(color){
+ const blue=C(color),edge=blue.map(v=>v*.64);
+ return (e,B,T)=>{
+  if(e.blind||e.bw<2.6)return;
+  B(T,e.L/2,4.12,.34,e.L,.16,.12,edge);
+  for(let i=0;i<e.n;i++){
+   if(e.used.has(i))continue;
+   const x=.45+(i+.5)*e.bw;
+   for(const side of [-1,1]){
+    const u=x+side*.96;
+    B(T,u,2.29,.055,.56,1.98,.11,blue);
+    for(const y of [1.46,3.12])B(T,u,y,.125,.55,.09,.04,edge);
+   }
+   B(T,x,1.29,.09,1.54,.12,.19,edge);
+   B(T,x,3.34,.08,1.6,.15,.17,blue);
+   B(T,x,3.46,.06,1.12,.1,.13,edge);
+  }
+ };
+}

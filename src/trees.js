@@ -1,6 +1,6 @@
 // Деревья: генератор ветвления, карточки листвы, 3 уровня детализации.
 import * as THREE from 'three';
-import { sunDir, sunShadow, ambient, AMBIENT, CASCADES } from './light.js';
+import { sunDir, sunShadow, ambient, AMBIENT, CASCADES, wind } from './light.js';
 
 /** Bushes and hedges to be drawn with the trees: {x, z, h, kind: 'shrub', tone, seed}. Filled by the ground before createTrees runs. */
 export const shrubs = [];
@@ -386,16 +386,29 @@ function wood(t, sides, step, maxLevel) {
 
 /* ---------- materials ---------- */
 const WIND = /* glsl */`
-  uniform float uTime; attribute vec4 iTint;
+  uniform float uTime; uniform vec4 uWind; attribute vec4 iTint;
+  vec2 treePos = vec2(0.0), treeDir = vec2(0.0);
   vec3 treeWind(vec3 p, float flutter, float rnd) {
     float ph = iTint.w * 6.283, k = p.y * p.y * 0.00085;
-    float g = 0.6 + 0.4 * sin(uTime * 0.37 + ph);
-    p.x += k * g * (sin(uTime * 1.1 + ph) + 0.45 * sin(uTime * 2.7 + ph * 2.0));
-    p.z += k * g * cos(uTime * 0.9 + ph * 1.7) * 0.8;
+    vec2 dir = treeDir, perp = vec2(-dir.y, dir.x);
+    float s = uWind.z, amp = 0.25 + 36.0 * s * s;
+    // gusts run downwind across the city: trees along a lane lean over in turn, never against it
+    float gust = 0.65 + 0.35 * sin(dot(treePos, uWind.xy) * 0.13 - uTime * 1.55 + ph * 0.25);
+    p.xz += k * amp * (dir * (0.75 * gust + 0.28 * sin(uTime * 1.1 + ph))
+      + perp * 0.22 * sin(uTime * 0.82 + ph * 1.7));
     float f = uTime * 3.1 + rnd * 40.0 + p.x * 1.3;
-    p += flutter * 0.035 * vec3(sin(f), sin(f * 1.31), cos(f * 0.87));
+    p += flutter * 0.035 * (0.35 + 0.16 * amp) * vec3(sin(f), sin(f * 1.31), cos(f * 0.87));
     return p;
   }`;
+const TREE_POS = /* glsl */`
+  #ifdef USE_INSTANCING
+    treePos = instanceMatrix[3].xz;
+    treeDir = normalize(vec2(dot(uWind.xy, instanceMatrix[0].xz), dot(uWind.xy, instanceMatrix[2].xz)));
+  #endif
+  #ifdef USE_BATCHING
+    treePos = batchingMatrix[3].xz;
+    treeDir = normalize(vec2(dot(uWind.xy, batchingMatrix[0].xz), dot(uWind.xy, batchingMatrix[2].xz)));
+  #endif`;
 const FADE_V = /* glsl */`
   uniform vec2 uEye; varying float vDist;`;
 const FADE_F = /* glsl */`
@@ -417,7 +430,7 @@ function barkMaterial(tex, uniforms, band, far, wash) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms, { uBand: { value: band } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + WIND + FADE_V + (wash ? 'varying float vWash;' : ''))
-      .replace('#include <begin_vertex>', `vec3 transformed = treeWind(position, 0.0, 0.0); ${DIST}${wash ? 'vWash = position.y * instanceMatrix[1].y + (step(0.4, fract(iTint.w * 13.7)) * step(instanceMatrix[3].y, 260.0) - 1.0) * -9.0;' : ''}`);
+      .replace('#include <begin_vertex>', `${TREE_POS}\nvec3 transformed = treeWind(position, 0.0, 0.0); ${DIST}${wash ? 'vWash = position.y * instanceMatrix[1].y + (step(0.4, fract(iTint.w * 13.7)) * step(instanceMatrix[3].y, 260.0) - 1.0) * -9.0;' : ''}`);
     if (far) { Object.assign(s.uniforms, ambient); s.fragmentShader = cheapSky(s.fragmentShader); }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + FADE_F + (far ? AMBIENT : '') + (wash ? 'varying float vWash;' : ''))
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = lodFade(); if (diffuseColor.a < 0.02) discard;' + (wash ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(diffuseColor.rgb, vec3(0.33))), smoothstep(1.32, 1.24, vWash) * 0.85);' : ''));
@@ -433,7 +446,8 @@ function leafMaterial(map, uniforms, band) {
     Object.assign(s.uniforms, uniforms, { uBand: { value: band } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>' + WIND + FADE_V + 'attribute vec3 aLeaf; varying vec3 vTint; varying float vShade, vLamp; uniform sampler2D tWx;')
-      .replace('#include <begin_vertex>', /* glsl */`vec3 transformed = treeWind(position, aLeaf.z, aLeaf.y); ${DIST}
+      .replace('#include <begin_vertex>', /* glsl */`${TREE_POS}
+        vec3 transformed = treeWind(position, aLeaf.z, aLeaf.y); ${DIST}
         vShade = aLeaf.x;
         // the street lamps, from the map of their light (weather-fx.js): one lookup a corner and only after dark
         vLamp = 0.0; if (uWx[1].y > 0.002) { vec3 w = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float hg = w.y - uWx[7].z - dot(uWx[7].xy, w.xz);
@@ -486,7 +500,7 @@ function depthMaterial(map, uniforms) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + WIND + (map ? 'attribute vec3 aLeaf;' : ''))
-      .replace('#include <begin_vertex>', `vec3 transformed = treeWind(position, ${map ? 'aLeaf.z * smoothstep(.009, .02, projectionMatrix[0][0]) * .6, aLeaf.y' : '0.0, 0.0'});`); // leaves tremble by less than a texel of the far cascade: there it is only noise
+      .replace('#include <begin_vertex>', `${TREE_POS}\nvec3 transformed = treeWind(position, ${map ? 'aLeaf.z * smoothstep(.009, .02, projectionMatrix[0][0]) * .6, aLeaf.y' : '0.0, 0.0'});`); // leaves tremble by less than a texel of the far cascade: there it is only noise
   };
   if (map) { const o = m.onBeforeCompile; m.onBeforeCompile = s => { o(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         vec2 px = vMapUv * vec2(textureSize(map, 0));
@@ -558,15 +572,15 @@ export async function createTrees(list, opts = {}) {
   const barks = [{ map: m1, normal: n1 }, { map: m7, normal: n7 }];
   const B0 = [0, 0, near, near + band, mid, mid + band * 2, far, far + band * 4, 1e6, 2e6];
   const vec = B => [0, 1, 2, 3].map(i => new THREE.Vector4(B[2 * i], B[2 * i + 1], B[2 * i + 2], B[2 * i + 3])), bands = vec(B0);
-  const uTime = { value: 0 }, uEye = { value: new THREE.Vector2() };
+  const uTime = { value: 0 }, uEye = { value: new THREE.Vector2() }, uWind = { value: wind };
   const group = new THREE.Group(); group.name = 'trees';
-  const barkMats = (b, bands, wash) => bands.map((v, i) => barkMaterial(barks[b], { uTime, uEye }, v, i > 1, wash));
+  const barkMats = (b, bands, wash) => bands.map((v, i) => barkMaterial(barks[b], { uTime, uEye, uWind }, v, i > 1, wash));
   const barkStd = [barkMats(0, bands, true), barkMats(1, bands)];
-  const depthLeaf = depthMaterial(atlas, { uTime }), depthWood = depthMaterial(null, { uTime });
+  const depthLeaf = depthMaterial(atlas, { uTime, uWind }), depthWood = depthMaterial(null, { uTime, uWind });
   const stats = {}, protos = [], byKind = {};
 
   for (const [kind, K] of Object.entries(KINDS)) {
-    const u = { uTime, uEye, uTurn: { value: K.turn }, uThin: { value: K.thin } };
+    const u = { uTime, uEye, uWind, uTurn: { value: K.turn }, uThin: { value: K.thin } };
     const kb = K.bands ? vec(K.bands) : bands, leafMats = kb.map(v => leafMaterial(atlas, u, v)), bm = K.bands ? barkMats(K.bark, kb) : barkStd[K.bark];
     byKind[kind] = K.seeds.map(seed => {
       const t = K.make(seed);
@@ -642,11 +656,11 @@ export async function createTrees(list, opts = {}) {
       const B = p.bands, last = B[3].w < 1e6 ? B[3].w : 1e9, reach = Math.min(last, shadowFar);
       for (const s of p.sets) { s.n = 0; s.ns[0] = s.ns[1] = 0; }
       const put = (s, it) => { const o = s.n * 16, m = it.m, A = s.mat.array; for (let i = 0; i < 16; i++) A[o + i] = m[i]; const q = s.n * 4, c = it.c, T = s.tin.array; T[q] = c[0]; T[q + 1] = c[1]; T[q + 2] = c[2]; T[q + 3] = c[3]; s.n++; };
-      for (const it of p.items) it.d = Math.hypot(it.x - eye.x, it.z - eye.z);
+      const items = p.items; for (let i = 0; i < items.length; i++) { const it = items[i], dx = it.x - eye.x, dz = it.z - eye.z; it.d = Math.sqrt(dx * dx + dz * dz); }
       // near to far: early depth rejection, and the casters of each cascade form a prefix
       if (tick < 3 || (tick + pi) % 4 === 0) p.items.sort((a, b) => a.d - b.d);
-      for (const it of p.items) {
-        const d = it.d, h = it.h; if (d > last) { if (d > last + 6) break; continue; } const slack = .4 + d * .03;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i], d = it.d, h = it.h; if (d > last) { if (d > last + 6) break; continue; } const slack = .4 + d * .03;
         sph.center.set(it.x, h * .55, it.z); sph.radius = h * .62 + slack;
         const seen = d < 12 || fr.intersectsSphere(sph); let c = 2;
         if (d < reach) { // the crown's shadow may lie in view while the tree does not
@@ -663,9 +677,9 @@ export async function createTrees(list, opts = {}) {
     });
   }
   /** leaves out of another picture in the light and the wind of these trees: a material for each level, one for the shadow, one for a BatchedMesh */
-  const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => edgeless(leafMaterial(map, u, v))), depth: depthMaterial(map, { uTime }), batch: batched(leafMaterial(map, u, null)) }; };
+  const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uWind, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => edgeless(leafMaterial(map, u, v))), depth: depthMaterial(map, { uTime, uWind }), batch: batched(leafMaterial(map, u, null)) }; };
   /** what src/tree-pictures.js photographs: every shape except the bushes, all its leaves and the wood of level 1, and the material the pictures are lit with */
-  const pictures = () => ({ atlas, uTime, light: leafMaterial(null, { uTime, uEye, uTurn: { value: 0 }, uThin: { value: 0 } }, new THREE.Vector4(mid, mid + band * 2, 1e6, 2e6)),
+  const pictures = () => ({ atlas, uTime, light: leafMaterial(null, { uTime, uEye, uWind, uTurn: { value: 0 }, uThin: { value: 0 } }, new THREE.Vector4(mid, mid + band * 2, 1e6, 2e6)),
     forms: protos.filter(p => p.kind !== 'shrub').map(p => { const K = KINDS[p.kind]; return { leaf: p.lods[0].leaf, bark: p.lods[1].bark, map: barks[K.bark].map, thin: K.thin, turn: K.turn, wash: K.bark ? 0 : 1 }; }) });
   return { group, update, stats, atlas, leaves, pictures };
 }

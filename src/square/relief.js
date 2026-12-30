@@ -13,6 +13,8 @@ const box = P => { const b = [1e9, 1e9, -1e9, -1e9]; for (const [x, z] of P) { b
 const has = (b, x, z) => x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3];
 /** distance to the outline, and which edge it is */
 export const edge = (P, x, z) => { let d = 1e9, e = 0, t = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], az = P[j][1], dx = P[i][0] - ax, dz = P[i][1] - az, u = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), q = hypot(x - ax - dx * u, z - az - dz * u); if (q < d) { d = q; e = j; t = u; } } return { d, e, t }; };
+/** only the distance, without an object: the ground is asked thousands of times a frame */
+export const away = (P, x, z) => { let d = 1e18; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i], ax = a[0], az = a[1], dx = b[0] - ax, dz = b[1] - az, u = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), ex = x - ax - dx * u, ez = z - az - dz * u, q = ex * ex + ez * ez; if (q < d) d = q; } return Math.sqrt(d); };
 const L = LAWNS.map((l, i) => ({ ...l, i, b: box(l.P) })), TB = box(TERRACE.P), CB = box(CHURCH);
 export const lawnAt = (x, z) => { for (const l of L) if (has(l.b, x, z) && inside(x, z, l.P)) return l; return null; };
 /** a slab of the terrace: its lift and its lean */

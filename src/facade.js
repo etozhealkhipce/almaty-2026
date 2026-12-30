@@ -3,7 +3,7 @@
 // aF = metres along the wall, metres up, length, height · aK = style (+ 32 x style whose window bays are used, when it is another one), storeys (negative = no windows), seed, storey height · aD = bays with an entrance
 import * as THREE from 'three';import {tex,NOISE,ROWS} from './util.js';import {BAY} from './city/series.js';import {WEAR,WEAR_MAIN,WEAR_NORMAL} from './facade-wear.js';
 const FACADE=`
- int kk=int(vK.x+.5);bool rec=kk>=2048;kk%=1024;int k=kk%32,bk=kk/32-1;if(bk<0)bk=k;float sd=floor(vK.z*4096.+.5)/4096.,fh=vK.w,H=vF.w,L=floor(vF.z*1024.+.5)/1024.,st0=abs(vK.y)+.001;bool blind=vK.y<0.;
+ int kk=int(vK.x+.5);bool rec=kk>=2048;kk%=1024;int k=kk%32,bk=kk/32-1;if(bk<0)bk=k;float sd=floor(vK.z*4096.+.5)/4096.,fh=vK.w<.5?3.:vK.w/* a wall of one metre has no storey: 0 gave no number, a black band */,H=vF.w,L=floor(vF.z*1024.+.5)/1024.,st0=abs(vK.y)+.001;bool blind=vK.y<0.;
  float nb=max(1.,floor((L-.9)/BT[bk])),bw=(L-.9)/nb;
  vec2 g=vec2((vF.x-.45)/bw,(vF.y-.7)/fh);float ix=floor(g.x);
  /* over an entrance of a block of flats: the windows of the staircase, half a storey off */bool stair=(k==0||k==2||k==10)&&st0>2.5&&(abs(ix-vD.x)<.5||abs(ix-vD.y)<.5||abs(ix-vD.z)<.5||abs(ix-vD.w)<.5);
@@ -19,9 +19,11 @@ const FACADE=`
  else if(k==10){ww=alt<1.5?2.05:1.45;wh=1.55;}else if(k==11){ww=alt<.5?2.2:1.7;wh=min(1.95,fh-1.);sill=.5;if(rule&&h1s<.65){ww-=.25;wh=1.5;sill=.85;}}else if(k==12){ww=bw+.02;wh=min(1.75,fh-1.3);sill=.9;}else if(k==13){ww=1.2;wh=min(1.45,fh-1.1);sill=.62;}
  if(stair){ww=1.25;wh=1.15;sill=.95;}
  ww=min(ww,k==12?bw+.02:bw-.3);
- bool arch=(k==1&&id.y<.5&&sd>.62)||k==9;
+ /* described by hand, seeds .96 to .99: old plaster with stains; .98 round windows only upstairs and in the middle, .99 in pairs (Tole Bi 27, src/city/zones/tole-bi-01-library.js) */bool aged=k==1&&!rule&&sd>.955,pr=aged&&sd>.985,mid=pr&&st0>1.5&&id.y>.5&&L>20.&&L<30.&&abs(ix-(nb-1.)*.5)<.25;
+ if(pr){ww=mid?1.7:.84;if(st0>1.5){wh=id.y<.5?2.1:2.5;sill=id.y<.5?1.5:.9;}else{wh=min(2.7,fh-2.3);sill=1.95;}}
+ bool arch=(k==1&&(aged&&st0>1.5?id.y>.5&&(pr||abs(ix-(nb-1.)*.5)<3.6):id.y<.5)&&sd>.62&&(!aged||sd>.97))||k==9;
  vec2 px=fwidth(vF.xy)+1e-4;float aa=max(px.x,px.y),fade=smoothstep(1.,.28,aa);
- vec2 c=vec2(f.x-bw*.5,f.y-sill-wh*.5),hs=vec2(ww,wh)*.5;
+ vec2 c=vec2(f.x-bw*.5,f.y-sill-wh*.5);if(pr&&!mid)c.x=abs(c.x)-.6;vec2 hs=vec2(ww,wh)*.5;
  vec2 par=clamp(vVT.xy/max(.25,vVT.z),-1.6,1.6)*(k==5?.03:k==12?.24:.17);
  #define BX(p,s) (max(abs((p).x)-(s).x,abs((p).y)-(s).y))
  float opn=BX(c,hs);
@@ -112,6 +114,7 @@ const FACADE=`
  if(k<14)wall=mix(wall,pc*(.72+.5*fbm(vF.xy*vec2(1.3,2.)+sd*20.)),LN(vF.y-hp));wall*=1.+.25*LN(abs(vF.y-hp+.03)-.03)*fade;wall*=1.-.32*smoothstep(.22,0.,abs(vF.y-hp-.02))*step(hp,vF.y)*.6;
  /* runs of dirt from the roof, dust of the yard on the foot of the wall */wall*=1.-.17*smoothstep(.5,.78,vn(vec2(vF.x*1.7+sd*70.,vF.y*.06)))*smoothstep(0.,H,vF.y+H*.25);if(vF.y<1.7)wall=mix(wall,vec3(.33,.285,.225)*(.8+.4*st),.45*smoothstep(1.7,0.,vF.y)*(.3+.7*vn(vec2(vF.x*.8+sd*31.,vF.y*.9))));
  wall*=1.-.3*smoothstep(.5,0.,vF.y);
+ if(aged){/* rain from the eaves, damp from the ground, patches of newer plaster */float ru=smoothstep(.42,.8,vn(vec2(vF.x*1.1+sd*40.,vF.y*.16)))*smoothstep(.2,.9,vn(vec2(vF.x*6.3,vF.y*.4+7.)));wall*=1.-.3*ru*(1.-.5*smoothstep(0.,H,H-vF.y));wall=mix(wall,wall*vec3(1.12,1.1,1.07),.6*smoothstep(.6,.64,vn(vF.xy*vec2(.33,.55)+sd*13.)));float dp=smoothstep(1.9,.2,vF.y+.9*(vn(vec2(vF.x*.9,3.))-.5));wall=mix(wall,wall*vec3(.56,.53,.48),dp*.75);}
 ${WEAR_MAIN}
  /* the small openings of the cellar */if(k<3||k==10){float vt=LN(BX(vec2(f.x-bw*.5,vF.y-.36),vec2(.28,.12)))*step(.35,h21(vec2(id.x,sd*77.)))*step(0.,g.x)*step(g.x,nb)*(blind?0.:1.);wall=mix(wall,vec3(.02),vt*fade);}
  bool cu=k!=3&&k!=5&&k!=9&&k<14;
@@ -121,10 +124,10 @@ ${WEAR_MAIN}
  if(k==3||k==9)room=mix(vec3(.05,.045,.04),vec3(.22,.18,.13),vn(ci*vec2(2.3,1.4)+id*7.)*.7);
  vec3 frame=vec3(.72,.72,.7);if(oldw)frame=rs>.6?vec3(.21,.13,.08):rs>.3?vec3(.42,.44,.42):vec3(.12,.22,.28);if(k==1&&sd<.25)frame=vec3(.17,.1,.06);if(k==5)frame=vec3(.2,.21,.22);if(k==3||k==7||k==11)frame=vec3(.12,.12,.125);if(k==12)frame=sd<.4?vec3(.36,.37,.37):vec3(.13,.12,.11);if(k==9)frame=vec3(.5,.52,.5);
  float gl0=inner*(1.-fr);
- /* bars on the ground floor: a fan from the corner, or a plain grid */if((k<3||k==8||k==10||k==13)&&id.y<.5&&!stair&&rw>.3&&rw<.95){vec2 u=c+hs;float b;if(rs<.55){float an=atan(u.y,u.x)*8./1.5708,ra=length(u);b=min(abs(fract(an+.5)-.5)*ra*.196,min(abs(ra-ww*.33),abs(ra-ww*.72)))-.012;}else{b=min(abs(fract(u.x/.14)-.5)*.14,abs(fract(u.y/.5)-.5)*.5)-.01;}
+ /* bars on the ground floor: a fan from the corner, or a plain grid */if((k<3||k==8||k==10||k==13)&&id.y<.5&&!stair&&!pr&&rw>.3&&rw<.95){vec2 u=c+hs;float b;if(rs<.55){float an=atan(u.y,u.x)*8./1.5708,ra=length(u);b=min(abs(fract(an+.5)-.5)*ra*.196,min(abs(ra-ww*.33),abs(ra-ww*.72)))-.012;}else{b=min(abs(fract(u.x/.14)-.5)*.14,abs(fract(u.y/.5)-.5)*.5)-.01;}
   float bb=win*LN(b);bb=mix(.22*win,bb,fade);frame=mix(frame,rs<.3?vec3(.55):vec3(.05),bb);fr=max(fr,bb);inner=max(inner,bb);}
  vec3 wcol=mix(wall*(uRel>.5?.76-(.08+.26*shd)*rT:.5),mix(room,frame,fr),inner);if(k!=5)wcol*=1.-inner*((uRel>.5?.3+.15*shd:.45)*smoothstep(.35,0.,hs.y-ci.y)+.2*shd*smoothstep(.14,0.,hs.x-abs(ci.x)));
- vec3 avg=mix(wall,vec3(.085,.095,.105),clamp(ok*rowOf(g.x,min(1.,(k==0?1.55:k==2?1.7:k==10?1.85:k==11?1.8:ww)/bw),px.x/bw)*rowOf(g.y+.5-(sill+wh*.5)/fh,wh/fh,px.y/fh),0.,1.));diffuseColor.rgb=mix(avg,mix(wall,wcol,win),fade);
+ vec3 avg=mix(wall,vec3(.085,.095,.105),clamp(ok*rowOf(g.x,min(1.,(k==0?1.55:k==2?1.7:k==10?1.85:k==11?1.8:pr&&!mid?ww*2.:ww)/bw),px.x/bw)*rowOf(g.y+.5-(sill+wh*.5)/fh,wh/fh,px.y/fh),0.,1.));diffuseColor.rgb=mix(avg,mix(wall,wcol,win),fade);
  vGlass=win*inner*(1.-fr)*fade;vLit=step(1.-max(.018,uWx[2].w),fract(rs*23.))*vGlass;
  if(uWx[2].w>0.){vLit*=mix(.72,.30+.75*fract(rs*57.),fade);vTone=mix(.5,fract(rs*71.),fade);}
  float far1=(1.-fade)*ok*uWx[2].w;if(far1>.002)vLit=max(vLit,far1*farLit(g,px/vec2(bw,fh),sd,uWx[2].w)/max(uWx[2].w,.05)*min(1.,uWx[2].w*2.));if(k>13){vGlass=gx*fade;vLit=gx*uWx[2].w*(k==14?.8:.12)*step(.25,h21(floor(vF.xy/vec2(2.1,3.3))));}

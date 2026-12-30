@@ -13,6 +13,11 @@
  *   sound(set, play, paused)  called by audio.js thirty times a second }
  * Bus: weather{kind,prev,name} when it turns · weather:flash{x,z,d} · weather:thunder{x,z,d,gain} d/343 s later */
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
+/** the day of the pavements: [hour, share of the passers-by], smooth like the day of the streets in traffic.js */
+const PEOPLE=[[0,.25],[4,.08],[8,.5],[12,1],[19,1],[22,.6],[24,.25]];
+export function peopleHour(h){h=(h%24+24)%24;let i=1;while(PEOPLE[i][0]<h)i++;const a=PEOPLE[i-1],b=PEOPLE[i],t=(h-a[0])/(b[0]-a[0]),k=t*t*(3-2*t);return a[1]+(b[1]-a[1])*k}
+/** share of the passers-by at hour h in rain 0…1: in heavy rain about half stay at home */
+export const peopleShare=(h,rain=0)=>Math.max(.04,peopleHour(h)*(1-.5*clamp(rain)));
 /** the hour of the late-afternoon look the game was painted for */
 export const ANCHOR=15.93;
 // what every kind drives towards. dt = degrees on top of the season
@@ -106,7 +111,8 @@ export function createWeather(ctx={},{seed,hour=null}={}){
   s.heat=ss(27,34,s.temp)*(1-s.wet)*(1-s.cloud)*(1-s.night);const y=ctx.gy&&ctx.player?ctx.gy(ctx.player.x,ctx.player.z):0,low=clamp(1-y/220,.35,1.35);s.haze=s.smog*low;
   const k=.0007-.00028*s.night+.0115*s.fog*s.fog+.0060*s.haze+.0042*s.dust+.0014*r+.0016*s.storm*r+.0042*s.snowfall*(.5+.5*s.wind);vis=Math.min(20000,1.73/k);
   // traffic and people read these; both default to 1
-  const sim=ctx.tr?.sim;if(sim){sim.wx=mods.carSpeed;sim.wxDensity=mods.density}const L=ctx.tr?.people?.list;if(L)L.wx=mods.run}
+  const sim=ctx.tr?.sim;if(sim){sim.wx=mods.carSpeed;sim.wxDensity=mods.density;sim.hour=s.hour}const L=ctx.tr?.people?.list;if(L)L.wx=mods.run;
+  const ps=ctx.tr?.people?.sim;if(ps)ps.share=peopleShare(s.hour,r)}
  function update(dt){
   if(!(dt>0))return;const g=G(),m=hour!==null?hour*60:g&&g.clock!==undefined?g.clock:s.hour*60+dt*.8;const day=g?.today||g?.day||s.day;if(day!==s.day){s.day=day;if(started&&force&&!force.hold&&force.t===Infinity)force=null}
   s.hour=(m/60)%24;s.night=nightAt(s.hour,s.day);
