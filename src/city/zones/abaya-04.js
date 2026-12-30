@@ -15,7 +15,7 @@ const CREAM='#dfcda6',TIN='#a8473f',ATTIC=11.4,MID=16;
 export const houses=[
  [...at(70,57),{lv:4,kind:3,k:0,sd:.5,wall:'#cfc4a9',h:14,shape:1,roof:'#6b4c4c',plinth:C('#6b5d50')}],
  [...at(210,57),stalin({lv:3,sd:.5,h:11.2,wall:'#d8d0ba',roof:'#8d9497',plinth:'#8a8172'})],
- [...at(285,-46),{lv:2,kind:8,k:1,sd:.5,wall:CREAM,h:9.4,shape:1,roof:TIN,plinth:C('#6d4a40'),bare:true}],
+ [...at(285,-46),{lv:2,kind:8,k:1,sd:.5,wall:CREAM,h:9.4,shape:1,roof:TIN,plinth:C('#6d4a40'),bare:true,entrances:[]}],
  [...at(197,-80),nine({wall:'#bbb8ae',h:28,sd:.3,shape:0})],
  [...at(70,-45),{lv:1,kind:4,k:4,sd:.4,wall:'#b3aa98',h:3.4,shape:0}],[...at(70,-78),{lv:2,kind:4,k:4,sd:.4,wall:'#a9a89f',h:6,shape:0}]];
 /** a wing's end with its round bay towards the avenue: from a0 to a1, a high attic */
@@ -103,10 +103,10 @@ export function draw(kit){const{S,rod}=kit,{wall}=walls(kit,WALL),place=streetOb
  for(const k of['n47','w47']){const W=wall(k);if(W){const n=Math.floor((W.L-.9)/3.1),w=(W.L-.9)/n;for(let i=0;i*3+1<n;i++)basket(W,.45+w*(1+i*3-(i%3===1)),4.75+3.25*((i*5+1)%3))}}
  // ---- number 51/53: every window in a frame of stone, gables on the first floor, ledges on the second; brackets under the cornice, flat piers, balconies in columns that keep no strict step
  for(const k of['n51','e51','w51']){const W=wall(k);if(!W)continue;const n=Math.floor((W.L-.9)/3),w=(W.L-.9)/n,fh=10.2/3,m=i=>.45+(i+.5)*w,open=i=>k==='n51'&&[3,4,10,16,17,24,30,31].includes(i),nz=[W.nx,0,W.nz];
-  for(let i=0;i<n;i++){const u=m(i);for(let f=0;f<3;f++){const b=.7+f*fh+.62,t=b+1.95;if(f&&open(i))continue;for(const g of[-1,1])W.B(S.trim,u+g*.77,(b+t)/2,.07,.2,t-b+.1,.14,LIME);W.B(S.trim,u,t+.12,.09,1.86,.2,.18,LIME);if(!f){W.B(S.trim,u,t+.2,.13,.3,.42,.26,LIME);continue}W.B(S.trim,u,b-.12,.16,2,.16,.32,LIME);for(const g of[-1,1])W.B(S.trim,u+g*.78,b-.33,.1,.18,.3,.2,LIME);
+  for(let i=0;i<n;i++){const u=m(i);for(let f=0;f<3;f++){const b=.7+f*fh+.62,t=b+1.95;if(f?open(i):k==='n51'&&[3,8,10,17,24,27,31].includes(i)/* doors and shops */)continue;for(const g of[-1,1])W.B(S.trim,u+g*.77,(b+t)/2,.07,.2,t-b+.1,.14,LIME);W.B(S.trim,u,t+.12,.09,1.86,.2,.18,LIME);if(!f){W.B(S.trim,u,t+.2,.13,.3,.42,.26,LIME);continue}W.B(S.trim,u,b-.12,.16,2,.16,.32,LIME);
      if(f===1){const p=(x,y,o)=>W.at(u+x,t+.24+y,o);S.trim.quad(p(-1.02,0,.24),p(1.02,0,.24),p(0,.52,.24),p(0,.52,.24),nz,null,LIME);for(const g of[-1,1]){const a=p(g*1.1,0,.3),c=p(0,.6,.3),a1=p(g*1.1,0,0),c1=p(0,.6,0),q=g>0?[a,a1,c1,c]:[a1,a,c,c1];S.trim.quad(...q,[W.nz*g*.5,.87,-W.nx*g*.5],null,LIME)}}else W.B(S.trim,u,t+.3,.17,2.05,.13,.34,LIME)}
    if((i*7+3)%5===0&&!open(i))box(W,u+w/2,4.95+fh*(i%2))}
-  for(let u=.35;u<W.L;u+=.6)W.B(S.trim,u,10.32,.24,.2,.26,.36,LIME);for(let i=0;i<=n;i+=6){W.B(S.trim,.45+i*w,7.2,.06,.42,6,.12,LIME)}
+  for(let u=.4;u<W.L;u+=.9)W.B(S.trim,u,10.32,.24,.26,.26,.36,LIME);for(let i=0;i<=n;i+=6){W.B(S.trim,.45+i*w,7.2,.06,.42,6,.12,LIME)}
   if(k==='n51')for(const[i,l,both]of[[3.5,2,1],[10,1,1],[16.5,2,0],[24,1,1],[30.5,2,1]]){const u=m(i);for(const f of both?[1,2]:[2]){balcony(W,u,.62+f*fh,l>1?w+2.1:2.3);for(const g of l>1?[-.5,.5]:[0]){W.B(S.gl,u+g*w,.75+f*fh+1.2,.05,1.15,2.3,.1,GLASS);for(const v of[-.67,.67])W.B(S.trim,u+g*w+v,.75+f*fh+1.2,.08,.18,2.4,.16,LIME)}}}}
  // ---- number 26, the middle: five bays between white columns, doors in the three inner ones, pairs of windows, pointed niches above; a row of small teeth under the cornice, a parapet
  {const W=wall('mid');if(W){const c=W.L/2,P=4.2,niche=(u,y)=>{for(const g of[-1,1]){W.B(S.gl,u+g*.52,y+1.05,.05,.84,2.1,.06,GLASS);const p=(x,h)=>W.at(u+g*.52+x,y+h,.085);S.gl.quad(p(-.42,2.1),p(.42,2.1),p(0,2.5),p(0,2.5),[W.nx,0,W.nz],[.3,.25,.7,.25,.7,.75,.3,.75],GLASS);W.B(S.trim,u+g*.52,y+1.2,.1,.06,2.2,.05,LIGHT);W.B(S.trim,u+g*.52,y+1.5,.1,.84,.06,.05,LIGHT);W.B(S.trim,u+g*1,y+1.15,.12,.12,2.3,.14,LIGHT)}W.B(S.trim,u,y+1.2,.12,.18,2.4,.14,GOLD)};
