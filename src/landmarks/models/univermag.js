@@ -30,7 +30,7 @@ export function univermag(K){K.at(0,0,0,.1027,()=>{const X=48.3,Z=37.1,Xi=-29,Zi
  K.on([X+15,Z],[-X+.6,Z],0,l=>{const L=l-15;// the pedestrian street: a deep ground floor under a dark band, doors, awnings
   glass(0,l,.1,4.3,-1.1);K.box(DK,0,4.3,-1.3,l,5.5,.35,'');for(let x=6;x<l;x+=8.4)K.box(DK,x-.3,-.5,-1.1,x+.3,4.3,-.2,'k');for(const x of[17,46,79,100]){K.box(DK,x-2.6,3.3,-.2,x+2.6,3.5,2.2,'');K.sash(x-2,.1,4,3.1,-.95,{m:LV,g:GL,cols:4,door:true,fw:.07})}
   // floors 2 to 4: glass at the corner, a blank picture field in a dark frame on light slats, blue-green slats, a dark lattice, slats again
-  glass(0,14,5.5,18.6,0);slats(LV,14,49,5.5,18.6,0);K.box(DK,17,7,0,45,17.4,.5,'k');K.box(SCR,17.7,7.7,.4,44.3,16.7,.53,'k');slats(TL,49,60,5.5,18.6,0);
+  glass(0,14,5.5,18.6,0);slats(LV,14,49,5.5,18.6,0);K.box(DK,17,7,0,45,17.4,.5,'k');K.box(SCR,17.7,7.7,.4,44.3,16.7,.53,'k');word(K,RD,'УНИВЕРМАГ',19.25,11.6,2.8,.6,.12);for(const y of[7.7,16.5])K.box(RD,17.7,y,.4,44.3,y+.2,.58,'k');slats(TL,49,60,5.5,18.6,0);
   K.box(DK,60,5.5,-1,76,18.6,-.6,'k');glass(60.5,75.5,6,18.2,-.55);if(K.q)for(let i=0;i<9;i++){K.box(DK,60+i*2-.09,5.5,-.6,60+i*2+.09,18.6,.32,'k');K.box(SL,60,6+i*1.45,-.1,76,6.14+i*1.45,.3,'k')}
   slats(TL,76,82,5.5,18.6,0);glass(82,L,5.5,18.6,0);crown(L,18.9,T,.12);
   // the lower house at the eastern end
