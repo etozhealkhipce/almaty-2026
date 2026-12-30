@@ -216,7 +216,7 @@ export function streetMast(kit,at,a,b,level,{h=10,arms=[1,-1],color=C('#c4c4bf')
 export function roadPaint(at){
  const line=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[+((p[0]+q[0])/2).toFixed(2),+((p[1]+q[1])/2).toFixed(2),(q[0]-p[0])/l,(q[1]-p[1])/l,+l.toFixed(2),w,kind,...v?[v]:[]]};
  return{line,letter:(a,c,g)=>[line([a,c],[a+3.4*g,c-.6],.22),line([a,c],[a+3.4*g,c+.6],.22),line([a+2.3*g,c-.4],[a+2.3*g,c+.4],.3)],
-  patch:(a,c,l,w,v)=>[line([a-l/2,c],[a+l/2,c],w,2,v),...[-1,1].map(s=>line([a-l/2,c+s*w/2],[a+l/2,c+s*w/2],.05,2,.8)),...[-1,1].map(s=>line([a+s*l/2,c-w/2],[a+s*l/2,c+w/2],.06,2,.75))],
+  patch:(a,c,l,w,v)=>[line([a-l/2,c],[a+l/2,c],w,4,v)],
   crack:P=>P.slice(1).map((p,i)=>line(P[i],p,.045,2,.7))};
 }
 /** a parapet of folded tin along the top of a wall, from h0 to h1, o0 metres before the wall at its foot and o1 at its top; step = width of a sheet, every sheet a little lighter or darker. It runs o metres past both ends, so two walls meet at the corner */
@@ -944,6 +944,7 @@ export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,
  net([-e,o],[e,o],l,n);for(const g of[-1,1])net([g*e,.02],[g*e,o],d,t.map(v=>v*g));
  W.B(S.met,u,h+1,o,l,.05,.05,iron);for(const g of[-1,1])W.B(S.met,u+g*e,h+1,d/2,.05,.05,d,iron);
 }
+export const conditioner=(S,W,u,h)=>{W.B(S.met,u,h,.24,.86,.58,.34,[.6,.6,.57]);W.B(S.met,u-.12,h,.42,.44,.44,.02,[.2,.2,.2])};
 /** the black basket that hides an air conditioner */
 export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
  W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
