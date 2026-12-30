@@ -10,7 +10,7 @@ export default {id:'mikro',box:[-11500,1700,-5600,7600],
  nopark:[[-9736,2077,9],[-9735,2102,9],[-9803,2110,14],[-9812,2125,5],[-10000,2172,13],[-10564,2340,5],[-10580,2345,5],[-10741,2395,5],[-10777,2408,5]],
  // Abai avenue between Altynsarin and Yantarnaya: its cars stand in the bays that abaya-24.js describes, none on the lanes
   // Abai avenue, Utegen Batyr to Altynsarin: its cars stand in the bays that abaya-23.js describes, none on the lanes
-  noslots:[[-7680,3530,-7340,3890],[-8225,4040,-7950,4290],[-7380,3240,-7070,3570],[-10275,4775,-9790,5010],/* the last piece, abaya-34.js: only the cars it names */[-10660,5000,-10500,5140]],
+  noslots:[[-7680,3530,-7340,3890],/* between Sain and the first drive of Zhetysu 2 (abaya-27.js) */[-8562,4255,-8230,4445],[-8225,4040,-7950,4290],[-7380,3240,-7070,3570],[-10275,4775,-9790,5010],/* the last piece, abaya-34.js: only the cars it names */[-10660,5000,-10500,5140]],
  // the same piece of Abai avenue is wider than on the map: four lanes each way, three beside the footbridge (abaya-32.js draws the asphalt)
  redraw:[{w:15,lanes:4,street:1,L:[[[-9804.9,4807.1],[-9838.7,4816.0],[-9911.1,4835.6],[-9945.8,4845.1],[-9981.4,4855.6]],[[-10097.0,4887.7],[-10144.3,4900.3],[-10164.3,4907.1]],[[-10199.4,4938.9],[-10153.3,4925.2],[-10133.2,4919.0],[-10095.1,4906.9]],[[-9877.4,4845.9],[-9831.0,4833.7],[-9798.4,4823.9],[-9779.4,4817.5]]]},
   {w:11.6,lanes:3,street:1,L:[[[-9981.4,4855.6],[-10008.2,4863.5],[-10097.0,4887.7]],[[-10164.3,4907.1],[-10171.8,4910.1],[-10193.5,4918.0]],[[-10095.1,4906.9],[-10001.0,4879.3],[-9877.4,4845.9]]]}],
