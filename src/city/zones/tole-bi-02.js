@@ -1,0 +1,54 @@
+// Valikhanov to Tulebaev. OSM footprints in the hand-built centre, keyed by world building id.
+// KartaView 6543113, 6312809, 6349993, 6312985 and 7764281 (2022–23), Commons aerial from Pushkin (2023).
+import { O, SHOP } from './kit.js';
+import { stalin, modern, shutters, door, fence } from './street-kit.js';
+import { layPath } from '../../square/streets.js';
+
+const looks=new Map([
+ // The pink house and the two-storey university dormitory (university report for 2023).
+ [37227,O('#e2b299',{lv:1,h:4.5,k:1,sd:.96,roof:'#984a3d',windowTrim:shutters('#3985a1')})],
+ [98953,O('#d8bfa9',{h:8.1,k:1,sd:.96,roof:'#93999a'})],
+ // The newer flats at 42 (KN, Korter) and the narrow block across the drive.
+ [98956,modern({lv:8,h:26.6,wall:'#b4aaa0',roof:'#64666a',sd:.8})],
+ [98957,SHOP(4,'#b9b6ab',{h:13.6,k:8,roof:'#828585'})],
+ // Four-storey block, cafe annexes on the Kunaev end. Low pavilion across the road.
+ [98084,stalin({wall:'#a69b88',roof:'#75665d',sd:.5})],
+ [47188,SHOP(1,'#b9c9b9',{h:4.2,roof:'#635b50',shape:0})],
+ [47210,SHOP(1,'#607865',{h:4.15,roof:'#505955',shape:0})],
+ [68029,SHOP(1,'#b48665',{h:4.4,roof:'#73675a'})]
+]);
+const fronts=[
+ [98084,door([-273.6,423.47],'restaurant')],
+ [47210,door([-287.8,415.24],'cafe')],
+ [47210,door([-295.3,418.7],'fast_food')]
+];
+// Join the existing pavement, stopping short of the tree strip and the driveway.
+const paths=[
+ [[-282.8,424.25],[-283.6,414.2],[-263.2,412.4],[-262.3,422.3]],
+ [[-299.8,419.08],[-300.25,415.25],[-290.7,414.4],[-290.4,418.3]],
+ [[-181,360.95],[-176,360.43],[-174.25,379.2],[-179.25,379.65]]
+];
+const garden=fence([[-138,366.85],[-143.7,367.4],[-144.4,360.1]]);
+const trees=[[-260.6,386.45,16.3],[-281.8,388.4,14.7],[-310.6,391.05,17.4],
+ [-356.2,394.8,15.2],[-316.1,415.37,16.2],[-334.3,416.47,14.6],[-341.1,417.07,17.7]];
+
+export function centreFix(W){
+ const buildings=W.buildings.map(b=>{
+  const look=looks.get(b.id);if(!look)return b;
+  const {lv,h,k,sd,wall,roof,shape}=look;
+  return {...b,lv,h,c:wall,r:roof,s:shape===0?'flat':shape===1?'hipped':b.s,look,sr:{k,sd,wall,roof,known:true}};
+ });
+ const shops=W.shops.slice();
+ for(const [id,[x,z,trade]] of fronts){
+  const i=buildings.findIndex(b=>b.id===id);
+  if(i>=0)shops.push([x,z,-.089,-.996,trade,i]);
+ }
+ for(const p of paths)W=layPath(W,p);
+ // The original shelter sits on the ditch. Keep the line of travel behind its kerb clear.
+ const busStops=W.busStops.map(b=>b[0]===-348.21?[-348,420.05,...b.slice(2)]:b);
+ const sign=[-344.9,418.1,Math.PI+.09];
+ const lamps=W.lamps.map(l=>l[0]===-115.83?[-119.5,395.05,...l.slice(2)]:l[0]===-148.93?[-154.2,381.3,...l.slice(2)]:l);
+ return {...W,buildings,shops,busStops,lamps,trees:W.trees.concat(trees.map(t=>[...t,0])),
+  fences:W.fences.concat([garden.P.flat()]),sheets:[...W.sheets,garden.P.flat()],
+  busSigns:[...W.busSigns,sign],streetPosts:[...W.streetPosts,[sign[0],sign[1],.18]]};
+}
