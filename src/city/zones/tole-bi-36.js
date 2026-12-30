@@ -151,11 +151,11 @@ const bars=(f,a)=>Array.from({length:10},(_,i)=>{const b=-4.7+i*1.045,p=f(a,b),t
 export const marks=[...bars(N,11.5),...bars(S,11)];
 
 // ---------------------------------------------------------------- the picture
-const CONCRETE=C('#a39e92'),MAST=[[-12236,3568],[-12606.5,3659.6]];
+const CONCRETE=C('#a39e92'),MAST=[[-12238,3565.4],[-12606.5,3659.6]];
 export function draw(kit){
  const{X,Z,y,wire,S:soup}=kit,line=along([MAST[0],MAST[1]]),t=line.turn(9),place=streetObjects(kit,line,[Math.cos(t),Math.sin(t)]),l=Math.hypot(MAST[1][0]-MAST[0][0],MAST[1][1]-MAST[0][1]);
  // ---- two masts of the line of 220 kV and its wires over the road's northern houses
- MAST.forEach((m,i)=>{const ends=pylon(place(i*l,0,90),{h:36,base:4.6});if(i||!ends.length)return;const n=MAST[1],d=[n[0]-m[0],n[1]-m[1]],e=y(...n)-y(...m);for(const p of ends)wire(p,[p[0]+d[0],p[1]+e,p[2]+d[1]],7,.06,.13,22)});
+ MAST.forEach((m,i)=>{const ends=pylon(place(i*l,0,90),{h:36,base:4.2});if(i||!ends.length)return;const n=MAST[1],d=[n[0]-m[0],n[1]-m[1]],e=y(...n)-y(...m);for(const p of ends)wire(p,[p[0]+d[0],p[1]+e,p[2]+d[1]],7,.06,.13,22)});
  // ---- concrete heads where the stream goes under the road
  for(const[f,a,b,w]of[[N,333.5,11,15],[N,344.5,-6.3,15],[S,363,6.3,14],[S,366,-11,14]]){const u=f.turn(a),q=streetObjects(kit,f,[Math.cos(u),Math.sin(u)])(a,b);if(q)q.B(soup.trim,0,0,-.36,w,1.12,.32,CONCRETE,false)}
 }
