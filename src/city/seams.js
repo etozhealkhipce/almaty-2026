@@ -12,9 +12,15 @@ export function seams(T, a, X, Z, bar) {
   T.flush = []; // stones level with the asphalt: drawn, but no kerb to bump into; tools/city/edges.mjs reads them
   const S = T.soil = new Edges(), code = (x, z) => x < 0 || z < 0 || x >= TILE || z >= TILE ? -1 : a[(z * 2 | 0) * N + (x * 2 | 0)];
   const clear = (x, z) => !T.cuts || lowered(nearCuts(T.cuts, x, z), x, z, .165) >= .165;
+  // road edges by 4 m cell: the paving of a zone may end inside the asphalt, far from them
+  let roads; const roadEdge = (x, z) => {
+    if (!roads) { roads = new Map(); for (const l of T.surfaces) if (l.code === 1) for (const p of l.polys) for (const r of p) for (let i = 0, n = r.length; i < n; i += 2) { const ax = r[i], az = r[i + 1], bx = r[(i + 2) % n], bz = r[(i + 3) % n]; for (let v = (Math.min(az, bz) - .7) >> 2; v <= (Math.max(az, bz) + .7) >> 2; v++) for (let u = (Math.min(ax, bx) - .7) >> 2; u <= (Math.max(ax, bx) + .7) >> 2; u++) { const k = v * 4096 + u; if (!roads.has(k)) roads.set(k, []); roads.get(k).push(ax, az, bx - ax, bz - az); } } }
+    const s = roads.get((z >> 2) * 4096 + (x >> 2)); if (s) for (let i = 0; i < s.length; i += 4) { const dx = x - s[i], dz = z - s[i + 1], ex = s[i + 2], ez = s[i + 3], t = Math.max(0, Math.min(1, (dx * ex + dz * ez) / (ex * ex + ez * ez || 1))); if ((dx - ex * t) ** 2 + (dz - ez * t) ** 2 < .36) return true; }
+    return false;
+  };
   /** one edge of a surface of class `cls`; flip: the surface lies on the right of A → B instead of the left; back: how far behind the line the green ground begins */
   const along = (cls, ax, az, bx, bz, flip, back = 0) => { const dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz); if (L < .04 || rim(ax, bx) || rim(az, bz)) return; const g = (flip ? -1 : 1) * (OFF + back) / L, ox = dz * g, oz = -dx * g, ix = -ox, iz = -oz;
-    runs(ax, az, bx, bz, (x, z) => { let b = code(x + ox, z + oz); if (b < 0) return null; let r = ruleOf(cls, b); if (!r && !back) { b = code(x + ox / 2, z + oz / 2); /* a wedge of lawn narrower than the step */ if (green(b) || b === 8) r = ruleOf(cls, b); } if (b === 4 && r && wall(x, z) < .1) return null; return r && clear(x, z) && (back || code(x + ix / 3, z + iz / 3) !== 4) ? r : null; }, (x0, z0, x1, z1, r) => { if (r.stone) bar(x0, z0, x1, z1, flip, r.stone); if (r.stone < 0) T.flush.push(x0, z0, x1, z1); if (r.soil) S.add(x0, z0, x1, z1, soilBits(r.soil), flip); }); };
+    runs(ax, az, bx, bz, (x, z) => { let b = code(x + ox, z + oz); if (b < 0) return null; let r = ruleOf(cls, b); if (r && b === 1 && roadEdge(x, z)) r = null; /* paving laid over asphalt: a flush stone, unless a road edge (its own kerb or open line) runs here */ if (!r && !back) { b = code(x + ox / 2, z + oz / 2); /* a wedge of lawn narrower than the step */ if (green(b) || b === 8) r = ruleOf(cls, b); } if (b === 4 && r && wall(x, z) < .1) return null; return r && clear(x, z) && (back || code(x + ix / 3, z + iz / 3) !== 4) ? r : null; }, (x0, z0, x1, z1, r) => { if (r.stone) bar(x0, z0, x1, z1, flip, r.stone); if (r.stone < 0) T.flush.push(x0, z0, x1, z1); if (r.soil) S.add(x0, z0, x1, z1, soilBits(r.soil), flip); }); };
   // Only paving against buildings needs the wall test. Index their sides once, including the 10 cm margin across cell boundaries.
   let sides;
   const wall = (x, z) => {
