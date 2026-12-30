@@ -1,8 +1,8 @@
 // Zone aksai: Tole bi between Otarskaya and Sain, 448 m, both sides, with the bridge over Sain. Outlines, addresses, crossings, the bus stop: OpenStreetMap (December 2026).
 // Looks from street photographs that were only looked at: KartaView drives 7187977 of 1 May 2023 (along the north side and down to Sain), 6142089 of 22 September 2022 (over the bridge), 5961177 and 5948889 of 21 August 2022 (Sain, under the bridge),
-// two pictures of the car park of the store on Commons. What stands south of the road, its roofs, sheds and the chimney: Esri World Imagery; no street photograph shows those walls from near, they are kept plain.
+// two pictures of the car park of the store on Commons. What stands south of the road, its roofs and sheds: Esri World Imagery; no street photograph shows those walls from near, they are kept plain.
 // Written by a = metres west along the street from (-8836, 1816) and b = metres north of that line: at(a, b). The halves of the road lie round b = 18.5 and b = 1.5. Format: README.md here.
-// Estimated: height of the chimney (from its lean on the satellite picture), the slope of the ramps (from how the stone wall grows along the drive). On no picture: the yards, the south walls of the boiler house, the west side of number 14.
+// Estimated: the slope of the ramps (from how the stone wall grows along the drive). On no picture: the yards, the south walls of the boiler house, the west side of number 14.
 import {HALL,L as PANEL} from './kit.js';import {C,r2,PALE,STEEL,DARK,tools} from './republic-parts.js';import {unhang} from './opera-kit.js';
 import {five,board,walls,shopSigns,displayWindow,sign,streetObjects,roadSign,raisedBoom,deckRail,raisedTrack,canopy,streetMast} from './street-kit.js';
 const l0=Math.hypot(427,135),U=[-427/l0,135/l0],N=[-135/l0,-427/l0],A=[-8836,1816];
@@ -39,19 +39,18 @@ export function ways(T,X,Z){
  T.strips=S;T.lines=[...T.lines,...LN]}
 
 // ---------------------------------------------------------------- houses
-const CHIMNEY=[-8907.1,1949.9],drum12=r=>Array.from({length:12},(_,k)=>[CHIMNEY[0]+Math.cos(k*Math.PI/6)*r,CHIMNEY[1]+Math.sin(k*Math.PI/6)*r]).flat().map(v=>+v.toFixed(2)),stack=(r,h,o)=>({ring:drum12(r),kind:7,lv:1,h,k:15,sd:.2,wall:'#b9b1a4',shape:0,one:'boiler chimney',...o});
 const shed=(a0,a1,b0,b1,h,wall,o)=>({ring:flat(box4(a0,a1,b0,b1)),kind:7,lv:1,h,k:15,sd:.2,wall,shape:0,...o});
 export const houses=[
- // north, from the east: grey works of three storeys, a cream house of two, the banquet hall (built below), two office houses of shell stone
- [...at(-5,50),{lv:3,kind:4,k:7,sd:.4,wall:'#968f86',h:11.4,shape:0}],[...at(60,50),{lv:2,kind:1,k:8,sd:.4,wall:'#d2c8b0',h:7.4,shape:1,roof:'#4d5250',plinth:C('#8a5a48')}],
+ // north, from the east (299 and 304 at the border and the chimney of the boiler house are drawn by tole-bi-26.js): a cream house of two storeys, the banquet hall (built below), two office houses of shell stone
+ [...at(60,50),{lv:2,kind:1,k:8,sd:.4,wall:'#d2c8b0',h:7.4,shape:1,roof:'#4d5250',plinth:C('#8a5a48')}],
  [...at(97,46),{gone:true}],[...at(97,80),{lv:2,kind:4,k:8,sd:.5,wall:'#d3b468',h:7.8,shape:1,roof:'#43494a'}],
  [...at(145,43),{lv:3,kind:4,k:10,sd:.7,wall:'#ab9e8b',h:12,shape:2,roof:'#5b5a58',plinth:C('#8d7466')}],[...at(204,46),{lv:3,kind:4,k:7,sd:.6,wall:'#b8a88c',h:11.8,shape:0,plinth:C('#a08a84'),shops:2}],
  [...at(180,115),HALL(9,'#bdb8ac')],[...at(253,44),{gone:true,pass:true}],
  // 14/1: four storeys in pale boards over shops; the low shop at its end; 14 with its narrow side to the road; the houses of the yard
  [...at(320,52),PANEL(4,'#c3b595',.8,{h:13.4,shape:0,shops:2})],[...at(283,62),{lv:1,kind:1,k:4,sd:.4,wall:'#cbbf9e',h:4.8,shape:0,roof:'#5f4436'}],
  [...at(378,72),PANEL(4,'#c6bb9c',.75,{h:14,shape:1,roof:'#b7b3a6'})],[...at(284,132),five('panel',{wall:'#c5b8a4'})],[...at(332,135),PANEL(4,'#bfb4a0',.7,{h:13.7,shape:0})],[...at(393,148),PANEL(4,'#c2b49c',.6,{h:13.7,shape:1,roof:'#9a3133'})],[...at(386,112),{lv:1,kind:1,k:4,sd:.3,wall:'#b3a48e',h:4.6,shape:0,roof:'#5b4336'}],
- // south: a long works, the boiler house with its chimney, the blue store and its pavilions
- [...at(-60,-80),{lv:2,kind:7,k:12,sd:.4,wall:'#c4bdae',h:8.6,shape:0}],[...at(100,-58),{lv:4,kind:7,k:4,sd:.3,wall:'#c7a892',h:17.2,shape:0}],[...at(100,-142),HALL(8.4,'#c0b8a8')],
+ // south: the boiler house, the blue store and its pavilions
+ [...at(100,-58),{lv:4,kind:7,k:4,sd:.3,wall:'#c7a892',h:17.2,shape:0}],[...at(100,-142),HALL(8.4,'#c0b8a8')],
  [...at(260,-100),{lv:1,kind:1,k:15,sd:.2,wall:'#2f478f',h:9.2,shape:0,roof:'#8b8f8e'}]];
 export const build=[
  // the banquet hall: three storeys in yellowish slabs under a blue roof, a low hall with round-headed windows before them
@@ -59,8 +58,7 @@ export const build=[
  // the fuel station: a booth of grey stone, the shop behind
  shed(231.4,238,37.2,43,3.6,'#7f7b73',{kind:1}),shed(243.5,270,50.4,61,4.6,'#cdbf98',{kind:1,k:4}),
  // south: sheds and kiosks behind the trees
- shed(12,40.5,-31.4,-41,5.2,'#aeb6b6'),shed(29.6,40.5,-40.9,-66,5.2,'#a7b0b1'),shed(59.6,67.2,-23.4,-29,3.4,'#4a6f9e',{kind:1,k:4}),shed(120,145,-24,-30,3.4,'#6f7a70'),shed(148,158.4,-24.2,-28.6,2.9,'#9aa09c'),shed(160,171,-23.8,-28.8,2.9,'#8d958f'),
- stack(3.5,20),stack(2.9,40),stack(2.35,60,{far:{k:15,lv:1,h:60,wall:'#b9b1a4'}})];
+ shed(12,40.5,-31.4,-41,5.2,'#aeb6b6'),shed(29.6,40.5,-40.9,-66,5.2,'#a7b0b1'),shed(59.6,67.2,-23.4,-29,3.4,'#4a6f9e',{kind:1,k:4}),shed(120,145,-24,-30,3.4,'#6f7a70'),shed(148,158.4,-24.2,-28.6,2.9,'#9aa09c'),shed(160,171,-23.8,-28.8,2.9,'#8d958f')];
 
 // ---------------------------------------------------------------- the ground
 const G=(code,P,over=true)=>[code,R(P),null,over];
@@ -122,7 +120,7 @@ const WALL={cream:onWall([60,50],[75.6,43],[37.2,42.9]),hall:onWall([97,48],[109
  store:onWall([260,-100],[222,-35.9],[290.5,-34]),boiler:onWall([100,-58],[61.3,-49.4],[137.8,-48.7])};
 const RED=C('#b3211c'),YELLOW=C('#d99a16'),RUST=C('#8d7c69'),SAND=C('#7f766a'),KERB=C('#76736c'),STONE=C('#5a433a'),STONE2=C('#6d5a50'),JOINT=C('#40332b'),CREAM=C('#d6c190'),BLUE=C('#1d57a8'),SIDING=C('#c3b595'),PINK=C('#cf9f8e'),FIN=C('#8f7f68'),TILE=C('#ab918b');
 export function draw(kit){
- const{S,X,Z,here,y,hash}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U),{quad,house,drum}=tools(kit),pt=(a,b,h)=>{const p=at(a,b);return[p[0]-X,h,p[1]-Z]},on=(a,b)=>here(...at(a,b)),up=[0,1,0];
+ const{S,X,Z,here,y,hash}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U),{quad}=tools(kit),pt=(a,b,h)=>{const p=at(a,b);return[p[0]-X,h,p[1]-Z]},on=(a,b)=>here(...at(a,b)),up=[0,1,0];
  // ---- the ramps and the bridge
  const n=[N[0],0,N[1]],s=[-N[0],0,-N[1]],outer=[[bN,yN,1,n],[bS,yS,-1,s]];
  /** rough slabs of brown stone, no two of one size or tone. p(u, v) = the point u metres along and v up the wall, top(u) = its height */
@@ -186,8 +184,7 @@ export function draw(kit){
  // ---- 14: pale green plaster on the blind end, a pink band under the roof, a red door and a counter on the side of the drive
  {const W=wall('s14');if(W){unhang(kit,W,[[W.L/2,7.4,W.L,14.6]]);W.B(S.trim,W.L/2,6.9,.06,W.L,14.2,.12,C('#a9b79f'));W.B(S.trim,W.L/2,3.2,.13,W.L,6.4,.04,C('#b3ad82'));W.B(S.trim,W.L-.4,6.9,.1,.8,14.2,.2,PINK);for(const[u,z]of[[8,8.4],[11.4,11.6],[8,5.2]])W.B(S.met,u,z,.16,1,1.3,.05,[.07,.08,.09])}
   const E=wall('e14');if(E){E.B(S.trim,8.5,13.2,.05,17,.9,.12,PINK);E.B(S.trim,5.4,8.5,.05,.7,10,.12,PINK);E.B(S.met,1.6,1.1,.1,1.1,2.2,.1,C('#7d1f28'));E.B(S.met,4.4,1.15,.5,1.4,2.3,1,RED);sign(kit,E,11,4.6,1.5,{text:'АЗЫҚ-ТҮЛІК • ПРОДУКТЫ',color:RED,height:1.1});E.B(S.met,6.6,3,.5,9,.08,1,C('#a3262b'))}}
- // ---- south: the band over the front of the store, tall windows of the boiler house, red rings on the chimney
+ // ---- south: the band over the front of the store, tall windows of the boiler house
  {const W=wall('store');if(W){W.B(S.met,W.L/2,8.5,.12,W.L,1.2,.2,C('#22357a'));W.B(S.met,W.L/2,.5,.08,W.L,1.2,.14,C('#8f9294'));for(const u of[14,30,46])W.B(S.met,u,2,.1,3.6,3.8,.1,C('#c5c8c8'))}
   const V=wall('boiler');if(V){const k=12,d=V.L/k;for(let i=0;i<k;i++)V.B(S.trim,d*i+.3,8.6,.12,.5,17,.24,C('#b2937e'));V.B(S.trim,V.L/2,16.9,.14,V.L+.2,.4,.3,C('#8f7565'))}}
- {const H=house(...CHIMNEY);if(H)for(const[r,z]of[[2.4,57.6],[2.4,51.6],[2.4,45.6],[2.95,38]]){const e=r+.06;drum(H,...CHIMNEY,S.trim,e,z-1.4,e,z+1.4,C('#a5463a'),16)}}
  raisedBoom(place(197.4,-15.4))}
