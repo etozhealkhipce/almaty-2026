@@ -86,6 +86,8 @@ export const inlay=[
  [2,band(46.6,432,a=>KS(a)+.5,a=>a<62?-22.6:FL(a)-.35),null,true],
  // the red-brown forecourt of the first tower, the way from the pavement down to the drive
  [2,line([8,28.5],[60.8,28.5],[60.8,42],[42,38],[12,57.4])],
+ // before the shops of the second ring, the steps of 277 and the doors of 61
+ [2,line([104,56.4],[134.6,37.6],[172.6,47],[176,34.9],[200.4,41],[200.4,33.4],[196,31.8],[180,29],[168,33],[137,33],[112,47.2],[103,56])],[2,box(302.6,318.4,19.2,26.8)],[2,box(400,417.4,12.2,22.6)],
  // the river below the bridge is a dry bed under old trees as far as the wall
  [0,box(231,252.4,16.2,44),null,true],
  // the two landings between the pavement and the promenade
@@ -100,6 +102,7 @@ export const inlay=[
 /** trees, lamps and the sheet metal fence of the map go: the median and the lake lawn are open, the elms of the north stand behind the pavement */
 export const clear=[
  line([2,-23],[432,-23],[432,13.2],[393,21],[372,21],[286,20.5],[286,46],[212,46],[212,30.5],[32,30.5],[32,22.4],[2,22.4]),line([44.4,-20],[432,-20],[432,-92],[44.4,-92]),line([45.6,-91],[82,-91],[76,-202],[45.6,-202]),
+ box(100,202,28.6,60),
  // the last piece of that fence is one line of the map to a = 601: it is put back below as an iron one
  box(578.9,580.9,-34,-32)];
 
@@ -212,7 +215,7 @@ export function draw(kit){
  for(const p of YOUNG)if(p[1]>-110)treeStakes(place(p[0],p[1],p[0]*37%90));
  // ---- the intake: concrete round the shaft, white sheets with the name of the lake, a rail over them
  {const q=place(240,-36.9);if(q){const white=[.6,.6,.58],rust=[.13,.07,.045];
-  for(const[u,v,l,w]of[[-9.8,0,.25,19],[9.8,0,.25,19],[0,-9.5,19.8,.25]]){q.B(S.trim,u,v,.1,l+.15,.5,w+.15,[.3,.29,.27]);q.B(S.met,u,v,.85,l*.4,1.05,w*.99,white,true)}
+  for(const[u,v,l,w]of[[-9.8,0,.25,19],[9.8,0,.25,19],[0,-9.5,19.8,.25]]){q.B(S.trim,u,v,.1,l+.15,.5,w+.15,[.3,.29,.27]);q.B(S.met,u,v,.85,l>1?l:.1,1.05,w>1?w:.1,white,true)}
   for(const[a,b]of[[[-9.8,-9.5],[-9.8,9.5]],[[9.8,-9.5],[9.8,9.5]],[[-9.8,-9.5],[9.8,-9.5]]])q.rod(S.met,[...a,1.6],[...b,1.6],.03,ZINC);for(const u of[-9.8,-4.9,0,4.9,9.8])q.rod(S.met,[u,-9.5,0],[u,-9.5,1.62],.035,ZINC);
   for(const u of[-5.8,.2,6.2])wallText(kit,{nx:q.dir(0,-1)[0],nz:q.dir(0,-1)[2],at:(e,h,o)=>q.p(-e,-9.5-o,h)},'САЙРАН',u,.88,.55,[.1,.1,.105],{offset:.075});
   for(const s of[-1,1]){const n=q.dir(s,0);wallText(kit,{nx:n[0],nz:n[2],at:(e,h,o)=>q.p(s*(9.8+o),s*e,h)},'САЙРАН',0,.88,.55,[.1,.1,.105],{offset:.075})}
