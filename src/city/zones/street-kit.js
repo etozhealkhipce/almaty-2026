@@ -790,3 +790,27 @@ export function panelJoints({S},W,lv,h,c,some=.8,k=0){
 }
 /** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
 export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
+
+/** balconies one over the other on the bays `at` (numbers of window bays from the left) of a panel house whose look says `balconies:false`: colors = paint of the parapets, one after the other by chance, some = how many are glazed.
+ *  lv, h = storeys and height of the house, k = its facade style */
+export function balconyColumns({S},W,at,{lv=5,h=16.9,k=0,colors=['#3f5c3a'],some=.75,from=1,seed=0}={}){
+ const [n,bw]=bays(k,W.L),fh=(h-1)/lv,P=W.at(0,0,0),e={A:[P[0],P[2]],t:[W.nz,-W.nx],N:[W.nx,W.nz]},K=colors.map(C),T=C('#5a5753');
+ for(const i of at){if(i<0||i>=n)continue;const x=.45+(i+.5)*bw,w=Math.min(2.95,bw-.12);
+  for(let l=from;l<lv;l++){const y=W.at(x,.7+l*fh-.17,0)[1],q=hash(P[0]*2+i*3+seed,l*7+i,81),c=K[hash(i*5+seed,P[2]*2+l*3,82)*K.length|0];if(q<some)bit(S.bits,e,x,y,w,fh-.14,1.02,c,BIT.glazed,q,3);else bit(S.bits,e,x,y,w,1.12,1.02,c,BIT.open,q)}
+  W.B(S.met,x,.7+lv*fh-.02,.62,w+.2,.07,1.35,T)}
+}
+
+/** the fence of black iron with gilded scrolls that runs along the lawn in the middle of Abai avenue, from a to b in the city; gold null = plain. Solid with a fence of kind 5 on the same line */
+export function scrollFence(kit,a,b,{h=1.1,step=2.45,iron=[.022,.024,.028],gold=[.36,.25,.075]}={}){
+ const {S,X,Z,here,y,box,rod,bars}=kit,L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,d=L/n;
+ for(let i=0;i<=n;i++){const x=a[0]+tx*d*i,z=a[1]+tz*d*i;if(!here(x,z))continue;const Y=y(x,z);box(S.met,x-X,Y+h/2-.05,z-Z,tx,tz,.09,h+.18,.09,iron);if(i===n)continue;
+  const e=y(x+tx*d,z+tz*d)-Y,p=(u,v,o=0)=>[x-X+tx*u-tz*o,Y+v+e*u/d,z-Z+tz*u+tx*o];
+  bars.quad(p(0,.1),p(d,.1),p(d,h-.03),p(0,h-.03),[-tz,0,tx],[0,0,d*.55,0,d*.55,1,0,1],iron);for(const v of[.1,h*.74,h-.03])rod(S.met,p(0,v),p(d,v),.018,iron);
+  if(gold)for(const g of[-1,1])bars.quad(p(.05,.16,g*.02),p(d-.05,.16,g*.02),p(d-.05,h*.7,g*.02),p(.05,h*.7,g*.02),[-tz*g,0,tx*g],g>0?[0,0,d*.8,0,d*.8+.45,1,.45,1]:[.45,0,d*.8+.45,0,d*.8,1,0,1],gold)}
+}
+
+/** a stand of hired bicycles: the tall teal plate with a pale screen and n white docks beside it, along u */
+export function bikeDock(q,{n=6,color=C('#1c9c99')}={}){
+ if(!q)return;const S=q.S,W=[.62,.63,.61];q.B(S.met,0,0,.95,.72,2.1,.26,color,false);q.B(S.met,0,.14,1.45,.44,.6,.03,W,true);q.B(S.met,0,-.14,1.3,.5,1,.03,W,true);q.post(0,0,.4);
+ for(let i=0;i<n;i++){const u=1.35+i*.72;q.B(S.met,u,0,.03,.34,.1,.9,W,false);q.rod(S.met,[u,-.12,0],[u,-.26,.82],.055,i%3===1?color:W);q.B(S.met,u,-.27,.84,.16,.1,.2,color,true);q.post(u,-.2,.12)}
+}
