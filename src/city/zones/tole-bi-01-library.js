@@ -1,7 +1,7 @@
 // Tole Bi 27, the children's library: what stands out of its walls. The windows themselves are drawn by the facade shader (style 1, seeds .96 to .99, see src/facade.js).
 // Looks: a photograph of 2008 on Wikimedia Commons (the gable to the street), the picture of the entrance on the site of the city libraries (2023), KartaView drives of 2022 and 2023.
 // deco 'gable' = the two-storey block with its gable to the street, 'wing' = the single-storey wing up to Dostyk. Called from src/buildings.js.
-const PALE = [.6, .575, .51], OLD = [.5, .475, .415], GRANITE = [.075, .042, .036], WOOD = [.1, .062, .042], IRON = [.09, .055, .055], FRAME = [.7, .69, .66];
+const PALE = [.6, .575, .51], OLD = [.5, .475, .415], GRANITE = [.029, .024, .023], WOOD = [.1, .062, .042], IRON = [.09, .055, .055], FRAME = [.7, .69, .66];
 const PAIR = .6, HALF = .42; // half the distance of the two windows of a pair, half the width of one: the same numbers as in the shader
 const at = (e, x, y, z) => [e.A[0] + e.t[0] * x + e.N[0] * z, y, e.A[1] + e.t[1] * x + e.N[1] * z];
 const dir = (e, a, y, n) => { const l = Math.hypot(a, y, n) || 1; return [(e.t[0] * a + e.N[0] * n) / l, y / l, (e.t[1] * a + e.N[1] * n) / l]; };
@@ -44,6 +44,23 @@ function pairs(B, T, e, yb, h, skip) {
   }
 }
 
+// Recessed mortar is the backing itself. Cut the last course to the stair slope.
+function stone(T, e, a, b, z, left, right = left) {
+  const n = Math.ceil((b - a) / .95), w = (b - a) / n;
+  const cap = x => left + (right - left) * (x - a) / (b - a);
+  for (let i = 0; i < n; i++) {
+    const x = a + i * w + .009, u = x + w - .018;
+    for (let j = 0; j < 4; j++) {
+      const y = j ? .15 + (j - 1) * .5 : 0, h = j ? y + .485 : .14;
+      if (Math.max(cap(x), cap(u)) <= y) break;
+      const tone = (j ? 1.55 : .8) + ((7 * i + j * 3) % 5) * .12;
+      const cut = left === right ? x : a + (y - left) * (b - a) / (right - left);
+      const l = cap(x) < y ? cut : x, r = cap(u) < y ? cut : u;
+      face(T, e, [l, y, z], [r, y, z], [r, Math.min(h, cap(r)), z], [l, Math.min(h, cap(l)), z], [0, 0, 1], GRANITE.map(v => v * tone));
+    }
+  }
+}
+
 function wing(b, { E, T, Mt, roof, rc, B }) {
   const y1 = b.h, fh = b.h - b.m - 1, yb = .7 + 1.95;
   for (const e of E) {
@@ -67,6 +84,7 @@ function gable(b, { E, T, Mt, GL, F, roof, rc, col, B, sd, lv, k }) {
   const hw = f.L / 2, s = (y2 - y1) / hw, up = .7 + fh + .9, lo = .7 + 1.5, wh = 2.5, mid = f.n >> 1;
   for (const e of E) {
     B(T, e, e.L / 2, .7, .06, e.L + .12, 1.4, .12, GRANITE); B(T, e, e.L / 2, 1.46, .1, e.L + .2, .14, .2, PALE);
+    if (e.front || e.N[0] < -.7) stone(T, e, 0, e.L, .131, 1.39);
     if (!e.blind) for (let i = 0; i < e.n; i++) {
       const x = .45 + (i + .5) * e.bw, c = e.L > 20 && i === e.n >> 1; if (e.door.includes(i)) continue;
       // below: plain openings with a sill; above the round ones
@@ -113,6 +131,8 @@ function entrance(e, m, { T, Mt, GL, roof, rc, B }) {
     // the sloping parapet: granite below, the white rail with its panels above
     const a = g < 0 ? [m - w - run, .18, m - w, top] : [m + w, top, m + w + run, .18], z = d;
     const strip = (lo, hi, z, col) => face(T, e, [a[0], Math.max(0, a[1] + lo), z], [a[2], Math.max(0, a[3] + lo), z], [a[2], a[3] + hi, z], [a[0], a[1] + hi, z], [0, 0, 1], col), back = (lo, hi, z, col) => face(T, e, [a[2], a[3] + lo, z], [a[0], a[1] + lo, z], [a[0], a[1] + hi, z], [a[2], a[3] + hi, z], [0, 0, -1], col);
+    if (g < 0) stone(T, e, m - w, m + w, d + .012, top);
+    stone(T, e, a[0], a[2], z - .008, a[1] + .05, a[3] + .05);
     strip(-2, .1, z - .02, GRANITE); strip(.05, .95, z, OLD); back(-.2, .95, z - .2, OLD);
     face(T, e, [a[0], a[1] + .95, z + .05], [a[2], a[3] + .95, z + .05], [a[2], a[3] + .95, z - .25], [a[0], a[1] + .95, z - .25], [0, 1, 0], PALE); strip(.83, .95, z + .05, PALE);
     for (let q = .18; q < 1; q += .31) { const x = a[0] + (a[2] - a[0]) * q, y = a[1] + (a[3] - a[1]) * q; const u = .24, v = (a[3] - a[1]) / (a[2] - a[0]) * u; face(T, e, [x - u, y + .27 - v, z + .015], [x + u, y + .27 + v, z + .015], [x + u, y + .69 + v, z + .015], [x - u, y + .69 - v, z + .015], [0, 0, 1], PALE); }

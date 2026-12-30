@@ -123,6 +123,13 @@ ${WEAR_MAIN}
  if(k==5)room=vec3(.022,.035,.045)*(.8+.6*rs);
  if(k==3||k==9)room=mix(vec3(.05,.045,.04),vec3(.22,.18,.13),vn(ci*vec2(2.3,1.4)+id*7.)*.7);
  vec3 frame=vec3(.72,.72,.7);if(oldw)frame=rs>.6?vec3(.21,.13,.08):rs>.3?vec3(.42,.44,.42):vec3(.12,.22,.28);if(k==1&&sd<.25)frame=vec3(.17,.1,.06);if(k==5)frame=vec3(.2,.21,.22);if(k==3||k==7||k==11)frame=vec3(.12,.12,.125);if(k==12)frame=sd<.4?vec3(.36,.37,.37):vec3(.13,.12,.11);if(k==9)frame=vec3(.5,.52,.5);
+ if(pr&&arch){/* white fanlight, three spokes and a small concentric arch */
+  vec2 p=vec2(c.x,c.y-hs.y+hs.x);
+  float rim=max(length(vec2(p.x,max(p.y,0.)))-hs.x,-c.y-hs.y);
+  float bars=min(abs(p.x)-.043,abs(p.y)-.048);
+  if(p.y>0.)bars=min(bars,min(abs(abs(p.x)-p.y)*.707,abs(length(p)-hs.x*.46))-.027);
+  fr=LN(min(-rim-.075,bars));inner=1.;frame=vec3(.82,.81,.76);room=vec3(.113,.125,.134)*(.86+.26*rs);
+ }
  float gl0=inner*(1.-fr);
  /* bars on the ground floor: a fan from the corner, or a plain grid */if((k<3||k==8||k==10||k==13)&&id.y<.5&&!stair&&!pr&&rw>.3&&rw<.95){vec2 u=c+hs;float b;if(rs<.55){float an=atan(u.y,u.x)*8./1.5708,ra=length(u);b=min(abs(fract(an+.5)-.5)*ra*.196,min(abs(ra-ww*.33),abs(ra-ww*.72)))-.012;}else{b=min(abs(fract(u.x/.14)-.5)*.14,abs(fract(u.y/.5)-.5)*.5)-.01;}
   float bb=win*LN(b);bb=mix(.22*win,bb,fade);frame=mix(frame,rs<.3?vec3(.55):vec3(.05),bb);fr=max(fr,bb);inner=max(inner,bb);}
