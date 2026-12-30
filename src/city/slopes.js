@@ -17,7 +17,7 @@ export function floorPlane(L,E,hg,X,Z){let lo=1e9,hi=-1e9,cx=0,cz=0,n=0,r=6;cons
 const LV=(e,x,z)=>e.a+e.gx*x+e.gz*z;
 /** writes a step down for the near stones (src/kerb.js): middle, along its edge, to its front, half length, half depth, height, slope of the floor under it */
 const note=(S,e,x,z,ux,uz,fx,fz,hu,hv,y,h,g=CONC[1])=>(S.steps??=[]).push(x,z,ux,uz,fx,fz,hu,hv,y+(e?LV(e,x,z):0),e?e.gx*ux+e.gz*uz:0,e?e.gx*fx+e.gz*fz:0,h,0,.65,g,0);
-/** a porch in the air gets its foundation and steps down to the ground. A = point of the wall, t along it, n out of it; w wide, d deep, top = height of the porch over the floor; a = raster. Returns the number of steps. shop = {door:(x,z)=>true where another door has to stay free}: the steps keep off the pavement when they can, and more than three run along the wall */
+/** a porch in the air gets its foundation and steps down to the ground. A = point of the wall, t along it, n out of it; w wide, d deep, top = height of the porch over the floor; a = raster. Returns the number of steps. shop = {door:(x,z)=>true where another door has to stay free}: the steps keep off the pavement when they can, and more than three run along the wall, unless shop.out asks for straight ones */
 export function porch({trim,met},e,hg,X,Z,a,A,t,n,w,d,top,small,shop=null){
  const g=(x,z)=>hg.y(x+X,z+Z)+.14-LV(e,x,z),P=(u,v)=>[A[0]+t[0]*u+n[0]*v,A[1]+t[1]*u+n[1]*v],G=(u,v)=>g(...P(u,v)),B=(S,u,y,v,l,h,q,c)=>{const p=P(u,v);boxAt(S,p[0],y,p[1],t[0],t[1],l,h,q,c)};
  if(top-G(0,d)<.2&&top-G(w/2,d)<.2&&top-G(-w/2,d)<.2)return 0;
@@ -27,7 +27,7 @@ export function porch({trim,met},e,hg,X,Z,a,A,t,n,w,d,top,small,shop=null){
  const col=small?OLD:CONC,low=Math.min(G(-w/2,d),G(w/2,d),G(-w/2,0),G(w/2,0));B(trim,0,(top+low-.3)/2-.004-SHRINK/2,d/2,w,top-low+.3-SHRINK,d,col);{const p=P(0,d/2);note(trim,e,p[0],p[1],t[0],t[1],n[0],n[1],w/2,d/2,top-.004-SHRINK,Math.min(top-low+.3,.4),col[1])}
  /** steps from the edge of the porch: along = +-1 beside the wall, 0 straight out */
  const run=side=>{const o=[];let y=top,s=0;for(;o.length<18;){const u=side?side*(w/2+s+TREAD/2):0,v=side?Math.min(d,1.5)/2+.1:d+s+TREAD/2,q=G(u,v);if(y-q<.2)break;y-=RISE;s+=TREAD;if(y-q<.03)y=q+.03;o.push([u,v,y,q,code(u,v),code(side?u:-w/2+.1,side?.4:v),code(side?u:w/2-.1,side?1.3:v)])}return o};
- let best=null,side=0,cost=1e9;for(const s of[0,1,-1]){const o=run(s);if(!o.every(q=>!bad(q[4])&&!bad(q[5])&&!bad(q[6])))continue;const c=shop?(o.some(q=>shop.door(...P(q[0],q[1])))?50:0)+o.filter(q=>q[4]===2).length+(s?.5:o.length>3?1:0):0;if(c<cost){cost=c;best=o;side=s}}
+ let best=null,side=0,cost=1e9;for(const s of shop?.out?[0]:[0,1,-1]){const o=run(s);if(!o.every(q=>!bad(q[4])&&!bad(q[5])&&!bad(q[6])))continue;const c=shop?(o.some(q=>shop.door(...P(q[0],q[1])))?50:0)+o.filter(q=>q[4]===2).length+(s?.5:o.length>3?1:0):0;if(c<cost){cost=c;best=o;side=s}}
  if(!best){best=run(0);const k=best.findIndex(q=>bad(q[4]));if(k>=0)best.length=k}
  const sw=side?Math.min(d,1.5)-.2:Math.min(w,small?1.6:2.2);
  for(const[u,v,y,q]of best){const p=P(u,v),h=y-q+.35-SHRINK,c=(y+q-.35-SHRINK)/2;if(side){B(trim,u,c,v,TREAD,h,sw,col);note(trim,e,p[0],p[1],n[0],n[1],t[0]*side,t[1]*side,sw/2,TREAD/2,y-SHRINK,Math.min(h,.4),col[1])}else{B(trim,u,c,v,sw,h,TREAD,col);note(trim,e,p[0],p[1],t[0],t[1],n[0],n[1],sw/2,TREAD/2,y-SHRINK,Math.min(h,.4),col[1])}}
