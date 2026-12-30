@@ -6,7 +6,9 @@ const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 // ---- loading: real shares of the work, and a pause for the page to paint between the heavy steps
 let said=[0];addEventListener('lang',()=>failed?$('lt').textContent=tr_('Не загрузилось. Повторить'):load(...said));
 const load=(p,t)=>{const b=$('lb'),l=$('lt');if(b)b.style.transform=`scaleX(${p})`;if(l)l.textContent=t?tr_(t):tr_('Загрузка')+` ${Math.round(p*100)}%`;said=[p,t];dispatchEvent(new CustomEvent('load:progress',{detail:p}))},tick=async p=>{load(p);await new Promise(f=>{requestAnimationFrame(()=>setTimeout(f));setTimeout(f,60)})};
-let failed=false;const fail=()=>{if(failed||document.body.classList.contains('ready'))return;failed=true;const b=$('go'),l=$('lt');if(b){b.disabled=false;b.onclick=()=>location.reload()}if(l)l.textContent=tr_('Не загрузилось. Повторить')};addEventListener('unhandledrejection',fail);addEventListener('error',fail);load(.02);
+// a start that broke: mostly the site was updated in between and a file of the old build is gone. Once again by itself, the second time he is asked
+const anew=()=>{try{if(Date.now()-(+sessionStorage.getItem('almaty2026-anew')||0)<18e4)return false;sessionStorage.setItem('almaty2026-anew',Date.now())}catch{return false}location.reload();return true};
+let failed=false;const fail=()=>{if(failed||document.body.classList.contains('ready'))return;failed=true;if(!q.has('shot')&&!q.has('bench')&&anew())return;const b=$('go'),l=$('lt');if(b){b.disabled=false;b.onclick=()=>location.reload()}if(l)l.textContent=tr_('Не загрузилось. Повторить')};addEventListener('unhandledrejection',fail);addEventListener('error',fail);addEventListener('city:gone',fail);load(.02);
 // modules of the other owners: a broken one is left out and reported, the rest of the game goes on
 const part_=(p,name)=>p.catch(e=>{console.error('module',name,e);return null});
 const modules=Promise.all([import('./hero.js'),import('./rides.js'),part_(import('./audio.js'),'audio')]);
@@ -40,10 +42,11 @@ const flat=new THREE.Group();scene.add(flat);const at=city.at,gy=city.gy;W.gy=gy
 // where he begins: the address line, the saved place, or a new street of the city
 const atlas=createAtlas({city,still:(x,z)=>still(x,z)}),DEF={x:-100,z:.5,a:-Math.PI/2};
 const from=(()=>{if(BENCH)return BENCH.START;if(q.has('x'))return{x:+q.get('x'),z:+q.get('z'),a:-(+q.get('h')||0)*Math.PI/180};if(q.has('shot'))return DEF;try{const a=JSON.parse(localStorage.getItem('almaty2026')||'null')?.at;if(a&&Number.isFinite(a.x+a.z))return a}catch{}return DEF})();
-await city.ready(from.x,from.z,{r:260,onprogress:k=>load(.7+.08*k)});await Promise.race([landReady.then(()=>land?.ready(from.x,from.z)),new Promise(f=>setTimeout(f,6000))]);city.q.focus.y=from.y??null;
+let was=[-1,0];await city.ready(from.x,from.z,{r:260,onprogress:(k,at)=>{load(.7+.08*k);if(k!==was[0])was=[k,performance.now()];else if(performance.now()-was[1]>12e3){const l=$('lt');if(l&&!failed)l.textContent+=` · ${at}`}/* stuck: say where, a picture of the screen then tells the reason */}});await Promise.race([landReady.then(()=>land?.ready(from.x,from.z)),new Promise(f=>setTimeout(f,6000))]);city.q.focus.y=from.y??null;
 const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from.x,from.z);await tick(.79);
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
 const spots=placeProps(W,at0);put(P.bench,spots.bench,{far:120});const binLod=put(P.bin,spots.bin,{far:90});put(P.trafficLight,spots.light);
+if(W.overheadEW?.length)put(P.trafficLight.overhead(),W.overheadEW,{near:240,far:240,radius:7});
 const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source,...(SMALL?{count:small.cars,people:small.people,detail:null}:LOW&&{count:40,people:56})});flat.add(tr.group);thin(tr.fleet.group);const pg=createPigeons(-52,2,SMALL?24:undefined);world.add(pg.group);
 // wet leaves: slippery, so they have to be seen
 const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,COL=['#b8862b','#9c5a1e','#c9a23c','#7d4a1c','#a8761f','#6f5a22'];
