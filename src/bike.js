@@ -21,8 +21,8 @@ export const MOST = 21, BARS = 6;
 /** how the lean comes to rest: 1 = creeps up to it, less = arrives sooner; how much of the time that the front wheel needs to bring the back one round is left, 1 = real */
 export const CALM = .75, REACH = .5;
 /** on a slippery road or with the brakes on, the back wheel creeps out by so much as he comes near to the edge, rad: seen and heard before anything is lost
- *  LOST: how much of his help with the body is gone when far too much is asked of the tyres (a locked wheel in a full bend: he falls); SHOW: the turn of the bars the wrong way that is only seen, rad */
-export const CREEP = .1, LOST = .87, SHOW = .055;
+ *  HOLDS: so long after he has laid himself into a bend he can still take it back when far too much is asked of the tyres, s; LOST: the share of that help which is gone later (a wheel kept locked in a full bend: he falls); SHOW: the turn of the bars the wrong way that is only seen, rad */
+export const CREEP = .1, HOLDS = .3, LOST = .86, SHOW = .055;
 
 /** power that a steady speed takes, W at the pedals */
 export const powerAt = (K, v, grade = 0, crr = 0, low = 1) => { const c = 1 / Math.hypot(1, grade), N = (K.m + K.rider) * G; return v * (.5 * RHO * (K.cda[0] + (K.cda[1] - K.cda[0]) * low * ss(5, 9, v)) * v * v + (K.crr + crr) * N * c + N * grade * c) / K.eff; };
@@ -33,7 +33,7 @@ const most_ = (K, V2, grip) => Math.atan(Math.min(EDGE * grip, V2 / Math.max(TIG
 export const steerFor = (K, v, k, mu = 1) => { const V2 = Math.max(.3, v * v), y = Math.min(1, Math.atan(V2 * Math.abs(k) / ACROSS) / most_(K, V2, K.mu * K.side * G * mu)), a = 1 - SOFT; return Math.sign(k) * (Math.sqrt(a * a + 4 * SOFT * y) - a) / (2 * SOFT); };
 
 export function createBike() {
-  const s = { S: 0, b: 0, lean: 0, leanV: 0, kap: 0, wish: 0, wishV: 0, P: 0, brk: 0, back: 0, lift: 0, liftV: 0, low: 0, res: 1, snap: 1, feel: 9, acc: 0, yr: 0, use: 0, useF: 0, useR: 0, warn: 0, load: [.5, .5], locked: 0, wag: 0, fell: '', bars: 0, hit: 0, took: 0 };
+  const s = { S: 0, b: 0, lean: 0, leanV: 0, kap: 0, wish: 0, wishV: 0, P: 0, brk: 0, back: 0, lift: 0, liftV: 0, low: 0, res: 1, snap: 1, feel: 9, acc: 0, yr: 0, use: 0, useF: 0, useR: 0, warn: 0, deep: 0, load: [.5, .5], locked: 0, wag: 0, fell: '', bars: 0, hit: 0, took: 0 };
   /** at rest, or somewhere else */
   s.reset = () => { const r = s.res, q = s.snap; for (const k in s) if (typeof s[k] === 'number') s[k] = 0; s.res = r; s.snap = q; s.feel = 9; s.fell = ''; };
   /**
@@ -77,8 +77,9 @@ export function createBike() {
     s.kap = clamp(s.kap + (own * k1 + (1 - own) * (aim - s.kap) * 8) * h, -Math.tan(K.bars * D) / wb, Math.tan(K.bars * D) / wb);
     const most2 = lim / V2; let got = v * v * s.kap + own * by * v * k1; s.useF = Math.abs(got) / limF; s.useR = Math.abs(got) / limR; if (Math.abs(s.kap) > most2) s.kap = Math.sign(s.kap) * Math.max(most2, Math.abs(s.kap) - 14 * h * Math.abs(s.kap)); got = clamp(got, -lim, lim);
     const use = Math.max(Math.abs(v * v * s.kap) / lim, Math.abs(ACROSS * Math.tan(s.lean)) / lim * own, Math.hypot(Ff / (mu * Nf + 1), 0) * .8, (1 - s.locked) * Fr / (mu * Nr + 1) * .8); s.use += (use - s.use) * ease(20, h); const loose = Math.max(ss(1, .8, c.mu), s.brk); s.warn = Math.max(ss(.98, 1.16, s.use), .5 * loose * ss(.84, .96, s.use)) * ss(1.5, 3, v);
+    s.deep = clamp(s.deep + (Math.abs(s.lean) > .45 ? h : -3 * h), 0, 1);
     // fast: the equation above. Walking pace: he keeps himself up with bars and body, and leans as the bend wants it. When the tyres let go he does what he can with his weight
-    const save = s.use > 1 ? -Math.sign(s.lean) * 1.8 * ss(1, 1.3, s.use) : 0, rest = Math.atan(v * v * s.kap / ACROSS); s.leanV += (own * ((ACROSS * sl - got * cl) / H + ask * BODY * (1 - LOST * ss(1.1, 1.5, s.use)) + save) + (1 - own) * (49 * (rest - s.lean) - 14 * s.leanV)) * h; s.leanV = clamp(s.leanV, -5, 5); s.lean += s.leanV * h;
+    const save = s.use > 1 ? -Math.sign(s.lean) * 1.8 * ss(1, 1.3, s.use) : 0, rest = Math.atan(v * v * s.kap / ACROSS); s.leanV += (own * ((ACROSS * sl - got * cl) / H + ask * BODY * (1 - LOST * ss(1.1, 1.5, s.use) * ss(HOLDS, HOLDS + .3, s.deep)) + save) + (1 - own) * (49 * (rest - s.lean) - 14 * s.leanV)) * h; s.leanV = clamp(s.leanV, -5, 5); s.lean += s.leanV * h;
     if (Math.abs(s.lean) > FALL) s.fell = 'slip';
     // ---- the back wheel sideways: held in a skid it wags or comes round a little, too much asked of it it slips out; it runs straight again by itself
     s.wag = s.locked > .3 ? s.wag + h : 0; const out = s.locked > .3 ? clamp(.75 * s.lean + .1 * s.wish + .12 * Math.sin(5.2 * s.wag) * Math.exp(-1.1 * s.wag), -.42, .42) * ss(1, 3.5, v) : Math.sign(s.lean) * (clamp((s.useR - 1) * .5, 0, .16) + CREEP * loose * ss(.75, 1, s.useR)) * own; const b0 = s.b; s.b += (out - s.b) * ease(s.locked > .3 ? 5 : 8, h);

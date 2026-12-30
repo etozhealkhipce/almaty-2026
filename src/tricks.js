@@ -23,9 +23,11 @@ export const landIn = (y, tk, most, vy) => { const c = Math.max(0, y - tk + LEFT
 /** the torque that the tyres can take for a turn on the spot, N·m */
 const hold = (K, mu) => .65 * mu * (K.m + K.rider) * G * K.wb;
 
+/** he counts on no more turning from the bend than a real bicycle has at this pace, rad/s: the bends of the game are quicker, and he would dare a whole turn that he cannot land */
+const BEND = 1.7;
 /** what he makes up his mind to before he throws himself round: goal (rad, 0: it cannot be done, he leaves it), L he needs. yr: how fast he turns already in that direction, far: he wants the whole turn */
 export function plan(K, Q, { push, up, tuck, yr, mu, far }) {
-  yr = Math.max(0, yr); const T = landIn(tuck * LEFT, tuck * LEFT, tuck, up), torque = Math.min(Q.turn, hold(K, mu)), most = Q.I[0] * yr + torque * push, early = torque * push / Q.I[0] * push * .5 /* against his way, which goes round with the bend */, small = Q.I[1] + (Q.I[0] - Q.I[1]) * Math.min(1, .1 / T), reach = early + most / small * T + FINISH;
+  yr = clamp(yr, 0, BEND); const T = landIn(tuck * LEFT, tuck * LEFT, tuck, up), torque = Math.min(Q.turn, hold(K, mu)), most = Q.I[0] * yr + torque * push, early = torque * push / Q.I[0] * push * .5 /* against his way, which goes round with the bend */, small = Q.I[1] + (Q.I[0] - Q.I[1]) * Math.min(1, .1 / T), reach = early + most / small * T + FINISH;
   const goal = far && reach > 2 * PI - DARE[1] * D ? 2 * PI : reach > PI - DARE[0] * D ? PI : 0, mid = Q.I[0] * .45 + Q.I[1] * .55;
   return { goal, T, reach, torque, most, mid, L: goal ? Math.min(most, (goal - FINISH * .5 + yr * push / 2) / (T / mid + push / 2 / Q.I[0])) : 0 };
 }
