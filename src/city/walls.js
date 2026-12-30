@@ -12,14 +12,15 @@ const wall=f=>{const ax=f.p[0],az=f.p[2],L=Math.hypot(f.p[3]-ax,f.p[5]-az);retur
 const along=(w,D,off)=>{const o=[];for(const[x,z]of D){const u=(x-w.ax)*w.tx+(z-w.az)*w.tz,d=Math.abs((x-w.ax)*w.nx+(z-w.az)*w.nz);if(d<off&&u>-.8&&u<w.L+.8)o.push(u)}return o};
 /** F = walls of buildHouses, gets the plinths added; doors, fronts = of the tile */
 export function plinths(F,bs,doors,fronts){const at=(L)=>{const m=new Map();for(const d of L){let l=m.get(d.house);l||m.set(d.house,l=[]);l.push([d.x,d.z])}return m},D=at(doors),S=at(fronts),n=F.length;
- for(let i=0;i<n;i++){const f=F[i],b=bs[f.h],k=f.K[0]%32;if(!b||b.gar||b.m||f.F[1]!==0||Math.min(f.p[1],f.p[7])>.01||f.F[3]<2.4||!ruled(f.K[2])||!SHARE[k])continue;
-  const w=wall(f);if(w.L<2)continue;if(hash(b.cx,b.cz,31)>=SHARE[k]){f.K=[f.K[0]+BACK,f.K[1],f.K[2],f.K[3]];continue}
-  if(w.L<10||b.a<260)continue;
+ for(let i=0;i<n;i++){const f=F[i],b=bs[f.h],k=f.K[0]%32;if(!b||b.gar||b.m||f.F[1]!==0||Math.min(f.p[1],f.p[7])>.01||f.F[3]<2.4)continue;
+  const paint=b.look?.plinth;if(!paint&&(!ruled(f.K[2])||!SHARE[k]))continue;
+  const w=wall(f);if(w.L<2)continue;if(!paint&&hash(b.cx,b.cz,31)>=SHARE[k]){f.K=[f.K[0]+BACK,f.K[1],f.K[2],f.K[3]];continue}
+  if(!paint&&(w.L<10||b.a<260))continue;
   // free pieces between the doors (as wide as the widest frame) and the shop windows
   const[,bw]=bays(k,w.L),cut=[];for(const u of along(w,D.get(f.h)||[],1.5)){const q=Math.max(0,Math.floor((u-.45)/bw)),x=.45+(q+.5)*bw;cut.push([Math.min(u,x)-.85,Math.max(u,x)+.85])}
   for(const u of along(w,S.get(f.h)||[],3))cut.push([u-bw-3.2,u+bw+3.2]);cut.sort((a,c)=>a[0]-c[0]);
   let a=-OUT;const run=[];for(const[c,d]of cut){if(c-a>.5)run.push([a,c]);a=Math.max(a,d)}if(w.L+OUT-a>.5)run.push([a,w.L+OUT]);
-  const P=(u,y,o)=>[w.ax+w.tx*u+w.nx*o,y,w.az+w.tz*u+w.nz*o],K=[f.K[0]+PROUD,f.K[1],f.K[2],f.K[3]],put=(p,u,N)=>F.push({h:f.h,p:p.flat(),n:N,c:[...f.c],F:u.flatMap(([x,y])=>[x,y,f.F[2],f.F[3]]),K,D:[...f.D]}),up=[w.nx*.5,.866,w.nz*.5];
+  const P=(u,y,o)=>[w.ax+w.tx*u+w.nx*o,y,w.az+w.tz*u+w.nz*o],K=[f.K[0]+PROUD,f.K[1],f.K[2],f.K[3]],put=(p,u,N)=>F.push({h:f.h,p:p.flat(),n:N,c:paint||[...f.c],F:u.flatMap(([x,y])=>[x,y,f.F[2],f.F[3]]),K,D:[...f.D]}),up=[w.nx*.5,.866,w.nz*.5];
   for(const[c,d]of run){put([P(c,0,OUT),P(d,0,OUT),P(d,HP,OUT),P(c,HP,OUT)],[[c,0],[d,0],[d,HP],[c,HP]],[w.nx,0,w.nz]);put([P(c,HP,OUT),P(d,HP,OUT),P(d,HP+.015,0),P(c,HP+.015,0)],[[c,HP-.05],[d,HP-.05],[d,HP],[c,HP]],up);
    // the end at a door
    for(const[u,g]of[[c,-1],[d,1]])if(u>.1&&u<w.L-.1)put(g<0?[P(u,0,0),P(u,0,OUT),P(u,HP,OUT),P(u,HP,0)]:[P(u,0,OUT),P(u,0,0),P(u,HP,0),P(u,HP,OUT)],[[u,0],[u+OUT,0],[u+OUT,HP],[u,HP]],[w.tx*g,0,w.tz*g])}}

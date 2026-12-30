@@ -84,7 +84,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    // bands of concrete between the ribbons of windows
    if(k===12&&!e.blind&&!far&&L>4)for(let l=b.sr?0:1;l<lv;l++)B(T,m,y0+.7+l*fh+.78,.11,L+.1,.14,.22,tr);
    // balconies
-   if(res&&!b.m&&!e.blind&&lv>2&&fh>2.2&&k!==5&&k!==13&&k!==8&&k!==12&&L>(k===2||k===11?9:6.5)&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const busy=i=>e.door.includes(i);
+   if(res&&b.look?.balconies!==false&&!b.m&&!e.blind&&lv>2&&fh>2.2&&k!==5&&k!==13&&k!==8&&k!==12&&L>(k===2||k===11?9:6.5)&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const busy=i=>e.door.includes(i);
     if(k===10&&e===front&&e!==back&&L>12&&sd<.6){const w=(e.n-2)*e.bw;for(let l=1;l<lv;l++)bit(BT,e,m,.7+l*fh-.17,w,l===lv-1?fh-.05:fh-.02,1.15,[.5,.49,.46],BIT.long,HH(e,0,l),l===lv-1?3:2)}
     else{const ev=k===1?6:k===2||k===11?3:4,o=HH(e,1,1)*ev|0,pair=k===0||k===10;for(let i=0;i<e.n;i++){const z=(i+o)%ev;if(z>(pair?1:0)||busy(i)||e.n>4&&(i===0||i===e.n-1))continue;const x=.45+(i+.5)*e.bw;
      if(k===2){const c=sd<.55?[.13,.23,.07]:[.5,.48,.43],w=e.bw-.25;for(let l=1;l<lv;l++)bit(BT,e,x,.7+l*fh-.17,w,fh-.02,.38,c,BIT.loggia,HH(e,i,l),l===lv-1?3:l===1?2:0);continue}
