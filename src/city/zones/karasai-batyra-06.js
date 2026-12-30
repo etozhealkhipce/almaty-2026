@@ -101,7 +101,7 @@ export function draw(kit){
  const{S}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U);
  // ---- 84: joints between the slabs, a brown cornice, the box over its door
  {const W=wall('h84');if(W){for(const h of[4.4,8,11.6])W.B(S.trim,W.L/2,h,.03,W.L,.07,.06,STONE.map(v=>v*.62));W.B(S.trim,W.L/2,15.35,.3,W.L+.5,.34,.7,C('#6e6055'));
-  const u=49.9-18.7;W.B(S.trim,u,3.75,1.5,6.2,.95,3,C('#b99f72'));W.B(S.trim,u,3.2,1.5,6.4,.14,3.1,C('#7c6b50'));for(const e of[-2.8,2.8])W.B(S.trim,u+e,1.3,2.7,.32,4.1,.32,STONE);W.B(S.trim,u,.02,1.3,5.6,.24,2.6,GREY)}}
+  const u=49.9-18.7;W.B(S.trim,u,3.75,1.5,6.2,.95,3,C('#b99f72'));W.B(S.trim,u,3.2,1.5,6.4,.14,3.1,C('#7c6b50'));for(const e of[-2.8,2.8])W.B(S.trim,u+e,1.3,2.7,.32,4.1,.32,STONE)}}
  // ---- 57A: two columns of windows in bare concrete, joints, a low roof along the foot
  {const W=wall('front');if(W){for(const h of[4.3,7.9,11.5])W.B(S.trim,W.L/2,h,.03,W.L,.08,.06,GREY.map(v=>v*.6));for(let k=1;k<7;k++)W.B(S.trim,k*W.L/7,7.6,.025,.07,15,.05,GREY.map(v=>v*.7));W.B(S.trim,W.L/2,15.3,.12,W.L+.3,.4,.4,GREY.map(v=>v*.7));
   for(const[u,w]of[[5.3,1.5],[9.2,1],[27.6,1.5],[37,1]])for(let l=0;l<4;l++){const h=2.3+l*3.6;W.B(S.trim,u,h,.05,w+.16,1.86,.1,[.5,.5,.47]);W.B(S.gl,u,h,.1,w,1.7,.06,GLASS);W.B(S.trim,u,h,.14,.06,1.7,.04,[.5,.5,.47])}}}
@@ -109,7 +109,7 @@ export function draw(kit){
  {const W=wall('guard');if(W){W.B(S.met,W.L/2,3.75,.1,W.L+.3,1.35,.3,IRON);for(let h=.4;h<3;h+=.32)W.B(S.met,W.L/2,h,.02,W.L,.03,.04,IRON);W.B(S.met,1.5,1.2,.05,1.7,2.2,.08,DARK);W.B(S.met,2.6,1.2,.45,.05,2.1,.85,C('#c9b56c'));W.B(S.gl,5.6,1.8,.05,1.2,1,.08,GLASS)}}
  for(const[a,b]of GATE){tinFence(place,a,b,-22.4,{h:2.5,color:C('#585c5e'),side:1,sheet:2.36,seed:3});gatePost(place(a-.1,-22.4),C('#77736b'),.4,2.7);gatePost(place(b,-22.4),C('#77736b'),.4,2.7)}
  // ---- 95: the roof over the door, a dressed ground floor
- {const W=wall('h95');if(W){const u=212.8-139.5;W.B(S.trim,u,3.7,1.7,7.4,.34,3.4,C('#b9b6ad'));for(const e of[-3.3,3.3])W.B(S.trim,u+e,1.5,3.1,.36,4.3,.36,C('#a5a299'));W.B(S.trim,u,0,1.6,7,.26,3.2,GREY);W.B(S.trim,W.L/2,17.35,.14,W.L+.3,.4,.4,C('#a9a69d'))}}
+ {const W=wall('h95');if(W){const u=212.8-139.5;W.B(S.trim,u,3.7,1.7,7.4,.34,3.4,C('#b9b6ad'));for(const e of[-3.3,3.3])W.B(S.trim,u+e,1.5,3.1,.36,4.3,.36,C('#a5a299'));W.B(S.trim,W.L/2,17.35,.14,W.L+.3,.4,.4,C('#a9a69d'))}}
  // ---- the tower of the market: blue glass from the second storey on
  {const W=wall('tower');if(W){unhang(kit,W,[[W.L/2,9.6,W.L,17]]);curtain(kit,W,W.L/2,10.6,W.L-1.1,13,8,4,[.055,.15,.29],C('#8e9396'),PANEL);displayWindow(kit,W,3,3.4,{trade:'office'});displayWindow(kit,W,11.6,3.4,{trade:'food'});sign(kit,W,W.L/2,6,3.5,{text:'ДҮКЕН • МАГАЗИН',color:BLUE,height:.7})}}
  // ---- the hall: the upper storey hangs over the shops, its windows are wider below than above
