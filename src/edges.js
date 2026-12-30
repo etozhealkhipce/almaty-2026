@@ -26,7 +26,9 @@ export const RULES = {
   open:    { green: { soil: BANK }, loose: { soil: BANK }, 6: { soil: LOW }, 2: { stone: -1 }, 8: { stone: -1 } }, // asphalt without a kerb; to paving a stone flush with it
   kerb:    { green: { soil: KERB } },               // behind the stones of a road
   lip:     { green: { soil: LIP } } };              // behind the stones of a ditch
-export const ruleOf = (a, b) => { const r = RULES[a]; return r && (r[b] || (GREEN[b] ? r.green : LOOSE[b] ? r.loose : null)) || null; };
+// Resolve surface groups once, not at every half-metre sample along each edge.
+const byCode = Object.fromEntries(Object.entries(RULES).map(([name, r]) => [name, Array.from({ length: 13 }, (_, b) => r[b] || (GREEN[b] ? r.green : LOOSE[b] ? r.loose : null) || null)]));
+export const ruleOf = (a, b) => byCode[a]?.[b] ?? null;
 
 /** walks from A to B in steps of half a metre; f(x, z) → rule of the place or null. put(ax, az, bx, bz, rule) for every stretch with one rule. A single step that says nothing (null, `soft`) between two that do is a corner of the raster and is filled */
 export function runs(ax, az, bx, bz, f, put) {

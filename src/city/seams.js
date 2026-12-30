@@ -14,9 +14,25 @@ export function seams(T, a, X, Z, bar) {
   /** one edge of a surface of class `cls`; flip: the surface lies on the right of A → B instead of the left; back: how far behind the line the green ground begins */
   const along = (cls, ax, az, bx, bz, flip, back = 0) => { const dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz); if (L < .04 || rim(ax, bx) || rim(az, bz)) return; const g = (flip ? -1 : 1) * (OFF + back) / L, ox = dz * g, oz = -dx * g, ix = -ox, iz = -oz;
     runs(ax, az, bx, bz, (x, z) => { let b = code(x + ox, z + oz); if (b < 0) return null; let r = ruleOf(cls, b); if (!r && !back) { b = code(x + ox / 2, z + oz / 2); /* a wedge of lawn narrower than the step */ if (green(b)) r = ruleOf(cls, b); } if (b === 4 && r && wall(x, z) < .1) return null; return r && clear(x, z) && (back || code(x + ix / 3, z + iz / 3) !== 4) ? r : null; }, (x0, z0, x1, z1, r) => { if (r.stone) bar(x0, z0, x1, z1, flip, r.stone); if (r.soil) S.add(x0, z0, x1, z1, soilBits(r.soil), flip); }); };
-  /** metres to the nearest wall, only as far as half a metre: is there a hand of lawn between it and the paving */
-  const wall = (x, z) => { let b = .5; for (const h of T.houses) if (!h.gone) { const B = h.box ??= h.rings[0].reduce((o, v, i) => { if (i & 1) { if (v < o[1]) o[1] = v; if (v > o[3]) o[3] = v; } else { if (v < o[0]) o[0] = v; if (v > o[2]) o[2] = v; } return o; }, [1e9, 1e9, -1e9, -1e9]); if (x < B[0] - .5 || z < B[1] - .5 || x > B[2] + .5 || z > B[3] + .5) continue;
-    for (const r of h.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const ex = r[i] - r[j], ez = r[i + 1] - r[j + 1], t = Math.max(0, Math.min(1, ((x - r[j]) * ex + (z - r[j + 1]) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - r[j] - ex * t, z - r[j + 1] - ez * t); if (d < b) b = d; } } return b; };
+  // Only paving against buildings needs the wall test. Index their sides once, including the 10 cm margin across cell boundaries.
+  let sides;
+  const wall = (x, z) => {
+    if (!sides) {
+      sides = new Map();
+      for (const h of T.houses) if (!h.gone) for (const r of h.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+        const ax = r[j], az = r[j + 1], bx = r[i], bz = r[i + 1];
+        for (let v = (Math.min(az, bz) - .1) >> 4; v <= (Math.max(az, bz) + .1) >> 4; v++) for (let u = (Math.min(ax, bx) - .1) >> 4; u <= (Math.max(ax, bx) + .1) >> 4; u++) {
+          const k = v * 4096 + u; if (!sides.has(k)) sides.set(k, []); sides.get(k).push(ax, az, bx - ax, bz - az);
+        }
+      }
+    }
+    const s = sides.get((z >> 4) * 4096 + (x >> 4)); let b = .25;
+    if (s) for (let i = 0; i < s.length; i += 4) {
+      const dx = x - s[i], dz = z - s[i + 1], ex = s[i + 2], ez = s[i + 3], t = Math.max(0, Math.min(1, (dx * ex + dz * ez) / (ex * ex + ez * ez || 1)));
+      b = Math.min(b, (dx - ex * t) ** 2 + (dz - ez * t) ** 2);
+    }
+    return Math.sqrt(b);
+  };
   const ring = (cls, r, inner, back, skip) => { const n = r.length, flip = (area(r) > 0) === inner; for (let i = 0; i < n; i += 2) { const c = skip ? skip((r[i] + r[(i + 2) % n]) / 2, (r[i + 1] + r[(i + 3) % n]) / 2) : cls; if (c) along(c, r[i], r[i + 1], r[(i + 2) % n], r[(i + 3) % n], flip, c === 'open' ? 0 : back); } };
   // the asphalt between private houses just ends in the earth, as ground.js draws it
   const lane = T.plots?.lane; let e = 0; for (const l of T.surfaces) { const k = l.code, cls = k === 2 ? 'paving' : k === 8 ? 'play' : k === 7 || k === 12 ? 'loose' : k === 6 ? 'dirt' : k === 1 ? 'kerb' : k === 3 ? 'lip' : null; if (!cls) continue; const back = k === 1 ? .17 : k === 3 ? .13 : 0;
