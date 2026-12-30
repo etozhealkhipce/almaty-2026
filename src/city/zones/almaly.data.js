@@ -5,5 +5,5 @@ import * as K6 from './kazybek-bi-06.js';import * as K7 from './kazybek-bi-07.js
 import * as K8 from './kazybek-bi-08.js';
 import * as K9 from './kazybek-bi-09.js';
 const S=[KZ,MK,T6,T7,C7,T8,T9,K6,K7,K8,K9],all=k=>S.flatMap(s=>s[k]||[]);
-export const moveStops=all('moveStops'),houses=all('houses'),build=all('build'),fences=all('fences'),clear=all('clear'),lawn=all('lawn'),wide=all('wide'),pave=all('pave'),inlay=all('inlay'),trees=all('trees'),lamps=all('lamps'),boards=all('boards'),masts=all('masts'),cars=all('cars'),fronts=all('fronts'),things=all('things'),shut=all('shut'),marks=all('marks');
+export const moveStops=all('moveStops'),houses=all('houses'),build=all('build'),fences=all('fences'),clear=all('clear'),lawn=all('lawn'),wide=all('wide'),pave=all('pave'),inlay=all('inlay'),trees=all('trees'),lamps=all('lamps'),boards=all('boards'),masts=all('masts'),cars=all('cars'),fronts=all('fronts'),things=all('things'),shut=all('shut'),marks=all('marks'),wires=all('wires');
 export const draw=kit=>{const g0=kit.S.gl.q.n;for(const s of S)s.draw(kit);bare(kit,g0)};
