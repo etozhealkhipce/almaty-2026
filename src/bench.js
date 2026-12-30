@@ -40,7 +40,7 @@ export function createBench(o){
  const root=h('div','bench',document.body),pill=h('p','bench-now',root);
  const label=()=>{pill.textContent=state==='done'?'':`${t('Замер скорости')} · ${Math.min(leg+1,LEGS.length)}/${LEGS.length} · ${t(LEGS[clamp(leg,0,LEGS.length-1)].name)}`};
  // he only looks on: the keys do nothing, Esc opens the menu and the measuring waits
- addEventListener('keydown',e=>{if(state==='done'||e.code!=='Escape')e.stopImmediatePropagation()},true);
+ addEventListener('keydown',e=>{if(state!=='done'&&e.code!=='Escape')e.stopImmediatePropagation()},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidden=true});
 
  // ---- the rider: looks a second ahead along the way
