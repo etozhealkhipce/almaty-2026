@@ -19,13 +19,13 @@ export const inlay=[[0,R(verge(17,262))],[2,R(walk(17,262))],
  // the corners, the court of the office house 73A
  [2,R([[3.9,20],[17,20],[17,13],[8,13]])],[2,R([[258,18.2],[258,23.4],[268,24.2],[268,19]])],[2,R([[127.6,21.7],[152,21.9],[151,39.3],[131,39.3],[127.6,36]])],
  // the square before the portal of number 84 and the walk to it; paving at the bus stop
- [2,R([[17,-6.4],[38,-6],[38,-17],[33.5,-17.4],[33.5,-33.4],[24.5,-33.6],[24.5,-17.6],[17,-17]])],[2,R([[220,-1],[245,0],[245,-5.6],[220,-6.2]])]];
+ [2,R([[17,-6.4],[38,-6],[38,-17],[34.4,-17.4],[34.4,-33.4],[23.6,-33.6],[23.6,-17.6],[17,-17]])],[2,R([[220,-1],[245,0],[245,-5.6],[220,-6.2]])]];
 /** shop doors: metres along the street, b of the wall, trade. The house stands higher to the west, so the steps grow from none to eight */
 const SHOP73=[[21.4,31,11],[36.6,31.1,8],[76.3,31.3,4],[88.6,31.3,0],[97.7,31.4,13],[109.9,31.4,55]],SHOP472=[[204.5,51.8,12],[196,51.8,1],[168.5,51.7,24],[226,51.8,3],[218.5,51.8,30]];
 export const fronts=[...SHOP73,...SHOP472].map(([a,b,k])=>[...at(a,b),k]);
 const box4=(a0,a1,b0,b1)=>R([[a0,b0],[a1,b0],[a1,b1],[a0,b1]]);
-/** the walk along the house as far as the edge of the front garden: the map left half a metre of grass between two kerbs */
-inlay.push([2,box4(14,121.8,24.05,25.15)]);
+/** the walk along the house with straight edges, well clear of the wavy ones of the map: an old edge nearer than a metre to the new one would draw a second kerb */
+inlay.push([0,R([[16.9,27.1],[121.8,27.1],[121.8,31.4],[16.9,30.9]])],[2,box4(13,121.8,23.6,25.5)]);
 /** paving from the walk along the house to every door, from the pavement to the walk, and the strip with the cars before 472 */
 for(const[a,b]of SHOP73)inlay.push([2,box4(a-1.9,a+1.9,27,b-.05)]);
 for(const[a0,a1]of[[20.3,22.4],[75.2,77.3],[86.9,93],[96.4,99],[108.8,111]])inlay.push([2,box4(a0,a1,wn((a0+a1)/2)+WD-.2,25.6)]);
@@ -87,7 +87,11 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WAL
  // ---- 84: the portal on the corner wing: paired half columns, three arches in the high attic, dark doors in a niche
  {const W=wall('p84');if(W){const m=W.L/2,top=12.4;unhang(kit,W,[[m,6,W.L,12]]);W.B(S.trim,m,top+1.9,-2.4,W.L+.1,3.8,5,[.62,.3,.27]);W.B(S.trim,m,top+3.9,-2.3,W.L+.7,.3,5.5,WHITE);W.B(S.trim,m,top,.3,W.L+.5,.4,.7,WHITE);W.B(S.trim,m,5.6,.06,W.L,11.4,.12,[.62,.3,.27]);
   for(const e of[-1,0,1]){const u=m+e*3.5;glaze(W,u,2.5,3.1,8.3,2,3,.17);W.B(S.met,u,1.6,.16,2.5,3,.1,[.13,.085,.05]);W.B(S.met,u,1.6,.22,.05,2.9,.04,[.05,.035,.025]);for(const v of[3.1,6])W.B(S.trim,u,v,.24,2.5,.14,.1,LILAC);arch(W,u,top+.75,1.25,.3,.16,WHITE);disc(W,u,top+1.35,.5,.16,LILAC)}
-  for(const u of[.45,1.15,m-2.1,m-1.45,m+1.45,m+2.1,W.L-1.15,W.L-.45]){W.B(S.trim,u,5.6,.32,.46,11,.5,WHITE);W.B(S.trim,u,11.35,.36,.7,.5,.66,WHITE)}W.B(S.trim,m,.1,1.1,W.L-1.6,.4,2.2,[.4,.39,.37])}
+  for(const u of[.45,1.15,m-2.1,m-1.45,m+1.45,m+2.1,W.L-1.15,W.L-.45]){W.B(S.trim,u,5.6,.32,.46,11,.5,WHITE);W.B(S.trim,u,11.35,.36,.7,.5,.66,WHITE)}{/* a landing before the doors and a flight of steps down to the square, two rails */
+   const c=[.4,.39,.37],w=10.4,q=W.at(m,0,4),gr=y(q[0]+X,q[2]+Z)-q[1],k=Math.max(1,Math.ceil((.3-gr)/.155)),e=(.3-gr)/k,o=i=>2+i*.33;W.B(S.trim,m,(.3+gr-.3)/2,1,w,.3-gr+.3,2,c);
+   for(let i=1;i<k;i++){const t=.3-i*e;W.B(S.trim,m,(t+gr-.3)/2,o(i)-.165,w,t-gr+.3,.33,c.map(v=>v*(i%2?.96:1)))}
+   const f=o(k-1);for(const u of[-1.75,1.75]){const a=W.at(m+u,1.2,1.9),b=W.at(m+u,gr+.95+e,f-.15);rod(S.met,a,b,.025,STEEL);rod(S.met,W.at(m+u,.2,1.9),a,.025,STEEL);rod(S.met,W.at(m+u,gr,f-.15),b,.025,STEEL)}
+   for(let u=-4.8;u<=4.8;u+=.96){const a=W.at(m+u,0,f-.5);post(a[0],a[2],.5)}for(let v=.5;v<f-.6;v+=.9)for(const u of[-4.7,4.7]){const a=W.at(m+u,0,v);post(a[0],a[2],.5)}}}
   const V=wall('w84');if(V){V.B(S.trim,V.L/2,12.2,.25,V.L+.4,.4,.5,WHITE);for(const u of[.4,1.1,V.L-1.1,V.L-.4])V.B(S.trim,u,5.8,.25,.44,11.6,.4,WHITE)}}
  // ---- 88: white pilasters on the middle block and at the corners of both wings
  for(const[n,c]of[['c88',[.35,3.8,7,10.7,13.9,17.4]],['e88',[.35,7.3]],['f88',[.35,7.2]],['s88',[.35,7,14,21,27.9]]]){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,12.2,.25,W.L+.4,.4,.5,WHITE);for(const u of c)W.B(S.trim,Math.min(u,W.L-.35),6,.14,.6,12,.24,WHITE)}
