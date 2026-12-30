@@ -186,7 +186,7 @@ export function deckRail(kit,at,{a0,a1,line,level,post=C('#d99a16'),pipe=C('#8d7
   if(i%4===0&&i<n)for(const h of[.26,.58])rod(S.met,p(a,h),p(Math.min(a1,a+4*d),h),.055,pipe)}
 }
 /** one track of the old tram: two rails and, where bed(a) gives a colour, sleepers in dry earth. level(a) = height over the sea or null on the ground; gap = where the rails lie in asphalt */
-export function tramTrack(kit,at,{a0,a1,step=8,line,level=()=>null,gap=[0,0],rail=C('#6a4a38'),bed=()=>null}){
+export function raisedTrack(kit,at,{a0,a1,step=8,line,level=()=>null,gap=[0,0],rail=C('#6a4a38'),bed=()=>null}){
  const {S,X,Z,here,y,hash}=kit,{quad}=tools(kit),up=[0,1,0];
  for(let a=a0;a<a1;a+=step){const m=Math.min(a1,a+step);if(!here(...at(a,line(a))))continue;const flush=a+step/2>gap[0]&&a+step/2<gap[1],Y=(u,o)=>level(u)??y(...at(u,line(u)+o))-(flush?.13:0),p=(u,o,h)=>{const q=at(u,line(u)+o);return[q[0]-X,Y(u,o)+h,q[1]-Z]},c=flush?null:bed(a);
   if(c){quad(S.trim,p(a,-1.25,.03),p(m,-1.25,.03),p(m,1.25,.03),p(a,1.25,.03),up,c.map(v=>v*(.85+.3*hash(a,line(a)*9,93))));for(let u=a+.5;u<m;u+=1.6){const k=c.map(v=>v*(.55+.4*hash(u*3,a,94)));quad(S.trim,p(u,-1.1,.05),p(u+.24,-1.1,.05),p(u+.24,1.1,.05),p(u,1.1,.05),up,k)}}

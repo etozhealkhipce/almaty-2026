@@ -4,7 +4,7 @@
 // Written by a = metres west along the street from (-8836, 1816) and b = metres north of that line: at(a, b). The halves of the road lie round b = 18.5 and b = 1.5. Format: README.md here.
 // Estimated: height of the chimney (from its lean on the satellite picture), the slope of the ramps (from how the stone wall grows along the drive). On no picture: the yards, the south walls of the boiler house, the west side of number 14.
 import {HALL,L as PANEL} from './kit.js';import {C,r2,PALE,STEEL,DARK,tools} from './republic-parts.js';import {unhang} from './opera-kit.js';
-import {five,board,walls,shopSigns,displayWindow,sign,streetObjects,roadSign,raisedBoom,deckRail,tramTrack,canopy,streetMast} from './street-kit.js';
+import {five,board,walls,shopSigns,displayWindow,sign,streetObjects,roadSign,raisedBoom,deckRail,raisedTrack,canopy,streetMast} from './street-kit.js';
 const l0=Math.hypot(427,135),U=[-427/l0,135/l0],N=[-135/l0,-427/l0],A=[-8836,1816];
 export const at=(a,b)=>r2([A[0]+U[0]*a+N[0]*b,A[1]+U[1]*a+N[1]*b]);
 const R=P=>P.map(p=>at(...p)),flat=P=>R(P).flat(),box4=(a0,a1,b0,b1)=>[[a0,b0],[a1,b0],[a1,b1],[a0,b1]],mix=(K,a)=>{let i=0;while(i+2<K.length&&K[i+1][0]<a)i++;const[p,q]=[K[i],K[i+1]],t=Math.max(0,Math.min(1,(a-p[0])/(q[0]-p[0])));return p[1]+(q[1]-p[1])*t};
@@ -143,7 +143,7 @@ export function draw(kit){
  for(let a=230;a<750;a+=6){const m=Math.min(750,a+6),i=u=>[bS(u)+HALF,bN(u)-HALF];if(!on(a,bM(a)))continue;const[p,q]=i(a),[r,t]=i(m),k=.97+.06*hash(a,a*3,92),c=SAND.map(v=>v*k);
   quad(S.trim,pt(a,p,yM(a)+.12),pt(m,r,yM(m)+.12),pt(m,t,yM(m)+.12),pt(a,q,yM(a)+.12),up,c);
   for(const[f,g,yy]of[[p,r,yS],[q,t,yN]]){const d=f===p?1:-1,w=.28*d;quad(S.trim,pt(a,f,yy(a)+.2),pt(m,g,yy(m)+.2),pt(m,g+w,yy(m)+.2),pt(a,f+w,yy(a)+.2),up,KERB);quad(S.trim,pt(a,f,yy(a)),pt(m,g,yy(m)),pt(m,g,yy(m)+.2),pt(a,f,yy(a)+.2),d>0?s:n,KERB);quad(S.trim,pt(a,f+w,yM(a)),pt(m,g+w,yM(m)),pt(m,g+w,yy(m)+.2),pt(a,f+w,yy(a)+.2),d>0?n:s,KERB)}}
- for(const o of[-1.9,1.9])tramTrack(kit,at,{a0:9,a1:748,step:8,line:a=>(a<226?9.3:bM(a))+o,level:a=>a<START?null:yM(a)+.12,gap:[99,118.5],rail:C('#6a4a38'),bed:a=>a<232?C('#736a5c'):null});
+ for(const o of[-1.9,1.9])raisedTrack(kit,at,{a0:9,a1:748,step:8,line:a=>(a<226?9.3:bM(a))+o,level:a=>a<START?null:yM(a)+.12,gap:[99,118.5],rail:C('#6a4a38'),bed:a=>a<232?C('#736a5c'):null});
  for(const a of HIGHLAMPS){const b=bN(a)-HALF-.85;if(on(a,b))streetMast(kit,at,a,b,yM(a)+.1,{h:10,arms:[1,-1]})}
  // concrete posts of the tram wire
  for(const a of[18,64,122,152,188]){const q=place(a,8.9);if(q){q.B(S.trim,0,0,4.1,.26,8.4,.26,C('#a5a199'),false);q.rod(S.met,[0,0,6.6],[0,3.1,6.8],.04,STEEL);q.rod(S.met,[0,0,6.6],[0,-3.1,6.8],.04,STEEL);q.post(0,0,.24)}}
