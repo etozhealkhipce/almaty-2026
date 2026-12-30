@@ -22,6 +22,8 @@ const SM=line([[3,-7.75],[17,-10],[31,-12],[45,-14.25],[59,-16.25],[73,-18.25],[
 const SB=line([[14,-9.6],[24,-12],[40,-14.7],[60,-17.9],[74,-20],[79,-20.2],[86,-20.6],[91,-24.6],[100,-27],[120,-29.8],[140,-32.2],[160,-33.7],[172,-34.2],[177.6,-31.6],[184,-31.6],[190,-32.7],[240,-32.9],[247,-33],[251,-34],[284,-33.6],[289,-32.2],[300,-31.6],[320,-30.4],[336,-29.2],[346,-27.1]]);
 /** the footpaths: the far one behind the lawn on each side, its northern edge */
 const NP=line([[101,22.5],[108,21],[122,19.75],[136,18.25],[150,16.25],[164,15],[178,13],[192,11.6],[227,12],[262,12.75],[290,13.5],[318,14.5],[346,15.4]]),SP=line([[84,-28.4],[100,-31],[120,-33.2],[140,-35.6],[160,-36.8],[186,-36.8],[240,-37.2],[262,-37.4],[300,-36.8],[346,-35]]);
+/** the fence of the lawn; it takes over at the last post of the railing in the east, 2.4 m into this piece */
+const FB=a=>a<2.5?9.13:NB(a)-.75;
 /** the front of house 3Б */
 const FRONT=a=>-43.6+(a-10.47)*.0485;
 const steps=(a0,a1,s)=>{const n=Math.max(1,Math.round((a1-a0)/s));return Array.from({length:n+1},(_,i)=>a0+(a1-a0)*i/n)};
@@ -35,7 +37,7 @@ export const wide=[...between(up(SM,1.2),SB,14,78),...between(up(SM,1.2),SB,87,1
  R([[251.6,-4.6],[272.6,-3.4],[270.4,3.2],[256.6,3.4]]),R([[106,-37.4],[126,-38.6],[150,-40.6],[150,-45.4],[126,-44],[106,-41.6]])];
 const EARTH=[126,110,82,200],DRY=[122,112,78,170];
 /** pieces of the middle lawn between the gaps, the run of its fence, of its ditch */
-const LAWN=[[-2,148],[151.4,176.6],[180.4,290.2],[296.8,346]],MID=[[-2,145.4],[154.8,173.2],[184.4,290.2],[296.8,346]],DITCH=[[-1.6,143.6],[156.4,171.6],[186,289.6],[297.4,346]];
+const LAWN=[[-2,148],[151.4,176.6],[180.4,290.2],[296.8,346]],MID=[[1.6,145.4],[154.8,173.2],[184.4,290.2],[296.8,346]],DITCH=[[-1.6,143.6],[156.4,171.6],[186,289.6],[297.4,346]];
 const disc=(a,b,p,q,n=16)=>R(Array.from({length:n},(_,i)=>[a+Math.cos(i*Math.PI*2/n)*p,b+Math.sin(i*Math.PI*2/n)*q])),arc=(a,b,r0,r1,t0,t1,n=9)=>{const f=(r,t)=>[a+Math.cos(t)*r,b+Math.sin(t)*r],T=Array.from({length:n},(_,i)=>t0+(t1-t0)*i/(n-1));return R([...T.map(t=>f(r1,t)),...T.reverse().map(t=>f(r0,t))])};
 export const inlay=[
  // the lawn in the middle of the avenue: no walk on it, one ditch of concrete near the southern half with trodden earth before it
@@ -46,7 +48,7 @@ export const inlay=[
  ...lay(0,between(up(NT,6.2),up(NT,-.3),100,236)),...lay(3,between(up(NT,3.3),up(NT,2.75),107,232)),...lay(0,between(up(NT,6.4),up(NT,-.3),243.6,346)),
  [2,R([[291.2,-1.8],[295.8,-1.6],[295.8,11.9],[291.2,11.7]]),null,true],[2,R([[331,.2],[346,.7],[346,8.2],[331,7.2]]),null,true],[2,R([[333.6,7],[336.2,7.2],[336.2,12.9],[333.6,12.8]]),null,true],
  // the square: slabs from the kerb to the yard road, lawns cut into them, the grey sports ground
- [2,R([[-6.5,21.8],[10,19.2],[24,17],[40,14.8],[58,12.1],[58,40],[24,46],[-6.5,46]]),null,true],[2,R([[58,12.1],[74,9.8],[88,7],[97,5.8],[97.5,15],[98.5,22],[98.5,30],[100,38],[58,40]]),null,true],[2,R([[-6.5,46],[24,46],[58,40],[100,38],[101.6,46],[102,62],[-6.5,62]]),null,true],
+ [2,R([[-6.5,21.8],[10,19.2],[24,17],[40,14.8],[58,12.1],[58,40],[24,46],[-1.7,46],[-3.15,37],[-6.5,37.6]]),null,true],[2,R([[58,12.1],[74,9.8],[88,7],[97,5.8],[97.5,15],[98.5,22],[98.5,30],[100,38],[58,40]]),null,true],[2,R([[-1.7,46],[24,46],[58,40],[100,38],[101.6,46],[102,62],[.9,62]]),null,true],
  [0,disc(27,37.4,11.4,6.6),null,true],[0,arc(24.6,56,6.8,10.4,-.9,1.1),null,true],[0,arc(24.6,56,6.8,10.4,2.1,4.1),null,true],
  [0,R([[38.6,38.2],[44,32.6],[54,28],[70,24.6],[84,23],[96.6,22.2],[97,29],[84,34],[66,36],[54,38.4],[44,39.8]]),null,true],[0,R([[39.4,61.9],[39.4,49.6],[44,42.4],[63,41],[63,61.9]]),null,true],[7,R([[65,61.9],[65,38.2],[98,36.6],[99.4,46],[99.6,61.9]]),null,true],
  [0,R([[33.6,18.4],[42,17.2],[51,15.6],[51,20],[42,21.4],[33.6,22.2]]),EARTH,true],[0,R([[73.4,12.2],[83,10.2],[92.4,8.6],[92.4,12.8],[83,14.6],[73.4,16.2]]),null,true],
@@ -104,7 +106,7 @@ export const things=[[...at(36.8,-18.4),NORTH,'stop'],[...at(33.6,-18.6),NORTH,'
 export const boards=[board(at(89,-28.4),WEST,4,2)];
 const LIFT=[[-4,42.6],[4,42.6],[4,50.6],[-4,50.6]];
 const RAIL=[298.4,330.6];
-export const fences=[...MID.map(([a,b])=>fence(R(steps(a+.8,b-.5,14).map(v=>[v,NB(v)-.75])),5,1.1)),fence(R([...LIFT,LIFT[0]]),5,2.6),
+export const fences=[...MID.map(([a,b])=>fence(R(steps(a+.8,b-.5,14).map(v=>[v,FB(v)])),5,1.1)),fence(R([...LIFT,LIFT[0]]),5,2.6),
  // the plain iron fence behind the stop and along the path
  fence(R([...steps(...RAIL,16).map(a=>[a,NT(a)+2.7]),[330.7,NT(330.7)+2.7],[330.7,7.9],[333.2,8]]),5,1.1),fence(R([[336.6,8.2],[346,8.8]]),5,1.1),
  // brown tiles hold the soil before the shops
@@ -178,7 +180,7 @@ export function draw(kit){
  {const W=wall('cafe');if(W){W.B(M.trim,W.L/2,4,.14,W.L+.2,.8,.28,C('#6e4a30'));sign(kit,W,12,6,4,{text:'РЕСТОРАН',color:C('#4a2f1f'),height:.8,offset:.34});for(const u of[4.6,10.4,25])displayWindow(kit,W,u,4.6,{trade:'food',bottom:.6})}
   for(const[a,b]of[[288.4,18.6],[288.8,23]])canopy(place(a,b,-3),{l:4.2,w:3.9,h:2.35,deep:.32,edge:WHITEW,posts:[[-1.9,-1.75],[1.9,-1.75],[-1.9,1.75],[1.9,1.75]].map(p=>p.map(v=>v*.98))})}
  // ---- the lawn: black iron with gold, from tip to tip; plain iron behind the northern stop
- for(const[a0,a1]of MID){const K=steps(a0+.8,a1-.5,14);for(let i=1;i<K.length;i++)scrollFence(kit,at(K[i-1],NB(K[i-1])-.75),at(K[i],NB(K[i])-.75))}
+ for(const[a0,a1]of MID){const K=steps(a0+.8,a1-.5,14);for(let i=1;i<K.length;i++)scrollFence(kit,at(K[i-1],FB(K[i-1])),at(K[i],FB(K[i])))}
  {const P=[...steps(...RAIL,16).map(a=>[a,NT(a)+2.7]),[330.7,NT(330.7)+2.7],[330.7,7.9],[333.2,8]];for(let i=1;i<P.length;i++)if(Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])>.6)scrollFence(kit,at(...P[i-1]),at(...P[i]),{gold:null});scrollFence(kit,at(336.6,8.2),at(346,8.8),{gold:null})}
  // ---- the square: pale stripes in the slabs, laid along the ground; the glass house of the lift
  const stripe=(p,q,w=.42)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(L/3),t=[(q[0]-p[0])/L,(q[1]-p[1])/L],e=[-t[1]*w/2,t[0]*w/2],g=(i,s)=>{const a=p[0]+(q[0]-p[0])*i/n+e[0]*s,b=p[1]+(q[1]-p[1])*i/n+e[1]*s,[x,z]=at(a,b);return[x-X,y(x,z)+.018,z-Z]};for(let i=0;i<n;i++)if(here(...at(p[0]+(q[0]-p[0])*(i+.5)/n,p[1]+(q[1]-p[1])*(i+.5)/n)))quad(M.trim,g(i,-1),g(i+1,-1),g(i+1,1),g(i,1),[0,1,0],C('#b9ab8d'))};
