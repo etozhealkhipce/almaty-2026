@@ -33,7 +33,8 @@ export const cars=[57,60,63,72,75.2,81,84,86.9,95,98,110,113,116,122,128,131,227
 const row=(A,b)=>A.map((a,i)=>[...at(a,b(a)+.21*Math.sin(a)),12.8+2.6*Math.cos(a*2)+i%4,['street','elm','street','oak','elm'][i%5]]);
 export const trees=[...row([25,34,41,49,60,68,76,85,101,109,117,124,159,165,176,185,193,208,216,224,233,240,251,260,267],a=>-3.8-.012*a),
  ...row([55,77,88,100,119,127,134],a=>edge(a)+6.25),...row([162,173,181,196,204,212,217,259,271],a=>edge(a)+1.55),
- ...Array.from({length:26},(_,i)=>[...at(181+i*1.52,18.38-i*.016),.85+.11*Math.sin(i),4])];
+ ...row([170,179,187,198,211,219,229,258,267,276,283,293],a=>26.4+1.6*Math.sin(a)),
+ ...Array.from({length:26},(_,i)=>[...at(181+i*1.52+.19*Math.cos(i*3),18.38-i*.016+.12*Math.sin(i)),.85+.11*Math.sin(i),4])];
 
 const older=(lv,wall,h,sd,roof='#9d4e42')=>({kind:8,k:1,sd,lv,h,wall,shape:1,roof});
 export const houses=[
@@ -51,7 +52,18 @@ export function draw(kit){
  const {S,rod}=kit,{wall}=walls(kit,WALL);
  shops(kit,wall,[['cafe',1,8,3.35,1.15,[.24,.08,.04]],['grill',2,20,3.95,0,DARK]]);
  const grill=wall('grill');
- if(grill)for(const u of[4.2,17.6])curtain(kit,grill,u,7.35,3.1,7,2,2,[.17,.23,.26],PALE);
+ if(grill){
+  for(const u of[4.2,17.6])curtain(kit,grill,u,7.65,3.1,6.6,2,2,[.17,.23,.26],PALE);
+  // Restaurant (sixth label) and cafe interior (third display) on the shared shop sheets.
+  const face=(m,a,b,h,t,o,u,v,r,s)=>m.quad(grill.at(a,h,o),grill.at(b,h,o),grill.at(b,t,o),grill.at(a,t,o),[grill.nx,0,grill.nz],[u,v,r,v,r,s,u,s],null);
+  face(S.sign,8,14,3.575,4.325,.31,.001,.626,.249,.6865);
+  for(const u of[5,11,17]){
+   grill.B(S.met,u,1.96,.21,5.94,3.12,.28,DARK);
+   face(S.pane,u-2.87,u+2.87,.55,3.43,.37,.504,.671,.746,.995);
+   for(const e of[-1.45,0,1.45])grill.B(S.met,u+e,1.99,.41,.075,2.9,.09,DARK);
+   grill.B(S.met,u,2.85,.41,5.84,.07,.09,DARK);
+  }
+ }
  // The green central bay rises between two stacks of white spandrels. Keep the shop doors below the first band.
  for(const name of ['office','east']){
   const W=wall(name);if(!W)continue;
