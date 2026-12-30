@@ -97,7 +97,7 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    // the small bike feels fast long before it is: its speed counts for more (fast, above)
    const slow=p.timeScale<.9,wantFov=open(58+21*fast+(base==='ride'?fly*4+(p.hill||0)*.55*fast/* down a hill the world opens up */:0))-(slow?7:0);
    // it looks into the bend: at once with the key, before the bicycle has leaned over, then as far as the bend is tight (the yaw above always comes a little late). And along the slope: from 3 m behind him to 9 m ahead, so that it knows of the hill before the wheels do
-   {const on=base==='ride'&&!p.fakie&&!p.spun,v=Math.max(4,sp),go=clamp(sp/5,0,1),air=p.air>.3?.3:1;glide(gs,on?clamp((p.wish||0)*.15+9.81*Math.tan(clamp(p.bank||0,-.9,.9))/v*.3,-.42,.42)*go*air:0,RIDE.gaze,dt);
+   {const on=base==='ride'&&!p.fakie&&!p.spun,v=Math.max(4,sp),go=clamp(sp/5,0,1),air=p.air>.3?.3:1;glide(gs,on?clamp((p.wish||0)*.19+9.81*Math.tan(clamp(p.bank||0,-.9,.9))/v*.38,-.5,.5)*go*air:0,RIDE.gaze,dt);
     const sx=-Math.sin(p.a),sz=-Math.cos(p.a);glide(ss,base==='ride'&&!(p.air>.3)?clamp((gy(p.x+sx*9,p.z+sz*9)-gy(p.x-sx*3,p.z-sz*3))/12,-.2,.2)*go:rag||base==='foot'?0:ss[0],RIDE.slope,dt)}fov=glide(fs,wantFov,slow?6:RIDE.fov,dt);
    const ph=rag?clamp(pitch+.1,-.1,1):clamp(pitch+.12+level*.025-.045*fast-.05*fly,-.3,1.25);
    const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-.16*fast+ss[0]*1.3/* lower down a hill, higher up one */;
