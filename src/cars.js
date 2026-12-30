@@ -3,8 +3,9 @@
 //  cars.bin = middle and far level of every kind, loaded at the start; near.bin = the full level, fetched when the game already runs (until then the middle one stands in)
 //  loadCars(buffer) → {kinds, looks: which kinds belong to which `ty` of the traffic, materials …}      createFleet(cars, n, …) → the instances (life.js)
 // Per car, in one float texture (aX in the shaders): x wheel angle + 8 x steering, y fade + 2 x damage slot, z plate + 128 brake + 256 driven + 512 x (pitch, roll),
-//  w livery (0 none, 1 taxi, 2 police, 3 city bus, 4 trolleybus) + 8 hazard/turn light + 16 x dirt (0..15)
-// Per vertex aW: x > 0 = part of a wheel whose centre is (y,z) = aW (y + 10 = the rim); x < 0 = what it is, see tools/cars/labels.json.
+//  w livery (0 none, 1 taxi, 2 police, 3 city bus, 4 trolleybus) + 8 left turn light + 16 x dirt (0..15) + 256 right turn light; both = hazard lights
+// Per vertex aW: x > 0 = part of a wheel whose centre is (y,z) = aW (y + 10 = the rim); x < 0 = what it is, see tools/cars/labels.json,
+//  then y > 0 = a lamp that serves as turn light as well, from |x| = y outwards (turnLamps).
 import * as THREE from 'three'; import { castAs, castPart } from './depth.js'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js';
 await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
@@ -35,13 +36,13 @@ function base(m, key, shared, { parts = false, uv = false } = {}) {
       .replace('#include <uv_vertex>', `{int q=int(getIndirectIndex(gl_DrawID));aX=texelFetch(tX,ivec2(q%64,q/64),0);}${parts ? '\nfloat wC=cos(mod(aX.x,8.)),wS=-sin(mod(aX.x,8.));' : ''}\n#include <uv_vertex>${uv ? '\nvMapUv=uv.x<1.5?(uv+vec2(mod(aX.z,8.),floor(mod(aX.z,128.)/8.)))/vec2(8.,18.):(vec2(uv.x-2.,uv.y+17.)+vec2(mod(aX.z,2.),-step(3.5,mod(aX.w,8.))*1.))/vec2(2.,18.);' : ''}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvNo=objectNormal;' + (parts ? 'if(aW.x>0.)objectNormal.yz=vec2(objectNormal.y*wC-objectNormal.z*wS,objectNormal.y*wS+objectNormal.z*wC);' : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFd=aX.y;vOb=position;${parts ? `if(aW.x>0.){vec2 h=vec2(mod(aW.x,10.),aW.y),q=transformed.yz-h;transformed.yz=h+vec2(q.x*wC-q.y*wS,q.x*wS+q.y*wC);}
-vLm=aW.x;vLv=mod(aX.w,8.);vSt=vec4(mod(floor(aX.z/128.),2.),mod(floor(aX.z/256.),2.),mod(floor(aX.w/8.),2.),floor(aX.w/16.)/15.);if(aW.x<-.5&&aW.x>-1.5&&vSt.y<.5)transformed=vec3(0.,.5,0.);vEy=transpose(mat3(batchingMatrix))*(cameraPosition-(modelMatrix*batchingMatrix*vec4(position,1.)).xyz);` : ''}`)
+vLm=aW.x;vLv=mod(aX.w,8.);vSt=vec4(mod(floor(aX.z/128.),2.),mod(floor(aX.z/256.),2.),mod(floor(aX.w/8.),2.)+2.*floor(aX.w/256.),mod(floor(aX.w/16.),16.)/15.);${key === 'detail' ? 'vLv=aW.x<0.?aW.y:0.;' : ''}if(aW.x<-.5&&aW.x>-1.5&&vSt.y<.5)transformed=vec3(0.,.5,0.);vEy=transpose(mat3(batchingMatrix))*(cameraPosition-(modelMatrix*batchingMatrix*vec4(position,1.)).xyz);` : ''}`)
       .replace('#include <project_vertex>', `{float kk=floor(aX.z/512.),pit=(mod(mod(kk,64.)+32.,64.)-32.)*.0025,rol=(mod(floor(kk/64.)+32.,64.)-32.)*.0025,st=(mod(floor(aX.x/8.)+60.,121.)-60.)*.01;
    ${parts ? `if(aW.x>0.){if(aW.y<0.){vec3 h=vec3(sign(transformed.x)*.78,0.,aW.y),d=transformed-h;float c=cos(st),n=sin(st);transformed=h+vec3(d.x*c+d.z*n,d.y,-d.x*n+d.z*c);}}else` : ''}
    {vec3 d=transformed;d.y-=.55;d.yz=vec2(d.y*cos(pit)-d.z*sin(pit),d.y*sin(pit)+d.z*cos(pit));d.xy=vec2(d.x*cos(rol)-d.y*sin(rol),d.x*sin(rol)+d.y*cos(rol));d.y+=.55;transformed=d;}}
    #include <project_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vFd;varying vec3 vOb,vNo;${parts ? 'varying float vLm;varying vec4 vSt;varying vec3 vEy;varying float vLv;' : ''}`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vFd<.99){vec2 g=mod(floor(gl_FragCoord.xy),4.);if(fract(dot(g,vec2(.4375,.1875))+.03)>=vFd)discard;}'); };
-  m.customProgramCacheKey = () => 'car5-' + key; return m;
+  m.customProgramCacheKey = () => 'car6-' + key; return m;
 }
 const NOISE = 'float cH(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float cN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cH(i),cH(i+vec2(1,0)),f.x),mix(cH(i+vec2(0,1)),cH(i+vec2(1,1)),f.x),f.y);}\n';
 /** dust of the summer: most of it low on the sides and behind the wheels, a film on top */
@@ -61,15 +62,15 @@ function materials(shared) {
   detail.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + 'float cDust=0.;')
     .replace('#include <color_fragment>', `#include <color_fragment>
 #define IS(a) (step(a-.5,-vLm)*step(-vLm,a+.5))
-float f2=IS(2.),f3=IS(3.),cabin=IS(4.)+IS(1.),f5=IS(5.),metal=IS(7.),f8=IS(8.),f9=IS(9.),slat=IS(10.),blk=IS(12.),hub=step(.01,vLm),lamp=f2+f3+f5+f9,cell=0.,night=clamp(uWx[1].y*1.4,0.,1.);
+float f2=IS(2.),f3=IS(3.),cabin=IS(4.)+IS(1.),f5=IS(5.),metal=IS(7.),f8=IS(8.),f9=IS(9.),slat=IS(10.),blk=IS(12.),hub=step(.01,vLm),lamp=f2+f3+f5+f9,cell=0.,night=clamp(uWx[1].y*1.4,0.,1.),sig=step(.5,vOb.x>0.?floor(vSt.z*.5+.25):mod(floor(vSt.z+.5),2.)),turn=sig*max(f9,step(.05,vLv)*step(vLv,abs(vOb.x)));
 if(lamp>.5){// the reflector lies 3 cm behind the lens
  vec3 e=normalize(vEy),q=vOb-e*.034/max(.35,abs(e.z)+abs(e.x)*.6);vec2 u=vec2(q.x+q.z*.8,q.y)/vec2(.026,.024),f=fract(u)-.5;float px=length(fwidth(u));cell=mix(.42,1.-smoothstep(.0,.55,length(f)),1.-smoothstep(.3,1.,px));diffuseColor.rgb*=mix(.45,1.45,cell);}
 if(slat>.5){float u=vOb.y/.026,p=fwidth(u),k=mix(smoothstep(.12,.3,abs(fract(u)-.5)),.6,smoothstep(.35,1.1,p));diffuseColor.rgb*=mix(.35,2.1,k);}
-{${DIRT}dust*=(1.-cabin)*(1.-.75*lamp)*(1.-.4*metal);if(vLm>.01)dust=vSt.w*(.25+.5*dn);cDust=dust;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.13),dust*.55);}`)
+{${DIRT}dust*=(1.-cabin)*(1.-.75*lamp)*(1.-.4*metal);if(vLm>.01)dust=vSt.w*(.25+.5*dn);cDust=dust;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.13),dust*.55);diffuseColor.rgb*=1.-.7*turn;}`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(roughness,.07,min(1.,lamp+f8+blk)),1.,cabin);roughnessFactor=mix(roughnessFactor,.2,metal);if(hub>.5)roughnessFactor=vLm>5.?.28:.8;roughnessFactor=mix(roughnessFactor,.9,cDust);')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(metalness,.9,metal);if(vLm>5.)metalnessFactor=.55;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-float drv=vSt.y,k5=.35+1.3*cell;totalEmissiveRadiance+=f2*(vSt.x*vec3(2.1,.018,.012)*k5+drv*night*vec3(.55,.006,.004)*k5+vSt.z*vec3(1.9,.42,.02)*k5+vec3(.03,.0,.0)*cell)+f5*drv*(vec3(1.,.95,.84)*(.12+3.4*night)*(.6+.6*cell))+f8*drv*vec3(.9,.95,1.)*(.55+1.5*night)+f9*vSt.z*vec3(2.2,.75,.02)*k5;`)
+float drv=vSt.y,k5=.35+1.3*cell;totalEmissiveRadiance+=(f2*(vSt.x*vec3(2.1,.018,.012)*k5+drv*night*vec3(.55,.006,.004)*k5+vec3(.03,.0,.0)*cell)+f5*drv*(vec3(1.,.95,.84)*(.12+3.4*night)*(.6+.6*cell))+f8*drv*vec3(.9,.95,1.)*(.55+1.5*night))*(1.-.94*turn)+turn*vec3(2.7,.92,.02)*max(.8,k5);`)
     .replace('#include <opaque_fragment>', 'outgoingLight *= (1.-.6*cabin)*mix(smoothstep(.0014, .0022, max(vColor.r, max(vColor.g, vColor.b))),1.,hub);\n#include <opaque_fragment>'); };
   // tinted glass: what is behind it is dimmed, the reflection is added at full strength and hides more at a flat angle. A darker pane (rear windows) has a darker vertex colour
   glass.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a=vColor.r>.9?opacity:vColor.r>.4?.14:.8;/* window, clear lens of a lamp, dark window */').replace('#include <premultiplied_alpha_fragment>', '').replace('#include <opaque_fragment>', 'diffuseColor.a=mix(diffuseColor.a,.93,pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));\n#include <opaque_fragment>'); };
@@ -101,10 +102,19 @@ const heights = (H, LB, L) => { const n = 24, h = new Float32Array(n).fill(-1); 
 const PART = ['paint', 'glass', 'detail'];
 /** 'CAR2', length of the JSON, JSON, blobs → {head, mesh: p => {P,N,G,I}} */
 function open(buf) { const b = new Uint8Array(buf); if (u32(b, 0) !== 0x32524143) throw new Error('cars.bin'); const jl = u32(b, 4); return { head: JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl))), mesh: p => read(b, 8 + jl, p) }; }
+/** which lamps blink: the amber glasses always do (label 9). Most models have none, so there the outer part of the headlight and the whole tail lamp of that side serve as turn lights: aW.y */
+function turnLamps(g, K) { const p = g.attributes.position, w = g.attributes.aW, ix = g.index.array, lamp = v => { const f = Math.round(-w.getX(v)); return f === 2 || f === 3 || f === 5 || f === 8 || f === 9 ? f : 0; }, X = v => Math.abs(p.getX(v));
+  const nose = v => p.getZ(v) < 1 - K.L / 2 && p.getY(v) > .55 && p.getY(v) < 1.4 && X(v) < K.W * .49, stern = v => p.getZ(v) > 0 && p.getY(v) < 1.65, area = t => { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], q = (i, j) => [p.getX(j) - p.getX(i), p.getY(j) - p.getY(i), p.getZ(j) - p.getZ(i)], u = q(a, b), v = q(a, c); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+  // each side for itself: the two lamps of a simplified model are not the same
+  const mark = (ok, share) => { let any = false; for (const side of [-1, 1]) { const on = v => p.getX(v) * side > 0 && ok(v), l = []; let s = 0; for (let t = 0; t < ix.length; t += 3) if (on(ix[t])) { const a = area(t); s += a; l.push([(X(ix[t]) + X(ix[t + 1]) + X(ix[t + 2])) / 3, a]); } if (!l.length) continue; l.sort((a, b) => b[0] - a[0]); let e = s * share, k = 0; while (k < l.length - 1 && (e -= l[k][1]) > 0) k++; const from = Math.max(.3, l[k][0] - .03); for (let v = 0; v < p.count; v++) if (on(v)) w.setY(v, from); any = true; } return any; };
+  let amber = 0; for (let t = 0; t < ix.length; t += 3) if (lamp(ix[t]) === 9 && nose(ix[t])) amber += area(t);
+  // a model whose headlights have no label (or lost them in the far level): what lies where the headlight is
+  if (amber < .015 && !mark(v => [3, 5, 8].includes(lamp(v)) && nose(v), .45)) mark(v => w.getX(v) < 0 && nose(v) && Math.abs(X(v) - K.lamp[0]) < .2 && Math.abs(p.getY(v) - K.lamp[1]) < .26, 1);
+  mark(v => lamp(v) === 2 && stern(v) && X(v) > .3, 1); }
 /** one level of one kind as three geometries: body B and a wheel W set down four times */
 function level(K, LB, B, W, l) { const out = {}; for (const part of PART) { const G = new Bag(), t = g => { const p = LB[g].part; return p === part || part === 'paint' && p === 'paintm' ? LB[g] : null; }; G.put(B, B.I[l], t);
     if (part === 'detail') for (const z of K.wz) for (const mx of [false, true]) G.put(W, W.I[l], g => LB[g].part === 'wheel' ? LB[g] : null, { mx, at: [K.wx, K.R, z], flag: L => [K.R + 10 * L.f, z] });
-    out[part] = G.geo(part !== 'paint', part !== 'glass'); } return out; }
+    out[part] = G.geo(part !== 'paint', part !== 'glass'); } turnLamps(out.detail, K); return out; }
 /** what the full level will need in the batches: [corners, indices] */
 const room = K => PART.map(p => { const c = K.near.body, w = K.near.wheel.wheel, a = (c[p] || [0, 0]).slice(); if (p === 'paint' && c.paintm) { a[0] += c.paintm[0]; a[1] += c.paintm[1]; } if (p === 'detail') { a[0] += w[0] * 2 * K.wz.length; a[1] += w[1] * 2 * K.wz.length; } return [Math.max(3, a[0]), Math.max(3, a[1])]; });
 /** the geometry of cars.bin without anything drawn: {labels, kinds: [{name,L,W,H,R,lamp,tail,plate,lid,roof,topY,room,lods: [null, middle, far]}]} */
