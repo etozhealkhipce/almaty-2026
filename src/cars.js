@@ -66,11 +66,11 @@ float f2=IS(2.),f3=IS(3.),cabin=IS(4.)+IS(1.),f5=IS(5.),metal=IS(7.),f8=IS(8.),f
 if(lamp>.5){// the reflector lies 3 cm behind the lens
  vec3 e=normalize(vEy),q=vOb-e*.034/max(.35,abs(e.z)+abs(e.x)*.6);vec2 u=vec2(q.x+q.z*.8,q.y)/vec2(.026,.024),f=fract(u)-.5;float px=length(fwidth(u));cell=mix(.42,1.-smoothstep(.0,.55,length(f)),1.-smoothstep(.3,1.,px));diffuseColor.rgb*=mix(.45,1.45,cell);}
 if(slat>.5){float u=vOb.y/.026,p=fwidth(u),k=mix(smoothstep(.12,.3,abs(fract(u)-.5)),.6,smoothstep(.35,1.1,p));diffuseColor.rgb*=mix(.35,2.1,k);}
-{${DIRT}dust*=(1.-cabin)*(1.-.75*lamp)*(1.-.4*metal);if(vLm>.01)dust=vSt.w*(.25+.5*dn);cDust=dust;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.13),dust*.55);diffuseColor.rgb*=1.-.7*turn;}`)
+{${DIRT}dust*=(1.-cabin)*(1.-.75*lamp)*(1.-.4*metal);if(vLm>.01)dust=vSt.w*(.25+.5*dn);cDust=dust;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.13),dust*.55);diffuseColor.rgb*=mix(vec3(1.),vec3(.35,.1,.02),turn);}`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(roughness,.07,min(1.,lamp+f8+blk)),1.,cabin);roughnessFactor=mix(roughnessFactor,.2,metal);if(hub>.5)roughnessFactor=vLm>5.?.28:.8;roughnessFactor=mix(roughnessFactor,.9,cDust);')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(metalness,.9,metal);if(vLm>5.)metalnessFactor=.55;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-float drv=vSt.y,k5=.35+1.3*cell;totalEmissiveRadiance+=(f2*(vSt.x*vec3(2.1,.018,.012)*k5+drv*night*vec3(.55,.006,.004)*k5+vec3(.03,.0,.0)*cell)+f5*drv*(vec3(1.,.95,.84)*(.12+3.4*night)*(.6+.6*cell))+f8*drv*vec3(.9,.95,1.)*(.55+1.5*night))*(1.-.94*turn)+turn*vec3(2.7,.92,.02)*max(.8,k5);`)
+float drv=vSt.y,k5=.35+1.3*cell;totalEmissiveRadiance+=(f2*(vSt.x*vec3(2.1,.018,.012)*k5+drv*night*vec3(.55,.006,.004)*k5+vec3(.03,.0,.0)*cell)+f5*drv*(vec3(1.,.95,.84)*(.12+3.4*night)*(.6+.6*cell))+f8*drv*vec3(.9,.95,1.)*(.55+1.5*night))*(1.-.94*turn)+turn*vec3(1.9,.4,.004)*clamp(k5,.85,1.3);`)
     .replace('#include <opaque_fragment>', 'outgoingLight *= (1.-.6*cabin)*mix(smoothstep(.0014, .0022, max(vColor.r, max(vColor.g, vColor.b))),1.,hub);\n#include <opaque_fragment>'); };
   // tinted glass: what is behind it is dimmed, the reflection is added at full strength and hides more at a flat angle. A darker pane (rear windows) has a darker vertex colour
   glass.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a=vColor.r>.9?opacity:vColor.r>.4?.14:.8;/* window, clear lens of a lamp, dark window */').replace('#include <premultiplied_alpha_fragment>', '').replace('#include <opaque_fragment>', 'diffuseColor.a=mix(diffuseColor.a,.93,pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));\n#include <opaque_fragment>'); };
@@ -109,7 +109,7 @@ function turnLamps(g, K) { const p = g.attributes.position, w = g.attributes.aW,
   const mark = (ok, share) => { let any = false; for (const side of [-1, 1]) { const on = v => p.getX(v) * side > 0 && ok(v), l = []; let s = 0; for (let t = 0; t < ix.length; t += 3) if (on(ix[t])) { const a = area(t); s += a; l.push([(X(ix[t]) + X(ix[t + 1]) + X(ix[t + 2])) / 3, a]); } if (!l.length) continue; l.sort((a, b) => b[0] - a[0]); let e = s * share, k = 0; while (k < l.length - 1 && (e -= l[k][1]) > 0) k++; const from = Math.max(.3, l[k][0] - .03); for (let v = 0; v < p.count; v++) if (on(v)) w.setY(v, from); any = true; } return any; };
   let amber = 0; for (let t = 0; t < ix.length; t += 3) if (lamp(ix[t]) === 9 && nose(ix[t])) amber += area(t);
   // a model whose headlights have no label (or lost them in the far level): what lies where the headlight is
-  if (amber < .015 && !mark(v => [3, 5, 8].includes(lamp(v)) && nose(v), .45)) mark(v => w.getX(v) < 0 && nose(v) && Math.abs(X(v) - K.lamp[0]) < .2 && Math.abs(p.getY(v) - K.lamp[1]) < .26, 1);
+  if (amber < .015 && !mark(v => [3, 5, 8].includes(lamp(v)) && nose(v), .75)) mark(v => w.getX(v) < 0 && nose(v) && Math.abs(X(v) - K.lamp[0]) < .2 && Math.abs(p.getY(v) - K.lamp[1]) < .26, 1);
   mark(v => lamp(v) === 2 && stern(v) && X(v) > .3, 1); }
 /** one level of one kind as three geometries: body B and a wheel W set down four times */
 function level(K, LB, B, W, l) { const out = {}; for (const part of PART) { const G = new Bag(), t = g => { const p = LB[g].part; return p === part || part === 'paint' && p === 'paintm' ? LB[g] : null; }; G.put(B, B.I[l], t);
