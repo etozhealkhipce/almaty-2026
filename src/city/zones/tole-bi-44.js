@@ -52,7 +52,7 @@ const NEW=[[[[27.4,-26.4],[37.2,-26.4],[37.2,-23],[27.4,-23]],clad(13,{shape:0,r
 
 // ---- the ground
 /** the forecourt of the filling station is all asphalt, on the map it is two loops in a lawn. The map draws two walks side by side before the houses of the north side: one is lawn. The wide walk along the school begins behind the trees */
-const GROUND=[{k:'road',P:box4(227.3,249.9,16.8,46.3)},{k:'road',P:R([[235.7,46.3],[249.9,46.3],[249.9,50.8]])},
+const GROUND=[{k:'road',P:box4(227.3,249.9,16.8,46.3)},{k:'road',P:R([[235.7,46.3],[249.9,46.3],[249.9,50.8]])},/* under the canopy: a house on the map, and in the raster of the wheels */{k:'road',open:true,P:box4(234.5,244.9,24.9,47)},
  {k:'soft',P:R([[19,10.9],[76.5,10.5],[76.4,14.7],[19,15.4]])},{k:'soft',P:R([[82.2,10.4],[106.8,10.2],[106.8,14.2],[82.2,14.5]])},{k:'soft',P:R([[149,9.7],[172.6,9.5],[172.6,14],[149,14.1]])},{k:'soft',P:R([[178,9.4],[229,9],[229,13.3],[178,14]])},
  {k:'pave',P:R([[106.8,12.4],[126.6,12.2],[126.6,14.4],[106.8,14.4]])},{k:'pave',P:R([[135,12.4],[149,12.2],[149,14.3],[135,14.3]])},{k:'pave',P:R([[209.6,7.16],[219,7.04],[219,13.7],[209.6,13.8]])},
  {k:'soft',P:R([[20.6,-7.2],[69.5,-7.5],[69.5,-9.4],[20.6,-9.4]])},{k:'soft',P:R([[78,-7.6],[89.8,-7.8],[89.8,-9.4],[78,-9.4]])},{k:'pave',P:box4(20.6,41,-10.7,-9.7)},
@@ -89,7 +89,7 @@ export function centreFix(W0){
   /* the pavilion and the shop of the filling station have fronts of their own below */shops:W.shops.filter(s=>!is(ab(s[0],s[1]),234.5,-12.4,1.5)&&!is(ab(s[0],s[1]),244.4,28.7,1.5)),
   /* the stop at Kairbekov, south side, OpenStreetMap node of 2025 */busStops:[...W.busStops,[...at(208.8,-7.65),...U]],
   fences:W.fences.filter(f=>!lost(f,140.9,-5.5)&&!lost(f,140.3,8.9)),
-  walls:[...(W.walls||[]),...PIPES.map(([a,b,l,t])=>wall(a,b,l,.12,t)),wall((TIN[0]+TIN[1])/2,TIN[2],TIN[1]-TIN[0],.2),wall((WALL[0]+WALL[1])/2,WALL[2],WALL[1]-WALL[0],.34),...PUMPS.map(v=>wall(FUEL[0],FUEL[1]+v,3.6,1.2,1)),wall(...TOTEM,1.7,.6),...POSTERS.map(p=>wall(...p,.3,1.4))],
+  walls:[...(W.walls||[]),/* the raster of the wheels does not know the new houses */...NEW.map(([P])=>wall((P[0][0]+P[1][0])/2,(P[0][1]+P[2][1])/2,P[1][0]-P[0][0],Math.abs(P[2][1]-P[0][1]))),...PIPES.map(([a,b,l,t])=>wall(a,b,l,.12,t)),wall((TIN[0]+TIN[1])/2,TIN[2],TIN[1]-TIN[0],.2),wall((WALL[0]+WALL[1])/2,WALL[2],WALL[1]-WALL[0],.34),...PUMPS.map(v=>wall(FUEL[0],FUEL[1]+v,3.6,1.2,1)),wall(...TOTEM,1.7,.6),...POSTERS.map(p=>wall(...p,.3,1.4))],
   streetPosts:[...(W.streetPosts||[]),...PORTAL.map(p=>stand(p,.24)),...BOARDS.flatMap(([a,b])=>[-1,1].map(s=>stand([a,b+s*.41],.1))),...SIGNS.map(p=>stand(p,.09)),...[-1.3,1.3].map(d=>stand([HOARD[0],HOARD[1]+d],.16)),...POSTS.map(([u,v])=>stand([FUEL[0]+v,FUEL[1]+u],.3)),
    ...[-1.6,1.6].map(d=>stand([PORCH[0]+d,PORCH[1]-2.7],.12)),...TERR.flatMap(([a,b])=>[[-1.6,-5.4],[1.6,-5.4],[-1.6,5.4],[1.6,5.4]].map(([u,v])=>stand([a+u,b+v],.14)))],
   extra:[...(W.extra||[]),chunk=>{for(const[x,z,here]of[[540,330,x=>x<660],[690,316,x=>x>=660]])draw(centreKit(chunk,x,z,here))}]};
