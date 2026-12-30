@@ -23,6 +23,7 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
  *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, -, - · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
  *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
 export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.82,.58,0],24);
+/** wind for the plants: x, z its direction (as the drops of weather-fx.js), strength 0..1 smoothed there */export const wind=new THREE.Vector4(.8716,.4902,.15,0);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
 export const MAP=512,wxMap=new THREE.DataTexture(new Uint8Array(MAP*MAP*4),MAP,MAP);wxMap.minFilter=wxMap.magFilter=THREE.LinearFilter;wxMap.needsUpdate=true;
 export const wxTex=Object.create(wxMap,{isTexture:{value:false}});
