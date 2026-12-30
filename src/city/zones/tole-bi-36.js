@@ -21,7 +21,7 @@ const W=P=>P.map(([x,z])=>[-12000-x,3000+z]);
 const h=(a,k)=>{const v=Math.sin(a*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
 const val=(v,a)=>typeof v==='function'?v(a):v;
 /** a band along a frame; its sides are numbers or functions of a */
-const side=(f,a0,a1,b,step=7)=>{const n=Math.max(1,Math.ceil((a1-a0)/step));return Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return f(a,val(b,a))})};
+const side=(f,a0,a1,b,step=10)=>{const n=Math.max(1,Math.ceil((a1-a0)/step));return Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return f(a,val(b,a))})};
 const strip=(f,a0,a1,b0,b1,step)=>[...side(f,a0,a1,b0,step),...side(f,a0,a1,b1,step).reverse()];
 
 // ---------------------------------------------------------------- houses
