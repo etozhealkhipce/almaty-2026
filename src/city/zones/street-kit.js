@@ -790,3 +790,118 @@ export function panelJoints({S},W,lv,h,c,some=.8,k=0){
 }
 /** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
 export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
+// ---- parts met first on Abai avenue between Altynsarin and Yantarnaya
+/** the railing in the middle of Abai avenue: black posts and rails, a gilded lyre in every third of a metre, from a to b in the city. Solid only with a fence of kind 5 on the same line */
+export function goldFence(kit,a,b,{h=1.05,step=2.5,iron=[.022,.023,.025],gold=C('#c9a04e')}={}){
+ const{S,X,Z,here,y,box}=kit,{quad}=tools(kit),L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),d=L/n,tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,K=[-tz,0,tx],J=[tz,0,-tx];
+ for(let i=0;i<=n;i++){const x=a[0]+tx*d*i,z=a[1]+tz*d*i;if(!here(x,z))continue;const Y=y(x,z),e=(y(x+tx*d,z+tz*d)-Y)/d,p=(u,v)=>[x-X+tx*u,Y+v+e*u,z-Z+tz*u];
+  box(S.met,...p(0,h/2),tx,tz,.09,h+.22,.09,iron);if(i===n)continue;
+  // rails and lyres are flat strips with two faces: four sides of a bar as thin as a finger nobody sees
+  const strip=(u0,v0,u1,v1,w,up,c)=>{const o=up?[w,0]:[0,w],P=[p(u0,v0),p(u0+o[0],v0+o[1]),p(u1+o[0],v1+o[1]),p(u1,v1)];quad(S.met,...P,K,c);quad(S.met,...P,J,c)};
+  for(const v of[.12,h-.24,h-.05])strip(0,v,d,v,.045,false,iron);
+  for(let k=0,m=Math.round(d/.36);k<m;k++){const u=(k+.5)*d/m-.03,c=gold.map(v=>v*(.75+.45*kit.hash(i*7+a[0],k,72)));strip(u-.1,.16,u+.08,.5,.06,true,c);strip(u+.08,.5,u-.07,h-.24,.06,true,c)}}
+}
+/** a way down to the metro of 2022 under a wedge of green glass, l long and w wide: its high end looks to u*g between two orange pillars, its low end lies near the ground. q = its middle. Solid only with fences of kind 5 */
+export function metroPavilion(q,{l=17,w=7.6,high=5,low=2.3,g=-1,orange=C('#d98a1c')}={}){
+ if(!q)return;const S=q.S,GL=[.045,.24,.27],ROOF=[.12,.3,.33],BEAM=[.1,.105,.11],p=(t,v,h)=>[t*g,v,h];// t runs from the low end -l/2 to the high end l/2
+ const T=t=>low+(high-low)*(t+l/2)/l,n=Math.round(l/2.8);
+ for(const s of[-1,1]){q.B(S.trim,0,s*w/2,.28,l,.6,.34,C('#8f8b83'));
+  for(let i=0;i<n;i++){const a=-l/2+l*i/n,b=a+l/n,m=.9+.2*(i%2);for(const k of[1,-1])q.Q(S.gl,[p(a,s*w/2,.58),p(b,s*w/2,.58),p(b,s*w/2,T(b)),p(a,s*w/2,T(a))],[0,s*k,0],GL.map(v=>v*m*(k<0?.6:1)));q.rod(S.met,p(a,s*(w/2-.12),.5),p(a,s*(w/2-.12),T(a)),.05,BEAM)}
+  q.rod(S.met,p(-l/2,s*w/2,T(-l/2)-.12),p(l/2+1.4,s*w/2,T(l/2+1.4)-.12),.08,BEAM)}
+ // the roof of overlapping panes runs out over the entrance
+ const m=n+1,R=l+2.1;for(let i=0;i<m;i++){const a=-l/2-.5+R*i/m,b=a+R/m+.12,o=.04*(i%2);for(const k of[1,-1])q.Q(S.gl,[p(a,-w/2-.5,T(a)+o),p(b,-w/2-.5,T(b)+o),p(b,w/2+.5,T(b)+o),p(a,w/2+.5,T(a)+o)],[0,0,k],ROOF.map(v=>v*(k<0?.5:.9+.2*(i%2))));q.rod(S.met,p(a+.3,-w/2-.3,T(a+.3)-.1),p(a+.3,w/2+.3,T(a+.3)-.1),.06,BEAM)}
+ q.Q(S.gl,[p(-l/2,-w/2,.5),p(-l/2,w/2,.5),p(-l/2,w/2,low),p(-l/2,-w/2,low)],[-g,0,0],GL);
+ // the front: pillars in orange plates, a grey lintel, glass doors, glass up to the roof
+ const f=(l/2-.5)*g;for(const s of[-1,1]){q.B(S.met,f,s*(w/2-.45),1.75,1.3,3.5,1.15,orange);for(const h of[.95,1.8,2.65])q.B(S.met,f,s*(w/2-.45),h,1.32,.03,1.17,orange.map(v=>v*.45));q.B(S.trim,f,s*(w/2-.45),.12,1.4,.26,1.25,[.12,.1,.09])}
+ const i=w-2;q.B(S.met,f,0,2.85,.5,.5,i,C('#9a9c9b'));q.Q(S.gl,[[f,-i/2,3.1],[f,i/2,3.1],[f,i/2,high-.25],[f,-i/2,high-.25]],[g,0,0],GL);
+ for(let k=0;k<4;k++){const a=-i/2+i*k/4;q.Q(S.gl,[[f,a+.06,.1],[f,a+i/4-.06,.1],[f,a+i/4-.06,2.55],[f,a+.06,2.55]],[g,0,0],[.05,.1,.11]);q.B(S.met,f+g*.02,a,1.3,.08,2.6,.09,[.5,.51,.5])}q.B(S.met,f+g*.02,i/2,1.3,.08,2.6,.09,[.5,.51,.5]);
+}
+/** plates that hang in a roadFrame: a blue one with an arrow for every lane ('l', 's', 'r'), or with lanes = '' the yellow rhomb of the main road. h = their middle, seen from u*g */
+export function framePlate(q,lanes='ss',{g=1,h=7.55}={}){
+ if(!q)return;const S=q.S,r=-g,n=lanes.length,f=(P,c,o=.52)=>q.Q(S.met,P.map(([a,b])=>[g*o,a*r,h+b]),[g,0,0],c),W=[.68,.67,.63];
+ if(!n){q.B(S.met,g*.46,0,h,.07,1.1,1.1,[.5,.5,.48],true);for(const[e,o,c]of[[.5,.52,W],[.38,.54,C('#e0a81c')]])f([[-e,0],[0,-e],[e,0],[0,e]],c,o);return}
+ q.B(S.met,g*.46,0,h,.07,1.25,n*.95+.1,C('#1f63c0'),true);
+ [...lanes].forEach((k,i)=>{const x=(i-(n-1)/2)*.95,s=k==='l'?-1:k==='r'?1:0;if(!s){f([[x-.06,-.45],[x+.06,-.45],[x+.06,.18],[x-.06,.18]],W);f([[x-.2,.16],[x+.2,.16],[x,.48],[x,.48]],W)}
+  else{f([[x-.06-s*.12,-.45],[x+.06-s*.12,-.45],[x+.06-s*.12,.2],[x-.06-s*.12,.2]],W);f([[x-s*.18,.08],[x+s*.12,.08],[x+s*.12,.2],[x-s*.18,.2]],W);f([[x+s*.1,-.06],[x+s*.36,.14],[x+s*.36,.14],[x+s*.1,.34]],W)}});
+}
+
+// ---- parts met first on Abai avenue between Zharokov and Gagarin: long slabs with ribbons of loggias, the exits of the underground, the round canopies of a trading house
+/** the front of a long slab of the seventies whose loggias run through from end to end: a parapet to every floor, glass over most of it, open dark places here and there. from = first floor with loggias, cell = metres of one loggia, open = share of open ones. The house wants `balconies:false` */
+export function ribbonFront(kit,W,{lv=7,h=23.2,from=1,out=.95,cell=6.2,open=.16,seed=0,parapet=C('#75685c'),side=C('#94806a'),glass=[.12,.135,.15],top=1}={}){
+ if(!W)return;const {S}=kit,f=(h-1)/lv,n=Math.max(1,Math.round((W.L-.5)/cell)),d=(W.L-.5)/n,N=[W.nx,0,W.nz],F=[0,0,1,0,1,1,0,1],R=(i,j)=>hash(seed+i*3.5,j*7.5+seed,71);
+ for(let j=from;j<lv;j++){const y=.7+j*f,a=y+1.02,b=y+f-.2;
+  for(let i=0;i<n;i++){const u=.25+(i+.5)*d,k=.86+.26*R(i,j),shut=R(i+40,j)>=open,m=Math.max(1,Math.round((d-.3)/1.5)),c=(d-.26)/m;
+   W.B(S.trim,u,y+.42,out/2,d-.03,1.2,out,parapet.map(v=>v*k));W.B(S.trim,u-d/2+.06,(a+b)/2,out/2-.06,.12,b-a+.1,out-.12,side.map(v=>v*k));
+   if(shut)for(let e=0;e<m;e++){const x=u-d/2+.13+e*c,g=.6+.8*R(i*5+e,j+20);S.gl.quad(W.at(x,a,out-.1),W.at(x+c,a,out-.1),W.at(x+c,b,out-.1),W.at(x,b,out-.1),N,F,glass.map(v=>v*g))}
+   if(R(i+80,j)<.24)W.B(S.met,u+(R(i,j+50)-.5)*(d-1.4),y+.5,out+.16,.82,.56,.3,[.42,.42,.4])}}
+ W.B(S.trim,W.L/2,.7+lv*f+.12*top,out/2,W.L,.5,out+.1,side);for(const u of[.12,W.L-.12])W.B(S.trim,u,(.7+from*f+h)/2,out/2,.24,h-.7-from*f,out+.06,side);
+}
+/** the way down to an underground station: granite walls, half a dome of glass on green ribs, open at −u and falling to the ground at +u. l and w = length and width, base = height of the walls. Solid only with fences of kind 5 */
+export function metroShell(q,{l=14,w=8.4,base=1.5,rise=3.4,tail=2.6,stone=C('#8d6a55'),rib=C('#4f9a62'),glass=[.13,.19,.17]}={}){
+ if(!q)return;const S=q.S,n=10,m=6,r=w/2-.2,p=(i,j,o=0)=>{const t=Math.min(.985,j/m),s=Math.sqrt(1-t*t),a=i*Math.PI/n;return[t*l,Math.cos(a)*(r+o)*s,base+.05+Math.sin(a)*(rise+o)*s]};
+ for(const e of[-1,1]){q.B(S.trim,(l+tail)/2,e*(w/2-.2),base/2-.15,l+tail,base+.3,.4,stone,false);q.B(S.trim,(l+tail)/2,e*(w/2-.2),base+.04,l+tail+.1,.1,.54,stone.map(v=>v*1.35),true);q.B(S.trim,-.1,e*(w/2+.1),base/2,.9,base+.5,1,stone.map(v=>v*1.12),false);q.post(-.1,e*(w/2+.1),.5)}
+ q.B(S.trim,l+tail-.2,0,base/2-.15,.4,base+.3,w,stone,false);q.B(S.trim,l+tail-.2,0,base+.04,.54,.1,w+.1,stone.map(v=>v*1.35),true);
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const P=[p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],a=(i+.5)*Math.PI/n,k=[.35+j*.09,Math.cos(a),Math.sin(a)],g=.8+.4*hash(i*3+j,j*5,71);q.Q(S.gl,P,k,glass.map(v=>v*g));q.Q(S.gl,P.map(([x,y,z])=>[x,y*.995,z-.03]),k.map(v=>-v),glass.map(v=>v*g*1.25))}
+ for(let j=0;j<=m;j++)for(let i=0;i<n;i++)q.rod(S.met,p(i,j,.03),p(i+1,j,.03),j?.045:.15,j?rib:rib.map(v=>v*1.25));
+ for(let i=1;i<n;i++)for(let j=0;j<m;j++)q.rod(S.met,p(i,j,.03),p(i,j+1,.03),.04,rib);
+ // the stairs sink into the dark behind a low lintel
+ q.Q(S.met,[[1.7,-w/2+.4,0],[1.7,w/2-.4,0],[1.7,w/2-.4,base+.4],[1.7,-w/2+.4,base+.4]],[-1,0,0],[.02,.022,.025]);q.B(S.trim,1.6,0,base+.35,.5,.5,w-.7,stone.map(v=>v*1.1),true);
+ for(let k=0;k<5;k++)q.B(S.trim,.15+k*.32,0,.05-k*.006,.3,.03,w-.9,C('#a5a49e').map(v=>v*(1-k*.18)),false);q.rod(S.met,[-.3,0,.95],[1.6,0,.5],.03,STEEL);
+ q.Q(S.trim,[[1.7,-w/2+.4,.2],[l+tail-.4,-w/2+.4,.2],[l+tail-.4,w/2-.4,.2],[1.7,w/2-.4,.2]],[0,0,1],stone.map(v=>v*.8));
+}
+/** a flat vault of clouded glass over stairs that go down along u: low walls, open and dark at −u, shut at +u */
+export function glassVault(q,{l=14,w=8,base=.95,rise=1.7,stone=C('#b7b0a0'),glass=[.2,.225,.205],rib=[.42,.42,.4]}={}){
+ if(!q)return;const S=q.S,n=8,m=Math.max(2,Math.round(l/2.4)),A=1.15,R=w/2/Math.sin(A),p=(i,u,o=0)=>{const a=-A+2*A*i/n;return[u,Math.sin(a)*(R+o),base+(Math.cos(a)-Math.cos(A))/(1-Math.cos(A))*(rise+o)]};
+ for(const e of[-1,1]){q.B(S.trim,0,e*(w/2-.15),base/2-.15,l,base+.3,.34,stone,false);q.B(S.trim,0,e*(w/2-.15),base+.03,l+.1,.08,.46,stone.map(v=>v*1.2),true)}
+ for(let i=0;i<n;i++){const a=-A+2*A*(i+.5)/n;for(let j=0;j<m;j++){const u=-l/2+j*l/m,g=.8+.4*hash(i*3,j*5+l,71);q.Q(S.gl,[p(i,u),p(i+1,u),p(i+1,u+l/m),p(i,u+l/m)],[0,Math.sin(a),Math.cos(a)],glass.map(v=>v*g))}
+  for(let j=0;j<=m;j++){const u=-l/2+j*l/m;q.rod(S.met,p(i,u,.02),p(i+1,u,.02),j&&j<m?.035:.09,rib)}
+  for(const[u,k]of[[-l/2+1.2,-1],[l/2-.04,1]]){const a=p(i,u,-.05),b=p(i+1,u,-.05);q.Q(S.met,[[u,a[1],0],[u,b[1],0],b,a],[k,0,0],k<0?[.02,.022,.025]:stone.map(v=>v*.7))}}
+ for(let k=0;k<4;k++)q.B(S.trim,-l/2+.15+k*.3,0,.05-k*.006,.28,.03,w-.7,C('#a5a49e').map(v=>v*(1-k*.2)),false);
+}
+/** a round canopy on two columns before the door of a trading house: w wide, d deep, h to the springing. It looks to −v, the wall is at +v; word is written on the arch */
+export function archCanopy(q,{w=10,d=4.6,h=4.5,rise=1.5,face=C('#a98352'),roof=C('#a79c88'),word,ink=C('#a3271f')}={}){
+ if(!q)return;const S=q.S,n=8,p=(i,v)=>{const t=-1+2*i/n;return[t*w/2,v,h+.45+rise*(1-t*t)]};
+ for(let i=0;i<n;i++){const a=p(i,-d/2),b=p(i+1,-d/2),k=[(i+.5)/n*2-1,0,2],A=p(i,d/2),B=p(i+1,d/2);q.Q(S.trim,[[a[0],-d/2,h],[b[0],-d/2,h],b,a],[0,-1,0],face);q.Q(S.met,[a,b,B,A],k,roof);q.rod(S.met,p(i,-d/2-.04),p(i+1,-d/2-.04),.1,face.map(v=>v*.6))}
+ q.Q(S.trim,[[-w/2,-d/2,h],[w/2,-d/2,h],[w/2,d/2,h],[-w/2,d/2,h]],[0,0,-1],face.map(v=>v*.5));for(const g of[-1,1]){q.B(S.trim,g*(w/2-.05),0,h+.22,.1,.46,d,face,true);const u=g*w*.32;turned({...q,Q:(m,P,k,c)=>q.Q(m,P.map(([x,y,z])=>[x+u,y-d/2+.9,z]),k,c)},[[.5,-.2],[.5,.3],[.38,.34],[.34,h-.3],[.52,h]],C('#b9ab90'),10);q.post(u,-d/2+.9,.45)}
+ if(word)letters({q:1,quad:(_,...P)=>{if(P.every(c=>c[2]===P[0][2]&&c[2]>0))q.Q(S.met,P.map(c=>[-c[0],-d/2-c[2],c[1]]),[0,-1,0],ink)}},S.met,word,0,h+.42,.7,{align:.5,d:.05,w:.48});
+}
+/** the priority road sign over the turn of a slip lane: a yellow diamond in a white rim, a blue disc with a white arrow to the right below it, and a white plate with a bent black arrow; seen from u*g */
+export function prioritySign(q,{h=3.5,g=-1,w=.62,plate=true}={}){
+ if(!q)return;const S=q.S,ivory=[.72,.72,.7],blue=C('#1553a8'),yel=C('#e8b21c'),e=g*.05;
+ q.rod(S.met,[0,0,-.2],[0,0,h+w*.75],.04,STEEL);q.post(0,0,.1);
+ const f=(P,c,o=0)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,h+b]),[g,0],c),d=r=>[[0,r],[r,0],[0,-r],[-r,0]];
+ f(d(w*.75),ivory,.02);f(d(w*.62),yel,.03);
+ const y0=h-w*1.25,r=w*.5;
+ for(let k=0;k<12;k++){const p=t=>[e+g*.04,-Math.cos(t*Math.PI/6)*r*g,y0+Math.sin(t*Math.PI/6)*r],P=[[e+g*.04,0,y0],p(k),p(k+1),p(k+1)];q.Q(S.met,P,[g,0],blue)}
+ const f2=(P,c,o=.055)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,y0+b]),[g,0],c);
+ f2([[-.045,-r*.6],[.045,-r*.6],[.045,r*.12],[-.045,r*.12]],ivory);f2([[-.04,-.02],[r*.34,-.02],[r*.34,.1],[-.04,.1]],ivory);f2([[r*.2,-.2],[r*.5,.04],[r*.2,.28],[r*.2,.28]],ivory);
+ if(plate){const yp=y0-w*1.35,pl=(P,c,o=.05)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yp+b]),[g,0],c);
+  pl([[-w*.42,-.24],[w*.42,-.24],[w*.42,.24],[-w*.42,.24]],ivory);
+  const b=(P,c,o=.06)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yp+b]),[g,0],c);
+  b([[-.03,-.16],[.03,-.16],[.03,.04],[-.03,.04]],DARK);b([[0,0],[.17,0],[.17,.07],[0,.07]],DARK);b([[.14,-.1],[.24,.03],[.14,.16],[.14,.16]],DARK)}
+}
+/** a long blue board over the lanes before a crossing: two white arrows, one bending left and one right, a broken line between them, on two grey legs; seen from u*g */
+export function laneBoard(q,{w=2.8,h=1.7,h0=2,g=-1,legs=.9}={}){
+ if(!q)return;const S=q.S,blue=C('#1553a8'),ivory=[.72,.72,.7],yc=h0+h/2,e=g*.05;
+ for(const s of[-1,1]){q.rod(S.met,[0,s*legs,-.1],[0,s*legs,yc+h*.4],.05,STEEL);q.post(0,s*legs,.1)}
+ q.B(S.met,e*.5,0,yc,.05,w,h,[.32,.33,.34],true);
+ const f=(P,c,o=.03)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yc+b]),[g,0],c);
+ f([[-w/2+.08,h/2-.08],[w/2-.08,h/2-.08],[w/2-.08,-h/2+.08],[-w/2+.08,-h/2+.08]],blue);
+ const arrow=(a0,d)=>{f([[a0-.055,-.46],[a0+.055,-.46],[a0+.055,.06],[a0-.055,.06]],ivory);f([[a0-.055,.04],[a0+.055,.04],[a0+.055+d*.19,.3],[a0-.055+d*.19,.3]],ivory);f([[a0+d*.19-.1,.24],[a0+d*.19+.1,.24],[a0+d*.19,.42],[a0+d*.19,.42]],ivory)};
+ arrow(-w*.24,-1);arrow(w*.24,1);
+ for(let k=0;k<4;k++)f([[-.035,-.48+k*.26],[.035,-.48+k*.26],[.035,-.36+k*.26],[-.035,-.36+k*.26]],ivory);
+}
+// ---- parts met first on Abai between Chaikovsky and Seifullin: what the renewal of 2026 hangs on an old front
+/** an open balcony with a black rail and the glazed door behind it: u = its middle, h = floor of the storey over the floor of the house, l wide, d deep */
+export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,.023,.025],glass=[.075,.1,.125]}={}){
+ const {S,bars}=kit,p=(x,y,o)=>W.at(u+x,h+y,o),n=[W.nx,0,W.nz],t=[-W.nz,0,W.nx],e=l/2-.05,o=d-.05;
+ W.B(S.gl,u,h+1.2,.05,1.15,2.3,.1,glass);for(const g of[-1,1])W.B(S.trim,u+g*.67,h+1.2,.08,.18,2.4,.16,slab);W.B(S.trim,u,h+2.45,.09,1.7,.16,.18,slab);
+ W.B(S.trim,u,h-.05,d/2,l,.16,d,slab);for(const g of[-1,1])W.B(S.trim,u+g*(l/2-.25),h-.25,.3,.2,.26,.6,slab);
+ const net=(a,b,k,q)=>bars.quad(p(a[0],.08,a[1]),p(b[0],.08,b[1]),p(b[0],.98,b[1]),p(a[0],.98,a[1]),q,[0,0,k,0,k,1,0,1],iron);
+ net([-e,o],[e,o],l,n);for(const g of[-1,1])net([g*e,.02],[g*e,o],d,t.map(v=>v*g));
+ W.B(S.met,u,h+1,o,l,.05,.05,iron);for(const g of[-1,1])W.B(S.met,u+g*e,h+1,d/2,.05,.05,d,iron);
+}
+/** the black basket that hides an air conditioner */
+export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
+ W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
+}
