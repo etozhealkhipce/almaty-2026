@@ -26,6 +26,15 @@ function lines(L, S) {
       const at = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; let to = 0; for (const [c, d] of free) { if (c > to + 1e-6 || !q.length) { end(); q.push(...at(c)); } q.push(...at(d)); to = d; } if (to < 1 - 1e-6) end(); }
     if (!touched) out.push(r); else end(); } return out;
 }
+/** Pave across the ditch up to the kerb, leaving a through walk behind the shelter. */
+export function stopPad(W, oldX, x, z, front, back) {
+  const b = W.busStops.find(p => p[0] === oldX); if (!b) return W;
+  const [, , dx, dz] = b, l = Math.hypot(dx, dz), u = dx / l, v = dz / l;
+  const p = (a, d) => [x + a * u - d * v, z + a * v + d * u];
+  const P = [p(-3.2, -front), p(3.2, -front), p(3.2, back), p(-3.2, back)];
+  return { ...laySquare(W, [{ k: 'pave', P }]), busStops: W.busStops.map(q => q === b ? [x, z, dx, dz, 'stop'] : q) };
+}
+
 /** paving of a convex ring where lawn was */
 export function layPath(W, P) { const s = { k: 'pave', P, S: planes(P), b: box(P) }; if (!PATHS.some(q => q.b.join() === s.b.join())) PATHS.push(s); return { ...W, grass: redo(W.grass, [], [s]), pave: redo(W.pave, [P], [s]) }; }
 /** a square of a zone laid over asphalt, lawn and ditches of the map: list = [{k: 'pave' | 'soft' | 'road', P: convex ring}], the later piece wins, `open: true` = wheels may go where the map had a house; kerbs = new kerb lines [x, z, …] where asphalt ends at it, the road on their right hand seen from above with north up */
