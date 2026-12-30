@@ -2,7 +2,7 @@
 // 6142089, 6312857 and 6349993 (autumn 2022). Distances west, then north of the south carriageway.
 import {C,r2} from './republic-parts.js';
 import {curtain} from './opera-kit.js';
-import {walls,nine,door,board,bin,streetObjects,deadTrack,awning,wallText,displayWindow,showcase,column,tinParapet,fillingStation,roadPaint} from './street-kit.js';
+import {walls,nine,door,board,bin,kiosk,gableAwning,streetObjects,deadTrack,awning,wallText,displayWindow,showcase,column,tinParapet,fillingStation,roadPaint} from './street-kit.js';
 const U=[-349,94].map(v=>v/Math.hypot(349,94)),N=[-U[1],U[0]];
 const at=(a,b)=>r2([-6212+a*U[0]+b*N[0],998+a*U[1]+b*N[1]]),ring=(...P)=>P.map(p=>at(...p));
 const hall=(lv,h,wall,k=8,sd=.42)=>({kind:4,lv,h,wall,k,sd,shape:0,roof:'#86827b'});
@@ -49,7 +49,7 @@ export const trees=[
  [248,-7.4,13.4,1],[253,-6.8,8.7,'elm'],[257,-7.8,11.2,1],[326,-8.6,12.2,1],[334,-8.3,10.6,1]
 ].map(([a,b,...p])=>[...at(a,b),...p]);
 export const boards=[board(at(19,35),255,3),board(at(273,32),255,1),board(at(340,31),255,6)];
-export const things=[bin(at(69,32),255),bin(at(151,-5),75)];
+export const things=[kiosk(at(23.5,33.6),165),bin(at(69,32),255),bin(at(151,-5),75)];
 export const cars=[[31,-9,4],[34,-9.2,-2],[37.3,-9,174],[43,-8.7,5],[46,-9,2],[49.1,-9.1,181],[59,-9.3,175],[62.2,-9,1],[67.8,-9.2,7],
  [204,36,174],[207.4,36,5],[212.8,35.8,177],[239,37,4],[242.2,37.1,6],[246,37,182],[330,-14,4],[333.6,-14,176]].map(([a,b,g])=>[...at(a,b),Math.sin(g*Math.PI/180),-Math.cos(g*Math.PI/180)]);
 const {patch,crack}=roadPaint(at);
@@ -87,11 +87,16 @@ export function draw(kit){
   for(const u of[4,14,28,38])displayWindow(kit,L,u,3.1,{trade:'bank',top:2.72,frame:brown});
  }
  const A=wall('arcade');if(A){
-  for(const [u,c] of [[6,'#92989a'],[14,'#745343'],[22,'#8a9498'],[30,'#684d41']]){
-   awning(kit,A,u,8,4,2.4,C(c));const p=A.at(u-3.68,0,2.14),a=(p[0]+X+6212)*U[0]+(p[2]+Z-998)*U[1],b=(p[0]+X+6212)*N[0]+(p[2]+Z-998)*N[1];
-   column(place(a,b),3.97,.25,u===6?C('#cda62b'):cream);
+  for(const [u,rise,c] of [[6,.93,'#92989a'],[14,1.22,'#745343'],[22,1.35,'#8a9498'],[30,1.08,'#684d41']])
+   gableAwning(kit,A,u,7.98,3.95,2.65,rise,C(c));
+  for(const u of[2,10,18,26,34]){
+   const p=A.at(u,3.93,2.14),x=p[0]+X,z=p[2]+Z,a=(x+6212)*U[0]+(z-998)*U[1],b=(x+6212)*N[0]+(z-998)*N[1];
+   column(place(a,b),p[1]-y(x,z),.25,u===2?C('#cda62b'):cream);
   }
-  awning(kit,A,46,15,3.6,1.2,blue);wallText(kit,A,'АПТЕКА',47,3.2,.5,cream,{offset:1.24});
+  displayWindow(kit,A,44.7,2.9,{trade:'clinic',frame:steel});
+  displayWindow(kit,A,52,3.25,{trade:'pharmacy',frame:brown});
+  awning(kit,A,46,15,3.6,1.2,blue);
+  for(const [u,text] of [[41.7,'ОПТИКА'],[49.4,'АПТЕКА']])wallText(kit,A,text,u,3.23,.38,cream,{offset:1.22});
  }
  for(const name of['corner','side']){const W=wall(name);if(!W)continue;
   tinParapet(kit,W,{h0:6.96,h1:8.5,o0:.86,o1:.15,color:C('#74483b')});
