@@ -14,7 +14,7 @@ export function createTraffic(W,cars,blocked,at,o={}){at??=(x,z)=>blocked(x,z)?0
   c.livery=K.info?.livery||(taxi&&R()<.6?1:0);c.dirt=Math.min(15,2+R()*R()*13|0);const h=taxi?TAXI[R()*TAXI.length|0]:coat(K.name,c.ty,R());col.set(h);fleet.color(c.i,col);c.paint=h}
  /* signed, wrapped round: a car that packs nothing stands level */
  const q=(v,n)=>{const h=(n-1)>>1;return(Math.max(-h,Math.min(h,Math.round(v)))+n)%n};
- const set=c=>{if(c.seen!==c.id)dress(c);const blink=c.haz&&clock*1.5%1<.5;M.makeRotationY(Math.atan2(-c.ux,-c.uz)).setPosition(c.x,c.y||0,c.z);fleet.set(c.i,M);fleet.extra(c.i,(c.wheel||0)+8*q(c.st/.01,121),(c.fade??1)+2*(c.dmgSlot||0),c.plate+(c.brake?128:0)+(c.P||c.ctl?256:0)+512*(q(c.pit/.0025,64)+64*q(c.rol/.0025,64)),c.livery+(blink?8:0)+16*c.dirt)};
+ const set=c=>{if(c.seen!==c.id)dress(c);const own=c.P&&!c.ctl&&c.sig||0,on=(c.haz?clock:own?c.sigT:.5)*1.5%1<.5,left=on&&(c.haz||own<0),right=on&&(c.haz||own>0);c.turn=(left?1:0)+(right?2:0);M.makeRotationY(Math.atan2(-c.ux,-c.uz)).setPosition(c.x,c.y||0,c.z);fleet.set(c.i,M);fleet.extra(c.i,(c.wheel||0)+8*q(c.st/.01,121),(c.fade??1)+2*(c.dmgSlot||0),c.plate+(c.brake?128:0)+(c.P||c.ctl?256:0)+512*(q(c.pit/.0025,64)+64*q(c.rol/.0025,64)),c.livery+(left?8:0)+16*c.dirt+(right?256:0))};
  all.forEach((c,i)=>{c.i=i;c.plate=R()*128|0;c.seen=-1});for(const c of pk){c.wheel=R()*6;c.r=2.1;set(c)}
  const people=createPeople(W,at,sim,{solids:pk});G.add(people.group);
  const props=createProps(),sg=[];for(const p of sim.extra)for(let k=0;k<4;k++){const a=-.088+k*Math.PI/2+Math.PI/4;for(let d=5;d<22;d+=.7){const x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d,s=at(x,z);if(s!==1&&s!==4){sg.push([x,z,-.088+k*Math.PI/2]);break}}}
