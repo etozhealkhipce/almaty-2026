@@ -140,6 +140,8 @@ function dressTower(kit,w){
 /** the carved frame of a window of the Zenkovs: sill, side boards, a hood in steps */
 const carved=(kit,W,u)=>{const{S}=kit,h=2.35;pane(kit,W,u,h,1.05,2.3,WOOD.map(v=>v*.8));for(const g of[-1,1])W.B(S.trim,u+g*.66,h,.1,.26,2.6,.2,WOOD);W.B(S.trim,u,h+1.42,.13,1.66,.34,.26,WOOD);W.B(S.trim,u,h+1.68,.18,1.86,.14,.36,WOOD.map(v=>v*1.15));W.B(S.trim,u,h+1.82,.1,1.1,.16,.2,WOOD);W.B(S.trim,u,h-1.35,.15,1.72,.16,.3,WOOD)};
 const quoins=({S},W,u)=>{W.B(S.trim,u,2.35,.05,.72,4.3,.1,SNOW);for(let k=0;k<8;k++)W.B(S.trim,u,.55+k*.52,.085,.66,.36,.09,SNOW.map(v=>v*.97))};
+/** the strokes of src/landmarks/parts.js have no Latin Y, P and T: the Cyrillic letters of the same shape stand in */
+const latin=t=>t.replace(/Y/g,'У').replace(/P/g,'Р').replace(/T/g,'Т');
 /** a cross of two bars */
 const cross=({S},W,u,h,r,o,c)=>{W.B(S.met,u,h,o,r*2,r*.62,.06,c);W.B(S.met,u,h,o+.004,r*.62,r*2,.06,c)};
 
@@ -178,7 +180,7 @@ export function draw(kit){
   for(const n of['w117','e117']){const E=wall(n);if(E){E.B(S.trim,E.L/2,3.75,.3,E.L,.75,.6,CREAM);E.B(S.trim,E.L/2,-.35,.14,E.L,1.5,.28,STONE);E.B(S.trim,E.L/2,27.35,.3,E.L+.6,.35,.8,C('#5d5a55'))}}}
  // ---- the hospital: slits under the roof, the belt over the door of the emergency ward
  {const W=wall('hosp');if(W){const l=W.L;unhang(kit,W,[[l/2,12.95,l,3.5],[l/2,4.3,l,1.8],[2.9,9.85,5,2.9],[l-2.9,9.85,5,2.9]]);W.B(S.trim,l/2,12.95,.08,l+.16,3.5,.16,PANEL);for(const[a,b]of[[3,8],[9,14.6],[17,22.6],[23.6,28.6]])W.B(S.trim,(a+b)/2,13.3,.165,b-a,.5,.03,DARK);W.B(S.trim,l/2,14.78,.2,l+.7,.24,.7,PANEL.map(v=>v*1.08));
-   W.B(S.trim,l/2,4.55,.75,l-6.4,1.15,1.5,SNOW);W.B(S.met,l/2,3.3,1.5,13,.85,.14,SNOW);for(const u of[l/2-5.4,l/2-1.9,l/2+5.6])cross(kit,W,u,3.3,.3,1.6,SIGNRED);wallText(kit,W,'EMERGENCY',l/2+1.9,3.48,.3,SIGNRED,{offset:1.58});wallText(kit,W,'DEPARTMENT',l/2+1.9,3.08,.3,SIGNRED,{offset:1.58});
+   W.B(S.trim,l/2,4.55,.75,l-6.4,1.15,1.5,SNOW);W.B(S.met,l/2,3.3,1.5,13,.85,.14,SNOW);for(const u of[l/2-5.4,l/2-1.9,l/2+5.6])cross(kit,W,u,3.3,.3,1.6,SIGNRED);wallText(kit,W,latin('EMERGENCY'),l/2+1.9,3.48,.3,SIGNRED,{offset:1.58});wallText(kit,W,latin('DEPARTMENT'),l/2+1.9,3.08,.3,SIGNRED,{offset:1.58});
    W.B(S.gl,l/2,1.3,.12,11,2.8,.24,GLASS);for(let k=0;k<=6;k++)W.B(S.trim,l/2-5.5+k*11/6,1.3,.28,.1,2.8,.08,SNOW);for(const s of[-1,1]){W.B(S.trim,l/2+s*6.8,1.6,.75,.5,4.8,1.5,PANEL);for(const h of[6.9,10.3])W.B(S.met,l/2+s*8.9,h-.9,.35,.85,.6,.45,SNOW.map(v=>v*.8))}
    const say=(L,u)=>{W.B(S.trim,u,9.85,.06,5,2.9,.12,PANEL);L.forEach((t,i)=>wallText(kit,W,t,u,10.9-i*.95,.56,SIGNRED,{offset:.16,w:.3}))};say(['ҚАЛАЛЫҚ','КЛИНИКАЛЫҚ','АУРУХАНА'],2.9);say(['ГОРОДСКАЯ','КЛИНИЧЕСКАЯ','БОЛЬНИЦА'],l-2.9);
    for(let k=0;k<8;k++){const t=k*Math.PI/4,p=(r,e)=>W.at(l/2+Math.cos(e)*r,12.6+Math.sin(e)*r,.24);S.met.quad(p(0,0),p(.85,t),p(.85,t+Math.PI/4),p(0,0),[W.nx,0,W.nz],null,GOLD)}
