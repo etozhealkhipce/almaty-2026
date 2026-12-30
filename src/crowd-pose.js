@@ -107,15 +107,16 @@ export function createWalker(clips) {
     // ---- bones in place
     Q[0] = L[0]; Q[1] = L[1]; Q[2] = L[2]; Q[3] = L[3]; P[0] = P0[0]; P[1] = P0[1]; P[2] = P0[2];
     // a stroll: go_ = how much he walks (0 stands, runs), calm = how slowly. Both glide, so nothing jumps where one recording follows on another
-    { const g = ss(.2, .55, step) * (1 - ss(1.9, 2.3, sp)), q = 1 - ss(.9, 1.7, sp), e = c.go_ < 0 ? 1 : 1 - Math.exp(-dt * 5); if (c.go_ < 0) c.go_ = g; c.go_ += (g - c.go_) * e; c.calm += (q - c.calm) * e; } const go = c.go_, calm = c.calm, arms = go * (.5 + .5 * calm), beat = Math.cos(p.ph * 2 * Math.PI) * .09 * go * calm;
+    { const g = ss(.2, .55, step) * (1 - ss(1.9, 2.3, sp)), q = 1 - ss(.9, 1.7, sp), e = c.go_ < 0 ? 1 : 1 - Math.exp(-dt * 5); if (c.go_ < 0) c.go_ = g; c.go_ += (g - c.go_) * e; c.calm += (q - c.calm) * e; } const go = c.go_, calm = c.calm, arms = go * (.5 + .5 * calm) * (1 - (p.fl || 0)), beat = Math.cos(p.ph * 2 * Math.PI) * .09 * go * calm;
     // his weight goes over the foot that stands (the left one about phase .31); standing he moves it slowly from one leg to the other. The soles stay where they are
     const sway = -Math.cos((p.ph - .31) * 2 * Math.PI) * go * (.012 + .01 * calm) + Math.sin(t * .55 + (p.i || 0) * 2.4) * Math.sin(t * .21 + (p.i || 0)) * .018 * (1 - go); P[0] += sway;
     // he leans into a bend
     c.bank += (clamp((p.vs || 0) * (mv ? 0 : p.w || 0) * .055, -.08, .08) - c.bank) * (1 - Math.exp(-dt * 5)); const bank = c.bank; if (Math.abs(bank) > .002) { pre(0, 0, 0, Math.sin(bank / 2), Math.cos(bank / 2)); P[0] -= bank * P[1] * .8; }
     // a start at a bell or a tyre (p.fl 0…1): the trunk goes away from it, the shoulders come up, the hands come before the chest; a hand that holds something stays
     const fl = p.fl || 0, awX = fl ? Math.sin(p.fd) : 0, awZ = fl ? Math.cos(p.fd) : 0;
-    for (let i = 1; i < NB; i++) { chain(S, i); if (fl) flinch(i, fl, awX, awZ, 1 - c.hold);
+    for (let i = 1; i < NB; i++) { chain(S, i);
       if (go > .01) { if (i === B.LUpperArm || i === B.LForearm) ease(S, i, arms, -1, -beat); else if ((i === B.RUpperArm || i === B.RForearm) && c.hold < .99) ease(S, i, arms * (1 - c.hold), 1, beat * (1 - c.hold)); }
+      if (fl) flinch(i, fl, awX, awZ, 1 - c.hold);
       if (i === B.Spine1) pre(i, 0, 0, Math.sin(sway * .6), Math.cos(sway * .6)); // the head stays nearer the middle than the hips
       if (i === B.Spine1 || i === B.Spine2) { const l = -(.5 * (k.old ? .13 : 0) + .02 * (p.post || 0)); pre(i, Math.sin(l / 2), 0, 0, Math.cos(l / 2)); if (p.hl) { const y = p.hl * .09; pre(i, 0, Math.sin(y / 2), 0, Math.cos(y / 2)); } } // bent with age
       else if (i === B.Neck || i === B.Head) { const y = (p.hl || 0) * (i === B.Neck ? .34 : .46), e = k.old ? .05 : 0; pre(i, 0, Math.sin(y / 2), 0, Math.cos(y / 2)); if (e) pre(i, Math.sin(e / 2), 0, 0, Math.cos(e / 2)); } }
