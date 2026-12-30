@@ -601,3 +601,26 @@ export function towerFront(kit,W,{lv,h,from=1,bays=[],balconies=[],glass=[.06,.1
  balconies.forEach(([u,w],i)=>{for(let k=from;k<lv;k++){const y=W.at(u,.7+k*f-.15,0)[1],r=kit.hash(at0[0]+kit.X+u*3+k*7,at0[2]+kit.Z+i*5+k,61),s=kit.hash(at0[0]+kit.X+u+k*3,at0[2]+kit.Z-k*5,62),c=tone.map(v=>v*(.92+.14*s));
   r<.62?bit(S.bits,e,u,y,w,f-.12,1.15,c,BIT.glazed,s,3):bit(S.bits,e,u,y,w,1.12,1.15,c,BIT.open,s)}});
 }
+
+// ---- parts met first on Tole bi between Baglanova and the Eastern bypass: the flyover with its bend
+/** a row of round pillars under a beam across a bridge. P = [[x, z, height of the underside over the sea], …] in one line, r = radius, out = how far the beam goes past the last pillars */
+export function pierRow(kit,P,{r=.7,out=1.1,color=C('#c2bfb6'),foot=C('#4d5052')}={}){
+ const {S,X,Z,y}=kit,{quad}=tools(kit),a=P[0],b=P.at(-1),L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],place=streetObjects(kit,(x,z)=>[x,z],u);if(!kit.here((a[0]+b[0])/2,(a[1]+b[1])/2))return;
+ for(const p of P){const q=place(p[0],p[1]);if(!q)continue;const h=p[2]-y(p[0],p[1]);turned(q,[[r+.08,-.4],[r+.08,.8]],foot,12);turned(q,[[r,.8],[r,h-.9]],color,12);q.post(0,0,r+.02)}
+ const Q=[[a[0]-u[0]*out,a[1]-u[1]*out,a[2]],...P.slice(1,-1),[b[0]+u[0]*out,b[1]+u[1]*out,b[2]]],f=(p,o,d)=>[p[0]+n[0]*o-X,p[2]-d,p[1]+n[1]*o-Z];
+ for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1];for(const g of[-1,1])quad(S.trim,f(p,g*.8,0),f(q,g*.8,0),f(q,g*.8,1),f(p,g*.8,1),[n[0]*g,0,n[1]*g],color);quad(S.trim,f(p,-.8,1),f(q,-.8,1),f(q,.8,1),f(p,.8,1),[0,-1,0],color.map(v=>v*.7))}
+ for(const[p,g]of[[Q[0],-1],[Q.at(-1),1]])quad(S.trim,f(p,-.8,0),f(p,.8,0),f(p,.8,1),f(p,-.8,1),[u[0]*g,0,u[1]*g],color);
+}
+/** a yellow board with a black arrow on a short post at the outside of a bend, read by those who ride along +u; side 1 = the road turns to +v. base = height of the edge of the road over the ground there */
+export function bendSign(q,{base=0,h=1.55,w=.72,side=1}={}){
+ if(!q)return;const S=q.S;q.rod(S.met,[0,0,Math.min(-.1,base-.3)],[0,0,base+h],.035,STEEL);q.B(S.met,0,0,base+h,.04,w,w,C('#dfa21a'),true);
+ for(const g of[-1,1])q.Q(S.met,[[-.03,-side*w*.28,base+h+g*w*.36],[-.03,-side*w*.02,base+h+g*w*.36],[-.03,side*w*.3,base+h],[-.03,side*w*.04,base+h]],[-1,0],DARK);
+}
+/** a mast at the nose where a side road leaves: a beam on two stays with a white board over each way, arrows and dark bars instead of names. Seen by those who ride along +u */
+export function laneBoards(q,{h=7,reach=4.6,w=3.4}={}){
+ if(!q)return;const S=q.S,post=[.6,.61,.6],white=[.7,.7,.68];q.B(S.met,0,0,h/2,.3,h+.2,.3,post,false);q.post(0,0,.24);q.rod(S.met,[0,-reach,h-.5],[0,reach,h-.5],.06,post);for(const g of[-1,1])q.rod(S.met,[0,0,h+.05],[0,g*reach*.75,h-.5],.02,post);
+ for(const g of[-1,1]){const m=g*(reach-w/2),f=(P,c)=>q.Q(S.met,P.map(([a,b])=>[-.16,m+a,h-1.25+b]),[-1,0],c);q.B(S.met,-.08,m,h-1.25,.1,1.35,w,post,true);f([[-w/2+.04,-.63],[w/2-.04,-.63],[w/2-.04,.63],[-w/2+.04,.63]],white);
+  const k=(P,c)=>q.Q(S.met,P.map(([a,b])=>[-.18,m+a,h-1.25+b]),[-1,0],c);
+  for(const b of[-.33,.3]){const l=b>0?1.7:2.1,x=g<0?.2:-.35;k([[x-l/2,b-.1],[x+l/2,b-.1],[x+l/2,b+.1],[x-l/2,b+.1]],DARK);const e=g<0?-w/2+.35:w/2-.4;
+   if(g<0){k([[e-.05,b-.2],[e+.05,b-.2],[e+.05,b+.05],[e-.05,b+.05]],DARK);k([[e-.15,b+.02],[e+.15,b+.02],[e,b+.23],[e,b+.23]],DARK)}else{k([[e-.2,b-.2],[e-.1,b-.24],[e+.12,b+.02],[e+.02,b+.08]],DARK);k([[e-.06,b+.17],[e+.17,b-.06],[e+.21,b+.22],[e+.21,b+.22]],DARK)}}}
+}
