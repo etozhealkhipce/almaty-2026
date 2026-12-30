@@ -2,7 +2,8 @@
 // Looks, only looked at: KartaView drive 6142089 of 22 September 2022 (rides west on the northern half, 27 frames of this piece), the front of the market of car parts on a newspaper's picture (2023 or later),
 // the house 30А on six pictures of a housing catalogue (2014 and later), Esri World Imagery (already with the road works) for roofs, hedges, rows of cars and all that lies south of the road.
 // Written by a = metres west along the street from (-10481, 2339) and b = metres north of that line: at(a, b). The halves of the road lie round b = 23 (west) and b = 1.5 (east) as far as a = 270, then they bend to the south.
-// On no picture, therefore plain: the fronts of 1Б, 2, 30/1, 30/2, 38 and 38Б, the pumps, the sheds behind the car park, the lawns of the new road (it was opened in autumn 2026). Format: README.md here.
+// Two pictures of Commons show 2026: the new road from its south-western end (19 September: red cycle surface beside grey paving, bare earth, new lamps on every kerb) and Yassaui with the eastern side of the market.
+// On no picture, therefore plain: the fronts of 1Б, 2, 30/1 and 30/2, the pumps, the sheds behind the car park. Format: README.md here.
 import {HALL} from './kit.js';import {C,r2,PALE,DARK,tools,bare} from './republic-parts.js';
 import {nine,five,door,board,bench,bin,walls,sign,wallText,awning,displayWindow,streetObjects,roadSign,roadPaint,pylon,noStopSign,barFrame,canopy,frame,rect,vol} from './street-kit.js';
 const A=[-10481,2339],LEN=Math.hypot(382,117),U=[-382/LEN,117/LEN],N=[-117/LEN,-382/LEN];
@@ -13,7 +14,7 @@ const head=(u,n)=>(Math.atan2(U[0]*u+N[0]*n,-(U[1]*u+N[1]*n))*180/Math.PI+360)%3
 const h=(a,k)=>{const v=Math.sin(a*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
 // the kerbs of the map, read off across the street: a, southern kerb, the two kerbs of the median, northern kerb
 const T=[[14,-3.7,7.3,18.6,28.9],[30,-3.8,7.3,18.2,28.8],[50,-4,7,18,28.5],[90,-3.8,6.8,17.8,28.3],[130,-4.5,6,18,28.5],[170,-4.8,5.8,18.2,28.6],[210,-5.8,4.8,18,28.3],[250,-6,4.5,18.3,28.5],[270,-7.3,3.6,18,28.5],[290,-9.3,1,17.3,27.8],
- [310,-11.5,-1.3,14.5,25.5],[330,-16,-5,9.8,20.5],[350,-21.8,-10.8,2.8,14.8],[370,-28.3,-17.8,-2.5,8.3],[390,-35.8,-24.3,-9.8,1.5],[410,-43,-33.8,-17,-6],[430,-52,-43,-24.3,-13]];
+ [310,-11.5,-1.3,14.5,25.5],[330,-16,-5,9.8,20.5],[350,-21.8,-10.8,2.8,14.8],[370,-28.3,-17.8,-2.5,8.3],[390,-35.8,-24.3,-9.8,1.5],[400,-40.5,-29,-13.5,-2.3],[410,-45.3,-33.8,-17,-6],[420,-49.8,-38,-20.8,-9.3],[430,-54.8,-43,-24.3,-13],[440,-59,-47.5,-28.3,-16.4],[450,-64,-52,-33.3,-21.5]];
 const read=k=>a=>{let i=0;while(i<T.length-2&&T[i+1][0]<a)i++;const p=T[i],q=T[i+1];return p[k]+(q[k]-p[k])*(a-p[0])/(q[0]-p[0])},[KS,MS,MN,KN]=[1,2,3,4].map(read);
 /** a ring along the street between two of those lines */
 const band=(a0,a1,f,g)=>{const K=[a0,...T.map(t=>t[0]).filter(a=>a>a0+1&&a<a1-1),a1];return[...K.map(a=>[a,f(a)]),...[...K].reverse().map(a=>[a,g(a)])]};
@@ -33,7 +34,7 @@ export const houses=[
  ...gone([208.2,-87.6],[201.8,-37.8]),/* the canopy of the map is an open roof */[...at(202,-26.2),{gone:true,pass:true}],
  [...at(299,-132),five('panel',{wall:'#b7ab98',sd:.7,shape:0})],[...at(415,-107),{lv:3,kind:4,k:4,sd:.4,wall:'#c0b7a6',h:10.4,shape:0,roof:'#84857f'}],
  [...at(174,-75),{lv:3,kind:4,k:12,sd:.5,wall:'#8f8e8a',h:10.6,shape:0,roof:'#77787a'}],[...at(229.8,-56),shopLook('#aca595',4,'#83837d')],
- [...at(362,-60),{lv:1,kind:1,k:4,sd:.5,wall:'#b6aa97',h:4.6,shape:0,roof:'#8b8a83'}],[...at(385,-90),{lv:1,kind:1,k:4,sd:.3,wall:'#c1b49f',h:4.2,shape:2,roof:'#a0453d'}]];
+ /* yellow plaster, a dark hip roof on the lower one */[...at(362,-60),{lv:1,kind:1,k:4,sd:.5,wall:'#cdb981',h:4.8,shape:1,roof:'#4e463f'}],[...at(385,-90),{lv:2,kind:1,k:4,sd:.3,wall:'#d0bd88',h:6.8,shape:0,roof:'#8b8a83',plinth:C('#7d4638')}]];
 function shopLook(wall,height,roof){return{lv:1,kind:1,k:4,sd:.3,wall,h:height,shape:0,roof}}
 
 // the house 30А: white between two red stairs, two red storeys at the foot, yellow corners at the top
@@ -56,20 +57,23 @@ export const fronts=[door(at(80.7,-30.2),26),door(at(273.4,-38.9),0)];
 const G=(code,P,over=true)=>[code,R(P),null,over];
 /** the map draws a ditch and a path on the median and a second pavement behind the southern kerb: there is grass on the pictures and one pavement before the houses */
 const inner=top=>[a=>KS(a)-1.7,()=>top];
-export const inlay=[G(0,band(16.4,85.6,MS,MN)),G(0,band(90,261.6,MS,MN)),G(0,[[262,4.2],[262,17.8],[267.4,16.6],[268.6,12],[267,6.4]]),
+const DUST=[118,102,78,255],RED_WAY=[108,60,48,255],WALKS=[[310,-20.6],[346,-28.6],[350,-30],[360,-33.2],[370,-37],[380,-40.4],[390,-44.6],[400,-49],[410,-53.2],[420,-57.4],[430,-61.7],[440,-66]],walk=a=>{let i=0;while(i<WALKS.length-2&&WALKS[i+1][0]<a)i++;const p=WALKS[i],q=WALKS[i+1];return p[1]+(q[1]-p[1])*(a-p[0])/(q[0]-p[0])};
+/** the new road: bare earth between its halves and beside them, one walk with the red cycle surface, that the next piece goes on with */
+const earth=(a0,a1,f,g)=>[12,R(band(a0,a1,f,g)),DUST,true];
+export const inlay=[earth(309,444,MS,MN),earth(349,443,a=>walk(a)+2.6,a=>KS(a)-2.4),[8,R([...band(349,440,a=>walk(a)+1.2,a=>walk(a)+3.1).reduce((o,p,i,P)=>(i===P.length/2&&o.push([445.15,-67.29],[445.68,-65.47]),o.push(p),o),[])]),RED_WAY,true],
+ G(0,band(16.4,85.6,MS,MN)),G(0,band(90,261.6,MS,MN)),G(0,[[261.6,2],[261.6,18.6],[272,18.6],[272,2]]),G(0,band(276.5,297.4,MS,MN)),G(0,band(262,296.6,a=>KS(a)-2.4,a=>a<272?-13.7:-13.7-(a-272)*.13)),
  ...[[14,70,-10.1],[77,85.6,-10.1],[90,157,-10.1],[172.4,195.6,-12.2],[247.4,262,-13.6]].map(([p,q,top])=>G(0,band(p,q,...inner(top)))),
  G(2,box4(86,89.6,6.4,18.4)),G(2,box4(86,89.6,-11.2,-8.4)),G(2,box4(86,89.6,30.2,36.2)),G(2,box4(200.6,213.4,-14.8,-10.2)),
  // the open pavement at the northern stop
  G(2,box4(98.6,114,28.2,36.6))];
 /** the car park of the market, a row of places under the trees, the yard of the fuel station */
 export const wide=[R(box4(134.6,404,63.2,88)),R(box4(104.4,254,53.2,60.4)),R([[186.4,-20.6],[217.6,-20.6],[217.6,-32.6],[186.4,-32.6]])];
-export const clear=[R(box4(14.5,262.4,-10.4,18.4)),R(box4(14.5,95,29,57)),R(box4(95,262.4,28.8,62)),R(box4(262.4,410,31,62)),R(box4(134,406,62,89)),R(box4(40,134,94,109.4)),R(box4(128,156,-25,-15)),R(box4(185.6,219,-46,-15)),R(box4(218,240.6,-45,-30)),R(box4(174,240,-117,-60))];
+export const clear=[R(band(306,445,a=>KS(a)-15,a=>KN(a)+4)),R(box4(14.5,262.4,-10.4,18.4)),R(box4(14.5,95,29,57)),R(box4(95,262.4,28.8,62)),R(box4(262.4,410,31,62)),R(box4(134,406,62,89)),R(box4(40,134,94,109.4)),R(box4(128,156,-25,-15)),R(box4(185.6,219,-46,-15)),R(box4(218,240.6,-45,-30)),R(box4(174,240,-117,-60))];
 
 // ---------------------------------------------------------------- lamps
 const toNorth=Math.atan2(N[1],N[0]),toSouth=toNorth+Math.PI;
-const NL=[24.6,71.8,104.2,145.6,176.4,210.8,244.2,277.4],SL=[22,57.9,102.6,148.8,181.4,193.4,235],DOUBLE=[310.4,344.6,374.2,405.6,434.2];
-export const lamps=[...NL.map(a=>[...at(a,KN(a)+.9),toSouth,1]),...SL.map(a=>[...at(a,KS(a)-2.1),toNorth,1])];
-export const median=[{x0:-10925,x1:-10750,a:toNorth-.36,at:DOUBLE.map(a=>at(a,KN(a)+1.1))}];
+const NL=[24.6,71.8,104.2,145.6,176.4,210.8,244.2],SL=[22,57.9,102.6,148.8,181.4,193.4,235],NEW=[[KS,-2.4,[312,352.6,381,409.4,436.8],0],[MS,2.2,[322.6,371.2,398.6,427.6],1],[KN,1.2,[310.4,338.2,374.6,403.8,431.4],1]];
+export const lamps=[...NL.map(a=>[...at(a,KN(a)+.9),toSouth,1]),...SL.map(a=>[...at(a,KS(a)-2.1),toNorth,1]),...NEW.flatMap(([f,d,L,back])=>L.map(a=>[...at(a,f(a)+d),(back?toSouth:toNorth)-.36,1]))];
 
 // ---------------------------------------------------------------- green
 const MASTS=[[33,276,0],[33,94,45],[66,76,90],[458,83,90]],WALK=[36,38.9],SPOTS=[...NL.map(a=>[a,29.4]),[143.4,29.6],[84.4,29.6],[12.6,33.4],[20.4,40],[176,34.9],[180.6,34.9],[178.4,35],[247.4,39.8],[82,41],[91.6,41.4]];
@@ -114,7 +118,7 @@ export const marks=[...patch(47,24.6,5.4,1.7,.34),...patch(128,21.4,3.4,2.2,.3),
 // ---------------------------------------------------------------- the picture
 const onWall=(p,l,r)=>[...at(...p),...at(...l),...at(...r)];
 /** from left to right as seen from outside */
-const WALL={market:onWall([87,150],[126.3,108.8],[47.6,108.6]),rowW:onWall([115,104],[126,100.4],[104.6,100.4]),rowE:onWall([58,105],[69.6,101.6],[48,101.6]),
+const WALL={marketE:onWall([87,150],[47.6,108.6],[47.8,212.7]),market:onWall([87,150],[126.3,108.8],[47.6,108.6]),rowW:onWall([115,104],[126,100.4],[104.6,100.4]),rowE:onWall([58,105],[69.6,101.6],[48,101.6]),
  trade:onWall([65,-40],[24.2,-31.4],[105.2,-30]),tradeE:onWall([65,-40],[24.4,-50.1],[24.2,-31.4]),flats:onWall([300,-47],[249.5,-39.3],[302.7,-38.2]),fuel:onWall([202,-38],[196,-32.2],[207.8,-32.2]),
  kiosks:onWall([141,-20],[131,-18.6],[151.4,-18.6]),long:onWall([330,108],[343.6,95.4],[319.6,95.4]),blue:onWall([350,108],[356.6,95.6],[343.8,95.6]),grey:onWall([212,105],[232.4,90.6],[196.3,90.6])};
 const SKY=C('#2f86c4'),NAVY=C('#1d3f7c'),YELLOW=C('#e2ab22'),GLASS=[.015,.05,.17],RED=C('#a5282a'),GREY=C('#8b8c88');
@@ -135,6 +139,9 @@ function paint(kit){
   for(const[t,u]of[['АВТОБӨЛШЕКТЕР ӘЛЕМІ',14],['МИР АВТОЗАПЧАСТЕЙ',64.2]])[...t].forEach((c,i)=>{if(c===' ')return;const v=u+(i-(t.length-1)/2)*.98,e=top(1-(Math.abs(v-mid)-half)/(mid-half));wallText(kit,W,c,v,e+.76,1.15,NAVY,{offset:.3});W.B(S.met,v,e+.08,.24,.98,.1,.1,DARK)});
   // two broad steps and the doors in the glass of the drum
   for(let k=0;k<2;k++)W.B(S.trim,mid,.075*(2-k),9.7,16+k*1.4,.15*(2-k),4+k*.8,[.36,.35,.33]);W.B(S.met,mid,1.5,10.75,6.2,2.7,.4,NAVY);for(const u of[-2,0,2])W.B(S.gl,mid+u,1.5,10.98,1.7,2.4,.04,[.05,.075,.1])}}
+ // its side to Yassaui: yellow, a row of blue windows, stalls under one blue awning
+ {const W=wall('marketE');if(W){W.B(S.met,W.L/2,5.7,.08,W.L,3.4,.16,YELLOW);W.B(S.met,W.L/2,7.5,.3,W.L+.4,.6,.6,SKY);W.B(S.met,W.L/2,3.7,1.3,W.L,.16,2.6,C('#2c5f94'));
+  for(let k=0;k<17;k++){const v=3.4+k*6.1;W.B(S.met,v,5.9,.18,3.6,1.5,.08,NAVY);W.B(S.gl,v,5.9,.24,3.3,1.2,.04,GLASS);W.B(S.met,v+3.05,1.85,2.45,.1,3.7,.1,GREY);if(h(k,98)>.35)displayWindow(kit,W,v,4.2,{trade:['showcase','food','clothes','cafe'][k%4]});else W.B(S.met,v,1.5,.07,4,2.9,.1,k%2?C('#50647c'):C('#74777a'))}}}
  {const H=house(...at(87,108));if(H){const front=(x,z)=>(x-A[0])*N[0]+(z-A[1])*N[1]<111;ring(H,S.met,11.1,12.9,.35,SKY,front);ring(H,S.met,4.4,5.2,.2,YELLOW,front);ring(H,S.met,8.1,8.25,.1,NAVY,front)}}
  {const W=wall('rowW');if(W){W.B(S.met,W.L/2,3.75,.3,W.L+.4,1,.7,C('#cdb88c'));for(const[u,w,t]of[[3,4.6,'cafe'],[9.2,4.8,'showcase'],[16,5.6,'bakery']])displayWindow(kit,W,u,w,{trade:t});sign(kit,W,5.6,6.4,3.8,{text:'Дәмхана',color:C('#6a4526'),offset:.7,height:.8});sign(kit,W,15.8,7.6,3.8,{text:'НАУБАЙХАНА • ПЕКАРНЯ',color:C('#7b5a2e'),offset:.7,height:.8})}}
  {const W=wall('rowE');if(W){W.B(S.met,W.L*.27,3.75,.3,W.L*.52,.9,.7,RED);W.B(S.met,W.L*.77,3.75,.3,W.L*.46,.9,.7,DARK);for(const[u,w,t]of[[3.4,4.8,'cafe'],[9,3.6,'food'],[16.6,6.6,'office']])displayWindow(kit,W,u,w,{trade:t});sign(kit,W,5.6,6.6,3.8,{text:'КОФЕЙНЯ',color:RED,offset:.7,height:.75});sign(kit,W,16.6,6.4,3.8,{text:'Самса • Лагман',color:DARK,offset:.7,height:.75})}}
