@@ -103,7 +103,7 @@ function draw(kit){
 /** the door of the school between its new blocks, the yellow gas pipe over the drive, the coloured sports ground */
 function school(kit,place,wall){
  const{S}=kit;
- {const W=wall([78.6,-28.5],[38,-28.5]);if(W){const m=W.L/2;W.B(S.trim,m,1.75,.1,3.6,3.4,.2,WHITE);W.B(S.met,m,1.5,.22,2.7,2.7,.06,[.2,.21,.21]);for(const g of[-.66,.66])W.B(S.gl,m+g,1.65,.28,1.1,2.1,.06,GLASS);W.B(S.trim,m,3.55,.95,4.4,.22,1.9,WHITE);W.B(S.trim,m,.12,.95,4.4,.24,1.9,GREY);wallText(kit,W,'МЕКТЕП',m,4.02,.42,C('#35526e'),{offset:.16});
+ {const W=wall([78.6,-28.5],[38,-28.5]);if(W){const m=W.L/2;W.B(S.trim,m,1.75,.13,3.6,3.4,.26,WHITE);W.B(S.met,m,1.5,.27,2.7,2.7,.06,[.2,.21,.21]);for(const g of[-.66,.66])W.B(S.gl,m+g,1.65,.31,1.1,2.1,.06,GLASS);W.B(S.trim,m,3.55,.95,4.4,.22,1.9,WHITE);W.B(S.trim,m,.12,.95,4.4,.24,1.9,GREY);wallText(kit,W,'МЕКТЕП',m,4.02,.42,C('#35526e'),{offset:.16});
   for(const g of[-2,2])W.B(S.met,m+g,1.85,1.75,.1,3.3,.1,[.3,.31,.31])}}
  for(const[a0,a1]of[[37.2,27.4],[89.3,78.8]]){const W=wall([a0,-23],[a1,-23]);if(W)W.B(S.met,W.L/2,13.62,.1,W.L+.3,.12,.5,[.3,.32,.33])}
  // red track, green field with white lines
@@ -128,11 +128,11 @@ function block(kit,place,wall){
    for(const[y,n]of[[f0,-1],[f1,1]])K.quad(S.trim,p(k,y),p(k+1,y),W.at(LINE[k+1][0],y,0),W.at(LINE[k][0],y,0),[0,n,0],n<0?pale.map(v=>v*.5):pale)}
   for(let l=1;l<lv;l++)for(const u of[1.5,2.5,3.5,4.55])W.B(S.trim,u,.7+l*fh+1.7,1.21,.07,1.5,.05,WHITE);
   // the shops: grey slabs, glass, boards. No firm has its name here
-  W.B(S.trim,W.L/2,1.85,.09,W.L+.1,3.6,.18,C('#8b877f'));W.B(S.trim,W.L/2,.3,.14,W.L+.2,.65,.28,C('#5f5c57'));W.B(S.trim,W.L/2,3.78,.35,W.L+.2,.2,.7,C('#77736b'));
-  const RED=[.36,.03,.035],TEAL=[.02,.2,.22],SHOPS=[[4,4.2,C('#c9c5ba'),'',0],[12,5.2,C('#d8d5cc'),'ДӘРІХАНА',C('#1d7a44')],[19.6,4.6,DARK,'КОФЕ',C('#e0a24a')],[27.2,3,C('#5f5c57'),'',0],[34.4,5.4,C('#cfcac0'),'СТОМАТОЛОГИЯ',C('#2f6f9f')],[41.2,4.2,C('#4d4a47'),'АТЕЛЬЕ',WHITE],[47.6,3,TEAL,'ОПТИКА',WHITE],[54,7.4,RED,'САҚТАНДЫРУ',WHITE]];
-  for(const[u,w,c,t,k]of SHOPS){const d=t?1:0;showcase(kit,W,u-(d?.7:0),w-(d?1.6:.4),{bottom:.75,top:2.75,depth:.28});for(let i=0;i<=3;i++)W.B(S.met,u-(d?.7:0)+(w-(d?1.6:.4))*(i/3-.5),1.75,.31,.07,2.05,.06,WHITE);
-   if(d){W.B(S.met,u+w/2-.65,1.45,.24,1.05,2.3,.14,[.11,.11,.115]);W.B(S.gl,u+w/2-.65,1.6,.34,.75,1.8,.05,GLASS);W.B(S.trim,u+w/2-.65,.12,.8,1.7,.24,1.6,C('#8d8a83'));W.B(S.met,u,3.22,.3,w,.72,.24,c);wallText(kit,W,t,u,3.22,Math.min(.4,w*1.1/t.length),k,{offset:.43})}}
-  W.B(S.trim,54,2,.2,.5,3.2,.1,RED)}
+  W.B(S.trim,W.L/2,1.85,.12,W.L+.1,3.6,.24,C('#8b877f'));W.B(S.trim,W.L/2,.3,.15,W.L+.2,.65,.3,C('#5f5c57'));W.B(S.trim,W.L/2,3.78,.35,W.L+.2,.2,.7,C('#77736b'));
+  const RED=[.36,.03,.035],TEAL=[.02,.2,.22],SHOPS=[[4,4.2,C('#c9c5ba'),'',0],[12,5.2,C('#d8d5cc'),'АПТЕКА',C('#1d7a44')],[19.6,4.6,DARK,'КОФЕ',C('#e0a24a')],[27.2,3,C('#5f5c57'),'',0],[34.4,5.4,C('#cfcac0'),'СТОМАТОЛОГИЯ',C('#2f6f9f')],[41.2,4.2,C('#4d4a47'),'АТЕЛЬЕ',WHITE],[47.6,3,TEAL,'ОПТИКА',WHITE],[54,7.4,RED,'САҚТАНДЫРУ',WHITE]];
+  for(const[u,w,c,t,k]of SHOPS){const d=t?1:0;showcase(kit,W,u-(d?.7:0),w-(d?1.6:.4),{bottom:.75,top:2.75,depth:.32});for(let i=0;i<=3;i++)W.B(S.met,u-(d?.7:0)+(w-(d?1.6:.4))*(i/3-.5),1.75,.35,.07,2.05,.06,WHITE);
+   if(d){W.B(S.met,u+w/2-.65,1.45,.29,1.05,2.3,.14,[.11,.11,.115]);W.B(S.gl,u+w/2-.65,1.6,.38,.75,1.8,.05,GLASS);W.B(S.trim,u+w/2-.65,.12,.8,1.7,.24,1.6,C('#8d8a83'));W.B(S.met,u,3.22,.3,w,.72,.24,c);wallText(kit,W,t,u,3.22,Math.min(.4,w*1.1/t.length),k,{offset:.43})}}
+  W.B(S.trim,57.95,1.9,.2,.4,3.2,.2,RED)}
 }
 
 /** the cafe in the low pavilion: a dark board with white letters and a string of lamps over blue-grey frames, a fence of dark boards with a blue door at its west end; the ochre side wall under a brown edge at Kairbekov */

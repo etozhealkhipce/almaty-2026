@@ -664,7 +664,7 @@ export function underpassHall(q,{l=7,w=3.4,h=2.8,g=1,color=C('#cfc4a6'),seam=C('
 /** what is painted on a board that stands across the street at q and looks to u*g: f(points [to the right for the reader, up], colour, layer), text(words, middle, height of the middle, size, colour, layer) */
 function boardFace(q,g,front=.04){
  const m=q.S.met,f=(P,c,o=0)=>{const K=P.length<4?[...P,P.at(-1)]:P;q.Q(m,K.map(([a,h])=>[g*(front+.012*o),-a*g,h]),[g,0],c)};
- const text=(s,x,h,size,c,o=2)=>letters({q:1,quad:(_,...P)=>{if(P.every(p=>p[2]===P[0][2]&&p[2]>0))f(P.map(p=>[p[0],p[1]]),c,o)}},m,s,x,h-size/2,size,{align:.5,d:.02,w:size*.6});
+ const text=(s,x,h,size,c,o=2)=>letters({q:1,quad:(_,...P)=>{if(P.every(p=>p[2]===P[0][2]&&p[2]>0))f(P.map(p=>[p[0],p[1]]),c,o)}},m,s.replaceAll('0','О')/* the letters have no nought */,x,h-size/2,size,{align:.5,d:.02,w:size*.6});
  /** a child that runs, s high, its feet at (x, h) */
  const child=(x,h,s,c,o=2)=>{const p=(a,b)=>[x+a*s,h+b*s];f([p(-.02,.8),p(.18,.8),p(.18,1),p(-.02,1)],c,o);f([p(-.16,.4),p(.06,.36),p(.14,.76),p(-.06,.78)],c,o);f([p(.04,.66),p(.34,.5),p(.36,.58),p(.1,.76)],c,o);f([p(-.04,.62),p(-.3,.6),p(-.3,.68),p(-.04,.74)],c,o);f([p(-.06,.38),p(.06,.36),p(.3,.16),p(.22,.1)],c,o);f([p(-.16,.42),p(-.04,.38),p(-.26,0),p(-.36,.04)],c,o)};
  return{f,text,child};
