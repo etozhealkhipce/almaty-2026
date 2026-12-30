@@ -28,6 +28,12 @@ function lines(L, S) {
 }
 /** paving of a convex ring where lawn was */
 export function layPath(W, P) { const s = { k: 'pave', P, S: planes(P), b: box(P) }; if (!PATHS.some(q => q.b.join() === s.b.join())) PATHS.push(s); return { ...W, grass: redo(W.grass, [], [s]), pave: redo(W.pave, [P], [s]) }; }
+/** a square of a zone laid over asphalt, lawn and ditches of the map: list = [{k: 'pave' | 'soft' | 'road', P: convex ring}], the later piece wins; kerbs = new kerb lines [x, z, …] where asphalt ends at it, the road on their right hand seen from above with north up */
+export function laySquare(W, list, kerbs = []) {
+  const S = list.map((p, i) => ({ ...p, i, S: planes(p.P), b: box(p.P) })), L = k => S.filter(p => p.k === k).flatMap(p => minus(p.P, S.slice(p.i + 1)));
+  for (const s of S) if (!PATHS.some(q => q.k === s.k && q.b.join() === s.b.join())) PATHS.push(s);
+  return { ...W, road: redo(W.road, L('road'), S), pave: redo(W.pave, L('pave'), S), grass: redo(W.grass, L('soft'), S), aryk: redo(W.aryk, [], S), roadEdge: lines(W.roadEdge, S).concat(kerbs), arykEdge: lines(W.arykEdge, S) };
+}
 export function streetGround(W) {
   if (!W.road?.i || !W.aryk?.i) return W; const L = k => PIECES.map((p, i) => ({ ...p, i })).filter(p => p.k === k).flatMap(p => minus(p.P, SHAPES.slice(p.i + 1))), low = SHAPES.filter(s => s.k !== 'ditch');
   // a kerb of the map goes where asphalt goes on behind it; the kerbs along the park stay. Ditches go everywhere the plan lays something else
