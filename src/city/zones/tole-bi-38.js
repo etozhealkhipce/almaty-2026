@@ -25,7 +25,7 @@ const shed=(roof,wall,h=3.1,o)=>({lv:1,kind:7,k:15,sd:.2,wall,roof,shape:0,h,...
 const wing=(roof,wall,h=3.9,o)=>({lv:1,kind:0,k:13,sd:.4,wall,roof,shape:2,h,...o});
 export const houses=[
  [38,-60,home(GREEN,WHITE,{h:5.6})],[37,-87,home(SLATE,SAND,{shape:2})],[73,-79,home(BROWN,CREAM,{sd:.3})],[182,-35,shed('#8f887c','#bdb5a5',5,{shape:2,sd:.3})],[182,-51,home(DARK,SAND,{h:5.5})],[181,-72,home(BROWN,GREY,{sd:.3})],
- [234,-43,home('#5d5c5a',CREAM,{h:5,sd:.35})],[237,-60,home(ROSE,WHITE,{h:5.6,sd:.7})],[131,-82,home(SLATE,WHITE,{shape:2})],[225,-81,home(DARK,BRICK)],
+ [234,-43,home('#5d5c5a',CREAM,{h:5,sd:.35,kind:0})],[237,-60,home(ROSE,WHITE,{h:5.6,sd:.7})],[131,-82,home(SLATE,WHITE,{shape:2})],[225,-81,home(DARK,BRICK)],
  [88,52,home(DARK,WHITE,{h:5,shape:2,sd:.6,kind:0})],[153,65,home('#345349',CREAM,{h:5.3})],[194,71,home(BROWN,SAND,{h:5.3,sd:.65})],[211,90,home(BROWN,WHITE,{sd:.25})],[244,79,two('#7a4a41',BRICK,{shape:2,sd:.4})],[101,92,home(BROWN,GREY,{shape:2})],[140,99,home(BROWN,CREAM)],[61,117,home(SLATE,WHITE)],
  // drawn on the map beside their places, built below by the picture; Sygay 47 is a bare foundation behind a wall
  ...[[77,-47],[118,-51],[52,40],[43,63],[39,88],[110,71],[143,45],[140,83]].map(p=>[...p,{gone:true}])].map(([a,b,look])=>[...at(a,b),look]);
@@ -58,6 +58,8 @@ export const inlay=[
  [2,R(along(8,264,6,a=>SK(a)+.4,a=>SK(a)-2.1))],
  // a sliver of paving half a metre wide that the map leaves between the ditches
  [0,R([[206,28.75],[281,34.95],[281,35.85],[206,29.65]])],
+ // bare earth in the foundation
+ [6,R([[136.4,45],[164.4,47],[164,53.6],[136.4,52.8]])],
  // the way over the open strip to the gate of Sygay 48
  [6,R([[205,47.4],[208.4,47.7],[206.8,61.6],[203.4,61.3]])]];
 /** the map had rows of grown trees along all kerbs; on 20 March 2026 this was bare ground. Also the fences of plots that the road has cut */
