@@ -4,7 +4,7 @@
 // Widened: the map gives the carriageway east of Kozhamkulov 14.5 m, the photographs show three lanes each way with the bus lane at the kerb. West of Muratbaev the north kerb goes 2.5 m out, and the footway, the kerb trees and the bus stop with its railing move with it.
 // On no picture: the east and south side of the tower, the yard behind the yellow wall, the private houses behind their fences. The shops carry the general words of the game, no names and no emblems; the steel figures of the little square are left out.
 import {S as SHELL} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,PANE,tools} from './republic-parts.js';import {frame,rect,vol,pen} from './tall-kit.js';import {bit,BIT} from '../../bits.js';import {NAMES} from '../../buildings.js';import {letters} from '../../landmarks/parts.js';
-import {streetObjects,gatePost,raisedBoom,gateway} from './street-kit.js';
+import {streetObjects,gatePost,raisedBoom,gateway,roadPaint} from './street-kit.js';
 const A=[-2793,642],U=[-.99595,.08995],N=[-.08995,-.99595];
 export const at=(t,c)=>r2([A[0]+U[0]*t+N[0]*c,A[1]+U[1]*t+N[1]*c]);
 const strip=(t0,t1,c0,c1)=>[at(t0,c0),at(t1,c0),at(t1,c1),at(t0,c1)],line=(...P)=>P.map(p=>at(...p)),steps=(a,b,d)=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+(b-a)*i/Math.round((b-a)/d));
@@ -23,7 +23,7 @@ export const houses=[[...at(39,-57),{gone:true}],
  // the yard behind the yellow wall: a tin roof, half of it red
  [-2885,703,{lv:2,kind:4,k:8,sd:.5,wall:'#cfc6b0',h:7,shape:1,roof:'#8f3a33'}],[-2909,687,{lv:1,kind:5,k:4,sd:.3,wall:'#b9b4a8',h:3.4,shape:2,roof:'#a9aeb0'}],
  // private houses west of the river: dark green boards at the bridge, tin roofs behind the fence
- [-3030,638,HUT('#30463c','#8d9294',{h:4.8,k:6})],[-3031,629,HUT('#c9c0ae','#7a4038')],[-3045,633.5,HUT('#cbc5b6','#4c7f86')],[-3065,639,HUT('#d6d2c8','#b4b8b8')],[-3088.5,624.5,HUT('#c5b9a4','#8f5a5c')],
+ [-3030,638,HUT('#58645a','#878783',{h:4.8,k:6,sd:.96})],[-3031,629,HUT('#bcb2a0','#78534d',{sd:.97})],[-3045,633.5,HUT('#cbc5b6','#4c7f86')],[-3065,639,HUT('#d6d2c8','#b4b8b8')],[-3088.5,624.5,HUT('#c5b9a4','#8f5a5c')],
  [-3082.5,612.5,{lv:2,kind:5,k:13,sd:.5,wall:'#cfc8b8',h:7.4,shape:1,roof:'#96999a'}],[-3085.5,590.5,{lv:2,kind:5,k:13,sd:.5,wall:'#d8cfbd',h:7.4,shape:1,roof:'#9a3a36'}]];
 export const build=[vol(TOWER,rect(-TA,TA,-TB,TB),TH,7,15,'#dfe0dd',{sd:.7,far:{k:12,lv:7,h:32,wall:'#b7c3cc'}}),
  // the guard's hut at the gate of the tower
@@ -77,7 +77,7 @@ const lines=[...double(16.5,128.6),...double(149.6,218),...double(226.6,294.2),
  ...[t=>HS(t)-1.67,t=>HS(t)+1.67,t=>HN(t)-1.67,t=>HN(t)+1.67].flatMap(g=>run(227,245,6,g,.13,3))];
 /** what years have left on the asphalt: tracks of wheels in every lane, no lane like the next; places mended, with a seam of tar round them; cracks closed with tar. The photographs show an even, dark, mended surface, not where every patch lies */
 const tracks=[[18,128,[-7.7,-3.5,-.2,2.8,5.8,8.9]],[150,294,[-8.2,-5,-1.9,1.5,4.9,7.4]]].flatMap(([a,b,C],n)=>C.flatMap((c,i)=>[-.78,.78].flatMap((o,j)=>steps(a+i*1.7,b-j*2.3,13).slice(1).map((t,k,l)=>{const s=k?l[k-1]:a+i*1.7;return paint([s,c+o+.12*Math.sin(s*.09+i)],[t,c+o+.12*Math.sin(t*.09+i)],.62+.12*((i*3+n)%4),3,.13+.05*((i*5+j+n)%4))}))));
-const patch=(t,c,l,w,v)=>{const a=t-l/2,b=t+l/2,d=c-w/2,e=c+w/2;return[paint([a,c],[b,c],w,2,v),paint([a,d],[b,d],.05,2,.8),paint([a,e],[b,e],.05,2,.8),paint([a,d],[a,e],.06,2,.75),paint([b,d],[b,e],.06,2,.75)]};
+const {patch}=roadPaint(at);
 const crack=(P,w=.045)=>P.slice(1).map((p,i)=>paint(P[i],p,w,2,.72));
 const mended=[...[[27,-3.6,4.2,2.3,.34],[43,5.4,7,1.1,.42],[58,-7.6,2.6,1.9,.3],[73,3,3.4,2.4,.36],[88.5,-2.2,9.5,.8,.44],[104,-6.4,3,2.6,.3],[57,8.8,3.6,2.2,.36],[96,8.4,4.2,1.7,.34],[117,4.6,5.2,1.7,.38],[153.5,4.8,5,2.5,.36],[161,-4.6,2.4,1.8,.44],[169,-.9,11,.7,.4],[180.4,5.2,1.1,6.4,.42],[188.5,2.2,4.4,2.6,.4],[193,-5.2,6.5,1.5,.34],[198.5,5.6,2.6,2.2,.46],[205.5,-1.9,3.8,1.9,.36],[212,3.9,8,.8,.42],[229,-3.2,4.6,2.8,.38],[241,3.4,6.2,1.2,.42],[255,-6,3,2.2,.34],[268,2,5,2,.36],[284,-3.8,7.5,.9,.42]].flatMap(p=>patch(...p)),
  ...[[[33,-9],[33.7,-6.2],[33.2,-3.4],[34.1,-.6]],[[64,.2],[66.8,.5],[69.5,.1],[73.4,.6],[77,.4]],[[97,7],[96.5,4.6],[97.3,2.2]],[[157,-1.6],[160.5,-1.2],[163.9,-1.7],[168,-1.3]],[[190.6,8.8],[191.3,6.2],[190.9,3.6],[191.8,1.4],[191.4,-1.8],[192.2,-4.2]],[[194,1.6],[197.2,2],[200.5,1.5],[204.8,1.9],[208.6,1.4]],[[209.4,-8.6],[208.8,-5.7],[209.7,-3.1],[209.3,-.9]],[[233,6.9],[232.4,4],[233.3,1.2]],[[249,-1.9],[252.4,-2.3],[256.8,-1.8],[260.1,-2.2]],[[276,7.6],[276.7,4.9],[276.1,2.4]]].flatMap(P=>crack(P))];

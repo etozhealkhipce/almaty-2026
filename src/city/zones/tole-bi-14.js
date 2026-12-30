@@ -12,7 +12,7 @@ const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=(...P)
 const GATE='tole-bi-14 gate',STONE='#cbbcae',gate=(a0,a1,o)=>({ring:flat(strip(a0,a1,-31.9,-46.8)),kind:4,k:10,sd:.7,lv:7,h:23.2,wall:STONE,shape:0,one:GATE,...o});
 export const houses=[
  // north: 165, five storeys of beige slabs with loggias; 171 yellow, 173 pale green, both of two storeys; 173A of three, ochre plaster
- [...at(72,41),SHELL(5,'#b8ab92',{h:16.9,shape:0,plinth:C('#857c70')})],
+ [...at(72,41),SHELL(5,'#968b78',{h:16.9,shape:0,sd:.638,plinth:C('#6b6055')})],
  [...at(195,43),stalin({lv:2,h:7.8,wall:'#dcb04c',roof:'#6a4a38',plinth:'#7d6a4c'})],
  [...at(230.6,41),stalin({lv:2,h:7.8,wall:'#a9d8bb',roof:'#b3b8ba',plinth:'#8b8d86'})],
  [...at(258,53),stalin({lv:3,h:10.8,wall:'#c98f5c',roof:'#8a8c8d',plinth:'#6d5a4c'})],
@@ -46,6 +46,8 @@ export const clear=[strip(54,109,23.6,35.4),strip(186,205,21.6,36),strip(249,270
 
 // ---------------------------------------------------------------- what stands on it
 const TREES=[
+ // old tall elms right behind the kerb before the shops of 165, thick leaning trunks, gaps between them
+ [59.4,18.6,17.5,'street'],[67.8,18.1,19,'street'],[75.6,18.8,16.2,'street'],[84.4,18.2,18.4,'street'],[93.2,18.9,15.8,'street'],[102.6,18.3,18.8,'street'],
  // the corner garden west of Nurmakov
  [147.5,23.4,12.5,'elm'],[153.6,25.6,9,'birch'],[158.4,22.6,14.5,'street'],[162.6,27.2,10,'elm'],[165.8,23,16.5,'street'],[157.2,30.4,8,'birch'],
  // between the troughs before the wooden fence; one leans in the photographs, none is as tall as the next
@@ -69,7 +71,7 @@ export const paint=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hyp
 /** the letter of the bus lane, read by those who ride west (g = -1) or east */
 export const letter=(a,c,g)=>[paint([a,c],[a+3.4*g,c-.6],.22),paint([a,c],[a+3.4*g,c+.6],.22),paint([a+2.3*g,c-.4],[a+2.3*g,c+.4],.3)];
 /** places that were mended, with a seam of tar round them, and cracks */
-export const patch=(a,c,l,w,v)=>[paint([a-l/2,c],[a+l/2,c],w,2,v),...[-1,1].map(s=>paint([a-l/2,c+s*w/2],[a+l/2,c+s*w/2],.05,2,.8)),...[-1,1].map(s=>paint([a+s*l/2,c-w/2],[a+s*l/2,c+w/2],.06,2,.75))];
+export const patch=(a,c,l,w,v)=>[paint([a-l/2,c],[a+l/2,c],w,4,v)];
 export const crack=P=>P.slice(1).map((p,i)=>paint(P[i],p,.045,2,.7));
 export const marks=[...[[22,11.4,3.6,2.1,.32],[47,2.2,6.5,1.1,.42],[63,8.9,2.4,2.6,.3],[88,12.8,8,.9,.4],[101,.4,3.1,1.9,.36],[168,11.8,5.4,1.5,.38],[187,3.1,2.6,2.3,.3],[206,8.4,9.5,.8,.44],[224,.3,3.4,2.2,.34],[243,13.4,2.2,1.8,.42]].flatMap(p=>patch(...p)),
  ...[[[34,14.6],[34.6,11.9],[34,9],[35,6.2]],[[71,4.9],[74.4,5.2],[78,4.7],[82.5,5.3]],[[179,13.9],[179.7,10.8],[179.1,8]],[[215,4.4],[219,4.8],[223.6,4.2],[228,4.9]]].flatMap(crack),
