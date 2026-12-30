@@ -187,6 +187,9 @@ export function buildGround(T,hg,X,Z,ras=null){
  return{sheets:[road.pack('road'),pave.pack('pave'),soft.pack('soft'),aryk.pack('aryk'),water.pack('water'),conc.pack('conc'),paint.pack('paint')].filter(Boolean),beam,edges}}
 // ---------------------------------------------------------------- fences and gates, into the soups of the houses (owner -1 = world heights)
 const SHEET=[[.17,.055,.04],[.08,.17,.11],[.12,.13,.14],[.28,.2,.12],[.1,.14,.22],[.33,.3,.24]],MESH=[.06,.09,.075],WALL=[[.42,.4,.36],[.45,.36,.27],[.36,.35,.33]];
+/** Where the cabinet of a lift gate stands: 1 at the end the map gives, -1 at the other one, 0 nowhere. Streets are often wider here than the map had them, and a gate at the mouth of a yard then stood in a lane; a closed one always stays, it is solid */
+export function gateSide(T,g){if(!g.open)return 1;const ux=Math.cos(g.a)*g.w/2,uz=Math.sin(g.a)*g.w/2,lane=(x,z)=>{for(const l of T.lines){if(l.cls>4)continue;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<l.w/2+.4)return true}}return false};
+ if(lane(g.x,g.z))return 0;return lane(g.x-ux,g.z-uz)?lane(g.x+ux,g.z+uz)?0:-1:1}
 export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)+.13,bars=new Soup();
  // a slab between two points that follows the ground: front, back, top
  const slab=(S,ax,az,bx,bz,y0,y1,w,c,da=0,db=0)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const ex=-(bz-az)/L,ez=(bx-ax)/L,nx=ex*w/2,nz=ez*w/2,ha=y(ax,az)-da,hb=y(bx,bz)-db,U=[0,0,L,0,L,y1-y0,0,y1-y0];
@@ -201,12 +204,12 @@ export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)
    if(f.kind===0||f.kind===3||f.kind===4&&L>1){const q=Math.max(1,Math.round(L/(f.kind===3?4:2.5)));for(let k=0;k<=q;k++)post(ax+(bx-ax)*k/q,az+(bz-az)*k/q,f.kind===3?.75:h+(f.kind===4?.04:-.05),f.kind===4?.09:.07,f.kind===4?[.1,.1,.1]:c,ux,uz)}}}
  for(const g of T.gates){const ux=Math.cos(g.a),uz=Math.sin(g.a),w=g.w,seed=Math.abs(g.x*5.1+g.z*2.7)|0,c=SHEET[seed%6],Y=y(g.x,g.z);
   // a lift gate: a yellow cabinet, and beside it the arm in one straight piece, white and red by turns, with its counterweight behind the hinge; raised it stands almost upright
-  if(g.kind===1){const px=g.x-ux*w/2,pz=g.z-uz*w/2,up=g.open?1.4:0,C=Math.cos(up),S=Math.sin(up),y0=y(px,pz)+.93,ox=-uz*.19,oz=ux*.19;
+  if(g.kind===1){const side=gateSide(T,g);if(!side)continue;const px=g.x-ux*side*w/2,pz=g.z-uz*side*w/2,up=g.open?1.4:0,C=Math.cos(up),S=Math.sin(up),y0=y(px,pz)+.93,vx=ux*side,vz=uz*side,ox=-vz*.19,oz=vx*.19;
    post(px,pz,1.02,.3,[.7,.45,.08],ux,uz);boxAt(met,px,y0+.07,pz,ux,uz,.34,.05,.34,[.09,.09,.09]);
-   const beam=(a,b,h,d,c,ends)=>{const q=(l,v,o)=>[px+ox+ux*(l*C-v*S)-uz*o,y0+l*S+v*C,pz+oz+uz*(l*C-v*S)+ux*o],U=[0,0,b-a,0,b-a,h*2,0,h*2];
-    met.quad(q(a,-h,d),q(b,-h,d),q(b,h,d),q(a,h,d),[-uz,0,ux],U,c);met.quad(q(b,-h,-d),q(a,-h,-d),q(a,h,-d),q(b,h,-d),[uz,0,-ux],U,c);
-    met.quad(q(a,h,d),q(b,h,d),q(b,h,-d),q(a,h,-d),[-ux*S,C,-uz*S],U,c);met.quad(q(a,-h,-d),q(b,-h,-d),q(b,-h,d),q(a,-h,d),[ux*S,-C,uz*S],U,c);
-    if(ends){met.quad(q(b,-h,d),q(b,-h,-d),q(b,h,-d),q(b,h,d),[ux*C,S,uz*C],U,c);met.quad(q(a,-h,-d),q(a,-h,d),q(a,h,d),q(a,h,-d),[-ux*C,-S,-uz*C],U,c)}};
+   const beam=(a,b,h,d,c,ends)=>{const q=(l,v,o)=>[px+ox+vx*(l*C-v*S)-vz*o,y0+l*S+v*C,pz+oz+vz*(l*C-v*S)+vx*o],U=[0,0,b-a,0,b-a,h*2,0,h*2];
+    met.quad(q(a,-h,d),q(b,-h,d),q(b,h,d),q(a,h,d),[-vz,0,vx],U,c);met.quad(q(b,-h,-d),q(a,-h,-d),q(a,h,-d),q(b,h,-d),[vz,0,-vx],U,c);
+    met.quad(q(a,h,d),q(b,h,d),q(b,h,-d),q(a,h,-d),[-vx*S,C,-vz*S],U,c);met.quad(q(a,-h,-d),q(b,-h,-d),q(b,-h,d),q(a,-h,d),[vx*S,-C,vz*S],U,c);
+    if(ends){met.quad(q(b,-h,d),q(b,-h,-d),q(b,h,-d),q(b,h,d),[vx*C,S,vz*C],U,c);met.quad(q(a,-h,-d),q(a,-h,d),q(a,h,d),q(a,h,-d),[-vx*C,-S,-vz*C],U,c)}};
    const n=Math.max(4,Math.round(w/.6));beam(-.42,.02,.08,.045,[.09,.09,.09],true);for(let i=0;i<n;i++)beam(.02+(w-.02)*i/n,.02+(w-.02)*(i+1)/n,.045,.025,i%2?[.5,.03,.02]:[.7,.68,.64],i===n-1);continue}
   if(g.kind===2){const n=Math.max(2,Math.round(w/1.4));for(let i=0;i<=n;i++)post(g.x+ux*(i/n-.5)*w,g.z+uz*(i/n-.5)*w,.75,.12,[.5,.4,.08],ux,uz);continue}
   const h=g.kind===3?1.9:2;for(const s of[-1,1])post(g.x+ux*w/2*s,g.z+uz*w/2*s,h+.15,.14,[.12,.12,.12],ux,uz);
