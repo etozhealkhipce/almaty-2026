@@ -24,6 +24,8 @@ export const inlay=[[0,R(verge(17,262))],[2,R(walk(17,262))],
 const SHOP73=[[21.4,31,11],[36.6,31.1,8],[76.3,31.3,4],[88.6,31.3,0],[97.7,31.4,13],[109.9,31.4,55]],SHOP472=[[204.5,51.8,12],[196,51.8,1],[168.5,51.7,24],[226,51.8,3],[218.5,51.8,30]];
 export const fronts=[...SHOP73,...SHOP472].map(([a,b,k])=>[...at(a,b),k]);
 const box4=(a0,a1,b0,b1)=>R([[a0,b0],[a1,b0],[a1,b1],[a0,b1]]);
+/** the walk along the house as far as the edge of the front garden: the map left half a metre of grass between two kerbs */
+inlay.push([2,box4(14,121.8,24.05,25.15)]);
 /** paving from the walk along the house to every door, from the pavement to the walk, and the strip with the cars before 472 */
 for(const[a,b]of SHOP73)inlay.push([2,box4(a-1.9,a+1.9,27,b-.05)]);
 for(const[a0,a1]of[[20.3,22.4],[75.2,77.3],[86.9,93],[96.4,99],[108.8,111]])inlay.push([2,box4(a0,a1,wn((a0+a1)/2)+WD-.2,25.6)]);
@@ -66,8 +68,8 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WAL
  const arch=(W,u,h,r,w,o,c)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,h+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,r),p(a,r+w),p(b,r+w),p(b,r),[W.nx,0,W.nz],null,c)}},
   disc=(W,u,h,r,o,c)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,h+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,0),p(a,r),p(b,r),p(b,0),[W.nx,0,W.nz],null,c)}};
  /** a tall window: panes in the blue of the sky that get lighter upwards, pale curtains behind some of them */
- const glaze=(W,u,w,h0,h1,n,m,o)=>{const q=(a,b,g0,g1,c)=>S.gl.quad(W.at(a,g0,o),W.at(b,g0,o),W.at(b,g1,o),W.at(a,g1,o),[W.nx,0,W.nz],PANE,c);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=u-w/2+w*i/n,b=a+w/n,g=h0+(h1-h0)*j/m,t=g+(h1-h0)/m,k=(.8+.6*j/m)*(.85+.3*h(u*3+i,j+90)),v=h(u*7+i,91)<.62?.3+.35*h(u+i,92):0,e=i<n/2?a+(b-a)*v:b-(b-a)*v,c=[.03*k,.085*k,.17*k],d=[.36,.35,.34];if(!v)q(a,b,g,t,c);else if(i<n/2){q(a,e,g,t,d);q(e,b,g,t,c)}else{q(a,e,g,t,c);q(e,b,g,t,d)}}},
-  head=(W,u,g,r,o)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,g+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8,k=1.35+.2*h(u,j+93);S.gl.quad(p(a,0),p(a,r),p(b,r),p(b,0),[W.nx,0,W.nz],PANE,[.03*k,.085*k,.17*k])}},
+ const glaze=(W,u,w,h0,h1,n,m,o)=>{const q=(a,b,g0,g1,c)=>S.gl.quad(W.at(a,g0,o),W.at(b,g0,o),W.at(b,g1,o),W.at(a,g1,o),[W.nx,0,W.nz],PANE,c);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=u-w/2+w*i/n,b=a+w/n,g=h0+(h1-h0)*j/m,t=g+(h1-h0)/m,k=(.8+.6*j/m)*(.85+.3*h(u*3+i,j+90)),v=h(u*7+i,91)<.62?.3+.35*h(u+i,92):0,e=i<n/2?a+(b-a)*v:b-(b-a)*v,c=[.03*k,.052*k,.085*k],d=[.36,.35,.34];if(!v)q(a,b,g,t,c);else if(i<n/2){q(a,e,g,t,d);q(e,b,g,t,c)}else{q(a,e,g,t,c);q(e,b,g,t,d)}}},
+  head=(W,u,g,r,o)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,g+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8,k=1.35+.2*h(u,j+93);S.gl.quad(p(a,0),p(a,r),p(b,r),p(b,0),[W.nx,0,W.nz],PANE,[.03*k,.052*k,.085*k])}},
   /** the thickness of an arch: its inner and outer edge from the wall to the front */
   rim=(W,u,g,r,w,o0,o1,c)=>{const p=(k,q,o)=>W.at(u+Math.cos(k)*q,g+Math.sin(k)*q,o),tx=W.nz,tz=-W.nx;for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8,m=(a+b)/2,N=s=>[tx*Math.cos(m)*s,Math.sin(m)*s,tz*Math.cos(m)*s];S.trim.quad(p(a,r+w,o1),p(a,r+w,o0),p(b,r+w,o0),p(b,r+w,o1),N(1),null,c);S.trim.quad(p(a,r,o0),p(a,r,o1),p(b,r,o1),p(b,r,o0),N(-1),null,c)}};
  // ---- 73: a white belt over the ground floor and a cornice, white balconies on the two upper floors
