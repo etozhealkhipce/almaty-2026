@@ -10,7 +10,8 @@ const paint=()=>{const l=d.documentElement.lang;d.title={ru:'Алматы на �
 window.setLang=v=>{if(!ok(v)||v===d.documentElement.lang)return;d.documentElement.lang=v;try{localStorage.setItem(K,v)}catch{}paint();dispatchEvent(new Event('lang'))};
 d.addEventListener('DOMContentLoaded',()=>{paint();for(const b of d.querySelectorAll('[data-lang]'))b.onclick=()=>window.setLang(b.dataset.lang)})}</script>
 <link rel="stylesheet" href="/src/ui/tokens.css">
-<style>*{box-sizing:border-box;touch-action:none}
+<style>*{box-sizing:border-box}
+canvas,#gl{touch-action:none}
 html,body{margin:0;height:100%;font-family:var(--font);color:var(--paper);background:#24362f}
 .is-pc,.is-pc body{overflow:hidden;-webkit-user-select:none;user-select:none}
 ::selection{background:var(--green);color:var(--white)}

@@ -12,6 +12,10 @@ export function createTouch(ctx){
 
  function btn(name,label){const b=document.createElement('button');b.className='tbtn';b.setAttribute('data-touch',name);b.textContent=label;return b}
 
+ function updateLabels(){
+  gas.textContent=t('ехать');brake.textContent=t('тормоз');jump.textContent=t('прыжок');menu.textContent=t('меню');map.textContent=t('карта');
+ }
+
  function update(){
   const rect=steer.getBoundingClientRect();sx=rect.left+rect.width/2;sy=rect.top+rect.height/2;sRadius=Math.min(rect.width,rect.height)/2*.65;
  }
@@ -27,8 +31,8 @@ export function createTouch(ctx){
   if(name==='gas'){input.press('KeyW');el.classList.add('on')}
   else if(name==='brake'){input.press('KeyS');el.classList.add('on')}
   else if(name==='jump'){input.hop=true;el.classList.add('on');setTimeout(()=>{input.hop=false;el.classList.remove('on')},100)}
-  else if(name==='menu'){input.press('Escape');el.classList.add('on');setTimeout(()=>el.classList.remove('on'),150)}
-  else if(name==='map'){input.press('KeyM');el.classList.add('on');setTimeout(()=>el.classList.remove('on'),150)}
+  else if(name==='menu'){input.press('Escape');el.classList.add('on');setTimeout(()=>{input.release('Escape');el.classList.remove('on')},150)}
+  else if(name==='map'){input.press('KeyM');el.classList.add('on');setTimeout(()=>{input.release('KeyM');el.classList.remove('on')},150)}
   else if(name==='steer'){stickId=id;el.classList.add('on')}
  }
 
@@ -41,7 +45,7 @@ export function createTouch(ctx){
    if(d<2){input.steer=0;input.mx=0;input.mz=0;stick.style.transform='translate(0,0)';return}
    const a=Math.atan2(dx,dy),r=Math.min(d,sRadius),px=Math.sin(a)*r,py=Math.cos(a)*r;
    stick.style.transform=`translate(${px}px,${py}px)`;
-   const strength=Math.min(d/sRadius,1);input.steer=-Math.sin(a)*strength;input.mx=-Math.sin(a)*strength;input.mz=Math.cos(a)*strength;
+   const strength=Math.min(d/sRadius,1);input.steer=-Math.sin(a)*strength;input.mx=Math.sin(a)*strength;input.mz=Math.cos(a)*strength;
   }else if(id===lookId){
    const dx=e.clientX-state.x,dy=e.clientY-state.y;
    if(Math.abs(dx)>0||Math.abs(dy)>0)input.look(dx,dy);
@@ -55,8 +59,8 @@ export function createTouch(ctx){
   active.delete(id);
 
   const name=state.el.dataset.touch;
-  if(name==='gas'){input.press('KeyW',false);state.el.classList.remove('on')}
-  else if(name==='brake'){input.press('KeyS',false);state.el.classList.remove('on')}
+  if(name==='gas'){input.release('KeyW');state.el.classList.remove('on')}
+  else if(name==='brake'){input.release('KeyS');state.el.classList.remove('on')}
   else if(name==='steer'&&id===stickId){stickId=null;input.steer=0;input.mx=0;input.mz=0;stick.style.transform='translate(0,0)';state.el.classList.remove('on')}
   if(id===lookId)lookId=null;
  }
@@ -71,4 +75,4 @@ export function createTouch(ctx){
  const lookArea=document.createElement('div');lookArea.className='tlook';root.appendChild(lookArea);
  lookArea.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();lookId=e.pointerId;active.set(e.pointerId,{el:lookArea,x:e.clientX,y:e.clientY});try{lookArea.setPointerCapture(e.pointerId)}catch{}});
 
- return{root,update}}
+ return{root,update,updateLabels}}
