@@ -891,6 +891,18 @@ export function laneBoard(q,{w=2.8,h=1.7,h0=2,g=-1,legs=.9}={}){
  arrow(-w*.24,-1);arrow(w*.24,1);
  for(let k=0;k<4;k++)f([[-.035,-.48+k*.26],[.035,-.48+k*.26],[.035,-.36+k*.26],[-.035,-.36+k*.26]],ivory);
 }
+// ---- parts met first on Karasai batyr west of Baitursynov
+/** the white board before a crossing with the names of the next streets, on two legs: rows of [arrow, name], arrow '↑' ahead or '↔' to both sides, names in capitals. Seen from u*g */
+export function namesBoard(q,rows,{g=-1,w=3.1,foot=2.1,row=.62}={}){
+ if(!q)return;const S=q.S,h=rows.length*row+.16,{f,text}=boardFace(q,g),K=[.03,.032,.036];
+ for(const s of[-1,1]){q.rod(S.met,[-g*.02,s*w*.2,-.2],[-g*.02,s*w*.2,foot+h*.6],.045,STEEL);q.post(0,s*w*.2,.1)}
+ q.B(S.met,0,0,foot+h/2,.07,h,w,WHITE,true);q.B(S.met,-g*.03,0,foot+h/2,.04,h-.04,w-.04,[.33,.34,.34],true);
+ const tip=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),p=(e,v)=>[x+e*c-v*s,y+e*s+v*c];f([p(0,-.1),p(.17,0),p(0,.1)],K,2)},bar=(x0,x1,y0,y1)=>f([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],K,2);
+ rows.forEach(([arrow,name],i)=>{const y=foot+h-.08-(i+.5)*row,e=w/2-.3;
+  if(arrow==='↑'){bar(-e-.03,-e+.03,y-.2,y+.04);tip(-e,y+.03,Math.PI/2);text(name,.22,y,Math.min(.27,(w-.9)/(name.length*.86)),K)}
+  else{for(const s of[-1,1]){bar(Math.min(s*(e-.14),s*(e+.02)),Math.max(s*(e-.14),s*(e+.02)),y-.03,y+.03);tip(s*(e+.01),y,s>0?0:Math.PI)}text(name,0,y,Math.min(.27,(w-1.3)/(name.length*.86)),K)}
+  if(i)bar(-w/2+.05,w/2-.05,y+row/2-.012,y+row/2+.012)});
+}
 // ---- parts met first on Abai between Chaikovsky and Seifullin: what the renewal of 2026 hangs on an old front
 /** an open balcony with a black rail and the glazed door behind it: u = its middle, h = floor of the storey over the floor of the house, l wide, d deep */
 export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,.023,.025],glass=[.075,.1,.125]}={}){
@@ -904,16 +916,4 @@ export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,
 /** the black basket that hides an air conditioner */
 export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
  W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
-}
-// ---- parts met first on Karasai batyr west of Baitursynov
-/** the white board before a crossing with the names of the next streets, on two legs: rows of [arrow, name], arrow '↑' ahead or '↔' to both sides, names in capitals. Seen from u*g */
-export function namesBoard(q,rows,{g=-1,w=3.1,foot=2.1,row=.62}={}){
- if(!q)return;const S=q.S,h=rows.length*row+.16,{f,text}=boardFace(q,g),K=[.03,.032,.036];
- for(const s of[-1,1]){q.rod(S.met,[-g*.02,s*w*.2,-.2],[-g*.02,s*w*.2,foot+h*.6],.045,STEEL);q.post(0,s*w*.2,.1)}
- q.B(S.met,0,0,foot+h/2,.07,h,w,WHITE,true);q.B(S.met,-g*.03,0,foot+h/2,.04,h-.04,w-.04,[.33,.34,.34],true);
- const tip=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),p=(e,v)=>[x+e*c-v*s,y+e*s+v*c];f([p(0,-.1),p(.17,0),p(0,.1)],K,2)},bar=(x0,x1,y0,y1)=>f([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],K,2);
- rows.forEach(([arrow,name],i)=>{const y=foot+h-.08-(i+.5)*row,e=w/2-.3;
-  if(arrow==='↑'){bar(-e-.03,-e+.03,y-.2,y+.04);tip(-e,y+.03,Math.PI/2);text(name,.22,y,Math.min(.27,(w-.9)/(name.length*.86)),K)}
-  else{for(const s of[-1,1]){bar(Math.min(s*(e-.14),s*(e+.02)),Math.max(s*(e-.14),s*(e+.02)),y-.03,y+.03);tip(s*(e+.01),y,s>0?0:Math.PI)}text(name,0,y,Math.min(.27,(w-1.3)/(name.length*.86)),K)}
-  if(i)bar(-w/2+.05,w/2-.05,y+row/2-.012,y+row/2+.012)});
 }
