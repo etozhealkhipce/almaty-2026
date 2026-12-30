@@ -1,2 +1,6 @@
 // Zone sayran: lake Sayran and the coach station. How to fill it: README.md here.
-export default {id:'sayran',box:[-8200,-600,-5600,3200]};
+export default {id:'sayran',box:[-9000,-600,-5600,3200],
+ paving:[
+  /* Tole bi between Ozal and Brusilovsky: grey, the pavements there are old asphalt */{o:[-5868,946],u:[-.98877,.14947],a:[5,346],b:[-16,62],band:[300,301]},
+  /* Tole bi west of Otarskaya: worn grey, without the red belts */{o:[-8409,1681],u:[-.95347,.30145],a:[8,441],b:[-36,49],band:[900,901]}],
+ load:()=>import('./sayran.data.js')};

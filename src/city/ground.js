@@ -166,7 +166,7 @@ export function buildGround(T,hg,X,Z,ras=null){
      else if(join&&cu===1&&cv===1){
       // Retain the fill directly under the road edge, without a concrete lip across the opening.
       wall(0,Math.min(gu-.4,u[1]-.1),Math.min(gv-.4,v[1]-.1),u[1],v[1],true);
-     }else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
+     }else{const ph=low?.17:s.rail??.85/* a zone draws railings on a low kerb */,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
       if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
       wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov);
       if(u===first&&k===0&&(t0>0||s.landing===i-1))end(u,wu,hu,-1);
