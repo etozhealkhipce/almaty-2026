@@ -2,7 +2,7 @@
 // so a glazed balcony costs 10 triangles instead of 60 and no two are alike.
 // uv: x = 256 x (2 x kind + side) + 250 x part of the width, y = 8 x (32 x width in 20 cm + seed 0…31) + metres up. Colour = parapet, door or case.
 import * as THREE from 'three';import {NOISE} from './util.js';import {relief} from './facade.js';import {uNear} from './props-paint.js';
-export const BIT={glazed:0,open:1,ac:2,door:3,garage:4,loggia:5,long:6,modern:7,baluster:8,stall:9,board:10,sheet:11,brick:12,wood:13,panel:14,slate:15,gate:16,vine:17,shed:18,veranda:19,under:20};
+export const BIT={glazed:0,open:1,ac:2,door:3,garage:4,loggia:5,long:6,modern:7,baluster:8,stall:9,board:10,sheet:11,brick:12,wood:13,panel:14,slate:15,gate:16,vine:17,shed:18,veranda:19,under:20,plaster:21};
 /** e: wall as in buildings.js (A start, t along, N out). x = middle along the wall, y = bottom, D = how far it stands out; faces: 1 top, 2 bottom */
 export function bit(G,e,x,y,w,h,D,col,kind,seed=0,faces=2,z0=0){const P=(i,j,k)=>[e.A[0]+e.t[0]*(x+i*w/2)+e.N[0]*(z0+k*D),y+j*h,e.A[1]+e.t[1]*(x+i*w/2)+e.N[1]*(z0+k*D)],N=[e.N[0],0,e.N[1]],T=[e.t[0],0,e.t[1]],s=Math.floor(seed*31.99);
  const uv=(side,w)=>{const q=Math.max(1,Math.min(250,Math.round(w*5))),u=256*(2*kind+side),v=8*(32*q+s);return[u,v,u+250,v,u+250,v+h,u,v+h]};
@@ -58,6 +58,13 @@ const BITS=`
  else if(k==8){/* balusters with the shade behind them */float p=.2,u=abs(fract(x/p)-.5)*p,v=(y-.18)/.72;float bl=.045+.03*sin(clamp(v,0.,1.)*6.28-1.2);vec3 sh=vec3(.1,.095,.085);col=mix(sh,col*(.8+.25*st),max(LB(u-bl),max(step(y,.17),step(.9,y))));col=mix(col,diffuseColor.rgb*(.8+.25*st),LB(e-.07));col*=1.-.35*LB(abs(y-.9)-.015);}
  else if(k==9){/* shutter of a container stall */col*=.75+.3*st;float u=fract(y/.09);col*=1.-.3*step(.75,u)*fade;col*=1.-.5*LB(e-.04);}
  else if(k==10){/* board with papers */col*=.8+.3*st;vec2 u=vec2(x/.24,y/.32),i=floor(u),f=fract(u);float pa=step(.3,h21(i+cs))*step(.08,f.x)*step(.08,f.y);col=mix(col,vec3(.62,.6,.5)*(.75+.3*step(.4,fract(f.y*7.)))*mix(vec3(1.),vec3(1.05,.9,.55),step(.7,h21(i+3.))),pa*step(.12,e)*step(.14,y));}
+ else if(k==21){/* a wall of painted plaster in the open: bleached by the sun, water runs from its top, splashes and dust at the foot, a place mended with another mix, a crack, the grey render where the paint has come off */
+  float m=h21(vec2(z0*.37,cs)),b=fbm(vec2(x*.7+sd*60.,y*.8+m*30.)),g=vn(vec2(x,y)*46.)*smoothstep(.02,.004,aa);vec3 c2=col*(.93+.14*m)*(.78+.42*b)*(.95+.1*g);c2=mix(c2,vec3(dot(c2,vec3(.33)))*vec3(1.12,1.05,.92),.55*smoothstep(.45,.68,fbm(vec2(x*.45+m*50.,y*.6))));
+  vec2 q=vec2(x-w*(.2+.6*fract(m*7.)),y-.6-1.1*fract(m*19.));float pt=max(abs(q.x)-.25-.6*fract(m*31.),abs(q.y)-.2-.35*fract(m*43.))+.07*(vn(vec2(x,y)*6.)-.5);if(m>.45)c2*=1.-(.13-.24*step(.72,m))*LB(pt);
+  float ru=smoothstep(.5,.8,vn(vec2(x*7.+sd*90.,y*.22+m*9.)))*smoothstep(.2,2.3,y)*(.4+.6*fbm(vec2(x*1.3,m*20.)));c2=mix(c2,vec3(.13,.11,.085),.7*ru);
+  float ft=smoothstep(.75,.0,y+.5*(vn(vec2(x*2.6+sd*31.,y*2.))-.5));c2=mix(c2,vec3(.13,.105,.08),.7*ft);
+  float cx=x-w*(.15+.7*fract(m*61.))-.16*sin(y*2.3+m*40.)-.05*sin(y*9.+m*70.)-.015*sin(y*31.),cl=(1.-smoothstep(.0015,.004+px.x,abs(cx)))*min(1.,.006/px.x)*step(.35,m)*smoothstep(.1,.4,y-1.6*fract(m*5.));c2*=1.-.6*cl;
+  float of=smoothstep(.70,.725,fbm(vec2(x*3.1+m*80.,y*3.4))+.13*smoothstep(.5,.0,y))*step(.6,w);c2=mix(c2,vec3(.34,.32,.285)*(.8+.3*g),of*.85);bP=vec2(x,y);bH=(-.004*of+.0012*g)*uRel;col=c2;}
  else if(k>10&&k!=17){y-=.25;/* fences and sheds have a hand of their height in the ground */
   /* the bays of src/city/bays.js: number, width, metres from its start. Where the pieces of props-near.js stand (side) the flat bay goes */float BW=k==12?3.2:k==15?2.1:k==16?(w>2.4?w*.5:w):2.5,bn=max(1.,floor(w/BW+.5)),bi=min(floor(s*bn),bn-1.),bw=w/bn,bx=x-bi*bw,bv=floor(fract((bi+.5)*.41421+sd*5.17)*3.);if(side&&k<17){float cx=vVB.x+((bi+.5)/bn-s)*w;if(cx*cx+vVB.z*vVB.z<uNear*uNear)discard;}float dirt=smoothstep(.55,.0,y)*(.5+.5*vn(vec2(x*2.1,sd*31.)));
   if(k==11){/* profiled sheet: painted, zinc, sometimes laid flat, with screws, dents and rust */bool lay=fract(sd*9.7)>.88;float p=fract(sd*5.3)<.6?.2:.11,u=fract((lay?y:x)/p),tn=h21(vec2(floor((lay?y/.9:x/1.12)),cs+z0));vec3 c2=col*(.86+.24*tn);
