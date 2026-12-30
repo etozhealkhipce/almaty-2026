@@ -25,7 +25,14 @@ export function medlift(K){const R=ROPES.find(r=>r.id==='medeu'),e=R.ends[0],P=R
  T(-1,-33,.5,()=>{const W=4.4;K.box(ORG,-W,0,-3.6,W,5.6,3.6,'b');for(const s of[0,PI])K.at(0,0,0,s,()=>{for(const u of[-3,-.6,1.8])K.sash(u,3,1.1,1.9,-3.65,{m:DRK,g:pane(K),cols:1,fw:.08});K.sash(-1,.05,2,2.2,-3.65,{m:DRK,g:pane(K),cols:2,fw:.08})});const V=[];for(let i=0;i<20;i++){const t=i*2*PI/20,k=1+.13*sin(t*3+.6);V.push([cos(t)*6.1*k,sin(t)*5*k])}K.prism(GRN,ring(V),5.6,6.3)});
  for(const[x,z]of[[20,8],[22,3],[-6,-44],[-14,-40]])K.at(0,Y-K.gnd(x,z)-.1,0,0,()=>{juniper(K,x,z,1.9,.4)});
  // ---- the stairs down to the car park, cheeks of the same stone
- const S=[[25.2,2],[31,-13.5]];K.steps(CONC,S[1],S[0],Y,16,.16,.34,{mc:STN,cheek:.5});
+ const S=[[25.2,2],[31,-13.5]];{const[A,B]=S,h=.16,d=.34,dx=A[0]-B[0],dz=A[1]-B[1],l=hypot(dx,dz),tx=dx/l,tz=dz/l,g=(u,z)=>K.gnd(B[0]+tx*u-tz*z,B[1]+tz*u+tx*z)-Y;
+let n=16;for(let k=0;k<3;k++)n=max(8,Math.min(40,Math.round(-g(l/2,n*d)/h)));
+K.steps(CONC,B,A,Y,n,h,d,{cheek:0});
+/* cheeks: sloped top along the flight, the foot follows the lawn under it */
+K.on(B,A,Y,()=>{const c=.5,t=z=>.12-h*z/d,N=n*2;for(const[x0,sg]of[[-c,1],[l,1]]){const x1=x0+c,Z=j=>j*n*d/N,bt=j=>Math.min(g(x0,Z(j)),g(x1,Z(j)),t(Z(j))-.3)-.35;for(let j=0;j<N;j++){const z0=Z(j),z1=Z(j+1),b0=bt(j),b1=bt(j+1);
+K.quad(STN,[x0,t(z0),z0],[x0,t(z1),z1],[x1,t(z1),z1],[x1,t(z0),z0]);
+for(const[x,o]of[[x0,-1],[x1,1]]){const P=[[x,b0,z0],[x,t(z0),z0],[x,t(z1),z1],[x,b1,z1]];K.quad(STN,...(o>0?P:P.reverse()))}}
+const zn=n*d,bn=bt(N);K.quad(STN,[x0,bn,zn],[x1,bn,zn],[x1,t(zn),zn],[x0,t(zn),zn]);K.quad(STN,[x1,bt(0),0],[x0,bt(0),0],[x0,t(0),0],[x1,t(0),0])}})}
  for(const[x,z]of[[10,30],[26,22],[-20,30],[-44,14]]){const y=K.gnd(x,z);K.lathe(FRM,x,z,[[.09,y],[.06,y+5]],8);K.ball(mat('plaster','#f4efe2','lamp'),x,y+5.2,z,.28,10)}void bench;void urn;void max}
 /** upper ends of the lifts on the mountain: only the hood and its platform */
 export const lifttop=(id,o={})=>K=>{const R=ROPES.find(r=>r.id===id),n=R.P.length,P=R.P[n-1],q=R.P[n-2],e=R.ends[1],ry=atan2(P[0]-q[0],P[1]-q[1]);K.at(0,K.gnd(0,0)+.14,0,ry,()=>{K.box(CONC,-5,-7,-9,5,.02,11,'b');hood(K,{r:e[2],gap:R.gap,low:true,z0:-8,z1:7,W:8,H:2.6,...o});hut(K,-6.5,0,PI/2)})};
