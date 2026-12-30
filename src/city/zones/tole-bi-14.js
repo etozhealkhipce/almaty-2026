@@ -3,7 +3,7 @@
 // Written by a = metres west of Isaev along the street and c = metres north of the southern half of the road (its kerbs lie at c = -3.2 and 15.4 in the east, -4.8 and 16.7 in the west): at(a, c). Format: README.md here.
 // On no picture: houses 150 and 152 behind the trees but for the west end of 152, the yards, the place of the next masts of the power line. Signs carry the general words of the game. The upper storeys of the arcade before 171 are read from two frames.
 import {S as SHELL} from './kit.js';import {C,r2,PALE,DARK,STEEL} from './republic-parts.js';
-import {five,stalin,door,board,walls,shopSigns,showcase,displayWindow,sign,streetObjects,roadSign,crossingArm,arcadeWall,pickets,planter,globeFence,pylon} from './street-kit.js';
+import {five,stalin,door,board,walls,shopSigns,showcase,displayWindow,sign,streetObjects,roadSign,crossingArm,arcadeWall,pickets,planter,globeFence,pylon,balconyColumns} from './street-kit.js';
 const A=[-3660,731],U=[-.99519,.0977],N=[-.0977,-.99519],WEST=264.4,EAST=84.4,NORTH=354.4;
 export const at=(a,c)=>r2([A[0]+U[0]*a+N[0]*c,A[1]+U[1]*a+N[1]*c]);
 const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=(...P)=>P.map(p=>at(...p)),flat=P=>P.flat();
@@ -13,15 +13,15 @@ const GATE='tole-bi-14 gate',STONE='#cbbcae',gate=(a0,a1,o)=>({ring:flat(strip(a
 export const houses=[
  // north: 165, five storeys of beige slabs with loggias; 171 yellow, 173 pale green, both of two storeys; 173A of three, ochre plaster
  [...at(72,41),SHELL(5,'#b8ab92',{h:16.9,shape:0,plinth:C('#857c70')})],
- [...at(195,43),stalin({lv:2,h:7.8,wall:'#dcb04c',roof:'#6a4a38',plinth:'#7d6a4c'})],
+ [...at(195,43),stalin({lv:2,h:7.8,wall:'#bf9f5e',roof:'#6a4a38',plinth:'#64533f'})],
  [...at(230.6,41),stalin({lv:2,h:7.8,wall:'#a9d8bb',roof:'#b3b8ba',plinth:'#8b8d86'})],
- [...at(258,53),stalin({lv:3,h:10.8,wall:'#c98f5c',roof:'#8a8c8d',plinth:'#6d5a4c'})],
+ [...at(258,53),stalin({lv:3,h:10.8,wall:'#b0825f',roof:'#8a8c8d',plinth:'#5c4a3b'})],
  // south: long slabs; 156 of seven storeys, white stone; the house over Aitiev is built below; 160 goes on to the west
  [...at(97,-36),five('panel',{wall:'#c9c5ba',sd:.8})],[...at(30,-42),five('panel',{wall:'#b9b0a1',sd:.6})],
- [...at(210,-37),SHELL(7,'#d8d3c8',{h:23.2,shape:0})],[...at(286,-39),{gone:true}],[...at(360,-37),{lv:7,kind:3,k:12,sd:.4,wall:'#aaa498',h:23.2,shape:0,shops:2}]];
+ [...at(210,-37),SHELL(7,'#e9e4d8',{h:23.2,shape:0,balconies:false,plinth:C('#6f6a60')})],[...at(286,-39),{gone:true}],[...at(360,-37),{lv:7,kind:3,k:12,sd:.4,wall:'#aaa498',h:23.2,shape:0,shops:2}]];
 export const build=[
  // the house over Aitiev: six storeys over two passages, the western part stands on the ground
- gate(281.8,291.1),gate(269.5,281.9,{min:6.2}),gate(269.5,271,{k:15,lv:1,h:6.3,sd:.3}),gate(275.6,278,{k:15,lv:1,h:6.3,sd:.3}),
+ gate(281.8,291.1),gate(269.5,281.9,{min:6.2}),gate(269.5,271,{k:15,lv:1,h:6.3,sd:.3}),gate(276,277.6,{k:15,lv:1,h:6.3,sd:.3}),
  // the porch of 165
  {ring:flat(strip(49.4,55,30.2,36.3)),kind:4,k:8,sd:.4,lv:1,h:4.1,wall:'#c4b796',shape:0,roof:'#77736a'}];
 const w165=a=>35.4+(a-21.4)*.004;
@@ -32,16 +32,18 @@ export const fronts=[[66.5,0],[80,58],[94.5,11],[103.6,1]].map(([a,k])=>door(at(
 export const wide=[[at(176.6,-2.2),at(212.3,-2.4),at(212,-5.28),at(177.4,-5.1)]];
 /** no ditch on any picture: trees stand in a strip of soil behind the kerb */
 export const lawn=[strip(3,128,14.8,18.4),strip(3,128,-6.4,-2.6),strip(150,232,-6.2,-2),strip(238,259,-6.6,-2.4),strip(272,278.6,-34.5,-16),strip(279.4,286,-34.5,-15)];
+/** a strip of dry soil grass with a wavy edge, close in colour to the dry lawn beside it */
+const soil=(a0,a1,c0,c1)=>{const n=6,lo=[],hi=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;lo.push(at(a,c0+.28*Math.sin(i*2.3+a0)));hi.push(at(a,c1+.28*Math.sin(i*1.7+a0+1.4)))}return[0,[...lo,...hi.reverse()],[76,63,38,104]]};
 export const inlay=[
  // before the shops of 165, with the walk to its porch
  [2,[at(55,23.3),at(108,23.5),at(108,35.68),at(55,35.48)]],
- // strips of soil along the kerb in the west, open at the crossing and at the drive
- [0,strip(217.4,243,16.5,18.1)],[0,strip(249.6,256.6,17.1,18.7)],[0,strip(263.4,272.6,17.1,18.7)],
+ // strips of dry soil along the kerb in the west, open at the crossing and at the drive
+ soil(217.4,243,16.5,18.1),soil(249.6,256.6,17.1,18.7),soil(263.4,272.6,17.1,18.7),
  // walks to the doors of 171, 173 and 173A
  [2,[at(201.7,21),at(204.1,21),at(204.1,36.25),at(193,36.25),at(193,33.6),at(201.7,33.6)]],[2,strip(220.6,224.6,21.1,33.1)],
  [2,[at(264.6,21.6),at(267.6,21.6),at(269.4,30),at(269.4,36),at(250.6,35.7),at(250.6,30.4),at(264.6,30.4)]],
  // through the house over Aitiev
- [2,strip(271.1,275.5,-31.5,-47.4),null,true],[2,strip(278.1,281.7,-31.5,-47.4),null,true]];
+ [2,strip(271.1,276,-31.5,-47.4),null,true],[2,strip(277.6,281.7,-31.5,-47.4),null,true]];
 export const clear=[strip(54,109,23.6,35.4),strip(186,205,21.6,36),strip(249,270,29,36),strip(219.6,225.6,21,33),strip(270,284.6,-31.8,-22),strip(123.6,131.9,-30,-12.5)];
 
 // ---------------------------------------------------------------- what stands on it
@@ -84,6 +86,10 @@ const RED=[.24,.03,.025],GREEN=[.02,.17,.09],YELLOW=[.48,.33,.045],WINE=[.2,.025
 export function draw(kit){
  const{S,X,Z,here,y,rod,wire}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U);
  const bay=(W,k)=>{const n=Math.floor((W.L-.9)/3);return .45+(k+.5)*(W.L-.9)/n};
+ /** narrow runs of rain from the top of a wall, deeper towards the cornice */
+ const runs=(W,top,list,col)=>{for(const[u,w,l]of list)S.trim.quad(W.at(u-w/2,top-l,.025),W.at(u+w/2,top-l,.025),W.at(u+w/2,top,.025),W.at(u-w/2,top,.025),[W.nx,0,W.nz],null,col)};
+ /** a stone face with joints and dirt: colour linear, dirt 0…255 (higher = darker at the foot) */
+ const slab=(P,n,c,dirt)=>S.slab.face(P,n,P.map((_,i)=>[...c.map(v=>Math.round(v*255)),Array.isArray(dirt)?dirt[i]:dirt]),P.map(p=>[p[0]+p[2],p[1]]));
  /** a dark window with a round head and a frame of brown wood */
  const arched=(W,u,h,w,hh)=>{const p=(k,q,o)=>W.at(u+Math.cos(k)*q,h+hh+Math.sin(k)*q,o),n=[W.nx,0,W.nz],r=w/2;W.B(S.met,u,h+hh/2,.05,w+.24,hh,.14,BRONZE);W.B(S.met,u,h+hh/2,.09,w-.1,hh-.1,.1,[.05,.06,.075]);
   for(let j=0;j<6;j++){const a=j*Math.PI/6,b=a+Math.PI/6;S.met.quad(p(a,r-.05,.14),p(b,r-.05,.14),p(b,0,.14),p(a,0,.14),n,null,[.05,.06,.075]);S.met.quad(p(a,r-.05,.15),p(a,r+.13,.15),p(b,r+.13,.15),p(b,r-.05,.15),n,null,BRONZE)}W.B(S.met,u,h+hh/2+.2,.16,.07,hh+.5,.03,BRONZE);W.B(S.met,u,h+hh,.16,w,.07,.03,BRONZE)};
@@ -97,7 +103,7 @@ export function draw(kit){
   for(const h of[.12,.86]){q.B(S.trim,1.7,-2.4,h,1.5,.14,.22,CREAM);q.B(S.trim,2.5,0,h,.22,.14,4.8,CREAM)}for(let k=0;k<5;k++)q.B(S.trim,1.1+k*.3,-2.4,.5,.12,.62,.12,CREAM);for(let k=0;k<14;k++)q.B(S.trim,2.5,-2.1+k*.33,.5,.12,.62,.12,CREAM)}
   const W=wall('porch');if(W)W.B(S.trim,W.L/2,3.9,.1,W.L+.3,.3,.24,CREAM.map(v=>v*.85))}
  // ---- 171: windows with round heads above, a brown roof over the ground floor
- {const W=wall('h171');if(W){const n=Math.floor((W.L-.9)/3);for(let k=0;k<n;k++)arched(W,bay(W,k),4.35,1.55,1.25);for(let k=0;k<4;k++){const l=(W.L-1)/4;S.trim.quad(W.at(.5+k*l,3.05,1.3),W.at(.5+(k+1)*l,3.05,1.3),W.at(.5+(k+1)*l,3.75,.06),W.at(.5+k*l,3.75,.06),[W.nx*.5,.86,W.nz*.5],null,[.13,.045,.035].map(v=>v*(1+k%2*.25)));W.B(S.met,.5+(k+.5)*l,2.98,1.28,l,.2,.05,WINE)}W.B(S.trim,W.L/2,7.5,.1,W.L+.2,.26,.24,C('#e6cf94'))}}
+ {const W=wall('h171');if(W){const n=Math.floor((W.L-.9)/3);for(let k=0;k<n;k++)arched(W,bay(W,k),4.35,1.55,1.25);for(let k=0;k<4;k++){const l=(W.L-1)/4;S.trim.quad(W.at(.5+k*l,3.05,1.3),W.at(.5+(k+1)*l,3.05,1.3),W.at(.5+(k+1)*l,3.75,.06),W.at(.5+k*l,3.75,.06),[W.nx*.5,.86,W.nz*.5],null,[.13,.045,.035].map(v=>v*(1+k%2*.25)));W.B(S.met,.5+(k+.5)*l,2.98,1.28,l,.2,.05,WINE)}W.B(S.trim,W.L/2,7.5,.1,W.L+.2,.26,.24,C('#e6cf94'));runs(W,7.4,[[2.2,.18,1.6],[5.8,.26,2.4],[9.1,.14,1.2],[12.8,.22,2.0],[16.4,.12,1.7],[19.5,.24,2.5],[22.4,.16,1.3]],C('#9f8350'))}}
  // ---- the arcade before it: two walls of grey concrete under a roof that falls to the east
  {const q=place(193,27);if(q){const top=u=>4.7+u*.42,low=[[-3.1,0,1.5,.8],[-1,0,1.5,.8],[1.1,0,1.5,.8],[3.2,0,1.5,.8]],high=[[3.35,3.05,4.75,.75],[1.45,3.05,4.1,.68],[-.2,3.05,3.55,.45]];
   for(const v of[-2.65,2.65])arcadeWall(q,-4.5,4.5,v,.3,top,[...low,...high],CONCRETE);q.B(S.trim,0,0,2.8,9,.16,5.2,CONCRETE.map(v=>v*.8));
@@ -121,13 +127,20 @@ export function draw(kit){
   for(const l of[1,2]){const v=.7+l*3.27;W.B(S.trim,W.L/2,v-.1,.65,3.1,.16,1.3,PALE.map(c=>c*.8));if(l===1){W.B(S.met,W.L/2,v+.45,1.24,3.1,.9,.06,C('#8a7a5c'));for(const e of[-1.52,1.52])W.B(S.met,W.L/2+e,v+.45,.65,.06,.9,1.2,C('#8a7a5c'))}
    else{W.B(S.trim,W.L/2,v+.45,.65,3.1,.95,1.26,PALE);showcase(kit,W,W.L/2,3,{bottom:v+.92,top:v+2.3,depth:1.24});for(const e of[-1.5,-.5,.5,1.5])W.B(S.trim,W.L/2+e,v+1.6,1.24,.07,1.45,.06,PALE);W.B(S.trim,W.L/2,v+2.4,.68,3.2,.12,1.4,PALE)}}}
   const E=wall('e173a');if(E){E.B(S.trim,1.7,1.4,.1,3.4,3.6,.2,BROWN);E.B(S.met,1.9,3.45,.16,3.4,.8,.24,GREEN)}
+  if(W)runs(W,10.4,[[1.2,.16,1.6],[3.1,.22,2.2],[5.4,.12,1.2],[7.6,.24,2.5],[9.9,.14,1.7],[11.8,.2,1.4]],C('#96735a'));
   const q=place(267.9,34.4);if(q){/* a machine for payments under a hood */const o=[.72,.4,.02];q.B(S.met,0,0,.95,.85,1.95,.75,o,false);q.B(S.met,0,-.15,2.1,.95,.34,1.05,o);q.B(S.met,0,-.4,.62,.7,.9,.05,RED);q.B(S.met,0,-.4,1.45,.5,.45,.04,[.04,.06,.09]);q.post(0,0,.45)}}
  for(const[a,b]of GLOBES)globeFence(place((a+b)/2,33.8),b-a);
  // ---- 156: a dark board and lit windows at the west end
- {const W=wall('h156');if(W){W.B(S.trim,94.5,-.3,.08,27,1,.16,BROWN);W.B(S.met,94.5,3.6,.2,26,.9,.3,DARK);sign(kit,W,88,5,3.6,{text:'АЯҚ КИІМ • ОБУВЬ',color:DARK,height:.72,offset:.42,depth:.05});sign(kit,W,101,4.6,3.6,{text:'СҰЛУЛЫҚ • КРАСОТА',color:WINE,height:.72,offset:.42,depth:.05});[84.4,89.6,94.8,99.4,105].forEach((u,i)=>displayWindow(kit,W,u,3,{trade:['clothes','showcase','clothes','salon','salon'][i]}))}}
- // ---- the house over Aitiev: round corners of white in the two passages, six rows of four narrow windows over the pier
- {const q=place(276.8,-31.9);if(q){for(const[u0,u1]of[[-5.8,-1.2],[1.2,4.95]])for(const v of[.08,-14.98])for(const s of[-1,1]){const u=s<0?u0:u1;for(let k=0;k<4;k++){const a=k*Math.PI/8,b=a+Math.PI/8,r=1.1,P=t=>[u-s*r*(1-Math.sin(t)),v,6.25-r+r*Math.cos(t)];q.Q(S.trim,[[u,v,6.25],P(a),P(b),[u,v,6.25]],[0,v>0?1:-1],PALE)}}
-   for(let l=0;l<6;l++)for(let k=0;k<4;k++)q.B(S.met,-1.35+k*.9,.06,8+l*2.72,.42,1.75,.08,[.07,.08,.095]);for(let k=0;k<5;k++)q.B(S.trim,-1.8+k*.9,.1,15.1,.2,16.4,.2,C(STONE));q.B(S.trim,-.4,.08,6.3,12.4,.3,.2,PALE);/* the two piers in plain stone, all round */for(const[u,w]of[[-6.55,1.62],[0,2.52]])q.B(S.trim,u,-7.45,2.95,w,6.5,15.04,C('#a99c8e'),false)}}
+ {const W=wall('h156');if(W){balconyColumns(kit,W,[1,3,6,8,11,13,16,18,21,24],{lv:7,h:23.2,k:10,colors:['#d9d5ca','#c9c5ba','#e8e3d8','#b8b5ad','#d4cfc1'],some:.7,seed:4});runs(W,22.6,[[4,.25,2.2],[9.5,.18,3.4],[14,.3,1.8],[19,.2,4.2],[24.5,.26,2.6],[30,.14,3.1],[35,.22,2.0],[41,.2,3.8],[47,.28,1.7],[52,.16,3.3],[58,.24,2.4],[64,.18,4.0],[70,.3,2.1],[76,.2,3.0],[82,.14,2.7],[92,.24,3.5],[104,.18,2.2]],C('#c9c4b8'));W.B(S.trim,94.5,-.3,.08,27,1,.16,BROWN);W.B(S.met,94.5,3.6,.2,26,.9,.3,DARK);sign(kit,W,88,5,3.6,{text:'АЯҚ КИІМ • ОБУВЬ',color:DARK,height:.72,offset:.42,depth:.05});sign(kit,W,101,4.6,3.6,{text:'СҰЛУЛЫҚ • КРАСОТА',color:WINE,height:.72,offset:.42,depth:.05});[84.4,89.6,94.8,99.4,105].forEach((u,i)=>displayWindow(kit,W,u,3,{trade:['clothes','showcase','clothes','salon','salon'][i]}))}}
+ // ---- the house over Aitiev: round corners of stone in the two passages, six rows of four narrow windows over the pier
+ {const q=place(276.8,-31.9);if(q){const SC=C('#bfb1a2'),SD=C('#8f8376'),nN=q.dir(0,1,0),nS=q.dir(0,-1,0),nD=q.dir(0,0,-1);
+  for(const[u0,u1]of[[-5.8,-.8],[.8,4.95]])for(const[v,nn]of[[.08,nN],[-14.98,nS]])for(const s of[-1,1]){const u=s<0?u0:u1;for(let k=0;k<4;k++){const a=k*Math.PI/8,b=a+Math.PI/8,r=1.1,P=t=>[u-s*r*(1-Math.sin(t)),v,6.25-r+r*Math.cos(t)];slab([q.p(u,v,6.25),q.p(...P(a)),q.p(...P(b))],nn,SC,[55,85,85])}}
+  const beamC=C('#c1b3a4');
+  slab([q.p(-6.6,.18,6.15),q.p(5.8,.18,6.15),q.p(5.8,.18,6.45),q.p(-6.6,.18,6.45)],nN,beamC,[150,150,50,50]);
+  slab([q.p(-6.6,-.02,6.15),q.p(-6.6,.18,6.15),q.p(5.8,.18,6.15),q.p(5.8,-.02,6.15)],nD,beamC,150);
+  for(let l=0;l<6;l++)for(let k=0;k<4;k++)q.B(S.met,-1.35+k*.9,.06,8+l*2.72,.42,1.75,.08,[.07,.08,.095]);for(let k=0;k<5;k++)q.B(S.trim,-1.8+k*.9,.1,15.1,.2,16.4,.2,C(STONE));
+  /* the two supports: dark stone, a plinth and joints, the middle one narrower than before */
+  for(const[u,w]of[[-6.55,1.62],[0,1.6]]){q.B(S.trim,u,-7.45,2.95,w,6.5,15.04,SD,false);for(const[v,nn]of[[.08,nN],[-14.98,nS]])slab([q.p(u-w/2,v,0),q.p(u+w/2,v,0),q.p(u+w/2,v,6.2),q.p(u-w/2,v,6.2)],nn,SD,[165,165,55,55]);q.B(S.trim,u,-7.45,.48,w+.14,.96,15.18,C('#534b43'),false);for(const h of[2.25,4.1])q.B(S.trim,u,-7.46,h,w+.04,.05,15.2,C('#6a6157'),false);for(const v of[.085,-14.985])for(const e of[-w*.245,w*.245])q.B(S.trim,u+e,v,3.1,.04,5.2,.03,C('#6a6157'),false)}}}
  // ---- signs
  roadSign(place(13.6,16.6),{kind:'bus',h:2.5});roadSign(place(179.4,16.9),{kind:'parking',h:2.7});roadSign(place(115.4,17),{h:2.6});roadSign(place(153.2,-4.4),{h:2.6,g:1});
  crossingArm(place(256.9,17.3));crossingArm(place(263.4,-5.6),{side:1,g:1});

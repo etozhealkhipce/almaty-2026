@@ -45,10 +45,10 @@ export const clear=[strip(14,131,-5.5,-13.4),strip(15,122,8.2,11.6),strip(9,60,-
 
 // ---------------------------------------------------------------- what stands on it
 export const lamps=[[56,-10.3],[91,-10.3],[122.4,-10.4],[199,-16.4]].map(p=>[...at(...p),4.62,1]).concat([[32,17.9],[95,17.9],[198,15]].map(p=>[...at(...p),1.48,1]));
-/** no two alike: huge old elms stand right at the kerb in a few places only, young ones in the strip before the yellow wall, two poplars at the board; hedges of thuja behind the green fence */
-export const trees=[[74.6,-10.5,18.5,'street'],[48,-10.6,16,'street'],[111.5,-10.5,13.5,'elm'],[128.6,-10.9,24,1],[130.3,-11.1,22,1],[29.5,-24.6,15,'elm'],[52,-24,14,'elm'],
- [78,-15.8,8.6,'oak'],[85.5,-16.2,7.4,'birch'],[92,-15.8,9.6,'elm'],[99,-16.2,8,'oak'],[105.5,-15.8,8.8,'birch'],[117,-16,9.8,'elm'],
- [18.6,11.9,17,'street'],[106.4,11.3,17.5,'street'],[118,11.3,15,'elm'],[158.5,-21.6,15.5,'elm'],[230,18.9,9,'oak'],[250.5,18.4,9.5,'elm'],[266,18.2,9,'oak'],[285,18.6,8.6,'elm'],
+/** no two alike: tall old elms and poplars close the crowns over the road on both sides, young ones in the strip before the yellow wall, two poplars at the board; hedges of thuja behind the green fence */
+export const trees=[[36,-10.8,20,'street'],[48,-10.6,16,'street'],[62,-10.5,22,'street'],[74.6,-10.5,18.5,'street'],[87,-10.6,21,'elm'],[99,-10.4,19,'street'],[111.5,-10.5,13.5,'elm'],[118,-10.7,23,'street'],[128.6,-10.9,24,1],[130.3,-11.1,22,1],[142.5,-13.8,24,1],[148,-12.8,20,'street'],[158.5,-21.6,15.5,'elm'],[163,-12.4,22,1],[176,-16.5,24,1],[29.5,-24.6,15,'elm'],[52,-24,14,'elm'],
+ [78,-15.8,8.6,'oak'],[86.2,-17.1,7.4,'birch'],[92,-15.8,9.6,'elm'],[99,-16.2,8,'oak'],[105.5,-15.8,8.8,'birch'],[117,-16,9.8,'elm'],
+ [18.6,11.9,17,'street'],[30,11.7,19,'street'],[42,11.5,22,'street'],[76,11.4,21,'street'],[88,11.5,19,'elm'],[96,11.6,23,'street'],[106.4,11.3,17.5,'street'],[118,11.3,15,'elm'],[146,12.8,20,'street'],[158,12.4,22,1],[171,12.2,19,'street'],[176,12.8,24,1],[230,18.9,9,'oak'],[250.5,18.4,9.5,'elm'],[266,18.2,9,'oak'],[285,18.6,8.6,'elm'],
  [31,-19,3.6,3],[35.5,-21,2,4],[38.5,-21.4,2.4,4],[41.5,-20.8,2.2,4],[44.5,-21.4,3.4,3],[47.5,-21,2.3,4],[122.4,19.9,8.5,3]].map(([t,c,...o])=>[...at(t,c),...o])
  .concat([...steps(24,54,2.3),...steps(69,120,2.3)].map((t,i)=>[...at(t,20.2+(i*7%5)*.2),1.9+(i*11%6)*.14,4]));
 export const fences=[
@@ -87,7 +87,7 @@ export const marks=[...tracks,...mended,...lines,...steps(25,121,8).slice(1).map
  ...letter(166,-8.3,1),...letter(268,-8.3,1),...letter(170,8.2,-1),...letter(262,8,-1)];
 
 // ---------------------------------------------------------------- the picture
-const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),POST=['#77604f','#826a57','#6d5648','#7b6455'].map(C),FOOT=C('#8f8672'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#38566f'),ROYAL=C('#2c3f69'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
+const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),POST=['#6c6056','#75685d','#62584f','#6f6258'].map(C),FOOT=C('#8f8672'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#38566f'),ROYAL=C('#2c3f69'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
 /** a word on the sheet of signs that src/buildings.js draws: 1024 x 128 for each in a sheet of 4096 x 2048, sixteen in a column. A narrower board takes the middle of its strip */
 const WORDS=[...new Set(Object.values(NAMES).flat())],word=(n,part=1)=>{const i=WORDS.indexOf(n),x=((i>>4)+.5)/4,w=part/8,y=1-(i%16)/16;return[x-w,y-.0605,x+w,y-.0605,x+w,y-.002,x-w,y-.002]};
 /** the board for flowers among those of the kiosks, its middle */
@@ -143,12 +143,15 @@ export function draw(kit){const{S,X,Z,T,here,y,rod,bars}=kit,{house,ring,wall,dr
  // ---- Tole bi 127: the shops of the east end lie behind a row of stone pillars under a pale slab; one stair well has a screen of concrete honeycomb
  {const W=wall(-2850,612,-2888.2,622.3,-2813.2,614.2);if(W){const b=C('#c9b48c');W.B(S.trim,61.5,3.95,1.5,26.5,.95,3,C('#d8ceb6'));for(let u=49.2;u<75;u+=6.1){const q=W.pt(u,0,2.65),g=y(q[0]+X,q[2]+Z)-q[1];W.B(S.trim,u,(3.5+g-.2)/2,2.65,.95,3.7-g,.6,b);(T.posts??=[]).push({x:q[0],z:q[2],r:.5,k:'post'})}
    /* boards with words, each of its own size, on the band over the pillars */
-   const board=(n,u,h,o,l,H,part=1)=>{W.B(S.met,u,h,o,l+.1,H+.08,.1,DARK);const e=o+.06;S.sign.quad(W.pt(u-l/2,h-H/2,e),W.pt(u+l/2,h-H/2,e),W.pt(u+l/2,h+H/2,e),W.pt(u-l/2,h+H/2,e),W.n,word(n,part),[1,1,1])};
-   board('АЯҚ КИІМ • ОБУВЬ',52.1,3.98,3.05,5.2,.66);board('ОПТИКА',58.4,3.93,3.05,2.6,.6,.54);board('ГҮЛДЕР • ЦВЕТЫ',64.6,4.03,3.05,4.5,.58);board('Дүкен 24/7',70.9,3.95,3.05,3.1,.74,.52);
+   const board=(n,u,h,o,l,H,col=DARK,part=1)=>{W.B(S.met,u,h,o,l+.1,H+.08,.1,col);const e=o+.06;S.sign.quad(W.pt(u-l/2,h-H/2,e),W.pt(u+l/2,h-H/2,e),W.pt(u+l/2,h+H/2,e),W.pt(u-l/2,h+H/2,e),W.n,word(n,part),[1,1,1])};
+   board('АЯҚ КИІМ • ОБУВЬ',52.1,3.45,3.12,4.9,.72,C('#5c3b32'));board('ОПТИКА',58.5,4.32,2.94,2.35,.54,C('#27415a'));board('ГҮЛДЕР • ЦВЕТЫ',64.4,3.72,3.1,4.1,.86,C('#365c40'));board('Дүкен 24/7',71,4.12,2.98,2.8,.62,C('#6b5a24'));
    // the shop west of them: a display behind glass in white frames, with a sheet of blue film along its foot
    W.B(S.trim,44,2.02,.1,5.7,2.5,.1,PALE);for(let k=0;k<4;k++){const u=41.35+k*1.325,v=u+1.325,m=k%2?7:0,a=m%4/4,b=1-((m>>2)+1)/3,x0=a+.006+(k>1?.12:0),x1=x0+.118;S.pane.quad(W.pt(u+.04,1.3,.17),W.pt(v-.04,1.3,.17),W.pt(v-.04,3.18,.17),W.pt(u+.04,3.18,.17),W.n,[x0,b+.06,x1,b+.06,x1,b+.3,x0,b+.3],[1,1,1]);W.B(S.met,u+.6625,1.05,.17,1.24,.46,.03,C(['#4d7f9c','#5788a3','#47758f','#5383a0'][k]));if(k)W.B(S.trim,u,2.02,.17,.07,2.4,.07,WHITE)}
    board('КІТАП • КНИГИ',44,3.52,.22,3.7,.48,.96);
-   const u0=26.2,H=1.55,R=.9;W.B(S.met,29,17.4,.5,6.2,2.1,1,C('#6f7d88'));W.B(S.trim,29,10.2,.1,5.8,12.4,.05,C('#6f6a60'));for(let j=0;j<8;j++)for(let i=0;i<6;i++){const u=u0+i*R+(j%2?R/2:0),h=4.4+j*H,P=[[u,h],[u,h+R*.75],[u+R/2,h+H],[u+R,h+R*.75]];if(u+R>32.1)continue;for(let k=0;k<3;k++)rod(S.trim,W.pt(P[k][0],P[k][1],.45),W.pt(P[k+1][0],P[k+1][1],.45),.07,PALE)}}}}
+   const u0=26.2,H=1.55,R=.9;W.B(S.met,29,17.4,.5,6.2,2.1,1,C('#6f7d88'));W.B(S.trim,29,10.2,.1,5.8,12.4,.05,C('#6f6a60'));for(let j=0;j<8;j++)for(let i=0;i<6;i++){const u=u0+i*R+(j%2?R/2:0),h=4.4+j*H,P=[[u,h],[u,h+R*.75],[u+R/2,h+H],[u+R,h+R*.75]];if(u+R>32.1)continue;for(let k=0;k<3;k++)rod(S.trim,W.pt(P[k][0],P[k][1],.45),W.pt(P[k+1][0],P[k+1][1],.45),.07,PALE)}}}
+ /** the big blue painting on the east end wall of 127, plain colour fields seen from the start of the street */
+ {const L0=[-2813.2,614.2],R0=[-2814.2,602.9],dx=R0[0]-L0[0],dz=R0[1]-L0[1],L=Math.hypot(dx,dz),tx=dx/L,tz=dz/L,nx=-tz,nz=tx,yb=Math.min(y(L0[0],L0[1]),y(R0[0],R0[1]))+.45,P=(u,h)=>[L0[0]+tx*u+nx*.05-X,yb+h,L0[1]+tz*u+nz*.05-Z],N0=[nx,0,nz],q=(u0,u1,h0,h1,c)=>S.trim.quad(P(u0,h0),P(u1,h0),P(u1,h1),P(u0,h1),N0,null,c);
+  q(.5,L-.5,.4,15.2,C('#2f5f91'));q(.9,L-1.2,7.4,14.6,C('#4b86b4'));q(.7,L-.8,.25,2.2,C('#1d3b5c'));q(1.5,5.4,3.2,8.0,C('#76b4cc'));q(5.8,L-1.4,3.6,10.4,C('#24507f'));q(1.8,L-1.8,10.4,12.8,C('#8cc0d2'))}}
 /** the restaurant: the roof storey, arched windows in two rows, a balcony over the door, turrets with domes, a glass room on the roof */
 function restaurant(kit,{house,ring,drum,arch,wall}){const{S,X,Z,here,bars}=kit;if(!here(...REST))return;const H=house(...REST);if(!H)return;
  ring(H,S.trim,7.7,8.1,.55,PLASTER);ring(H,S.trim,8.1,11.4,.45,BURG,()=>true,true,-1.7);ring(H,S.trim,3.9,4.25,.18,PLASTER);ring(H,S.trim,-1.5,.6,.1,C('#9b8f76'));
