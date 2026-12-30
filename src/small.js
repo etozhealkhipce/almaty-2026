@@ -29,7 +29,7 @@ function free(t){const i=t.source?.data;if(!i||t.isDataTexture||t.isDataArrayTex
 /** the pixels of a canvas as a texture that keeps its size whatever `most` says: signs have to be read */
 export function whole(c){const w=c.width,h=c.height,t=new DataTexture(new Uint8Array(c.getContext('2d').getImageData(0,0,w,h).data.buffer),w,h);t.flipY=true;t.generateMipmaps=true;t.minFilter=1008/* linear, mipmaps linear */;t.magFilter=1006;t.needsUpdate=true;c.width=c.height=0;return once(t)}
 /** a bitmap of at most max pixels a side; the big one is closed */
-export async function fit(b,max=small.tex){const k=max/Math.max(b.width,b.height);if(!small.on||k>=1)return b;const s=await createImageBitmap(b,{resizeWidth:Math.max(1,Math.round(b.width*k)),resizeHeight:Math.max(1,Math.round(b.height*k)),resizeQuality:'medium',premultiplyAlpha:'none',colorSpaceConversion:'none'});b.close();return s}
+export async function fit(b,max=small.tex){const k=max/Math.max(b.width,b.height);if(!small.on||k>=1)return b;const s=await createImageBitmap(b,{resizeWidth:Math.max(1,Math.round(b.width*k)),resizeHeight:Math.max(1,Math.round(b.height*k)),resizeQuality:'medium',premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>null);if(!s)return b;/* a browser that cannot: the whole picture */b.close();return s}
 const pictures=new Map();
 /** a repeated surface out of a file, small, one copy on the card for all who ask for it with the same settings */
 export function surface(url,srgb,ready=()=>{}){const t=new Texture();t.wrapS=t.wrapT=RepeatWrapping;if(srgb)t.colorSpace=SRGBColorSpace;const key=url+srgb,o=pictures.get(key);
