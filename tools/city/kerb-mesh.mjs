@@ -8,7 +8,7 @@ const C = new Map(), cuts = [crossing(C,0,0,.8,.6,12,2,true,true), crossing(C,5,
 finish(cuts);
 const q=cuts[0], at=(s,t)=>lowered([q],...point(q,s,t),.165), close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} vs ${b}`);
 for (const s of [-2,0,2]) for(const t of [-6,6])close(at(s,t),.02);
-close(at(0,7.25),.13);close(at(2.5,6),.0925);close(at(3,6),.165);
+close(at(0,7),.02);close(at(0,7.6),.075);close(at(0,8.2),.13);close(at(2.5,6),.0925);close(at(3,6),.165);
 const area = r => {let a=0;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)a+=r[i]*r[j+1]-r[i+1]*r[j];return Math.abs(a/2);};
 let faces=0;
 for(const y of [.13,.165,.17,.19]) {

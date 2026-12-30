@@ -19,7 +19,10 @@ export function foot(T,a,X=0,Z=0){if(T.foot)return T.foot;const D=ditches(T),cov
  // ---- slabs
  const slab=(x,z,W)=>{const d=within(D,x,z);if(!d)return;const e=edge(d,x,z);if(e[0]>3)return;const ux=e[3],uz=e[4];
   for(const s of[0,1.6,-1.6,3,-3]){const px=x+ux*s,pz=z+uz*s;if(px<2||pz<2||px>S-2||pz>S-2||s&&within(D,px,pz)!==d)continue;let lo=-1e9,hi=1e9;for(const r of d.p)for(let i=0;i<r.length;i+=2){const ax=r[i]-px,az=r[i+1]-pz,bx=r[(i+2)%r.length]-px,bz=r[(i+3)%r.length]-pz,A=ax*ux+az*uz,B=bx*ux+bz*uz;if((A>0)===(B>0))continue;const k=A/(A-B),t=-(ax+(bx-ax)*k)*uz+(az+(bz-az)*k)*ux;if(t<0)lo=Math.max(lo,t);else hi=Math.min(hi,t)}
-   if(hi-lo>3.2||hi-lo<.2)continue;const m=(lo+hi)/2,h=(hi-lo)/2+.3,cx=px-uz*m,cz=pz+ux*m;if(covers.some(c=>Math.hypot(c.x-cx,c.z-cz)<c.r+W/2+2.5))return;if(T.trees.some(t=>{const p=(t[0]-cx)*ux+(t[1]-cz)*uz,q=(t[1]-cz)*ux-(t[0]-cx)*uz;return Math.abs(p)<W/2+.35&&Math.abs(q)<h+.35}))continue;
+   if(hi-lo>3.2||hi-lo<.2)continue;const m=(lo+hi)/2,h=(hi-lo)/2+.3,cx=px-uz*m,cz=pz+ux*m;if(covers.some(c=>Math.hypot(c.x-cx,c.z-cz)<c.r+W/2+2.5))return;
+   // Keep both landings clear, including lamp bases just outside the ditch.
+   const blocks=t=>{const p=(t[0]-cx)*ux+(t[1]-cz)*uz,q=(t[1]-cz)*ux-(t[0]-cx)*uz;return Math.abs(p)<W/2+.35&&Math.abs(q)<h+.35};
+   if(T.trees.some(blocks)||T.lamps.some(blocks))continue;
    if([-1,1].some(g=>{const c=code(cx-uz*(h+.35)*g,cz+ux*(h+.35)*g);return c===4||c===9||c===5}))continue;cover(cx,cz,ux,uz,W/2,-h,h,.19,false);/* a narrow one is often a grating of steel bars */if(W<2.5&&hash(cx+X,cz+Z,71)<.4)covers.at(-1).grate=true;return}};
  const cover=(x,z,ux,uz,l,lo,hi,y,pad)=>covers.push({x,z,r:l,lo,hi,y,pad,ux,uz,ring:[[-l,lo],[l,lo],[l,hi],[-l,hi]].flatMap(([p,q])=>[x+ux*p-uz*q,z+uz*p+ux*q])});
  // ---- platforms: from the kerb to the pavement, over lawn and ditch
