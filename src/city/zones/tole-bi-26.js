@@ -4,7 +4,7 @@
 // a lawn with the tracks of the tram that stopped in 2015. Format: README.md here.
 // On no picture: the front of 302Б behind its trees, 302 and the hall east of the pipes (roofs only), the tower Л behind the glass one, the yards. They are kept plain. The names on the boards are the general words of the game.
 import {HALL} from './kit.js';import {C,r2,PALE,DARK,STEEL,tools} from './republic-parts.js';
-import {five,fence,door,walls,awning,showcase,displayWindow,sign,streetObjects,roadSign,gatePost,roadPaint,tinParapet,heatPipe,deadTrack,laneMast,schemeBoard} from './street-kit.js';
+import {five,fence,door,walls,awning,showcase,displayWindow,sign,streetObjects,gatePost,roadPaint,tinParapet,heatPipe,deadTrack,laneMast,schemeBoard} from './street-kit.js';
 const A=[-8409,1681],LEN=Math.hypot(427,135),U=[-427/LEN,135/LEN],N=[-135/LEN,-427/LEN];
 export const at=(a,c)=>r2([A[0]+U[0]*a+N[0]*c,A[1]+U[1]*a+N[1]*c]);
 const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=(...P)=>P.map(p=>at(...p)),flat=P=>P.flat();
@@ -52,8 +52,8 @@ export const build=[
  // 304: pink plaster, a red band under the roof, the hall of the works behind
  vol('s',box(393.6,440,-46,-33.2),3,11.6,{k:0,sd:.5,wall:PINK,roof:'#57463e',entrances:[at(409,-33.2)],plinth:C('#8f6f64')}),vol('s',box(334.8,393.4,-62,-48),3,10.4,{k:0,sd:.5,wall:'#dcbda9',roof:'#9aa09a',entrances:[at(371,-48)],plinth:C('#8f7a6c')}),
  vol('s',[[334.7,-62.2],[393.5,-62.2],[393.5,-46.2],[444.3,-46.2],[444.3,-116.2],[334.7,-116.4]],1,9.8,{k:15,sd:.7,kind:7,wall:'#b2ada1',roof:'#9ea6a2'}),
- // the chimney of the heating plant beyond the piece, 100 m, seen from its first metre: concrete, then seven belts of red and white (measured on six frames)
- ...[[0,22,4.6],[22,60,4],...[0,1,2,3,4,5,6].map(i=>[60+i*5.7,60+(i+1)*5.7,3.4-i*.09,i%2])].map(([h0,h,r,w])=>({ring:Array.from({length:14},(_,i)=>at(551+Math.cos(i*Math.PI/7)*r,-125-Math.sin(i*Math.PI/7)*r)).flat(),kind:7,lv:1,h,...h0?{min:h0}:{},k:4,sd:.2,wall:w===undefined?'#aaa294':w?'#dcd8d0':'#b8492f',shape:0,roof:'#8d877c'}))];
+ // the chimney of the boiler house beyond the piece, some 89 m, seen from the first metre: concrete, then seven belts of red and white (measured on six frames). The lower stack of the next piece stands inside it
+ ...[[0,22,4.4],[22,53,3.9],...[0,1,2,3,4,5,6].map(i=>[53+i*5.15,53+(i+1)*5.15,3.5-i*.08,i%2])].map(([h0,h,r,w])=>({ring:Array.from({length:14},(_,i)=>r2([-8907.1+Math.cos(i*Math.PI/7)*r,1949.9+Math.sin(i*Math.PI/7)*r])).flat(),kind:7,lv:1,h,...h0?{min:h0}:{},k:4,sd:.2,wall:w===undefined?'#aaa294':w?'#dcd8d0':'#b8492f',shape:0,roof:'#8d877c'}))];
 export const fronts=[door(at(379.6,34),0),door(at(231.4,33.6),1),door(at(399,-33.2),31),door(at(430,-33.2),87),door(at(352,-48),26)];
 
 // ---------------------------------------------------------------- the ground
@@ -166,5 +166,5 @@ export function draw(kit){
  // ---- bare poles at the northern kerb, two of them with a lamp; none stands straight
  for(const[a,lean,lampOn]of[[97.4,.1,1],[118.6,-.05,0],[164.2,.55,0],[231.6,.15,0],[262.8,-.2,1],[322.4,.1,0]]){const c=KN(a)+1.1,q=place(a,c);if(!q)continue;q.rod(M.trim,[0,0,-.2],[lean,.04,8.6],.1,lampOn?POLE:WOOD.map(v=>v*1.5));q.post(0,0,.2);if(lampOn){q.rod(M.met,[lean*.9,0,8.2],[lean*.9,-1.7,9],.035,STEEL);q.B(M.met,lean*.9,-1.95,9,.22,.12,.6,[.45,.45,.43],true)}}
  // ---- signs
- laneMast(place(433.6,KN(433.6)+1.1),{reach:7.4});schemeBoard(place(412.8,KN(412.8)+1.3));roadSign(place(449.4,LN(445)-.9),{h:2.6});roadSign(place(449.4,LS(445)+1),{h:2.6,g:1});roadSign(place(438.6,KS(438.6)-1),{h:2.6,g:1});
+ laneMast(place(433.6,KN(433.6)+1.1),{reach:7.4});schemeBoard(place(412.8,KN(412.8)+1.3));
 }
