@@ -1,7 +1,7 @@
 // What the weather looks like: rain and snow round the lens, splashes, spray, drops on the glass, lamps and headlights at night with their streaks on the wet road,
 // a bolt, water in the ditches, umbrellas. At most 10 draw calls, and only in bad weather or at night; fixed pools, no allocations per frame. Real world heights (gy added).
 // Wet ground, puddles, snow, ice and lamp light are not here: they are in every material through light.js. This module fills its uniforms (wx) and its map (wxMap).
-import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';import {moves} from './still.js';import {centreLights,WIN} from './city/shoplight.js';
+import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR,wind} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';import {moves} from './still.js';import {centreLights,WIN} from './city/shoplight.js';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
 const DROPS=3400,RAIN=2900/* of them in rain: the rest of its triangles went to the splashes */,SPLASH=620,SPRAY=240,FLARE=460,DECAL=460,LAMPS=220,BROLLY=36,SIZE=384;
 const COMMON=WX_PARS+'uniform float uT;uniform vec3 uCol;',OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -135,7 +135,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   if(job.on)do mapWork(all?MAP:20);while(all&&job.on)}
  // ---------------------------------------------------------------- frame
  const old=new THREE.Vector3(1e9,0,0),dir=new THREE.Vector3();let lampsOn=0,date=-1;const lay={x:1e9,z:1e9};
- function update(dt){const t0=performance.now();T+=dt;uT.value=T;const s=S,p=ctx.player,e=cam.position,gy=ctx.gy,l=setLight(s);if(!l)return;/* the haze of the city lies low: up in the mountains the air is clear */{const x=p.x,z=p.z,sx=(gy(x+260,z)-gy(x-260,z))/520,sz=(gy(x,z+260)-gy(x,z-260))/520,k=Math.hypot(x-lay.x,z-lay.z)>150?1:1-Math.exp(-dt*.4);lay.x=x;lay.z=z;if(Number.isFinite(sx+sz)){wx[52]+=(sx-wx[52])*k;wx[53]+=(sz-wx[53])*k}wx[55]=1/20;const up=Math.max(0,e.y-gy(e.x,e.z)-3);wx[54]=wx[40]*(l.layer||0)*Math.exp(-up/20);wx[51]=Math.max(.3,Math.exp(-up/70))}scene.fog.density-=(AIR-.00034)*l.day*ss(350,950,e.y);if(s.date!==date)weather.onSeason?.(setSeason(date=s.date));map(p.x,p.z);
+ function update(dt){const t0=performance.now();T+=dt;uT.value=T;wind.z+=(S.wind-wind.z)*(1-Math.exp(-dt*1.2));const s=S,p=ctx.player,e=cam.position,gy=ctx.gy,l=setLight(s);if(!l)return;/* the haze of the city lies low: up in the mountains the air is clear */{const x=p.x,z=p.z,sx=(gy(x+260,z)-gy(x-260,z))/520,sz=(gy(x,z+260)-gy(x,z-260))/520,k=Math.hypot(x-lay.x,z-lay.z)>150?1:1-Math.exp(-dt*.4);lay.x=x;lay.z=z;if(Number.isFinite(sx+sz)){wx[52]+=(sx-wx[52])*k;wx[53]+=(sz-wx[53])*k}wx[55]=1/20;const up=Math.max(0,e.y-gy(e.x,e.z)-3);wx[54]=wx[40]*(l.layer||0)*Math.exp(-up/20);wx[51]=Math.max(.3,Math.exp(-up/70))}scene.fog.density-=(AIR-.00034)*l.day*ss(350,950,e.y);if(s.date!==date)weather.onSeason?.(setSeason(date=s.date));map(p.x,p.z);
   // the ground near him as a plane
   const d=6,gx=(gy(p.x+d,p.z)-gy(p.x-d,p.z))/(2*d),gz=(gy(p.x,p.z+d)-gy(p.x,p.z-d))/(2*d);wx[28]=gx;wx[29]=gz;wx[30]=gy(p.x,p.z)-gx*p.x-gz*p.z;
   const dark=Math.max(ss(.25,.7,s.night),s.fog>.7&&s.night>.05?.6:0);lampsOn=dark*s.power;
