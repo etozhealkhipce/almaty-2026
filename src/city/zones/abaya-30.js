@@ -20,7 +20,6 @@ export const houses=[
  [...at(205,57),{kind:4,k:5,lv:6,h:20.8,sd:.44,wall:'#a09b8b',shape:0,roof:'#817b71'}],
  // One walled vacant plot on Ulagat in the aerial view; no longer three houses.
  ...[[232,51],[248,49],[265,54]].map(p=>[...at(...p),{gone:true}]),
- [...at(291,55),home(1,'#a78e73','#61564e',2)],
  [...at(30,-67),{lv:2,kind:4,k:8,h:7.8,sd:.6,wall:'#d4c5ae',shape:0,roof:'#8f9189'}],
  [...at(102,-49),home(2,'#aa805e','#485953')],
  [...at(158,-55),home(1,'#c7aa91','#b6a79c')],
@@ -45,7 +44,7 @@ const pave=(...p)=>[2,strip(...p),null,true],grass=(...p)=>[0,strip(...p),null,t
 export const inlay=[
  // A raised, paved divider rather than two lines of trees and an open ditch.
  pave(17,111,-1,5),pave(111,213,-1,5),pave(213,303,-1,5),
- pave(16,54,12,34),pave(54,181,14,27),pave(181,232,13,31),pave(232,303,21,26),
+ pave(16,54,12,34),pave(54,181,14,27),pave(181,232,13,31),pave(232,291.5,21,26), // the fence of piece 31 begins at 292
  grass(25,54,14,18.5),grass(232,283,13,21),pave(283,303,13,21),
  pave(17,32,-53,-9),pave(32,85,-24,-9),grass(38,85,-15,-9),pave(85,163,-22,-9),
  pave(163,232,-26,-9),pave(232,300,-25,-9),grass(235,295,-19,-14),
