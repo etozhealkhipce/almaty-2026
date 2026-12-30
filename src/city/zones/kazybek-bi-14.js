@@ -3,8 +3,8 @@
 // a = metres west along the street from the crossing with Isaev street (0 to 140), c = metres north. The places of the photographs are 6 m behind their real ones, checked on the crossing. Format: README.md here.
 // On no picture: the yard sides of all four houses, the ground floors of 172 and 56 behind the shrubs, what is written on the red board of the shop of 185. They are kept plain. The map gives 172 three storeys, the photographs show five.
 import {C,r2} from './republic-parts.js';
-import {five,door,bin,fence,streetLamp,walls,streetObjects,roadSign,roadPaint} from './street-kit.js';
-import {conditioner,rnd} from './tole-bi-17.js';import {bays} from '../series.js';
+import {five,door,bin,fence,streetLamp,walls,showcase,streetObjects,roadSign,roadPaint,panelJoints,roundHole} from './street-kit.js';
+import {conditioner,rnd} from './tole-bi-17.js';
 const A=[-3678,537],U=[-.99497,.1002],N=[-.1002,-.99497],NORTH=354.2;
 const at=(a,c)=>r2([A[0]+U[0]*a+N[0]*c,A[1]+U[1]*a+N[1]*c]),line=P=>P.map(p=>at(...p)),strip=(a0,a1,c0,c1)=>line([[a0,c0],[a1,c0],[a1,c1],[a0,c1]]);
 
@@ -19,8 +19,8 @@ export const houses=[
  [...at(115,-60),five('panel',{h:H5,wall:'#9d9384',sd:.78,shape:1,roof:'#87938f',plinth:'#655f57',blind:end})]];
 /** the shop built on to the front of 185, one storey of pale tiles */
 const SHOP=[59,65,8.7];
-export const build=[{ring:strip(SHOP[0],SHOP[1],SHOP[2],11.8).flat(),kind:1,k:4,sd:.5,lv:1,h:3.45,wall:'#b9a88a',shape:0,roof:'#7d8587',one:'kazybek-bi-14 185'}];
-export const fronts=[door(at(60.9,SHOP[2]),0),door(at(15.2,20.6),14)];
+export const build=[{ring:strip(SHOP[0],SHOP[1],SHOP[2],11.8).flat(),kind:1,k:4,sd:.5,lv:1,h:3.6,wall:'#b9a88a',shape:0,roof:'#7d8587',one:'kazybek-bi-14 185'}];
+export const fronts=[door(at(61,SHOP[2]),0),door(at(15.2,20.6),14)];
 
 // ---------------------------------------------------------------- the ground
 /** ten metres between the kerbs, the map had drawn seven and a half; round corners */
@@ -76,28 +76,18 @@ const WALL={front:onWall([60,18],[108.1,11.6],[15.2,11.3]),east:onWall([60,18],[
  shop:onWall([62,9.6],[65,8.7],[59,8.7]),side:onWall([62,9.6],[59,8.7],[59,11.4]),far:onWall([62,9.6],[65,11.4],[65,8.7]),
  h172:onWall([70,-25],[48.8,-17.2],[90.1,-17.2]),e172:onWall([70,-25],[48.8,-32.9],[48.8,-17.2]),w172:onWall([70,-25],[90.1,-17.2],[90.1,-32.8]),
  h55:onWall([26,-60],[19.3,-20.6],[32.8,-20.5]),h56:onWall([115,-60],[107.8,-17.3],[121.5,-17.2])};
-const JOINT=C('#cbc7ba'),DULL=C('#87817a'),EAVE=C('#4a3a33'),TILES=C('#c9b892'),RED=C('#a32622'),GREY=C('#8b8d8b'),BLACK=[.035,.036,.04];
-/** a flat strip on a wall, u0 to u1 and h0 to h1 */
-const band=(S,W,u0,u1,h0,h1,c,o=.025)=>S.trim.quad(W.at(u0,h0,o),W.at(u1,h0,o),W.at(u1,h1,o),W.at(u0,h1,o),[W.nx,0,W.nz],null,c);
-/** joints between the panels, mended by hand: no two of one width, some missing, drips under them; they lie where the shader has its floors and the piers between the windows. some 0…1 = how many */
-function joints(S,W,lv,h,c,some,k){const[n,bw]=bays(0,W.L),fh=(h-1)/lv,top=.7+lv*fh;
- for(let l=0;l<lv;l++){const y=.7+l*fh;
-  for(let i=0;i<n;i++){const r=rnd(i+l*41,k),q=rnd(i+l*41,k+7);if(r<some){const w=.035+q*.05,g=c.map(v=>v*(.82+.3*q));band(S,W,.45+i*bw,.45+(i+1)*bw,y-w,y+w,g)}}
-  for(let i=0;i<=n;i++){const r=rnd(i+l*41,k+13),q=rnd(i+l*41,k+17);if(r<some){const w=.03+q*.05,u=Math.max(.1,Math.min(W.L-.1,.45+i*bw)),g=c.map(v=>v*(.8+.3*q));band(S,W,u-w,u+w,y+.06,Math.min(top,y+fh*(q>.8?.55:1)),g);
-    if(q>.45&&l){const d=.16+.2*rnd(i,k+l);band(S,W,u+d,u+d+.05,y-.35-q*.6,y-.02,g)}}}}}
-/** a round hole under the ridge: eight corners in three flat pieces */
-const hole=({S},W,u,h,r)=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03),n=[W.nx,0,W.nz];for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),n,null,BLACK)};
+const JOINT=C('#cbc7ba'),DULL=C('#87817a'),EAVE=C('#4a3a33'),TILES=C('#c9b892'),RED=C('#a32622'),GREY=C('#8b8d8b');
 export function draw(kit){
  const{S}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U);
  // ---- 185: pale joints on the front and on both ends, the holes of the loft, the eave
- {const F=wall('front'),E=wall('east'),V=wall('west');if(F){joints(S,F,4,H4,JOINT,.84,3);F.B(S.met,F.L/2,H4-.06,.3,F.L+.5,.14,.6,DULL)}
-  for(const[W,k]of[[E,5],[V,9]])if(W){joints(S,W,4,H4,JOINT,k===9?.9:.6,k);for(const g of[-1,1])for(const[d,h,r]of[[.95,15.2,.2],[1.6,15.3,.12],[1.55,14.55,.21],[.9,14.5,.12]])hole(kit,W,W.L/2+g*d,h,r)}
+ {const F=wall('front'),E=wall('east'),V=wall('west');if(F){panelJoints(kit,F,4,H4,JOINT,.84,3);F.B(S.met,F.L/2,H4-.06,.3,F.L+.5,.14,.6,DULL)}
+  for(const[W,k]of[[E,5],[V,9]])if(W){panelJoints(kit,W,4,H4,JOINT,k===9?.9:.6,k);for(const g of[-1,1])for(const[d,h,r]of[[.95,15.2,.2],[1.6,15.3,.12],[1.55,14.55,.21],[.9,14.5,.12]])roundHole(kit,W,W.L/2+g*d,h,r)}
   if(E){conditioner(S,E,6.3,7.2);conditioner(S,E,12.2,2.3)}}
- // ---- the shop of 185: tiled piers, a red board over its western half, a lamp, the unit of the conditioner on the side
- {const W=wall('shop');if(W){W.B(S.met,1.9,3.1,.1,3.5,.5,.16,RED);for(const u of[.18,3.62,5.82])W.B(S.trim,u,1.6,.09,.36,3.2,.18,TILES);W.B(S.met,W.L/2,3.5,.2,W.L+.5,.12,.9,GREY);W.B(S.met,3.62,2.6,.3,.34,.12,.3,[.8,.78,.7])}
-  const E=wall('side');if(E){conditioner(S,E,1.3,2.3);E.B(S.met,E.L/2,3.5,.12,E.L,.12,.4,GREY)}const V=wall('far');if(V)V.B(S.met,V.L/2,3.5,.12,V.L,.12,.4,GREY)}
+ // ---- the shop of 185: tiled corners, a red board over the window in the west, the unit of the conditioner on the side
+ {const W=wall('shop');if(W){W.B(S.met,1.05,3.1,.1,1.75,.5,.16,RED);showcase(kit,W,1.05,1.2,{bottom:.95,top:2.5,depth:.1});W.B(S.trim,1.05,.88,.1,1.4,.1,.2,TILES);for(const u of[.14,5.88])W.B(S.trim,u,1.65,.09,.24,3.3,.18,TILES);W.B(S.met,W.L/2,3.62,.2,W.L+.5,.12,.9,GREY)}
+  const E=wall('side');if(E){conditioner(S,E,1.3,2.3);E.B(S.met,E.L/2,3.62,.12,E.L,.12,.4,GREY)}const V=wall('far');if(V)V.B(S.met,V.L/2,3.62,.12,V.L,.12,.4,GREY)}
  // ---- 172, 55 and 56: brown eaves, dull joints on the blank ends
- for(const[n,k]of[['h172',0],['e172',21],['w172',23],['h55',27],['h56',29]]){const W=wall(n);if(!W)continue;W.B(S.met,W.L/2,H5-.05,.32,W.L+.6,.2,.64,EAVE);if(k)joints(S,W,5,H5,n==='h55'?C('#8f897d'):n==='h56'?C('#8a8174'):C('#7b7369'),.62,k)}
+ for(const[n,k]of[['h172',0],['e172',21],['w172',23],['h55',27],['h56',29]]){const W=wall(n);if(!W)continue;W.B(S.met,W.L/2,H5-.05,.32,W.L+.6,.2,.64,EAVE);if(k)panelJoints(kit,W,5,H5,n==='h55'?C('#8f897d'):n==='h56'?C('#8a8174'):C('#7b7369'),.62,k)}
  // ---- the signs of the crossing, seen from both ways
  for(const[a,c]of[[14.1,3.32],[9.8,-7.75]]){const q=place(a,c);roadSign(q,{h:2.5,w:.72,g:-1});roadSign(q,{h:2.5,w:.72,g:1,post:false})}
 }

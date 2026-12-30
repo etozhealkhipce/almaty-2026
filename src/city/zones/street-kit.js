@@ -14,7 +14,7 @@ import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
 import {NAMES} from '../../buildings.js';
 import {letters} from '../../landmarks/parts.js';
 import {frame,rect,vol,plain} from './tall-kit.js';import {bit,BIT} from '../../bits.js';
-import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash} from '../series.js';
+import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash,bays} from '../series.js';
 export {walls} from './opera-kit.js';
 export {frame,rect,vol,pen} from './tall-kit.js';
 
@@ -726,3 +726,15 @@ export function archSlab(kit,W,{lv=9,h=29.4,step=6.7,w=2.9,from=1,white=C('#cfca
 export function rollShutter({S},W,u,w,h=2.7,color=[.42,.43,.42],o=.1){
  W.B(S.met,u,h/2,o/2,w,h,o,color);W.B(S.met,u,h+.12,.12,w+.14,.3,.24,color.map(v=>v*.8));for(let y=.25;y<h;y+=.27)W.B(S.met,u,y,o+.008,w-.06,.03,.016,color.map(v=>v*.55));
 }
+/** joints between the panels of an old block of flats, mended by hand: no two of one width, some missing, drips under them. They lie where the shader has its floors and the piers between the windows.
+ *  lv, h = storeys and height of the house, c = colour, some 0..1 = how many of them, k = seed */
+export function panelJoints({S},W,lv,h,c,some=.8,k=0){
+ const [n,bw]=bays(0,W.L),fh=(h-1)/lv,top=.7+lv*fh,R=(i,q)=>{const s=Math.sin(i*12.9898+q*78.233)*43758.5453;return s-Math.floor(s)};
+ const band=(u0,u1,h0,h1,g)=>S.trim.quad(W.at(u0,h0,.025),W.at(u1,h0,.025),W.at(u1,h1,.025),W.at(u0,h1,.025),[W.nx,0,W.nz],null,c.map(v=>v*g));
+ for(let l=0;l<lv;l++){const y=.7+l*fh;
+  for(let i=0;i<n;i++){const q=R(i+l*41,k+7),w=.035+q*.05;if(R(i+l*41,k)<some)band(.45+i*bw,.45+(i+1)*bw,y-w,y+w,.82+.3*q)}
+  for(let i=0;i<=n;i++){const q=R(i+l*41,k+17),w=.03+q*.05,u=Math.max(.1,Math.min(W.L-.1,.45+i*bw));if(R(i+l*41,k+13)>=some)continue;
+   band(u-w,u+w,y+w,Math.min(top,y+fh*(q>.8?.55:1)),.8+.3*q);const d=Math.min(W.L-.06-u,.16+.2*R(i,k+l));if(q>.45&&l&&d>.1)band(u+d,u+d+.05,y-.35-q*.6,y-.09,.8+.3*q)}}
+}
+/** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
+export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
