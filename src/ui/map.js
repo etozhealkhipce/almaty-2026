@@ -26,7 +26,20 @@ export function createMap(ctx){
   const r={streets:st.sort((a,b)=>a.w-b.w),parks:area(o.parks||o.green),water:area(o.water||o.rivers),built:area(o.built),rails:area(o.rails),labels:o.labels||[]};
   const B=o.bounds||o.box;r.box=B?(Array.isArray(B)?B:[B.x0,B.z0,B.x1,B.z1]):st.reduce((m,s)=>[Math.min(m[0],s.b[0]),Math.min(m[1],s.b[1]),Math.max(m[2],s.b[2]),Math.max(m[3],s.b[3])],[1e9,1e9,-1e9,-1e9]);return r}
  function local(){const W=ctx.W||{};return norm({streets:W.streets||[],parks:W.park?[W.park]:[],bounds:W.rast?{x0:W.rast.x,z0:W.rast.z,x1:W.rast.x+W.rast.w*W.rast.R,z1:W.rast.z+W.rast.h*W.rast.R}:null})}
- function overview(){if(!ov)ov=local();if(ctx.city&&!asked){asked=true;loadOverview(ctx.city.base).then(v=>{ov=norm(v);tiles.clear()}).catch(e=>console.warn('map: '+e.message))}return ov}
+ function overview(){if(!ov)ov=local();if(ctx.city&&!asked){asked=true;loadOverview(ctx.city.base).then(v=>{ov=norm(v);tiles.clear();sheet.clear();prepare()}).catch(e=>console.warn('map: '+e.message))}return ov}
+ // Keep the city sheet outside the detail LRU. A cold map can finish a visible square immediately.
+ const SHEET=4,step=TILE*BASE*2**SHEET,sheet=new Map();
+ function squares(x0,z0,x1,z1,L,x=(x0+x1)/2,z=(z0+z1)/2){const list=[];
+  for(let j=Math.floor(z0/L);j*L<z1;j++)for(let i=Math.floor(x0/L);i*L<x1;i++)list.push({i,j,d:(i+.5-x/L)**2+(j+.5-z/L)**2});
+  return list.sort((a,b)=>a.d-b.d)}
+ function prepare(){const p=ctx.player,queue=squares(...ov.box,step,p?.x,p?.z);let job=null;
+  function frame(){const end=performance.now()+1;
+   while(queue.length){const {i,j}=queue[0],id=key(SHEET,i,j);
+    if(sheet.has(id)){job=null;queue.shift();continue}
+    job??=paint(SHEET,i,j,end);const part=job.next(end);
+    if(part.done){sheet.set(id,part.value);job=null;queue.shift()}break}
+   if(queue.length)requestAnimationFrame(frame)}
+  requestAnimationFrame(frame)}
  const hits=(b,x0,z0,x1,z1)=>b[2]>=x0&&b[0]<=x1&&b[3]>=z0&&b[1]<=z1;
  const path=(g,P)=>{g.moveTo(P[0],P[1]);for(let i=2;i<P.length;i+=2)g.lineTo(P[i],P[i+1])};
  // a drawn line where a road or a house ends; round roads only in the finest tiles, in coarse ones it would eat a narrow street
@@ -34,14 +47,20 @@ export function createMap(ctx){
  // ---- one tile
  const img=typeof ImageData==='undefined'?null:new ImageData(TILE,TILE);
  let over=null;
- function paint(k,i,j){const o=overview(),mpp=BASE*2**k,L=TILE*mpp,x0=i*L,z0=j*L,c=document.createElement('canvas');c.width=c.height=TILE;const g=c.getContext('2d');g.fillStyle=PAPER;g.fillRect(0,0,TILE,TILE);
+ // Only background jobs have a deadline; foreground tiles complete in one next().
+ function* paint(k,i,j,end){let checks=0;const pause=()=>end&&performance.now()>=end;
+  const o=overview(),mpp=BASE*2**k,L=TILE*mpp,x0=i*L,z0=j*L,c=document.createElement('canvas');c.width=c.height=TILE;const g=c.getContext('2d');g.fillStyle=PAPER;g.fillRect(0,0,TILE,TILE);
   g.setTransform(1/mpp,0,0,1/mpp,-x0/mpp,-z0/mpp);g.lineJoin=g.lineCap='round';const m=20*mpp;
-  const fill=(l,c)=>{g.fillStyle=c;for(const q of l)if(hits(q.b,x0,z0,x0+L,z0+L)){g.beginPath();for(const R of q.rings||[q.P])path(g,R);g.fill('evenodd')}};fill(o.built,BUILT);fill(o.parks,PARK);
-  for(const q of o.water)if(hits(q.b,x0-m,z0-m,x0+L+m,z0+L+m)){g.beginPath();path(g,q.P);const line=!q.area&&(q.w||Math.hypot(q.P[0]-q.P.at(-2),q.P[1]-q.P.at(-1))>1);if(line){g.strokeStyle=WATER;g.lineWidth=Math.max(q.w||6,2*mpp);g.stroke()}else{g.fillStyle=WATER;g.fill()}}
+  for(const [list,color] of [[o.built,BUILT],[o.parks,PARK]]){g.fillStyle=color;
+   for(const q of list)if(hits(q.b,x0,z0,x0+L,z0+L)){if(pause())end=yield;g.beginPath();for(const R of q.rings||[q.P])path(g,R);g.fill('evenodd')}}
+  for(const q of o.water)if(hits(q.b,x0-m,z0-m,x0+L+m,z0+L+m)){if(pause())end=yield;g.beginPath();path(g,q.P);const line=!q.area&&(q.w||Math.hypot(q.P[0]-q.P.at(-2),q.P[1]-q.P.at(-1))>1);if(line){g.strokeStyle=WATER;g.lineWidth=Math.max(q.w||6,2*mpp);g.stroke()}else{g.fillStyle=WATER;g.fill()}}
   // small streets vanish first when the scale grows
   const least=mpp>20?13:mpp>9?9.5:mpp>5?7:0;
-  for(const pass of[0,1])for(const s of o.streets){if(s.w<least||!hits(s.b,x0-m,z0-m,x0+L+m,z0+L+m))continue;g.beginPath();path(g,s.P);const w=Math.max(s.w,(s.w>12?2.6:s.w>9?1.8:1.2)*mpp);g.strokeStyle=pass?ROAD:EDGE;g.lineWidth=pass?w:w+1.6*mpp;g.stroke()}
-  if(o.rails.length){g.strokeStyle='#5b564b';g.lineWidth=1.4*mpp;g.setLineDash([5*mpp,3*mpp]);for(const q of o.rails)if(hits(q.b,x0-m,z0-m,x0+L+m,z0+L+m)){g.beginPath();path(g,q.P);g.stroke()}g.setLineDash([])}
+  for(const pass of[0,1])for(const s of o.streets){
+   if(end&&!(++checks%128)&&pause())end=yield;
+   if(s.w<least||!hits(s.b,x0-m,z0-m,x0+L+m,z0+L+m))continue;
+   if(pause())end=yield;g.beginPath();path(g,s.P);const w=Math.max(s.w,(s.w>12?2.6:s.w>9?1.8:1.2)*mpp);g.strokeStyle=pass?ROAD:EDGE;g.lineWidth=pass?w:w+1.6*mpp;g.stroke()}
+  if(o.rails.length){g.strokeStyle='#5b564b';g.lineWidth=1.4*mpp;g.setLineDash([5*mpp,3*mpp]);for(const q of o.rails)if(hits(q.b,x0-m,z0-m,x0+L+m,z0+L+m)){if(pause())end=yield;g.beginPath();path(g,q.P);g.stroke()}g.setLineDash([])}
   // the raster, where it exists
   let hole=0;const R=ctx.W?.rast;if(ctx.at&&img&&mpp<=3.3&&(ctx.city||(R&&x0<R.x+R.w*R.R&&x0+L>R.x&&z0<R.z+R.h*R.R&&z0+L>R.z))){const d=img.data,at=ctx.city?.code||ctx.at;/* the city knows water, gravel, woods and fields too */let n=0;
    for(let y=0;y<TILE;y++){const wz=z0+(y+.5)*mpp;for(let x=0;x<TILE;x++){const s=at(x0+(x+.5)*mpp,wz),v=COL[s],q=(y*TILE+x)*4;kinds[q>>2]=v?s:255;if(v){d[q]=v[0];d[q+1]=v[1];d[q+2]=v[2];d[q+3]=255;n++}else d[q+3]=0}}
@@ -50,13 +69,28 @@ export function createMap(ctx){
  let left=0;
  const key=(k,i,j)=>k+'/'+i+'/'+j;
  function tile(k,i,j){const q=key(k,i,j);let t=tiles.get(q);const stale=t&&t.hole>.02&&ctx.city&&performance.now()-t.at>7000;
-  if((!t||stale)&&left>0){const t0=performance.now();t=paint(k,i,j);left-=performance.now()-t0+.2;tiles.set(q,t);if(tiles.size>KEEP){let old=null,ok='';for(const[a,b]of tiles)if(!old||b.used<old.used){old=b;ok=a}tiles.delete(ok)}}
+  if((!t||stale)&&left>0){const t0=performance.now();t=paint(k,i,j).next().value;left-=performance.now()-t0+.2;tiles.set(q,t);if(tiles.size>KEEP){let old=null,ok='';for(const[a,b]of tiles)if(!old||b.used<old.used){old=b;ok=a}tiles.delete(ok)}}
   if(t)t.used=tick;return t}
  // g is in metres already
- function ground(g,x0,z0,x1,z1,mpp,budget){tick++;left=budget;const k=clamp(Math.floor(Math.log2(mpp/BASE)+.55),0,LEVELS),L=TILE*BASE*2**k;g.imageSmoothingEnabled=true;const bleed=mpp*.6;
-  for(let j=Math.floor(z0/L);j*L<z1;j++)for(let i=Math.floor(x0/L);i*L<x1;i++){const t=tile(k,i,j);if(t){g.drawImage(t.c,i*L,j*L,L+bleed,L+bleed);continue}
+ function ground(g,x0,z0,x1,z1,mpp,budget,full=false){tick++;left=budget;const k=clamp(Math.floor(Math.log2(mpp/BASE)+.55),0,LEVELS),L=TILE*BASE*2**k;g.imageSmoothingEnabled=true;const bleed=mpp*.6;
+  let visible;
+  if(full){
+   // Paint centre first, but composite in grid order so the seam overlap stays consistent.
+   visible=squares(x0,z0,x1,z1,L);let missing=k===SHEET;
+   if(k!==SHEET)for(const v of visible){v.t=tile(k,v.i,v.j);if(!v.t)missing=true}
+   if(missing){const [a,b,c,d]=overview().box;
+    for(const {i,j} of squares(Math.max(a,x0),Math.max(b,z0),Math.min(c,x1),Math.min(d,z1),step)){
+     const id=key(SHEET,i,j);let t=sheet.get(id);
+     if(!t){t=paint(SHEET,i,j).next().value;sheet.set(id,t)}
+     g.drawImage(t.c,i*step,j*step,step+bleed,step+bleed)}}
+   if(k===SHEET)return;
+   visible.sort((a,b)=>a.j-b.j||a.i-b.i)}
+  let index=0;
+  for(let j=Math.floor(z0/L);j*L<z1;j++)for(let i=Math.floor(x0/L);i*L<x1;i++){const t=full?visible[index++].t:tile(k,i,j);if(t){g.drawImage(t.c,i*L,j*L,L+bleed,L+bleed);continue}
+   if(full&&k>=SHEET)continue;
    // not painted yet: the part of a coarser tile, if there is one
-   for(let u=1;u<4&&k+u<=LEVELS;u++){const n=2**u,pi=Math.floor(i/n),pj=Math.floor(j/n),q=tiles.get(key(k+u,pi,pj));if(q){const s=TILE/n;g.drawImage(q.c,(i-pi*n)*s,(j-pj*n)*s,s,s,i*L,j*L,L+bleed,L+bleed);break}}}}
+   const limit=full?SHEET-1:Math.min(k+3,LEVELS);
+   for(let u=1;k+u<=limit;u++){const n=2**u,pi=Math.floor(i/n),pj=Math.floor(j/n),q=tiles.get(key(k+u,pi,pj));if(q){const s=TILE/n;g.drawImage(q.c,(i-pi*n)*s,(j-pj*n)*s,s,s,i*L,j*L,L+bleed,L+bleed);break}}}}
  function route(g,pts,w){if(!pts||pts.length<4)return;g.lineJoin=g.lineCap='round';g.beginPath();path(g,pts);g.strokeStyle=ROUTE_E;g.lineWidth=w*1.75;g.stroke();g.strokeStyle=ROUTE;g.lineWidth=w;g.stroke()}
  /** one sign: a circle with its picture */
  function mark(g,x,y,m,r){g.save();g.translate(x,y);g.fillStyle=MARK[m.type]||'#444';g.strokeStyle='#fff';g.lineWidth=r*.22;g.lineJoin='round';g.beginPath();
@@ -91,7 +125,7 @@ export function createMap(ctx){
    g.save();g.translate(px,py);g.rotate(ba);g.strokeStyle=HALO;g.lineWidth=4.5;g.strokeText(name,0,0);g.fillStyle=LABEL;g.fillText(name,0,0);g.restore()}}
  /** north-up map over the whole screen: view = {x,z,span}, span = half the width in metres */
  function full(g,w,h,view,p,markers,pts){const s=w/(view.span*2);plain(g);g.fillStyle=PAPER;g.fillRect(0,0,w,h);g.setTransform(s,0,0,s,w/2-view.x*s,h/2-view.z*s);
-  ground(g,view.x-w/2/s,view.z-h/2/s,view.x+w/2/s,view.z+h/2/s,1/s,14);route(g,pts,8/s);plain(g);labels(g,w,h,view,s);
+  ground(g,view.x-w/2/s,view.z-h/2/s,view.x+w/2/s,view.z+h/2/s,1/s,14,true);route(g,pts,8/s);plain(g);labels(g,w,h,view,s);
   const X=x=>(x-view.x)*s+w/2,Z=z=>(z-view.z)*s+h/2;for(let pass=0;pass<2;pass++)for(const m of markers){if(!!m.active!==!!pass||(!m.active&&view.span>1600&&m.type!=='place'))continue;const x=X(m.x),y=Z(m.z);if(x>-20&&x<w+20&&y>-20&&y<h+20)mark(g,x,y,m,m.active?23:15);if(m.active)plate(g,x,y,m,w,view.card)}
   arrow(g,X(p.x),Z(p.z),-p.a,25);
   // the scale
