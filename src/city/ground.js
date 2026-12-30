@@ -1,11 +1,12 @@
 // Ground of a tile (worker): the baked polygons cut along the triangles of the height grid, kerbs, ditches, lane marks, bridges, fences.
 import {seams,turned} from './seams.js';import {Edges,BAR,SHRINK,GARDEN} from '../kerb.js';import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter,cycleAt} from './zones/index.js';
 import {beside,facets,under,heightOn,lid,tactile,lowered,zebraCut} from './crossings.js';
+import {apron,drawJoins,joinAt,joinHeight} from './deck-joins.js';
 // Split only where the zebra profile changes, keeping long uncut spans intact.
-function profile(C,ax,az,bx,bz,emit){
+function profile(C,ax,az,bx,bz,emit,cut=zebraCut){
  const L=beside(C,ax,az,bx,bz);
  if(!L?.some(q=>q.zebra))return emit(0,1,0,0);
- const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)*4)),at=i=>zebraCut(C,ax+(bx-ax)*i/n,az+(bz-az)*i/n);
+ const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)*4)),at=i=>cut(C,ax+(bx-ax)*i/n,az+(bz-az)*i/n,i/n);
  let start=0,a=at(0),b=a;
  for(let i=1;i<=n;i++){
   const c=at(i);
@@ -50,7 +51,7 @@ export function buildGround(T,hg,X,Z,ras=null){
     if(L){if(S===aryk){for(const q of L){const r=lid(q,P);if(r)facets(L,r,.148,(p,h)=>face(conc,p,h))}}
      else facets(L,P,dy,(p,h)=>face(S,p,h,c))}
    })}};
- for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.13/* level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,p.tint||SOFT[k])}
+ for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,p.thin?.134:.13/* thin: over a slit of lawn, slits.js; level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,p.tint||SOFT[k])}
  // Two lawns of the map meet in an edge that each of them divides in its own way: now and then a pixel falls between them and shows the sky. A strip lies under such a seam, six millimetres
  // lower and forty centimetres to each side, only where grass lies on both sides, so it looks out nowhere
  if(ras){const G2=(x,z)=>{if(x<0||z<0||x>=TILE||z>=TILE)return false;const c=ras[(z*2|0)*TILE*2+(x*2|0)];return c===0||c>9};
@@ -131,7 +132,12 @@ export function buildGround(T,hg,X,Z,ras=null){
  const stops=(x,z,ux,uz,wd)=>{let j=null,b=34;for(const q of T.junctions)if(q[3]){const d=Math.hypot(q[0]-x,q[1]-z);if(d<b){b=d;j=q}}if(!j)return;let s=null,bd=6;for(const l of T.lines)if(l.cls<4)for(let i=0;i+3<l.P.length;i+=2){const dx=l.P[i+2]-l.P[i],dz=l.P[i+3]-l.P[i+1],L=Math.hypot(dx,dz);if(L<1||Math.abs((dx*ux+dz*uz)/L)<.9)continue;const t=Math.max(0,Math.min(1,((x-l.P[i])*dx+(z-l.P[i+1])*dz)/L/L)),d=Math.hypot(x-l.P[i]-dx*t,z-l.P[i+1]-dz*t);if(d<bd){bd=d;s={l,ux:dx/L,uz:dz/L}}}if(!s)return;
   const g=Math.sign((j[0]-x)*ux+(j[1]-z)*uz)||1,hx=ux*g,hz=uz*g,one=s.l.flags&1;if(one&&s.ux*hx+s.uz*hz<0)return;const cy=T.cycle?cycleAt(x+X,z+Z,hx,hz):0,by=cy>0||one&&cy<0?1:0,n=Math.max(1,Math.round(s.l.lanes/(one?1:2))-by),W=(one?s.l.w:s.l.w/2)*n/(n+by),o0=one?s.l.w/2-(cy>0?s.l.w-W:0)-W:0;mark(x-hx*3.5-hz*(o0+W/2),z-hz*3.5+hx*(o0+W/2),-hz,hx,W-.5,.38);
   for(const d of[11,27])for(let k=0;k<n;k++){const o=o0+W*(k+.5)/n;arrow(x-hx*(3.5+d)-hz*o,z-hz*(3.5+d)+hx*o,hx,hz,k===n-1?1:k===0&&n>2?-1:0)}};
- for(const[x,z,a,wd]of T.zebras){const ux=Math.cos(a),uz=Math.sin(a);let k=0;for(let o=-wd/2+.5;o<wd/2-.2;o+=1)mark(x-uz*o,z+ux*o,ux,uz,4,.5,k++%2);/* white and yellow by turns */if(T.quarter&&inQuarter(x+X,z+Z))stops(x,z,ux,uz,wd)}
+ if(T.joins)drawJoins(T.crossings,y,(a,b,c,d)=>quad(road,a,b,c,d,[0,1,0]));
+ for(const[x,z,a,wd]of T.zebras){const ux=Math.cos(a),uz=Math.sin(a),rows=T.joins&&joinAt(x+X,z+Z);let k=0;for(let o=-wd/2+.5;o<wd/2-.2;o+=1){
+  if(!rows){mark(x-uz*o,z+ux*o,ux,uz,4,.5,k++%2);continue}
+  const at=(s,t)=>{const a=x+ux*s-uz*t,b=z+uz*s+ux*t;return[a,y(a,b)+joinHeight(rows,s,t)+.012,b]},n=k++%2?[.6,.8,0]:[0,1,0];
+  for(let s=-2;s<2;s+=2)quad(paint,at(s,o-.25),at(s,o+.25),at(s+2,o+.25),at(s+2,o-.25),n);
+ }/* white and yellow by turns */if(T.quarter&&inQuarter(x+X,z+Z))stops(x,z,ux,uz,wd)}
  tactile(T.crossings,R=>{const L=under(T.cuts,R),p=[];for(let i=0;i<8;i+=2){const x=R[i],z=R[i+1];p.push([x,y(x,z)+lowered(L,x,z,.148)+.004,z])}quad(paint,...p,[1,0,0])});
  // ---- streets off the ground
  const beam=new Soup();
@@ -142,17 +148,28 @@ export function buildGround(T,hg,X,Z,ras=null){
      const low=s.kind<2&&u[1]-gu<.25&&v[1]-gv<.25;
      const draw=(u,v,gu,gv,cu,cv)=>{
      // a wall o metres outside the edge, seen from outside or from the road; `side` keeps the winding right on both edges
-     const wall=(o,y0u,y0v,y1u,y1v,out)=>{const U=[u[0]+nx*o,0,u[2]+nz*o],V=[v[0]+nx*o,0,v[2]+nz*o],e=out?1:-1,N=[nx*e,0,nz*e],a0=[U[0],y0u,U[2]],b0=[V[0],y0v,V[2]],b1=[V[0],y1v,V[2]],a1=[U[0],y1u,U[2]];g*e>0?quad(conc,a0,b0,b1,a1,N):quad(conc,b0,a0,a1,b1,N)};
-     const top=(yu,yv,ou=yu,ov=yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*.3,ov,v[2]+nz*.3],[u[0]+nx*.3,ou,u[2]+nz*.3]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
+     // Narrow the cap all the way to the road edge, keeping the retaining face underneath.
+     const wu=join?.3*(1-cu):.3,wv=join?.3*(1-cv):.3;
+     const wall=(o,y0u,y0v,y1u,y1v,out)=>{const U=[u[0]+nx*(o?wu:0),0,u[2]+nz*(o?wu:0)],V=[v[0]+nx*(o?wv:0),0,v[2]+nz*(o?wv:0)],e=out?1:-1,N=[nx*e,0,nz*e],a0=[U[0],y0u,U[2]],b0=[V[0],y0v,V[2]],b1=[V[0],y1v,V[2]],a1=[U[0],y1u,U[2]];g*e>0?quad(conc,a0,b0,b1,a1,N):quad(conc,b0,a0,a1,b1,N)};
+     const top=(yu,yv,ou=yu,ov=yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*wv,ov,v[2]+nz*wv],[u[0]+nx*wu,ou,u[2]+nz*wu]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
      if(s.kind>=2){const tu=s.kind===3?u[1]+5:Math.max(u[1],gu+.9),tv=s.kind===3?v[1]+5:Math.max(v[1],gv+.9);wall(0,u[1]-.1,v[1]-.1,tu,tv,false);if(s.kind===2){wall(.3,Math.min(gu,tu)-.3,Math.min(gv,tv)-.3,tu,tv,true);top(tu,tv)}}
-     else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=hu+(gu+.02-u[1])*cu,ov=hv+(gv+.02-v[1])*cv;
+     else if(join&&cu===1&&cv===1){
+      // Retain the fill directly under the road edge, without a concrete lip across the opening.
+      wall(0,Math.min(gu-.4,u[1]-.1),Math.min(gv-.4,v[1]-.1),u[1],v[1],true);
+     }else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
       if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
       wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov)}};
-     if(!low||u[1]-gu<-.25||v[1]-gv<-.25)draw(u,v,gu,gv,0,0);
+     const join=!low&&s.kind===0&&T.joins&&beside(T.cuts,u[0],u[2],v[0],v[2])?.some(q=>q.join);
+     // Only open a high parapet where the apron reaches the embankment.
+     const cut=join?(C,x,z,t)=>{
+      const h=apron(C,x,z),d=(u[1]-gu)*(1-t)+(v[1]-gv)*t;
+      return Math.max(0,Math.min(1,h*10,1+8*(h-d+.22)));
+     }:zebraCut;
+     if(!join&&(!low||u[1]-gu<-.25||v[1]-gv<-.25))draw(u,v,gu,gv,0,0);
      else profile(T.cuts,u[0],u[2],v[0],v[2],(a,b,cu,cv)=>{
       const at=t=>t===0?u:t===1?v:u.map((x,i)=>x+(v[i]-x)*t);
       draw(at(a),at(b),gu+(gv-gu)*a,gu+(gv-gu)*b,cu,cv);
-     });}}
+     },cut);}}
    if(s.kind===1||s.kind===3){const o=s.kind===3?5:-1.1;quad(conc,[d[0],d[1]+o,d[2]],[c[0],c[1]+o,c[2]],[b[0],b[1]+o,b[2]],[a[0],a[1]+o,a[2]],[0,-1,0])}
    if(s.kind===1)for(let t=12;t<L-6;t+=24){const x=P[i*3]+tx*t,z=P[i*3+1]+tz*t,f=t/L,yt=P[i*3+2]*(1-f)+P[i*3+5]*f-1.1,g=y(x,z);if(yt-g<2.4||overRoad(x,z))continue;for(const o of h>6?[-h*.55,h*.55]:[0])boxAt(beam,x-tz*o,(yt+g)/2,z+tx*o,tx,tz,1.2,yt-g+.6,1.2,CONC)}}}
  return{sheets:[road.pack('road'),pave.pack('pave'),soft.pack('soft'),aryk.pack('aryk'),water.pack('water'),conc.pack('conc'),paint.pack('paint')].filter(Boolean),beam,edges}}
