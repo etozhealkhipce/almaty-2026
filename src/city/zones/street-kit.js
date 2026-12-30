@@ -766,3 +766,26 @@ export function panelJoints({S},W,lv,h,c,some=.8,k=0){
 }
 /** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
 export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
+
+// ---- parts met first on Abai avenue between Nazarbaev and Abylai Khan
+/** the stairs down to an underpass under a flat cover of milky panels, as at the crossings of Abylai Khan avenue. p = its middle, U = the way from the closed low end to the open high end, l by w the hole in metres.
+ *  Put `pit` into inlay as [null, pit] and into shut, `rim` into fences (parapets on three sides), `apron` into clear, and call draw(kit) */
+export function stairCover(p,U,l=9,w=4,{deep=2.7,stone=C('#7d5a4c'),tile=C('#a39c90')}={}){
+ const at=(u,v)=>r2([p[0]+U[0]*u-U[1]*v,p[1]+U[1]*u+U[0]*v]),box=(d,e=d)=>[at(-l/2-d,-w/2-d),at(l/2+e,-w/2-d),at(l/2+e,w/2+d),at(-l/2-d,w/2+d)],pit=box(0);
+ return{pit,apron:box(1.1,2.5),rim:{kind:5,h:1.1,P:[at(l/2,-w/2-.2),at(-l/2-.2,-w/2-.2),at(-l/2-.2,w/2+.2),at(l/2,w/2+.2)]},draw(kit){
+  if(!kit.here(...p))return;const{S,X,Z,y,rod}=kit,{quad}=tools(kit),Y=y(...p),W=(u,v,h)=>{const q=at(u,v);return[q[0]-X,Y+h,q[1]-Z]},g=(u,v)=>y(...at(u,v))-Y,D=(u,v,h=0)=>[U[0]*u-U[1]*v,h,U[1]*u+U[0]*v],face=(m,P,n,c)=>quad(m,...P.map(q=>W(...q)),D(...n),c),a=l/2,b=w/2,k=v=>c=>c.map(q=>q*v);
+  // the hole: steps of 16 cm down from the open end, a floor, walls of tiles, the dark way under the road
+  const n=Math.round(deep/.16),run=.32,rise=deep/n,top=g(a,0);for(let i=0;i<n;i++){const u=a-i*run,h=top-i*rise,s=.95-.5*i/n;face(S.trim,[[u,-b,h],[u,b,h],[u,b,h-rise],[u,-b,h-rise]],[-1,0],k(s*.8)(tile));face(S.trim,[[u,-b,h-rise],[u,b,h-rise],[u-run,b,h-rise],[u-run,-b,h-rise]],[0,0,1],k(s)(tile))}
+  const e=a-n*run;face(S.trim,[[e,-b,top-deep],[e,b,top-deep],[-a,b,top-deep],[-a,-b,top-deep]],[0,0,1],k(.4)(tile));
+  for(const s of[-1,1])for(let i=0;i<4;i++){const u0=a-l*i/4,u1=a-l*(i+1)/4;for(const[h0,h1,c]of[[-1.2,0,.75],[-deep-.1,-1.2,.45]])face(S.trim,[[u0,s*b,h0?top+h0:0],[u1,s*b,h0?top+h0:0],[u1,s*b,h1?top+h1:g(u1,s*b)+.02],[u0,s*b,h1?top+h1:g(u0,s*b)+.02]],[0,-s],k(c)(tile))}
+  face(S.trim,[[-a,-b,top-deep],[-a,b,top-deep],[-a,b,g(-a,b)+.02],[-a,-b,g(-a,-b)+.02]],[1,0],k(.5)(tile));face(S.trim,[[-a+.03,-b+.35,top-deep],[-a+.03,b-.35,top-deep],[-a+.03,b-.35,top-.45],[-a+.03,-b+.35,top-.45]],[1,0],DARK);
+  // parapets of brown stone with a pale coping and a steel rail, each piece on its own ground
+  const wall=(u0,v0,u1,v1)=>{const L=Math.hypot(u1-u0,v1-v0),m=Math.max(1,Math.round(L/2.4)),t=D((u1-u0)/L,(v1-v0)/L);for(let i=0;i<m;i++){const f=(i+.5)/m,u=u0+(u1-u0)*f,v=v0+(v1-v0)*f,h=g(u,v),s=.92+.16*kit.hash(u*3+p[0],v*3,97);boxAt(S.trim,...W(u,v,h+.35),t[0],t[2],L/m-.015,1.1,.3,stone.map(c=>c*s),true);boxAt(S.trim,...W(u,v,h+.94),t[0],t[2],L/m,.08,.38,[.33,.3,.27],true);rod(S.met,W(u,v,h+.95),W(u,v,h+1.3),.022,STEEL)}
+   rod(S.met,W(u0,v0,g(u0,v0)+1.3),W(u1,v1,g(u1,v1)+1.3),.032,[.5,.51,.52])};
+  for(const s of[-1,1])wall(a,s*(b+.17),-a-.32,s*(b+.17));wall(-a-.17,-b-.32,-a-.17,b+.32);
+  // the cover: low at the closed end, high at the open one; steel ribs, white struts like a V
+  const A=a+.5,B=b+.55,H=u=>2.5+(u+A)/(2*A)*1.6,R=[[-A,-B],[A,-B],[A,B],[-A,B]].map(([u,v])=>[u,v,H(u)]),milk=[.47,.5,.49];face(S.trim,R,[-.18,0,1],milk);face(S.trim,R.map(([u,v,h])=>[u,v,h-.2]),[.18,0,-1],milk.map(c=>c*.6));
+  R.forEach(([u,v,h],i)=>{const[u1,v1,h1]=R[(i+1)%4];face(S.met,[[u,v,h-.2],[u1,v1,h1-.2],[u1,v1,h1],[u,v,h]],[(u+u1)/(2*A),(v+v1)/(2*B)],[.55,.55,.53])});
+  for(let i=0;i<=6;i++){const u=-A+2*A*i/6;rod(S.met,W(u,-B,H(u)+.03),W(u,B,H(u)+.03),.04,[.55,.55,.53])}
+  for(const s of[-1,1])for(let i=0;i<3;i++){const u=(i-1)*l*.33,h=g(u,s*b)+.95;for(const o of[-1,1]){const q=u+o*l*.14;rod(S.met,W(u,s*(b+.17),h),W(q,s*(b+.3),H(q)-.18),.045,WHITE)}}}};
+}
