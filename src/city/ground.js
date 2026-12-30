@@ -101,14 +101,17 @@ export function buildGround(T,hg,X,Z,ras=null){
    if(flip){quad(conc,B,A,D,C,[nx*q,0,nz*q]);quad(conc,C,D,d,c,[0,q,0])}else{quad(conc,A,B,C,D,[nx*q,0,nz*q]);quad(conc,D,C,c,d,[0,q,0])}}};
  const Tcuts=edges.cuts=T.cuts;
  // unpaved ways lie a hand lower than the grass: a little bank of earth closes the step, or one looks under the lawn
- const HIGH=c=>c===0||c===2||c===7||c===8||c>9,bank=(ax,az,bx,bz,flip)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz),c=SOFT[6];for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1];
+ const HIGH=c=>c===0||c===2||c===7||c===8||c>9,bank=(ax,az,bx,bz,flip)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const high=t=>{const x=ax+(bx-ax)*t-nx*.45,z=az+(bz-az)*t-nz*.45;return x>=0&&z>=0&&x<TILE&&z<TILE&&HIGH(ras[(z*2|0)*TILE*2+(x*2|0)])},/* in steps of a metre and a half where the lawn is broken by a drive: no bank across its mouth */T=splits(ax,az,bx,bz).flatMap((t,i,S)=>{const d=S[i+1]-t,n=Math.ceil(d*L/1.5);if(!(n>1))return[t];const q=Array.from({length:n},(_,k)=>high(t+d*(k+.5)/n));return q.some(v=>v!==q[0])?q.map((_,k)=>t+d*k/n):[t]}),c=SOFT[6];for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1];
    let up=false;for(const t of[.2,.5,.8]){const x=x0+(x1-x0)*t-nx*.45,z=z0+(z1-z0)*t-nz*.45;if(x>=0&&z>=0&&x<TILE&&z<TILE&&HIGH(ras[(z*2|0)*TILE*2+(x*2|0)]))up=true}if(!up)continue;
    const h0=y(x0,z0),h1=y(x1,z1),n=[nx*.5,.86,nz*.5],q=[[x0+nx*.1,h0,z0+nz*.1],[x1+nx*.1,h1,z1+nz*.1],[x1,h1+.143,z1],[x0,h0+.143,z0]].map(p=>soft.vert(p[0],p[1],p[2],n[0],n[1],n[2],c));if(flip){soft.tri(q[1],q[0],q[3]);soft.tri(q[1],q[3],q[2])}else{soft.tri(q[0],q[1],q[2]);soft.tri(q[0],q[2],q[3])}}};
  /** does a pavement lie behind this edge of the asphalt */
  const paved=(x,z,ax,az,bx,bz,flip)=>{const L=Math.hypot(bx-ax,bz-az)||1;let nx=(bz-az)/L,nz=-(bx-ax)/L;if(flip){nx=-nx;nz=-nz}for(const d of[.5,1]){const i=(x+nx*d)*2|0,j=(z+nz*d)*2|0;if(i>=0&&j>=0&&i<TILE*2&&j<TILE*2){const c=ras[j*TILE*2+i];if(c===2||c===3)return true}}return false};
  const onEdge=(a,b)=>a<=.011&&b<=.011||a>=TILE-.011&&b>=TILE-.011;let k=0;
+ // a zone cuts water and ditches into triangles: where two pieces of one layer touch there is no wall
+ const boxOf=new Map(),holds=(p,x,z)=>{let v=boxOf.get(p);if(!v){v=[1e9,-1e9,1e9,-1e9];const f=p[0];for(let i=0;i<f.length;i+=2){v[0]=Math.min(v[0],f[i]);v[1]=Math.max(v[1],f[i]);v[2]=Math.min(v[2],f[i+1]);v[3]=Math.max(v[3],f[i+1])}boxOf.set(p,v)}if(x<v[0]||x>v[1]||z<v[2]||z>v[3])return false;let c=false;for(const r of p)for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
+ const within=(l,p,ax,az,bx,bz,flip)=>{const L=Math.hypot(bx-ax,bz-az)||1,g=(flip?-1:1)*.03/L,ox=(bz-az)*g,oz=-(bx-ax)*g;return[.12,.5,.88].every(t=>{const x=ax+(bx-ax)*t+ox,z=az+(bz-az)*t+oz;return l.polys.some(o=>o!==p&&holds(o,x,z))})};
  for(const l of T.surfaces)for(const p of l.polys)p.forEach((r,ri)=>{const n=r.length,ccw=area(r)>0,inner=ri>0;// the surface lies on the side (-dz,dx) of an outer ring with positive area
-   for(let i=0;i<n;i+=2){const e=l.code===1?k++:0,j=(i+2)%n,ax=r[i],az=r[i+1],bx=r[j],bz=r[j+1];if(l.code!==1&&l.code!==3&&l.code!==5&&!(l.code===6&&ras))continue;if(onEdge(ax,bx)||onEdge(az,bz))continue;const flip=ccw===inner;if(l.code===6){bank(ax,az,bx,bz,flip);continue}
+   for(let i=0;i<n;i+=2){const e=l.code===1?k++:0,j=(i+2)%n,ax=r[i],az=r[i+1],bx=r[j],bz=r[j+1];if(l.code!==1&&l.code!==3&&l.code!==5&&!(l.code===6&&ras))continue;if(onEdge(ax,bx)||onEdge(az,bz))continue;const flip=ccw===inner;if(l.code===6){bank(ax,az,bx,bz,flip);continue}if(l.code!==1&&within(l,p,ax,az,bx,bz,flip))continue;
     if(l.code===1){if(!T.noKerb.has(e)){const mx=(ax+bx)/2,mz=(az+bz)/2;if(lane&&ras&&lane[Math.min(TILE-1,mz|0)*TILE+Math.min(TILE-1,mx|0)]&&!paved(mx,mz,ax,az,bx,bz,flip)){bank(ax,az,bx,bz,flip);continue}lip(ax,az,bx,bz,0,.165,.17,flip,0)}}else if(l.code===3)lip(ax,az,bx,bz,-.42,.17,.13,flip,1);else lip(ax,az,bx,bz,-1.1,.2,.35,flip)}});
  if(ras){seams(T,ras,X,Z,(ax,az,bx,bz,flip,kind)=>kind<0?lip(ax,az,bx,bz,0,.135,.12,flip):lip(ax,az,bx,bz,GARDEN.foot,GARDEN.top,GARDEN.w,flip,kind));for(const r of T.pits)flat(soft,[r],.142,[84,70,50,255]);/* where lawn, paving, sheets and gravel meet: src/edges.js */turned(T,pave)}
  // ---- lane marks, as tools/build-world.mjs lays them for the centre
@@ -166,7 +169,7 @@ export function buildGround(T,hg,X,Z,ras=null){
      else if(join&&cu===1&&cv===1){
       // Retain the fill directly under the road edge, without a concrete lip across the opening.
       wall(0,Math.min(gu-.4,u[1]-.1),Math.min(gv-.4,v[1]-.1),u[1],v[1],true);
-     }else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
+     }else{const ph=low?.17:s.rail??.85/* a zone draws railings on a low kerb */,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
       if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
       wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov);
       if(u===first&&k===0&&(t0>0||s.landing===i-1))end(u,wu,hu,-1);
