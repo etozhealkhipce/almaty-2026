@@ -24,7 +24,7 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  const pull=P=>{const o=[P[0]];let i=0;while(i<P.length-1){let j=Math.min(P.length-1,i+22);while(j>i+1&&!clear(P[i],P[j]))j--;o.push(P[j]);i=j}return o};
  // everything a passer-by may have, from the start: the engine is quicker with people of one shape
  const BLANK=()=>({P:[],k:0,off:0,mv:null,mn:0,w:0,vs:0,S:0,cd:0,hl:0,hw:0,see:0,ex:0,ez:0,ds:0,st:0,hold:0,wait:0,plan:0,then:0,long:0,tries:0,back:0,lets:false,shut:false,chat:false,tn:0,sway:0,style:0,pal:null,alert:0,hear:0,jolt:0,ask:false,fk:0,stun:0,fl:0,fv:0,fh:0,fd:0});const LX=new Float64Array(count+extra),LZ=new Float64Array(count+extra),LP=[];/* those who are there now */let ln=0;
- let uid=0;for(let i=0;i<count;i++)list.push({i,id:0,live:false,x:1e6,z:1e6,a:0,v:0,ph:R(),sp:1.12+R()*.42,fade:0,road:false,idle:0,mate:null,side:R()<.5?-1:1,look:0,...BLANK()});
+ let uid=0,ready=false;for(let i=0;i<count;i++)list.push({i,id:0,live:false,x:1e6,z:1e6,a:0,v:0,ph:R(),sp:1.12+R()*.42,fade:0,road:false,idle:0,mate:null,side:R()<.5?-1:1,look:0,...BLANK()});
  for(let i=0;i<Math.floor(count*.28);i+=2){list[i+1].mate=list[i];list[i+1].sp=list[i].sp}
  // extra slots: they belong to whoever fills them; p.act on an ordinary passer-by hands him over too
  for(let i=count;i<count+extra;i++)list.push({i,id:0,live:false,ext:true,x:1e6,z:1e6,a:0,v:0,ph:R(),sp:1.2,fade:0,road:false,idle:0,mate:null,side:R()<.5?-1:1,look:0,...BLANK()});
@@ -47,6 +47,10 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
  const onward=(p,lim)=>{const n=p.P.length,c=p.P[n-1],b=p.P[n-2],ux=X(c)-X(b),uz=Z(c)-Z(b),g=goal(c,X(c),Z(c),Math.atan2(uz,ux));if(g<0)return false;const q=path(c,g,lim);if(!q||q.length<8)return false;const s=pull(q),vx=X(s[1])-X(c),vz=Z(s[1])-Z(c);if(vx*ux+vz*uz<-.25*Math.hypot(vx,vz)*Math.hypot(ux,uz))return false;p.P.splice(0,p.k-1);p.k=1;for(let i=1;i<s.length;i++)p.P.push(s[i]);return true};
  /** his way is lost while he walks: a new one, straight on from where he is */
  const ahead=(p,lim)=>{const c=snap(cell(p.x,p.z)),b=cell(p.x+Math.sin(p.a)*2,p.z+Math.cos(p.a)*2);if(c<0||b<0||c===b||!cost[c])return false;p.P=[b,c];p.k=1;p.plan=0;if(onward(p,lim))return true;p.P=[];p.k=0;return false};
+ /** one above the share of the hour: he finishes his way, then walks out of the ring and is not replaced */
+ const leave=(p,f)=>{const c=snap(cell(p.x,p.z));if(c<0||!cost[c])return false;const dx=p.x-f.x,dz=p.z-f.z,base=Math.atan2(dz,dx);let g=-1,best=1e9;
+  for(const spread of [2.1,6.283])for(let k=0;k<24&&g<0;k++){const a=base+(R()-.5)*spread,r=RING.man[2]+10+R()*32,x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r,e=cell(x,z);if(e>=0&&good(e)&&comp[e]===comp[c]){const d=Math.hypot(x-p.x,z-p.z);if(d<best){best=d;g=e}}}
+  if(g<0)return false;const q=path(c,g,8000);if(!q||q.length<4)return false;p.P=pull(q);p.k=1;p.off=(R()-.35)*.45;p.plan=0;p.then=0;return true};
  const inCar=(x,z)=>{if(traffic)for(const c of traffic.cars){if(!c.live)continue;const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)<7&&Math.abs(dz)<7&&Math.abs(dx*c.ux+dz*c.uz)<(c.ty===5?6.3:c.ty===3?4.3:c.ty>3?3.35:2.65)&&Math.abs(dx*c.uz-dz*c.ux)<(c.ty===3||c.ty===5?1.6:1.25))return true}return false};
  const free=(x,z)=>{const c=cell(x,z);return c>=0&&(cost[c]||open[c])};
  /** how many seconds ahead he begins to make way: he sees it come, has his back to it, or has heard the bell (p.alert) */
@@ -181,23 +185,26 @@ let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ag
   *  Cheap (about 100 distance checks). Pass your own array as `out` to avoid garbage; it is emptied first.
   *  People leave the way of the bicycle by themselves (see avoid), so a hit happens only when they have nowhere to go. */
  const near=(x,z,r,out=[])=>{out.length=0;for(const p of list)if(p.live&&p.fade>.3){const dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<r*r)out.push({x:p.x,z:p.z,ux:-Math.sin(p.a),uz:-Math.cos(p.a),v:p.v,r:.27})}return out};
- sim={ring,startle:(p,k=1)=>stir(p,.06,k,false),list,cost,cell,near,yard,open,win,free,route,snap,path,pull,X,Z,inCar,count,late:false,source:src,
+ sim={ring,startle:(p,k=1)=>stir(p,.06,k,false),list,cost,cell,near,yard,open,win,free,route,snap,path,pull,X,Z,inCar,count,late:false,share:1,source:src,
   /** f({cost,open,cell,X,Z,w,h}) closes cells  now and in every window to come */
   mark(f){marks.push(f);f(api())},update(dt,me){const far=!me||Math.abs(me.x)>9e4&&Math.abs(me.z)>9e4,f=far?home:me;rider=far?null:me;if(!far){const v=Math.abs(me.v||0),loud=me.skid>=.5&&v>2.5;shy_-=dt;if(shy_<=0&&(loud||pace-v>1&&pace>3)){shy_=2.5;fright(me,loud)}pace+=(v-pace)*(1-Math.exp(-dt*5));if(dt>0)bend+=(Math.max(-1.2,Math.min(1.2,wrap((me.a||0)-head)/dt))-bend)*(1-Math.exp(-dt*6));head=me.a||0}else pace=bend=0;most=!win.comp?0:!far&&Math.abs(me.v||0)>9?1:3;budget=most===1?++beat%2:2;/* on a fast ride the whole crowd is renewed every few seconds: one way in every second frame is enough */const q0=src.pavement(f.x,f.z);if(q0!==win)use(q0);
+  // the first crowd, once the hour has said how many walk: the share is already set by the weather before the first step
+  if(!ready){ready=true;const c0=Math.max(6,count*(sim.share??1));for(const p of list)if(!p.mate&&!p.ext&&p.i<c0)spawn(p,home,8,110)}
   ln=0;for(const p of list)if(p.live){LX[ln]=p.x;LZ[ln]=p.z;LP[ln++]=p}
-  for(const p of list){if(p.alert>0)p.alert-=dt;if(p.ext||p.act){p.mv=null;continue}if(p.mate)continue;if(!p.live){if(budget>0&&p.i<Math.max(6,count*(sim.share??1))){budget--;spawn(p,f,sim.started?RING.man[0]:8,sim.started?RING.man[1]:120)}continue}
+  const cap=Math.max(6,count*(sim.share??1));let lv=0;
+  for(const p of list){if(p.alert>0)p.alert-=dt;if(p.ext||p.act){p.mv=null;continue}if(p.mate)continue;if(!p.live){if(budget>0&&p.i<cap){budget--;spawn(p,f,sim.started?RING.man[0]:8,sim.started?RING.man[1]:120)}continue}
    const df=Math.hypot(p.x-f.x,p.z-f.z);if(df>RING.man[2]){p.fade-=dt;if(p.fade<=0){p.live=false;p.x=p.z=1e6}continue}p.fade=Math.min(1,p.fade+dt*1.2);
    const dg=far?0:dodge(p,me,dt);if(dg){if(p.idle<=0&&p.P[p.k]!==undefined)p.back=1;if(dg===2){p.lets=0;if(!p.mv){road(p);continue}}}
    if(p.mv){carry(p,dt,p.shut?kerb:move);road(p);if(p.st>2)lost(p);if(!p.mv)stood(p);p.chat=false;continue}
    if(p.back&&!dg){p.back=0;if(!cost[cell(p.x,p.z)]){const c=snap(cell(p.x,p.z));if(c>=0){p.P.splice(p.k,0,c);p.P[p.k-1]=c}}}
    if(p.idle>0){p.idle-=dt;if(p.v>0)walk(p,p.a,0,dt,move);about(p);const m=p.pal;p.chat=false;if(p.see>0&&!far&&!m&&p.alert>0&&!dg){const to=Math.atan2(p.x-me.x,p.z-me.z);if(Math.abs(wrap(to-p.a))>1.35)face(p,to,dt)}
     if(m&&m.live&&!m.act&&p.v<.2){const to=Math.atan2(p.x-m.x,p.z-m.z),d=wrap(to-p.a);face(p,to,dt);if(!p.mv&&(m.vs||0)<.3&&Math.abs(d)<1.2&&Math.hypot(m.x-p.x,m.z-p.z)<1.7){p.chat=true;p.look=Math.max(-.5,Math.min(.5,d*.6))}}
-    if(p.idle<=0&&!route(p)){if(df<45){p.idle=2}else{p.live=false;p.x=p.z=1e6}}continue}p.look*=1-Math.min(1,dt*3);p.chat=false;
-   if(p.P[p.k]===undefined){if(p.v>.15){if(budget>0&&(budget--,R()<.7)&&ahead(p,most?6000:undefined))continue;p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(!route(p))p.idle=3}continue}
+    if(p.idle<=0){if(p.i>=cap){if(lv<1&&budget>0){lv=1;if(leave(p,f))budget--}}else if(!route(p)){if(df<45){p.idle=2}else{p.live=false;p.x=p.z=1e6}}}continue}p.look*=1-Math.min(1,dt*3);p.chat=false;
+   if(p.P[p.k]===undefined){if(p.i>=cap){if(lv<1&&budget>0){lv=1;if(leave(p,f)){budget--;continue}}continue}if(p.v>.15){if(budget>0&&(budget--,R()<.7)&&ahead(p,most?6000:undefined))continue;p.then=1;p.long=R()<.6;halt(p,.3,true)}else if(budget>0){p.v=0;budget--;if(R()<.3)p.idle=6+R()*14;else if(!route(p))p.idle=3}continue}
    let q,e,qx,qz,ex,ez,sl,ux,uz,al;for(;;){q=p.P[p.k-1];e=p.P[p.k];qx=X(q);qz=Z(q);ex=X(e);ez=Z(e);sl=Math.hypot(ex-qx,ez-qz)||1;ux=(ex-qx)/sl;uz=(ez-qz)/sl;al=(p.x-qx)*ux+(p.z-qz)*uz;if(al>sl-.45&&p.P[p.k+1]!==undefined){p.k++;continue}break}
    const last=p.P[p.k+1]===undefined,rem=sl-al;if(last&&rem<.3)p.k++;
    // before he is at the end he knows where it goes on, or that he will stand there
-   if(last&&rem<7&&!p.plan&&budget>0){budget--;if(R()<.4){p.plan=1;p.long=1}else if(!onward(p,most?6000:undefined)&&(p.tries=(p.tries||0)+1)>2){p.tries=0;p.plan=1;p.long=0}else if(p.P[p.k+1]!==undefined)p.tries=0}
+   if(last&&rem<7&&!p.plan&&budget>0&&p.i<cap){budget--;if(R()<.4){p.plan=1;p.long=1}else if(!onward(p,most?6000:undefined)&&(p.tries=(p.tries||0)+1)>2){p.tries=0;p.plan=1;p.long=0}else if(p.P[p.k+1]!==undefined)p.tries=0}
    let g=al+1.6,tx,tz;const n1=p.P[p.k+1];if(g>sl&&n1!==undefined){const l=Math.hypot(X(n1)-ex,Z(n1)-ez)||1,o=Math.min(g-sl,l,1.3);tx=ex+(X(n1)-ex)/l*o;tz=ez+(Z(n1)-ez)/l*o;p.look=Math.max(-.6,Math.min(.6,wrap(Math.atan2(ex-X(n1),ez-Z(n1))-p.a)))*.8}else{g=Math.min(sl,g);tx=qx+ux*g;tz=qz+uz*g}
    let dir=Math.atan2(p.x-tx+uz*p.off,p.z-tz-ux*p.off),want=p.sp*(1+.06*Math.sin(sim.t*.13+p.i*1.9));const n=Math.sin(p.a),o_=Math.cos(p.a);if(Math.sin(sim.t*.21+p.i*1.7)>.94)p.look+=dt*2*(own(p,1)<.5?-1:1);
    // the others: he sees early whom he would meet and goes past on the side that is nearer, else on the right; behind somebody slow he slows down. Nobody keeps step with a neighbour
@@ -243,7 +250,7 @@ let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ag
    // weight goes from one leg to the other every few seconds while standing
    const w=Math.sin(sim.t*.23+p.i*2.4)+.4*Math.sin(sim.t*.51+p.i);p.sway=(p.sway||0)+((w>0?1:-1)*Math.min(1,.55+Math.abs(w)*.4)-(p.sway||0))*(1-Math.exp(-dt*1.6))}
   sim.t+=dt;if(sim.t>4)sim.started=true},t:0,started:false};
- for(const p of list)if(!p.mate&&!p.ext)spawn(p,home,8,110);return sim}
+ return sim}
 /* ---------- rendering ---------- */
 const HEAD=`attribute vec2 aB;attribute vec4 aI,aV,aF;attribute vec3 aTop,aBot;attribute vec4 aHair;varying vec3 vCol,vHr;varying float vFade,vKind,vMood;varying float vPart;varying vec3 vP;varying vec3 vSk;varying float vWear;uniform sampler2D tG,tP;
 #define TAU 6.2831853
