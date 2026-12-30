@@ -120,6 +120,22 @@ def glaze(P, G, sides):
                         for t in ((a, c, d), (a, d, b)): T.append(t if s > 0 else t[::-1]); L.append(ID[lab])
     T = np.array(T, float); F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); F /= np.linalg.norm(F, axis=1, keepdims=True); return T, np.repeat(F[:, None], 3, 1), np.array(L)
 
+def decal(P, N, U, corners, off=.004):
+    """a transparent sticker with something small drawn on it: only what lies inside the corners (convex, in the texture, 0..1) is kept, lifted a little off the paint"""
+    q = np.array(corners, float); q = q if (q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]).sum() > 0 else q[::-1]; T, M = [], []
+    for p, n, u in zip(P, N, U):
+        poly = [np.concatenate(v) for v in zip(p, n, u)]
+        for a, b in zip(q, np.roll(q, -1, 0)):
+            side = [(b[0] - a[0]) * (v[7] - a[1]) - (b[1] - a[1]) * (v[6] - a[0]) for v in poly]; cut = []
+            for i, v in enumerate(poly):
+                j = (i + 1) % len(poly)
+                if side[i] >= 0: cut.append(v)
+                if (side[i] >= 0) != (side[j] >= 0): cut.append(v + (poly[j] - v) * side[i] / (side[i] - side[j]))
+            poly = cut
+            if not poly: break
+        for i in range(1, len(poly) - 1): t = np.array([poly[0], poly[i], poly[i + 1]]); m = t[:, 3:6] / np.linalg.norm(t[:, 3:6], axis=1, keepdims=True); T.append(t[:, :3] + m * off); M.append(m)
+    return np.array(T).reshape(-1, 3, 3), np.array(M).reshape(-1, 3, 3)
+
 def cap(P, r):
     """a plain, slightly domed hub cap of radius r over whatever is in the middle of the wheel (x points outwards)"""
     q = P.reshape(-1, 3); x = q[np.hypot(q[:, 1], q[:, 2]) < r * 1.15][:, 0].max() + .001; a = np.arange(17) * math.tau / 16; T, N = [], []; ring = lambda f, h: (np.stack([np.full(17, x + h), np.cos(a) * r * f, np.sin(a) * r * f], 1)); nor = lambda t: (lambda v: v / np.linalg.norm(v, axis=1, keepdims=True))(np.stack([np.ones(17), np.cos(a) * t, np.sin(a) * t], 1))
@@ -207,7 +223,7 @@ def run(kind):
     gi = np.nonzero(isG & keep & ~wh)[0]; ga = seen(P[gi], tree(P[keep & ~wh]), D, .004); use[gi] = ga.max(1) > 0; vis[gi] = ga
     if K.get('sure'): # a model made for the game: it faces the way it was made, and a triangle that is hidden goes only when nothing it touches can be seen, or else the edges of the parts that lie on others turn into saws
         t = body & keep & (G >= 0); _, v = np.unique(np.round(P.reshape(-1, 3) * 1e4).astype(np.int64), axis=0, return_inverse=True); v = v.reshape(-1, 3); shown = np.zeros(v.max() + 1, bool); shown[v[use & t]] = True; cab = t & np.array([n.startswith('in') for n in NAMES])[G]; use = t & (cab | shown[v].any(1)); vis[t] = 40, 0
-    fl = use & (vis[:, 1] > vis[:, 0]) & (vis[:, 0] <= vis[:, 1] * K.get('flip', .34)); P[fl] = P[fl][:, ::-1]; N[fl] = N[fl][:, ::-1]
+    fl = use & (vis[:, 1] > vis[:, 0]) & (vis[:, 0] <= vis[:, 1] * K.get('flip', .34)); P[fl] = P[fl][:, ::-1]; N[fl] = N[fl][:, ::-1]; U[fl] = U[fl][:, ::-1]
     F = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); bad = (np.einsum('nj,nkj->nk', F, N) < 0); N[bad] *= -1
     resolve(use, cab); resolve(wh, np.zeros(len(P), bool)); inlab = np.array([n.startswith('in') for n in NAMES]); back = [ID[n] for n in ('clad', 'clad2', 'grey', 'light', 'white', 'blk', 'paint')]
     for i in np.nonzero(use & cab)[0]:
@@ -227,7 +243,10 @@ def run(kind):
         small = metal and abs(mid[0]) < .03 and sz[0] < .36 and sz[1] < .14 and front and mid[1] > hb * .35 or abs(mid[0]) < .19 and sz[0] < .3 and .02 < sz[1] < .2 and mid[1] > hb * .28 or metal and not front and abs(mid[0]) < .75 and sz[0] < .2 and sz[1] < .09 and mid[1] > hb * .38
         if small and nb is not None and not any(a <= mid[1] <= b for a, b in nb.get('keep', [])): use[ls] = False; gone.append((len(ls), [round(float(v), 2) for v in (*mid, *sz[:2])]))
     if gone: print('   badges', len(gone), gone[:8])
-    places(K.get('places', []), use)
+    places(K.get('places', []), use); glued = []
+    for old, new, xa, xb, ya, yb, za, zb, corners in K.get('decals', []): # like places, but only the drawn part of the sticker stays
+        c = np.abs(C); t = use & np.isin(G, [ID[o] for o in old.split('|')]) & (c[:, 0] >= xa) & (c[:, 0] <= xb) & (C[:, 1] >= ya) & (C[:, 1] <= yb) & (C[:, 2] >= za) & (C[:, 2] <= zb); use[t] = False
+        p, n = decal(P[t], N[t], U[t], corners); print('   decal', new, int(t.sum()), 'triangles ->', len(p)); glued.append((p, n, np.full(len(p), ID[new]), np.full(len(p), 40)))
     wp, wn, wg = P[one].copy(), N[one].copy(), G[one].copy(); wp -= [wx * side, R, zc]; wp[..., 2] /= oval
     far_out = np.hypot(wp[..., 1], wp[..., 2]).mean(1) / R; wg[(wg == ID['rimk']) & (far_out > .77) | np.isin(wg, [ID['rim'], ID['rimd']]) & (far_out > .8)] = ID['tyre'] # this far out it is rubber, whatever the texture looks like
     if side < 0: wp[..., 0] *= -1; wn[..., 0] *= -1; wp = wp[:, ::-1]; wn = wn[:, ::-1]
@@ -242,6 +261,7 @@ def run(kind):
     if K.get('cap'): a, b, c = cap(wp, K['cap'][0] * R); wp, wn, wg = np.concatenate([wp, a]), np.concatenate([wn, b]), np.append(wg, [ID[K['cap'][1]]] * len(a))
     DW = dirs(60, -1); DW = DW[DW[:, 0] > -.15]; ws = seen(wp, tree(wp), DW); wf = ws[:, 1] > ws[:, 0]; wp[wf] = wp[wf][:, ::-1]; wn[wf] = wn[wf][:, ::-1]; F = np.cross(wp[:, 1] - wp[:, 0], wp[:, 2] - wp[:, 0]); bad = (np.einsum('nj,nkj->nk', F, wn) < 0); wn[bad] *= -1; wk = ws.sum(1) > 0
     seenBy = np.minimum(vis.max(1), 255); parts = {n: (P[t], N[t], G[t], seenBy[t]) for n, t in (('ext', use & ~cab), ('cabin', use & cab))}; 
+    for g in glued: parts['ext'] = tuple(np.concatenate([a, b.astype(a.dtype)]) for a, b in zip(parts['ext'], g))
     if K.get('glaze'): e = parts['ext']; g = glaze(e[0], e[2], K['glaze']); parts['ext'] = tuple(np.concatenate([a, b.astype(a.dtype)]) for a, b in zip(e, (*g, np.full(len(g[2]), 40))))
     for x0_, x1_, y0_, y1_, l in K.get('bridge', []): e = parts['ext']; g = bridge(e[0][~np.isin(e[2], GLASS)], x0_, x1_, y0_, y1_); k = len(g[0]); parts['ext'] = (np.concatenate([e[0], g[0]]), np.concatenate([e[1], g[1]]), np.append(e[2], [ID[l]] * k), np.append(e[3], [40] * k))
     for x, y, z, w, h, l in K.get('fill', []): # a flat board where a badge has left a hole

@@ -4,6 +4,7 @@
 // Widened: the map gives the carriageway east of Kozhamkulov 14.5 m, the photographs show three lanes to the east there. To the north the kerb stays, a footway and a bus stop of the map lie right behind it.
 // On no picture: the east and south side of the tower, the yard behind the yellow wall, the private houses behind their fences. The shops carry the general words of the game, no names and no emblems; the steel figures of the little square are left out.
 import {S as SHELL} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,PANE,tools} from './republic-parts.js';import {frame,rect,vol,pen} from './tall-kit.js';import {bit,BIT} from '../../bits.js';import {NAMES} from '../../buildings.js';import {letters} from '../../landmarks/parts.js';
+import {streetObjects,gatePost,raisedBoom,gateway} from './street-kit.js';
 const A=[-2793,642],U=[-.99595,.08995],N=[-.08995,-.99595];
 export const at=(t,c)=>r2([A[0]+U[0]*t+N[0]*c,A[1]+U[1]*t+N[1]*c]);
 const strip=(t0,t1,c0,c1)=>[at(t0,c0),at(t1,c0),at(t1,c1),at(t0,c1)],line=(...P)=>P.map(p=>at(...p)),steps=(a,b,d)=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+(b-a)*i/Math.round((b-a)/d));
@@ -84,11 +85,8 @@ const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb98
 const WORDS=[...new Set(Object.values(NAMES).flat())],word=(n,part=1)=>{const i=WORDS.indexOf(n),x=((i>>4)+.5)/4,w=part/8,y=1-(i%16)/16;return[x-w,y-.0605,x+w,y-.0605,x+w,y-.002,x-w,y-.002]};
 /** the board for flowers among those of the kiosks, its middle */
 const FLOWERS=[3588,1252,4092,1252,4092,1184,3588,1184].map((v,i)=>i%2?1-v/2048:v/4096);
-export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,ring,wall,drum,arch}=tools(kit);
- /** a thing by its own frame: u along the street to the west, v to the north, h over the ground at its middle; yaw turns it, in degrees */
- const thing=(t,c,yaw=0)=>{const[x,z]=at(t,c);if(!here(x,z))return null;const a=yaw*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),d=[U[0]*ca+N[0]*sa,U[1]*ca+N[1]*sa],n=[N[0]*ca-U[0]*sa,N[1]*ca-U[1]*sa],Y=y(x,z),p=(u,v,h)=>[x-X+d[0]*u+n[0]*v,Y+h,z-Z+d[1]*u+n[1]*v],dir=(u,v,h=0)=>[d[0]*u+n[0]*v,h,d[1]*u+n[1]*v];
-  return{p,dir,B:(m,u,v,h,l,hh,w,col,bottom=h>.6)=>{const q=p(u,v,h);box(m,q[0],q[1],q[2],d[0],d[1],l,hh,w,col,bottom)},Q:(m,P,k,col)=>quad(m,...P.map(q=>p(...q)),dir(...k),col),rod:(m,a,b,r,col)=>rod(m,p(...a),p(...b),r,col),
-   post:(u,v,r)=>{const q=p(u,v,0);(T.posts??=[]).push({x:q[0],z:q[2],r,k:'post'})}}};
+export function draw(kit){const{S,X,Z,T,here,y,rod,bars}=kit,{house,ring,wall,drum,arch}=tools(kit);
+ const thing=streetObjects(kit,at,U);
  /** panels of cream metal laid in rows, a dark joint between them */
  const clad=(q,u,v,h0,h1,l,w)=>{const n=Math.max(1,Math.round((h1-h0)/.34)),d=(h1-h0)/n;q.B(S.trim,u,v,(h0+h1)/2,l-.06,h1-h0-.02,w-.06,SEAM);for(let i=0;i<n;i++)q.B(S.trim,u,v,h0+(i+.5)*d,l,d-.035,w,CREAM)};
  // ---- the underpass at Muratbaev: a flower shop, a leaning portal of cream panels, a roof over the stairs with walls of red granite
@@ -100,8 +98,8 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,rin
    q.Q(S.met,[[1.6,1.9,.03],[7.2,1.9,.03],[7.2,-1.9,.03],[1.6,-1.9,.03]],[0,0,1],NIGHT);for(let k=0;k<4;k++)q.B(S.trim,7.1-k*.34,0,.045+k*.004,.3,.03,3.7,CONCRETE,false);q.rod(S.met,[7.7,0,.95],[1.8,0,.4],.03,STEEL)}}
  // ---- pillars of red granite and black bars along the yard of the tower, the pillars of its gate, a lifted boom
  for(let t=36;t<54;t+=3.5){const q=thing(t,-19);if(!q)continue;q.B(S.trim,0,0,.85,.5,1.7,.5,GRANITE);q.B(S.trim,0,0,1.75,.62,.1,.62,GRANITE);if(t<53){q.B(S.trim,1.75,0,.2,3.1,.4,.3,GRANITE);const h=.42,k=1.45;bars.quad(q.p(.25,0,h),q.p(3.25,0,h),q.p(3.25,0,k),q.p(.25,0,k),q.dir(0,1),[0,0,3,0,3,1,0,1],DARK);q.rod(S.met,[.25,0,k],[3.25,0,k],.025,DARK)}}
- for(const t of[54.6,60.4,67.4]){const q=thing(t,-18.4);if(q){q.B(S.trim,0,0,1.05,.6,2.1,.6,GRANITE);q.B(S.trim,0,0,2.16,.72,.12,.72,GRANITE);q.post(0,0,.4)}}
- {const q=thing(60.2,-16.8);if(q){q.B(S.met,0,0,.55,.3,1.1,.3,ORANGE);for(let k=0;k<5;k++)q.rod(S.met,[-.1-k*.24,0,1+k*.85],[-.34-k*.24,0,1.85+k*.85],.045,k%2?RED:WHITE);q.post(0,0,.25)}}
+ for(const t of[54.6,60.4,67.4])gatePost(thing(t,-18.4),GRANITE);
+ raisedBoom(thing(60.2,-16.8),ORANGE,RED);
  /** one bay of the yellow wall: worn plaster on both faces, a grey foot, a cap of tin, a brown post; every bay has a tone and a height of its own */
  const plaster=(q,d,i)=>{const r=k=>kit.hash(i*3.7,k,53),tone=.9+.2*r(1),col=YELLOW.map((v,k)=>v*tone*(k===2?.92+.16*r(2):1)),pc=POST[i*3%4].map(v=>v*(.85+.4*r(3))),up=2.6+.05*r(4);
   for(const g of[1,-1]){const n=q.dir(0,g),w=[n[2],-n[0]],face=(u,h,l,H,D,c,seed,lid=2)=>{const o=q.p(u,0,0);bit(S.bits,{A:[o[0],o[2]],t:w,N:[n[0],n[2]]},0,o[1]+h,l,H,D,c,BIT.plaster,seed,lid)};
@@ -124,7 +122,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,rin
  // ---- yellow boards of warning on two legs: a red triangle over a white field
  for(const[t,c,g]of[[43.4,12.6,-1],[102.5,12.4,-1],[155.6,-13.2,1]]){const q=thing(t,c);if(!q)continue;for(const v of[-.42,.42]){q.rod(S.met,[g*-.35,v,-.1],[0,v,2.4],.035,STEEL);q.post(0,v,.07)}q.B(S.met,0,0,3.35,.06,2.1,1.15,ORANGE);const e=g*.045,m=[e,0,3.95],k=[e*1.4,0,3.78];q.Q(S.met,[[e,-.4,3.25],[e,.4,3.25],m,m],[g,0],RED);q.Q(S.met,[[e*1.4,-.25,3.33],[e*1.4,.25,3.33],k,k],[g,0],WHITE);q.B(S.met,e,0,2.85,.02,.24,.62,WHITE)}
  // ---- the arch at the restaurant: two cream pillars, a beam with a red line of light
- {const q=thing(239,-17.4,-40);if(q){for(const u of[-1.9,1.9]){q.B(S.trim,u,0,1.65,.75,3.3,.75,PLASTER,false);for(const h of[.2,3.1])q.B(S.trim,u,0,h,.92,.3,.92,PLASTER);q.post(u,0,.5)}q.B(S.trim,0,0,3.55,5,.55,1,PLASTER);q.B(S.met,0,.52,3.55,3.2,.32,.05,[.55,.03,.015])}}
+ gateway(thing(239,-17.4,-40),PLASTER);
  // ---- the terrace of the restaurant on the bank: a burgundy roof on posts, black railings
  for(let i=0;i<6;i++){const q=thing(215.4,-34-i*4.4);if(!q)continue;const d=4.4;q.Q(S.trim,[[-6,d/2,2.7],[6,d/2,3.3],[6,-d/2,3.3],[-6,-d/2,2.7]],[-.1,0,1],BURG);q.Q(S.trim,[[-6,d/2,2.68],[6,d/2,3.28],[6,-d/2,3.28],[-6,-d/2,2.68]],[.1,0,-1],BURG.map(v=>v*.5));q.B(S.trim,-6,0,2.6,.12,.4,d,BURG);for(const u of[-6,0,6]){q.rod(S.trim,[u,d/2,-.1],[u,d/2,2.9],.08,UMBER);q.post(u,d/2,.12)}bars.quad(q.p(-6,-d/2,.1),q.p(-6,d/2,.1),q.p(-6,d/2,1),q.p(-6,-d/2,1),q.dir(-1,0),[0,0,d,0,d,1,0,1],DARK);
   if(!i){q.B(S.trim,0,d/2,2.95,12,.45,.12,BURG);bars.quad(q.p(-6,d/2,.1),q.p(6,d/2,.1),q.p(6,d/2,1),q.p(-6,d/2,1),q.dir(0,1),[0,0,12,0,12,1,0,1],DARK)}}
