@@ -14,7 +14,7 @@ export function apply(T,X,Z){if(T.quarter!==undefined)return T;T.quarter=false;d
  // described houses made of volumes (`one`) keep their doors, and with them the footpaths: a door of the removed house goes to the lowest volume that has a wall there
  T.doors=T.doors.map(d=>{if(!T.houses[d.house]?.gone)return d;let o=-1;T.houses.forEach((h,i)=>{if(!h.look?.one||h.look.k===4||o>=0&&T.houses[o].h<=h.h)return;const r=h.rings[0];for(let k=0;k<r.length;k+=2){const x=r[k],z=r[k+1],u=r[(k+2)%r.length]-x,v=r[(k+3)%r.length]-z,l=u*u+v*v,t=((d.x-x)*u+(d.z-z)*v)/l;if(l>6&&t>0&&t<1&&Math.hypot(d.x-x-u*t,d.z-z-v*t)<1.3){o=i;return}}});return o<0?d:{...d,house:o}});
  // A widened carriageway can put an existing shelter in the bus lane. Move its collision and passenger point together.
- for(const [x,z,a,b] of all('moveStops'))T.stops=T.stops.map(s=>Math.hypot(s[0]+X-x,s[1]+Z-z)<.25?[a-X,b-Z,s[2]]:s);
+ for(const [x,z,a,b,turn] of all('moveStops'))T.stops=T.stops.map(s=>Math.hypot(s[0]+X-x,s[1]+Z-z)<.25?[a-X,b-Z,turn??s[2]]:s);
  edits(T,X,Z,all);
  // ---- trees along the big streets are elms and oaks of sixty years, not saplings
  const big=T.lines.filter(l=>l.cls<4&&!(l.flags&2)),dist=(x,z,l)=>{let b=1e9;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));b=Math.min(b,Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t))}return b},open=[...all('boards').map(b=>[b[0]-X,b[1]-Z,5]),...spots.map(b=>[b[0]-X,b[1]-Z,3]),...all('masts').map(b=>[b[0]-X,b[1]-Z,3])];

@@ -601,7 +601,20 @@ export function towerFront(kit,W,{lv,h,from=1,bays=[],balconies=[],glass=[.06,.1
  balconies.forEach(([u,w],i)=>{for(let k=from;k<lv;k++){const y=W.at(u,.7+k*f-.15,0)[1],r=kit.hash(at0[0]+kit.X+u*3+k*7,at0[2]+kit.Z+i*5+k,61),s=kit.hash(at0[0]+kit.X+u+k*3,at0[2]+kit.Z-k*5,62),c=tone.map(v=>v*(.92+.14*s));
   r<.62?bit(S.bits,e,u,y,w,f-.12,1.15,c,BIT.glazed,s,3):bit(S.bits,e,u,y,w,1.12,1.15,c,BIT.open,s)}});
 }
-
+// ---- parts met first on Tole bi between Radostovets and Anosov
+/** a tin roof of two slopes whose gable stands over the wall W, with a stone rim: eave and top over the floor, depth = how far it goes back, face = colour of the gable, back = the gable behind as well */
+export function tinGable({S},W,{depth,eave,top,over=.5,color,face,rim=C('#d8cdb4'),back=true}={}){
+ const L=W.L,m=L/2,n=Math.max(1,Math.round(depth/4)),d=(top-eave)/(m+over),q=1/Math.hypot(1,d),N=g=>[W.nz*g*d*q,q,-W.nx*g*d*q];
+ for(let i=0;i<n;i++){const a=over-(depth+2*over)*i/n,b=over-(depth+2*over)*(i+1)/n,k=.9+.05*((i*7)%4),c=color.map(v=>v*k);
+  S.met.quad(W.at(L+over,eave,a),W.at(L+over,eave,b),W.at(m,top,b),W.at(m,top,a),N(1),null,c);S.met.quad(W.at(-over,eave,b),W.at(-over,eave,a),W.at(m,top,a),W.at(m,top,b),N(-1),null,c.map(v=>v*.93))}
+ for(const f of back?[1,-1]:[1]){const o=f>0?.03:-depth-.03,P=[[0,eave-.1],[L,eave-.1],[m,top-.15]].map(([u,h])=>W.at(f>0?u:L-u,h,o));S.trim.quad(...P,P[2],[W.nx*f,0,W.nz*f],null,face);
+  for(const g of[-1,1]){const e=f>0?over:-depth-over,A=[W.at(m+g*(m+over),eave-.32,e),W.at(m,top-.32,e),W.at(m,top+.02,e),W.at(m+g*(m+over),eave+.02,e)];S.trim.quad(...(g*f>0?[A[1],A[0],A[3],A[2]]:A),[W.nx*f,0,W.nz*f],null,rim)}}
+ for(const g of[-1,1])W.B(S.trim,g>0?L+over-.06:.06-over,eave-.16,-depth/2,.12,.32,depth+2*over,rim);
+}
+/** a traffic light that hangs under a beam or truss: h = its middle. Seen from u*g */
+export function hungSignal(q,h=6.1,g=-1){
+ if(!q)return;const S=q.S,K=[.02,.022,.024];q.rod(S.met,[0,0,h+.4],[0,0,h+1.1],.03,K);q.B(S.met,0,0,h,.24,1,.36,K,true);for(let k=0;k<3;k++)q.B(S.met,g*.14,0,h+.3-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true);
+}
 // ---- parts met first on Tole bi between Baglanova and the Eastern bypass: the flyover with its bend
 /** a row of round pillars under a beam across a bridge. P = [[x, z, height of the underside over the sea], …] in one line, r = radius, out = how far the beam goes past the last pillars */
 export function pierRow(kit,P,{r=.7,out=1.1,color=C('#c2bfb6'),foot=C('#4d5052')}={}){
@@ -694,4 +707,10 @@ export function tinFence(place,a0,a1,b,{h=2.1,color=C('#a9aba8'),side=1,sheet=2.
 export function lightPoster(q,{color=C('#7c4aa0'),pale=C('#d8d3c6'),word='КОНЦЕРТ'}={}){
  if(!q)return;const S=q.S,K=[.035,.037,.04];q.B(S.met,0,0,.4,.14,1,.4,K,false);q.B(S.met,0,0,1.8,.2,2.1,1.4,K,true);q.post(0,0,.3);
  for(const g of[-1,1]){const{f,text}=boardFace(q,g,.105);f([[-.6,.87],[.6,.87],[.6,2.73],[-.6,2.73]],pale);f([[-.46,1.2],[.46,1.2],[.46,2.2],[-.46,2.2]],color,1);f([[-.2,1.2],[.24,1.2],[.12,1.95],[-.06,1.95]],color.map(v=>v*.35),2);text(word,0,2.46,.15,DARK);text('2026',0,1.03,.12,DARK)}
+}
+// ---- parts met first on Tole bi between Surikov lane and Utegen Batyr street
+/** the column of prices of a filling station: lines of dark figures panels on a coloured slab, both faces along u, w wide across the street. No trade mark */
+export function priceStele(q,{h=7.4,w=1.7,color=C('#23479a'),rows=6}={}){
+ if(!q)return;const S=q.S,pale=[.6,.61,.6];q.B(S.trim,0,0,.1,.9,.5,w+.5,[.33,.32,.3]);q.B(S.met,0,0,h/2+.2,.42,h,w,color);q.post(0,0,w/2);
+ for(const g of[-1,1]){q.B(S.met,g*.22,0,h-.75,.03,.9,w-.2,pale,true);for(let i=0;i<rows;i++){const y=h-1.75-i*.62;q.B(S.met,g*.22,0,y,.03,.5,w-.16,color.map(v=>v*1.7),true);q.B(S.met,g*.24,-g*w*.2,y,.03,.34,w*.42,DARK,true)}q.B(S.met,g*.22,0,1.1,.03,.7,w*.6,pale,true)}
 }
