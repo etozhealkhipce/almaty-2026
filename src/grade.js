@@ -45,6 +45,8 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
     for(int i=0;i<16;i++){vec3 q=P+R*t;vec2 n=q.xy/(max(.1,-q.z)*uTan)*.5+.5;if(q.z>-.1||n.x<0.||n.x>1.||n.y>1.){known=0.;break;}g=n;float b=-q.z-dist(texture2D(tDepth,n).r);
      if(b>.02+.01*t&&b<.5+.5*t){float lo=t0,hi=t;for(int k=0;k<3;k++){float h=(lo+hi)*.5;q=P+R*h;n=q.xy/(-q.z*uTan)*.5+.5;if(-q.z>dist(texture2D(tDepth,n).r))hi=h;else lo=h;}q=P+R*hi;g=q.xy/(-q.z*uTan)*.5+.5;t=hi;break;}t0=t;t*=1.47;}
     float w=.003+.012*min(1.,t/z);vec3 s=vec3(0.);for(int k=0;k<9;k++)s+=min(texture2D(tPic,vec2(g.x,min(.998,g.y+(float(k)-4.+(j-.5)*.6)*w))).rgb,vec3(4.))*(5.-abs(float(k)-4.));s/=25.;
+    // Limit saturated stop lights in the reflection only, not amber lamps or the signal itself.
+    s.r-=uD.w*max(0.,s.r-2.*max(s.g,s.b)-.10);
     // over the edge of the picture nothing is known: half the sky, because trees and houses stand there too
     float e=known*smoothstep(0.,.05,g.x)*smoothstep(1.,.95,g.x)*smoothstep(1.,.88,g.y);c=mix(c,mix(uSky*.5,s,e),m);}}
   #endif
@@ -74,7 +76,7 @@ export class Grade extends Pass{
   u.uK.value=this.fresh?1:1-Math.exp(-dt*1.4);this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
   if(this.taps){this.draw(r,this.m.shade,this.half[0]);u.tShade.value=this.half[0].texture;this.draw(r,this.m.blur,this.half[1]);u.tShade.value=this.half[1].texture}
   const glow=this.own&&this.bloom.enabled,f=this.m.final;if(glow!=='GLOW'in f.defines){if(glow)f.defines.GLOW='';else delete f.defines.GLOW;f.needsUpdate=true}if(glow)u.tGlow.value=this.bloom.renderTargetsHorizontal[0].texture;
-  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;u.uC.value.set(L.mid,L.toe,L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,0);
+  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;u.uC.value.set(L.mid,L.toe,L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,(wx[6]-1)/.75);
   // the plane of the street as the lens sees it, and whether it is wet at all: dry, the mirror costs one comparison
   {const p=this.up.set(-wx[28],1,-wx[29]).normalize().transformDirection(this.cam.matrixWorldInverse);u.uUp.value.set(p.x,p.y,p.z,wx[40]*wx[0]);u.uSky.value.fromArray(L.sky)}
   this.draw(r,f,this.renderToScreen?null:pic);r.autoClear=auto;if(this.bloom){this.bloom.threshold=3.3/L.exposure;this.bloom.strength=L.glow}}
