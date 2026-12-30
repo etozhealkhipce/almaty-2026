@@ -9,11 +9,12 @@ const landings=[
  [4676.25,-9793.1,-129.65,-129.704]
 ];
 // The approach of a footbridge had lifted the street it crosses by 70 cm, with parapets over the lanes. The street stays a hand above the ground here
-// and the climb (under 16 %) begins at its far edge. Knots: x, z, height of the map (guard against a rebake), new height.
+// and the climb begins beyond the paved landing. Knots: x, z, height of the map (guard against a rebake), new height.
 const approach={X:-7680,Z:-512,knots:[
  [-7563.8,-485.5,-50.1,-50.18],[-7569.85,-486.25,-50,-50.22],[-7575.1,-488.5,-50.15,-50.27],[-7578.35,-492.2,-50.1,-50.27],[-7580.8,-496.6,-49.95,-50.25],[-7583.25,-501,-49.75,-50.3],[-7586.55,-506.9,-50.15,-50.365],[-7586.75,-499.4,-50.1,-50.315],
- [-7575.8,-504.5,-48.75,-50],[-7573.45,-501.25,-48.2,-49.4],[-7569.15,-501.45,-47.7,-48.75],[-7563.35,-504.05,-47.2,-47.75],[-7557.55,-506.7,-46.3,-46.77],[-7551.7,-509.3,-45.45,-45.8],
- [-7567.75,-497.85,-48.05,-48.4],[-7572.85,-507.2,-49.3,-49.98],[-7569.85,-509.95,-49.75,-49.96],[-7578.9,-510.4,-49.65,-49.9]],
+ [-7575.8,-504.5,-48.75,-50.29],[-7573.45,-501.25,-48.2,-49.61],[-7569.15,-501.45,-47.7,-48.88],[-7563.35,-504.05,-47.2,-47.84],[-7557.55,-506.7,-46.3,-46.81],[-7551.7,-509.3,-45.45,-45.8],
+ [-7567.75,-497.85,-48.05,-48.4],[-7572.85,-507.2,-49.3,-50.29],[-7569.85,-509.95,-49.75,-50.10],[-7578.9,-510.4,-49.65,-50.08]],
+ fork:[-7575.8,-504.5],
  node:[-7583.25,-501],foot:[-7580.45,-502.3],edge:[-7578.25,-503.3,-50.29]};
 function regrade(T,X,Z){const A=approach;if(X!==A.X||Z!==A.Z)return;
  const is=(P,k,p)=>Math.abs(P[k]+X-p[0])<.02&&Math.abs(P[k+1]+Z-p[1])<.02,ends=(s,p)=>is(s.P,0,p)?1:is(s.P,s.P.length-3,p)?-1:0,L=T.strips.map(s=>({...s,P:Array.from(s.P)})),hits=A.knots.map(()=>0);
@@ -24,6 +25,16 @@ function regrade(T,X,Z){const A=approach;if(X!==A.X||Z!==A.Z)return;
  T.strips=L.filter(s=>!(walk.includes(s)&&ends(s,A.foot)));
  for(const s of walk)if(ends(s,A.node)===1)s.P.splice(0,3);else s.P.length-=3;
  {const k=ends(climb,A.foot)===1?0:climb.P.length-3;climb.P[k]=A.edge[0]-X;climb.P[k+1]=A.edge[1]-Z;climb.P[k+2]=A.edge[2]}
+ // The three level arms share the pavement. Split the long arm before it starts rising.
+ for(const s of T.strips){const dir=ends(s,A.fork);if(!dir||s.cls!==7||s.kind!==0)continue;
+  const P=s.P,k=dir===1?0:P.length-3,b=k+3*dir,long=is(P,b,[-7578.9,-510.4]);
+  if(!long&&Math.abs(P[k+2]-P[b+2])>=.05)continue;
+  if(long){
+   P.splice(Math.max(k,b),0,(P[k]+P[b])/2,(P[k+1]+P[b+1])/2,-50.32);
+   if(s.T){s.T=Array.from(s.T);s.T.splice(Math.max(k,b)/3,0,0)}
+  }
+  s.landing=dir===1?0:P.length/3-2;
+ }
  for(const s of road){const P=s.P,n=P.length,first=ends(s,A.node)===1,a=first?0:n-3,b=first?3:n-6,l=Math.hypot(P[b]-P[a],P[b+1]-P[a+1]),m=[0,1,2].map(i=>P[a+i]+(P[b+i]-P[a+i])*2/l),q=P.slice(a,a+3);
   T.strips.push({...s,open:true,T:[0,0],off:first?s.off:s.off+s.P.reduce((d,v,k)=>k%3||!k?d:d+Math.hypot(v-P[k-3],P[k+1]-P[k-2]),0)-2,P:first?[...q,...m]:[...m,...q]});
   if(first)s.off+=2;for(let i=0;i<3;i++)P[a+i]=m[i]}}
