@@ -5,7 +5,7 @@ body:not(.go) .hud,.ui.busy .hud{visibility:hidden}
 .mini{pointer-events:auto;position:absolute;left:28px;bottom:28px;width:180px;height:180px;padding:0;border:4px solid var(--paper);border-radius:50%;background:var(--map-bg);overflow:hidden;box-shadow:var(--shade)}.mini canvas{display:block;width:100%;height:100%}
 .info{position:absolute;left:228px;bottom:34px;color:#fff;text-shadow:0 1px 3px #000a,0 0 16px #0007}
 .spd b{font-size:52px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.spd span{margin-left:7px;font-size:17px}
-.street{font-size:20px;font-weight:600}.way{margin-top:2px;font-size:17px}
+.street{font-size:20px;font-weight:600}.alt{margin-top:2px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.way{margin-top:2px;font-size:17px}
 /* the next turn of the way; the plate of the arrow turns light when the corner is near */
 .turn{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:20px;font-weight:600;line-height:1.2;max-width:min(560px,calc(100vw - 260px))}.turn[hidden]{display:none}
 .turn .ic{flex:none;place-items:center;width:44px;height:44px;border-radius:11px;background:#1c2622b8;transition:background .2s,color .2s}.turn .ic svg{width:30px;height:30px;stroke-width:2.6}.turn.near .ic{background:var(--paper);color:var(--green);box-shadow:var(--shade)}

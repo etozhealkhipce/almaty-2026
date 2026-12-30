@@ -47,7 +47,7 @@ function nlerp(a,b,t,o){const s=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0?-1:1;o.x=a.x+(
 
 export async function createPhysics({W=null,at=null,gy=()=>0,solids=null,parked=[],relief=()=>0,/** (x, z) → what a body rubs on there against dry asphalt: 1, grass more, wet less */rub=null}={}){
  await(ready??=R.init());
- const world=new R.World(V(0,-9.81,0));world.timestep=H;
+ const world=new R.World(V(0,-9.81,0));world.timestep=H;world.mapNewSoftBodies=()=>{};/* after every step it lists all bodies and colliders again in case a soft body was torn: there are none here, and it cost up to 0.4 MB of garbage a frame */
  const events=new R.EventQueue(true),listeners=new Set(),owner=new Map();// collider handle → record
  const ramps=solids?.ramps||null;
  const flat=(x,z)=>{if(!at)return 0;const s=at(x,z);if(s===4||s===9)return 0;const y=level(s);return y>.1?y+relief(x,z):y},ground=(x,z)=>flat(x,z)+(ramps?ramps.h(x,z):0);

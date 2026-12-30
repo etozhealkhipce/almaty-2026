@@ -97,3 +97,24 @@ export function roadFrame(kit,a,b,{legs=[.03,.17,.42],foot=[.62,.4,.04],bays=14,
   box(S.met,...q(l*.42,.45,o*1.12),tx,tz,.7,.2,.05,WHITE,true);
  }
 }
+
+// Open painted shutters on old plaster houses. Match the first-floor bays of facade style 1.
+export function shutters(color){
+ const blue=C(color),edge=blue.map(v=>v*.64);
+ return (e,B,T)=>{
+  if(e.blind||e.bw<2.6)return;
+  B(T,e.L/2,4.12,.34,e.L,.16,.12,edge);
+  for(let i=0;i<e.n;i++){
+   if(e.used.has(i))continue;
+   const x=.45+(i+.5)*e.bw;
+   for(const side of [-1,1]){
+    const u=x+side*.96;
+    B(T,u,2.29,.055,.56,1.98,.11,blue);
+    for(const y of [1.46,3.12])B(T,u,y,.125,.55,.09,.04,edge);
+   }
+   B(T,x,1.29,.09,1.54,.12,.19,edge);
+   B(T,x,3.34,.08,1.6,.15,.17,blue);
+   B(T,x,3.46,.06,1.12,.1,.13,edge);
+  }
+ };
+}

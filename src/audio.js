@@ -2,10 +2,11 @@
  * Everything is synthesised (src/ui/synth.js), no files. Ride, city and voices share a master volume and limiter. */
 import {SOUNDS,render} from './ui/synth.js';
 import {bikeOf} from './bikes.js';
+import {birdLevel,cricketLevel} from './dusk.js';
 import {spinAt,cadence} from './gait.js';
 const SR=32000,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 const MIX={ride:.36,city:.8,voice:.28},MAX=12,LOOPS=9;
-const groupOf=n=>/^(crowd|grunt|breath|spent|rested)/.test(n)?'voice':/^(engine|city|birds|carhorn|truck|glass|bin|bark)/.test(n)?'city':'ride';
+const groupOf=n=>/^(crowd|grunt|breath|spent|rested)/.test(n)?'voice':/^(engine|city|birds|crickets|carhorn|truck|glass|bin|bark)/.test(n)?'city':'ride';
 export function createAudio(ctx){
  const names=Object.keys(SOUNDS);
  const data={},loops={},buffers={};let ac=null,master=null,G=null,started=false,vol=.8,paused=false,left=names.length;
@@ -89,7 +90,7 @@ export function createAudio(ctx){
  on('street:honk',e=>play(Math.random()<.35?'carhorn2':'carhorn',at(e,{ref:16,rate:R(.8,1.2),gain:.7,gap:.18})));
  on('mount',()=>play('tick',{gain:2}));on('dismount',()=>play('tick',{gain:2,rate:.7}));on('audio:play',e=>play(e.id,at(e,{gain:e.gain??1,rate:e.rate??1})));
  // ---- every frame: only numbers go to the nodes, about 30 times a second
- let acc=0,walk=0,foot=0,fall=0,slow=1,park=0,crowd=0;
+ let acc=0,walk=0,foot=0,fall=0,slow=1,park=0,bl=0,cl=0,crowd=0;
  function steps(p,v,dt){
   if(p.mode!=='foot'||v<.3||p.air>0||p.vault>0){walk=fall=0;return}
   // main.js copies the animation's time to next foot contact. Use cadence if clips aren't ready.
@@ -128,7 +129,7 @@ export function createAudio(ctx){
   // a dog in a far yard in the evening
   if(!paused&&(dogsT-=h)<=0){dogsT=R(12,40);const e=ctx.weather?.state?.hour??12;if(e>19||e<7)play(Math.random()<.5?'bark':'bark2',{x:p.x+R(-60,60),z:p.z+R(-60,60),ref:12,gain:.45,rate:R(.8,1.1)})}
   slow+=h;if(slow>.6){slow=0;park=inPark();let k=0;const L=ctx.tr?.people?.list;if(L)for(const q of L)if(q.live!==false&&(q.x-p.x)**2+(q.z-p.z)**2<400)k++;crowd=clamp((k-3)/14)}
-  ctx.weather?.sound(weatherLevel,play,paused);set('city',park?.1:.18);set('birds',park?.23:0);set('crowd',crowd*.44);flush()}
+  ctx.weather?.sound(weatherLevel,play,paused);set('city',park?.1:.18);{const w=ctx.weather?.state,h=w?.hour??12,k=Math.min(1,dt*.5);bl+=(birdLevel(h,w?.rain,w?.wet,park)-bl)*k;cl+=(cricketLevel(h,w?.rain,w?.wet,park)-cl)*k;set('birds',bl);set('crickets',cl)}set('crowd',crowd*.44);flush()}
  const weatherLevel=(n,g,r)=>set(n,g*.28,r);
  // The driving raster folds unpaved roads into asphalt. Read the original tile code at the rear tyre.
  function surface(p){const c=ctx.city?.code?.(p.x,p.z)??ctx.at?.(p.x,p.z),s=p.surface;
