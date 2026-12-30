@@ -33,7 +33,7 @@ function plaza(kit){const{S}=kit;
 // ---- No. 55, the hotel that took the place of the Zhetysu in 2021. Outline: OpenStreetMap, but the street side is one plane from corner to corner, as every photograph shows it.
 // Looks: the pictures of the hotel (street side from above) and KartaView 4904905 of 24 March 2022, frames 42-44, only looked at. Counted: a glazed ground floor, four rows of tall windows, a blind row, a dark edge; seventeen windows in a row.
 // The sides to Makataev and Alimzhanov streets are seen from afar only: the same cladding, windows by eye. No letters and no signs.
-const HX=-1085,HZ=-478,HH=21.5,INK=C('#262a33'),INK2=C('#363b46'),WHITE=C('#dcdcd6'),RUST=C('#3b2a26'),TEAL=[.03,.075,.075],SHOPGLASS=[.07,.125,.13],LIT=C('#d9c7a0');
+const HX=-1085,HZ=-478,HH=21.5,INK=C('#262a33'),INK2=C('#363b46'),WHITE=C('#dcdcd6'),RUST=C('#3b2a26'),TEAL=[.03,.075,.075],SHOPGLASS=[.15,.23,.25],LIT=C('#d9c7a0');
 const NE=[-1082.36,-517.66],SE=[-1074.83,-438.25],NW=[-1151.8,-511.2],SW=[-1144.3,-432.3];
 const HOTEL=[SE,[-1109.8,-435.4],SW,[-1145.6,-445.8],[-1131,-447.1],[-1131.1,-448.6],[-1095.7,-451.9],[-1095.5,-450.4],[-1091.3,-450.9],[-1091.5,-453.6],[-1092.8,-453.5],[-1094.1,-467.6],[-1092.8,-467.7],[-1094.5,-485.8],[-1095.8,-485.6],[-1096.5,-492.6],[-1095.2,-492.6],[-1096.2,-503],[-1100.4,-502.6],[-1100.3,-501],[-1135.5,-497.8],[-1135.7,-499.3],[-1150.5,-497.9],NW,NE];
 houses.push([HX,HZ,{gone:true}]);
@@ -72,7 +72,7 @@ function hotel(kit){const{S,hash}=kit,K=tools(kit),{wall,quad,post,loc}=K;
    for(const[a,b]of[[0,b0],[L-b1,L]])for(let i=0,m=Math.round((b-a)/1.55);i<m;i++){const u=a+(b-a)*i/m,q=(b-a)/m;strip(u+q*(k%2?.1:.42),u+q*(k%2?.56:.9),y,h)}}
   for(let i=0;i<n;i++)for(const e of[.06,.38])W.B(S.met,b0+(i+e)*w,11.7,.28,.08,13.5,.2,INK2);
   // the ground floor: tall glass between dark posts, a brown band over it
-  W.G(-.1,L+.1,.05,4.25,SHOPGLASS,.2);W.B(S.met,L/2,.2,.24,L+.4,.5,.16,INK);W.B(S.trim,L/2,4.55,.35,L+.7,.72,.7,RUST);W.B(S.met,L/2,3.0,.3,L+.2,.12,.14,INK2);W.B(S.met,L/2,.62,.3,L+.2,.24,.3,WHITE);for(let u=0;u<=L+.01;u+=L/Math.round(L/4.2))W.B(S.met,u,2.1,.28,.26,4.3,.2,INK);return W};
+  W.G(-.1,L+.1,.05,4.25,SHOPGLASS,.2);W.B(S.met,L/2,.45,.24,L+.4,.9,.16,WHITE);W.B(S.trim,L/2,4.55,.35,L+.7,.72,.7,RUST);W.B(S.met,L/2,3.0,.3,L+.2,.12,.14,INK2);W.B(S.met,L/2,.95,.3,L+.2,.14,.3,WHITE);for(let u=0;u<=L+.01;u+=L/Math.round(L/4.2))W.B(S.met,u,2.1,.28,.26,4.3,.2,INK);return W};
  clad(NE,NW,13,2.5,2.5,3);const Y=clad(SW,SE,13,2.5,2.5,5);if(Y){/* the door to Alimzhanov street, where the map has it */Y.B(S.met,51.3,1.55,.45,2.3,3.1,.5,INK);Y.G(50.35,52.25,.1,2.8,TEAL,.72)}const W=clad(SE,NE,17,1.2,10.5,1);if(!W)return;
  /** a flat roof on the street side: lid, soffit and the edges that can be seen */
  const roof=(a,b,o0,o1,y,h,fc=RUST,sc=RUST)=>{const p=(u,o,v)=>W.pt(u,v,o),N=W.n,T=[EU[0],0,EU[1]];quad(S.met,p(a,o0,y+h),p(b,o0,y+h),p(b,o1,y+h),p(a,o1,y+h),[0,1,0],INK2);quad(S.trim,p(a,o0,y),p(b,o0,y),p(b,o1,y),p(a,o1,y),[0,-1,0],sc);
