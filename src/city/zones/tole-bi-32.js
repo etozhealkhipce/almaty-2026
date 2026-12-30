@@ -1,6 +1,6 @@
 // Kargalinskaya to Anet baba. Distances along the survey chord, then towards
 // the north verge. The two carriageways run obliquely to that chord.
-import {fence} from './street-kit.js';
+import {fence,roadSign,streetObjects} from './street-kit.js';
 import {HALL} from './kit.js';
 const length=Math.hypot(372,246),u=-372/length,v=246/length;
 const at=(a,b)=>[-10853+u*a-v*b,2585+v*a+u*b];
@@ -11,9 +11,20 @@ const strip=(P,lo,hi)=>ring([...P.map(([a,b])=>[a,b+lo]),...P.slice().reverse().
 // paving. Follow the baked footways; leave the crosswalk and drains intact.
 const south=[[0,60.35],[10.2,59.1],[36.6,54.2],[68.2,49.6],[84.8,48.3],[236.8,28.8]];
 const north=[[0,112],[69.2,104.4],[113.4,95.6],[163.7,85.9],[193.2,89.3],[248,82.1],[386.5,63.2]];
+// The 7 m bus access bends at the walk. Keep the cycle surface off the
+// asphalt; the crossing on this arm isn't in the tile's zebra list.
+export const marks=Array.from({length:11},(_,i)=>[
+ ...at(8.05+i*.5,59.15),-v,u,3.5,.44,i%2
+]);
+export function draw(kit){
+ const place=streetObjects(kit,at,[-v,u]);
+ roadSign(place(5.6,63.4),{g:1});
+ roadSign(place(16.1,55.8));
+}
 const red=[108,60,48,255];
 export const inlay=[
- [8,strip(south,1.15,3.05),red],
+ [8,strip([south[0],[6.6,59.54]],1.15,3.05),red],
+ [8,strip([[14.5,58.3],...south.slice(2)],1.15,3.05),red],
  [8,strip(north,1.25,3.15),red],
  // The mapped southern walk ends at the zebra. Continue in the narrow
  // space between the service lane and the drain, up to the merge.
