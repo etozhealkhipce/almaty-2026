@@ -24,8 +24,8 @@ export const houses=[
  [-3351,656,{lv:2,kind:4,k:0,sd:.52,wall:'#ded6c1',h:7.2,shape:0}],
  // the filling station on the site of 153: three low pieces of the map give way to the canopy and the shop
  [-3303,659,{gone:true}],[-3304,650,{gone:true}],[-3303,654,{gone:true}],
- // south side: the ochre five-storey at the corner of Mukanov, two three-storey houses with shops, the shopping centre and a burger kiosk
- [-3124,710,five('plaster',{lv:5,wall:'#d6bf93',plinth:'#7b7060',h:15.8,shape:0})],
+ // south side: the ochre three-storey house at the corner of Mukanov (brown base and two upper storeys on the March 2022 picture), two three-storey houses with shops, the shopping centre and a burger kiosk
+ [-3124,710,five('plaster',{lv:3,wall:'#cfa970',plinth:'#6f4d3b',h:10.6,shape:0})],
  [-3149,707,{lv:3,kind:3,k:0,sd:.46,wall:'#d6cebd',h:10.4,shape:0,shops:1}],
  [-3203,711,{lv:3,kind:3,k:0,sd:.56,wall:'#d9cfb8',h:10.4,shape:0,shops:1}],
  [-3272,759,{lv:4,kind:1,k:12,sd:.46,wall:'#c4bfb3',h:13.8,shape:0,shops:2}],
@@ -68,7 +68,17 @@ export const inlay=[
  [2,strip(10,183,9.4,17.4)],[2,strip(213,275,9.4,17.4)],
  [2,strip(12,275,-19,-10.4)],
  // the forecourt of the filling station, asphalt from the kerb to the back of the shop
- [1,strip(183,213,10,47)]
+ [1,strip(183,213,10,47)],
+ // walks from the pavements to the doors, and paved aprons along the houses set back from the street
+ [2,strip(12,36,-28.5,-19)],[2,strip(34,66,-23.2,-19)],[2,strip(76,128,-22.5,-19)],
+ [2,strip(150.5,156,-26.5,-19)],
+ [2,strip(152,217,-41.2,-38.2)],[2,strip(170.5,172,-38.2,-19)],[2,strip(193.5,195.5,-38.2,-19)],
+ [2,strip(27.2,29.6,17.4,40)],[2,strip(34,36.4,17.4,40)],[2,strip(45.3,47.7,17.4,40)],
+ [2,strip(73,108,36,40)],[2,strip(108,127,36,44)],
+ [2,strip(90.5,93.5,17.4,36)],[2,strip(100,103,17.4,36)],[2,strip(113,116,17.4,36)],
+ [2,strip(148,159,35,42.8)],[2,strip(159,172,35,39.8)],[2,strip(172,186,35,43.8)],
+ [2,strip(163,166,17.4,35)],[2,strip(178,181,17.4,35)],
+ [2,strip(234,238,17.4,29)],[2,strip(238,258,26.5,30)]
 ];
 export const clear=[strip(182,214,11,50)];
 
@@ -77,9 +87,9 @@ export const things=[
  // white umbrellas and tables before the cafes of the two three-storey houses
  ...[98,103.5,109,114.5].map((t,i)=>[...at(t,-18.3+(i%2)*.5),(i*53+215)%360,'terrace']),
  ...[44,49.5,55].map((t,i)=>[...at(t,-18.6+(i%2)*.4),(i*47+190)%360,'terrace']),
- // benches and bins at the two bus stops
- [...at(97,13.2),180,'bench'],[...at(90,15.2),180,'bin'],[...at(99,13.4),180,'bench'],
- [...at(98,-13.6),0,'bench'],[...at(92,-14.4),0,'bin'],
+ // shelters, benches and bins at the two bus stops
+ [...at(93,13.1),175,'stop'],[...at(97,13.2),175,'bench'],[...at(90,15.2),175,'bin'],
+ [...at(93.5,-13.2),355,'stop'],[...at(98,-13.6),355,'bench'],[...at(89,-14.4),355,'bin'],
  // a green-framed kiosk at the corner of Baizakov, the barrier of the paid car park
  [...at(269,17.4),180,'kiosk'],[...at(233,-19.5),90,'x_barrier']
 ];
@@ -93,7 +103,9 @@ export const trees=[
  [...at(217,26),11,'elm']
 ];
 export const boards=[
- [...at(170,16.2),180,1,2],[...at(236,16.4),180,6,2],[...at(262,16.6),196,3,2]
+ // billboards on the north side before the filling station and at the corner, and one opposite the first on the south
+ [...at(50,16.4),175,1,2],[...at(48,-16.2),355,4,1],
+ [...at(195,16.2),175,6,2],[...at(248,16.4),175,3,2],[...at(262,16.6),175,7,2]
 ];
 export const wires=[{P:[...at(2,0.4),...at(276,0.4)],w:11.6}];
 export const cars=[
