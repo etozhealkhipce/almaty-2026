@@ -12,7 +12,7 @@ export const GROUND_LEAF={value:null},GROUND_LEAFM={value:null};
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
 const G1=v=>Number(v).toFixed(5);
 /** the paving of single streets, from the zones: grey pavers in groups of 40 x 20 cm of three tones, plain beside a pale band in the middle */
-const PAVED=PAVING.map(({o,u,a,b,band})=>`{
+const PAVED=PAVING.map(({o,u,a,b,band,pale=[.40,.385,.36]})=>`{
   // street frame: s.x along the street, s.y across it, from origin o and direction u
   vec2 d=vG-vec2(${G1(o[0])},${G1(o[1])}),
        s=vec2(dot(d,vec2(${G1(u[0])},${G1(u[1])})),dot(d,vec2(${G1(-u[1])},${G1(u[0])})));
@@ -24,7 +24,7 @@ const PAVED=PAVING.map(({o,u,a,b,band})=>`{
     float r=mix(mix(pav(q+7.,g0),pav(q+7.,vec2(g1.x,g0.y)),lt.x),
                 mix(pav(q+7.,vec2(g0.x,g1.y)),pav(q+7.,g1),lt.x),lt.y),
           m=1.-smoothstep(.25,1.1,max(wq.x,wq.y*.6));
-    c=e<0.?vec3(.40,.385,.36)
+    c=e<0.?vec3(${pale.map(G1)})
           :vec3(.235,.228,.22)*(1.+k*(m*(.5*smoothstep(.62,.7,r)-.42*smoothstep(.36,.28,r))+.03));
   }
 }`).join('');
