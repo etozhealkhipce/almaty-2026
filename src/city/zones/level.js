@@ -12,9 +12,12 @@ const landings=[
 // and the climb begins beyond the paved landing. Knots: x, z, height of the map (guard against a rebake), new height.
 const approach={X:-7680,Z:-512,knots:[
  [-7563.8,-485.5,-50.1,-50.18],[-7569.85,-486.25,-50,-50.22],[-7575.1,-488.5,-50.15,-50.27],[-7578.35,-492.2,-50.1,-50.27],[-7580.8,-496.6,-49.95,-50.25],[-7583.25,-501,-49.75,-50.3],[-7586.55,-506.9,-50.15,-50.365],[-7586.75,-499.4,-50.1,-50.315],
- [-7575.8,-504.5,-48.75,-50.29],[-7573.45,-501.25,-48.2,-49.61],[-7569.15,-501.45,-47.7,-48.88],[-7563.35,-504.05,-47.2,-47.84],[-7557.55,-506.7,-46.3,-46.81],[-7551.7,-509.3,-45.45,-45.8],
+ [-7575.8,-504.5,-48.75,-50.29],[-7573.45,-501.25,-48.2,-49.77],[-7569.15,-501.45,-47.7,-48.88],[-7563.35,-504.05,-47.2,-47.84],[-7557.55,-506.7,-46.3,-46.81],[-7551.7,-509.3,-45.45,-45.8],
  [-7567.75,-497.85,-48.05,-48.4],[-7572.85,-507.2,-49.3,-50.29],[-7569.85,-509.95,-49.75,-50.10],[-7578.9,-510.4,-49.65,-50.08]],
  fork:[-7575.8,-504.5],
+ // Where the climbs meet or bend sharply: x, z and the slope of the one plane that all their decks lie in there, metres up per metre of x and of z.
+ // It follows the centre lines: the arms keep their gradients and lean sideways into each other.
+ planes:[[-7575.8,-504.5,0,0],[-7573.45,-501.25,.2136,.103],[-7569.15,-501.45,.2036,.0539],[-7567.75,-497.85,.1399,.0787]],
  node:[-7583.25,-501],foot:[-7580.45,-502.3],edge:[-7578.25,-503.3,-50.29]};
 function regrade(T,X,Z){const A=approach;if(X!==A.X||Z!==A.Z)return;
  const is=(P,k,p)=>Math.abs(P[k]+X-p[0])<.02&&Math.abs(P[k+1]+Z-p[1])<.02,ends=(s,p)=>is(s.P,0,p)?1:is(s.P,s.P.length-3,p)?-1:0,L=T.strips.map(s=>({...s,P:Array.from(s.P)})),hits=A.knots.map(()=>0);
@@ -35,9 +38,21 @@ function regrade(T,X,Z){const A=approach;if(X!==A.X||Z!==A.Z)return;
   }
   s.landing=dir===1?0:P.length/3-2;
  }
+ for(const s of T.strips)if(s.cls>6&&s.kind===0&&s.landing===undefined)meet(s,X,Z,A.planes);
  for(const s of road){const P=s.P,n=P.length,first=ends(s,A.node)===1,a=first?0:n-3,b=first?3:n-6,l=Math.hypot(P[b]-P[a],P[b+1]-P[a+1]),m=[0,1,2].map(i=>P[a+i]+(P[b+i]-P[a+i])*2/l),q=P.slice(a,a+3);
   T.strips.push({...s,open:true,T:[0,0],off:first?s.off:s.off+s.P.reduce((d,v,k)=>k%3||!k?d:d+Math.hypot(v-P[k-3],P[k+1]-P[k-2]),0)-2,P:first?[...q,...m]:[...m,...q]});
   if(first)s.off+=2;for(let i=0;i<3;i++)P[a+i]=m[i]}}
+/** the decks of raised walks share a plane for REACH metres round their node, then the lean fades out by the next knot; short pieces, so that the drawn triangles stay close to the floor of query.js */
+const REACH=1.5;
+function meet(s,X,Z,planes){const P=s.P,n=P.length/3,on=i=>planes.find(p=>Math.hypot(P[i*3]+X-p[0],P[i*3+1]+Z-p[1])<.02),out=[],lean=[];let hit=false;
+ for(let i=0;i+1<n;i++){const a=P.slice(i*3,i*3+3),b=P.slice(i*3+3,i*3+6),L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/L,v=(b[1]-a[1])/L,o=lean.length,p=on(i),q=on(i+1),K=[];hit||=!!(p||q);
+  const knot=(d,g,y,at)=>K.push([d,y+(g?(g[2]*u+g[3]*v)*(d-at):0),g?g[3]*u-g[2]*v:0,g]);
+  knot(0,p,a[2],0);if(p)knot(REACH,p,a[2],0);if(q)knot(L-REACH,q,b[2],L);knot(L,q,b[2],L);
+  for(let k=0;k+1<K.length;k++){const[d,y,c,g]=K[k],[e,z,f,h]=K[k+1],m=c===f||g&&g===h?1:Math.ceil((e-d)/.8);for(let j=0;j<m;j++){const w=j/m,r=d+(e-d)*w;out.push(a[0]+u*r,a[1]+v*r,y+(z-y)*w);lean.push(c+(f-c)*w)}}
+  // in a bend the drawn edge is mitred: its lean is that of the plane across the mean direction
+  if(p&&i){const m=[a[0]-P[i*3-3],a[1]-P[i*3-2]],l=Math.hypot(...m),x=u+m[0]/l,z=v+m[1]/l;lean[o]=(p[3]*x-p[2]*z)/Math.hypot(x,z)}
+  if(i+2===n){out.push(...b);lean.push(K.at(-1)[2])}}
+ if(hit){s.P=out;s.T=lean}}
 // Two streets (10.5 m and 7.5 m) run into one at the footbridge approach. The map drew its asphalt round the wide one and left
 // pavement under its eastern half, so a kerb ran over the carriageway. The wide street is asphalt over its whole width here and
 // the kerbs that now lie between two pieces of asphalt are gone. Centre line in city metres; the first points of it lie on asphalt already.

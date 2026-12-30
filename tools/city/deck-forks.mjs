@@ -37,6 +37,14 @@ for (const [i, j] of index.tiles) {
     // Across the three low arms, including the approaches from the tiled pavement.
     const landing = T.strips.filter(s => s.landing != null);
     if (landing.length !== 3) throw Error('Missing footbridge landing');
+    // Where the climbs lie over each other their decks are one surface.
+    for (let x = 98; x < 120; x += .2) for (let z = 0; z < 18; z += .2) {
+      const H = (F.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)) || []).flatMap(e => {
+        const dx = x - e.ax, dz = z - e.az, a = dx * e.ux + dz * e.uz, b = dz * e.ux - dx * e.uz, w = a / e.L;
+        return e.kind || a < 0 || w > 1 || Math.abs(b) > e.h ? [] : [{ n: e.n, y: e.ay + (e.by - e.ay) * w + b * (e.ta + (e.tb - e.ta) * w) }];
+      });
+      for (const a of H) for (const b of H) if (a.n < b.n && Math.abs(a.y - b.y) > .03) throw Error(`Step of ${Math.abs(a.y - b.y).toFixed(2)} m between decks at ${x + X},${z + Z}`);
+    }
     for (const s of landing) for (const r of rims(s)) {
       const a = r[s.landing], b = r[s.landing + 1];
       for (const t of [.25, .5, .75]) {
