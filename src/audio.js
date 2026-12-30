@@ -72,7 +72,10 @@ export function createAudio(ctx){
  on('thrown',e=>play('thrown',at(e,{gain:.72,rate:R(.86,1.09),gap:.6})));
  on('up',e=>play('up',at(e,{gain:e.quick?.32:.56,rate:R(.88,1.07)})));
  on('horn',()=>play('bell',{rate:R(.98,1.03)}));
- on('hitPerson',e=>{play('thud',at(e));play('grunt',at(e,{rate:R(.8,1.3),delay:.08}))});
+ // Share the grunt clock: a collision already voices the flinch.
+ const people=ctx.tr?.people?.sim;
+ if(people)people.onFlinch=p=>play('grunt',at(p,{gain:.45,rate:R(1.2,1.55),ref:4,gap:4}));
+ on('hitPerson',e=>{play('thud',at(e));play('grunt',at(e,{rate:R(.8,1.3),delay:.08,gap:.3}))});
  on('hitCar',e=>{const c=e.car||{};if(e.mirror)play('glass',{x:c.x,z:c.z,gain:clamp(e.speed/12,.15,.65)});play('carhorn2',{x:c.x,z:c.z,delay:.3,ref:14})});
  on('hitProp',e=>{const t=String(e.type);play(/bin|urn/i.test(t)?'bin':/mirror|glass/i.test(t)?'glass':'thud',at(e,{gain:clamp((e.speed||3)/6,.35,1)}))});
  on('crash',e=>play(e.speed>8?'crash':'thud',{gain:clamp(e.speed/12,.12,.8)}));

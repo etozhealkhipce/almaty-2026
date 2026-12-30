@@ -77,7 +77,7 @@ const ring=()=>{const me=rider;if(!me)return;for(const p of list){if(!p.live||p.
 /** the tyre screams or he brakes hard: k = how far it carries. Only somebody right before the wheel starts at it, the others look */
 const fright=(me,loud)=>{for(const p of list){if(!p.live||p.ext||p.act||p.down)continue;const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d>(loud?16:7))continue;const al=-dx*Math.sin(me.a)-dz*Math.cos(me.a),lat=Math.abs(dx*Math.cos(me.a)-dz*Math.sin(me.a)),k=al>-.5&&lat<2.2&&d<(loud?7:5)?1-d*.09:loud&&d<3.5?.5:0;if(k||loud)stir(p,.1+.16*own(p,8),k,false)}};
 /** the senses of one person, every frame: what was heard arrives; a start comes up fast like a spring and goes slowly */
-const feel=(p,me,dt)=>{if(p.hear>0&&(p.hear-=dt)<=0){p.hear=0;p.see=Math.max(p.see||0,1.3+own(p,6));if(p.ask){p.alert=3.2;p.ask=false}if(p.jolt>0&&!(p.fl>.1)){p.fh=.22+.2*p.jolt;p.fk=p.jolt;p.fd=wrap(Math.atan2(p.x-me.x,p.z-me.z)-p.a);p.see=2+1.5*own(p,6);if(p.jolt>.5)p.stun=.7+.9*own(p,9)}p.jolt=0}
+const feel=(p,me,dt)=>{if(p.hear>0&&(p.hear-=dt)<=0){p.hear=0;p.see=Math.max(p.see||0,1.3+own(p,6));if(p.ask){p.alert=3.2;p.ask=false}if(p.jolt>0&&!(p.fl>.1)){p.fh=.22+.2*p.jolt;p.fk=p.jolt;p.fd=wrap(Math.atan2(p.x-me.x,p.z-me.z)-p.a);p.see=2+1.5*own(p,6);if(p.jolt>.5)p.stun=.7+.9*own(p,9);sim.onFlinch?.(p)}p.jolt=0}
  if(p.stun>0)p.stun-=dt;if(p.fh>0||p.fl>.002||p.fv>.002){const h=Math.min(dt,.05),up=p.fh>0,w=up?13:4.5;p.fh-=dt;p.fv+=((up?p.fk:0)-p.fl)*w*w*h;p.fv/=1+2*w*h;p.fl=Math.max(0,p.fl+p.fv*h)}else p.fl=p.fv=0};
 let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ago, seconds until the next fright, how fast it turns, where it headed */
 /** he walks across the line of the bicycle and would meet it: he lets it pass */
