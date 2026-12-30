@@ -55,7 +55,7 @@ export const fences=[
  {kind:5,h:3.4,P:line([19.2,-19.5],[10.4,-19.5],[10.4,-23.7],[26.6,-23.7])},{kind:5,h:.95,P:line([19.2,-19.5],[26.6,-19.5])},{kind:5,h:3,P:line([15.5,-19.5],[15.5,-23.7])},
  {kind:5,h:1.4,P:line([36,-19],[53.6,-19])},
  // sheets before the private houses, open at the blue gate, which is solid itself
- {kind:4,h:2.3,P:line([243.4,21.6],[255.8,21.6])},{kind:5,h:2.6,P:line([255.8,21.6],[262.4,21.6])},{kind:4,h:2.3,P:line([262.4,21.6],[296,21.6])}];
+ {kind:5,h:2.3,P:line([243.4,21.6],[255.8,21.6])},{kind:5,h:2.6,P:line([255.8,21.6],[262.4,21.6])},{kind:5,h:2.3,P:line([262.4,21.6],[296,21.6])}];
 export const boards=[[...at(131.6,-13.6),EAST,1,1],[...at(244,17.9),WEST,2,2],[...at(293.5,-16.4),EAST,5,1]];
 export const wires=[{P:[...at(20,1.4),...at(303,1.4)],w:11.6}];
 export const cars=[228.5,231.2,239.8,242.5,245.2,250.6].map(t=>[...at(t,-35),...N]);
@@ -65,7 +65,7 @@ const letter=(t,c,g)=>[paint([t,c],[t+3.4*g,c-.6],.22),paint([t,c],[t+3.4*g,c+.6
 export const marks=[...steps(25,121,8).slice(1).map(t=>paint([t-8,-5.75],[t,-5.75])),...steps(26,44,3).map(t=>paint([t,-6.1],[t+1.2,-6.1])),...letter(64,-7.7,1),...letter(110,-7.7,1),...letter(166,-8.3,1),...letter(268,-8.3,1),...letter(170,8.2,-1),...letter(262,8,-1)];
 
 // ---------------------------------------------------------------- the picture
-const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#6b2a28'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.045,.1,.2],BLUEG=[.05,.13,.27],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#1f4f86'),ROYAL=C('#1c3a86');
+const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#6b2a28'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#1f4f86'),ROYAL=C('#1c3a86'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
 export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,ring,wall,drum,arch}=tools(kit);
  /** a thing by its own frame: u along the street to the west, v to the north, h over the ground at its middle; yaw turns it, in degrees */
  const thing=(t,c,yaw=0)=>{const[x,z]=at(t,c);if(!here(x,z))return null;const a=yaw*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),d=[U[0]*ca+N[0]*sa,U[1]*ca+N[1]*sa],n=[N[0]*ca-U[0]*sa,N[1]*ca-U[1]*sa],Y=y(x,z),p=(u,v,h)=>[x-X+d[0]*u+n[0]*v,Y+h,z-Z+d[1]*u+n[1]*v],dir=(u,v,h=0)=>[d[0]*u+n[0]*v,h,d[1]*u+n[1]*v];
@@ -107,6 +107,8 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,rin
   if(!i){q.B(S.trim,0,d/2,2.95,12,.45,.12,BURG);bars.quad(q.p(-6,d/2,.1),q.p(6,d/2,.1),q.p(6,d/2,1),q.p(-6,d/2,1),q.dir(0,1),[0,0,12,0,12,1,0,1],DARK)}}
  // ---- the pavilion of the little square: four yellow columns under a pale dome
  {const q=thing(130.2,24.2);if(q){const O=C('#d9b13f');for(const u of[-1.2,1.2])for(const v of[-1.2,1.2]){q.B(S.trim,u,v,1.4,.34,2.8,.34,O,false);q.B(S.trim,u,v,2.72,.5,.18,.5,O);q.post(u,v,.25)}q.B(S.trim,0,0,3.05,3.1,.5,3.1,O);const D=[[1.35,3.3],[1.25,3.85],[.85,4.35],[.25,4.65]],p=(k,i)=>[Math.cos(k*Math.PI/4)*D[i][0],Math.sin(k*Math.PI/4)*D[i][0],D[i][1]];for(let i=0;i<3;i++)for(let k=0;k<8;k++)q.Q(S.trim,[p(k,i),p(k+1,i),p(k+1,i+1),p(k,i+1)],[Math.cos((k+.5)*Math.PI/4),Math.sin((k+.5)*Math.PI/4),.3+i*.5],PALE);q.rod(S.met,[0,0,4.6],[0,0,5.6],.04,PALE)}}
+ // ---- pale ribbed sheets before the private houses
+ for(const[a,b]of[[243.4,255.8],[262.4,296]]){const n=Math.round((b-a)/2.5),d=(b-a)/n;for(let i=0;i<n;i++){const q=thing(a+d*(i+.5),21.6);if(!q)continue;q.B(S.met,0,0,1.12,d+.04,2.4,.05,SHEETS[i*7%3],false);for(let k=0;k<6;k++)q.B(S.met,-d/2+(k+.5)*d/6,-.04,1.12,.09,2.38,.04,SHEETS[i*7%3].map(v=>v*.84),false)}}
  // ---- the blue gate of the workshop between the private houses, a dark board over it
  {const q=thing(259.1,21.6);if(q){for(const[u,c]of[[-1.65,GATE],[1.65,GATE.map(v=>v*.8)]]){q.B(S.met,u,0,1.3,3.2,2.6,.12,c,false);for(let k=-3;k<4;k++)q.B(S.met,u+k*.45,-.07,1.3,.05,2.5,.04,c.map(v=>v*.7),false)}q.B(S.met,0,-.02,3.5,6.8,1.7,.3,ROYAL);q.B(S.met,-2.4,.16,3.5,.9,.9,.04,WHITE);q.B(S.met,-2.4,.18,3.5,.62,.5,.05,ROYAL);q.B(S.met,.9,.16,3.4,4,.3,.04,WHITE)}}
  restaurant(kit,{house,ring,drum,arch,wall});tower(kit);
@@ -131,8 +133,8 @@ function tower(kit){const K=pen(kit,TOWER);if(!K)return;const{S}=K,fh=4.1,F=K.si
  F.B(S.trim,7.3,13.1,4.6,29.9,.7,STONE,true);field(F,7.7,12.7,3,.76,BLUEG);
  // the ground floor: dark glass, a canopy of white steel before the entrance
  F.G(-9.8,4.6,.3,4,.08,[.06,.07,.08],false);for(let u=-9.8;u<4.7;u+=2.4)F.B(S.trim,u-.25,u+.25,-1,4.4,.4,STONE,false);F.B(S.trim,-10,4.8,4.3,4.75,3.6,STONE);for(const u of[-9.6,-3.4,-1.8,4.4])F.R(S.trim,u-.2,u+.2,-1,4.4,3.4,STONE);
- for(const i of[1,2,3]){const E=K.side(i,i===2?TB:TA),L=(i===2?TA:TB)-.6;for(const u of i===2?[-9,0,9]:[-10.6,-2,8.6])for(let k=0;k<7;k++){const h=1.3+k*fh;for(const e of[-1.75,.25])E.G(u+e,u+e+1.5,h,h+2.2,.06,GLASS);if(k){E.B(S.trim,u-2,u+2,h-.25,h-.1,.35,STONE);E.rail(u-1.9,u+1.9,h-.1,.33,STEEL,false,.8)}}
-  for(const u of i===2?[-13,13]:[-15.4,3.2,15.4])for(let k=0;k<7;k++){E.G(u-.65,u+.65,1+k*fh,1+k*fh+3,.08,BLUEG,false,.3);E.R(S.met,u-.65,u+.65,k*fh+4,k*fh+5.1,.08,BLUEG.map(v=>v*.5))}E.B(S.trim,-L-.8,L+.8,29.7,31.1,.4,STONE,false)}
+ for(const i of[1,2,3]){const E=K.side(i,i===2?TB:TA),L=(i===2?TA:TB)-.6;for(const u of i===2?[-9,0,9]:[-11.2,-5.9,-.6,7.9,12.4])for(let k=0;k<7;k++){const h=1.3+k*fh;for(const e of[-1.85,.1])E.G(u+e,u+e+1.75,h,h+2.6,.06,GLASS);if(k){E.B(S.trim,u-2,u+2,h-.25,h-.1,.35,STONE);E.rail(u-1.9,u+1.9,h-.1,.33,STEEL,false,.8)}}
+  for(const u of i===2?[-13,13]:[-15.4,3.6,16])for(let k=0;k<7;k++){E.G(u-.65,u+.65,1+k*fh,1+k*fh+3,.08,BLUEG,false,.3);E.R(S.met,u-.65,u+.65,k*fh+4,k*fh+5.1,.08,BLUEG.map(v=>v*.5))}E.B(S.trim,-L-.8,L+.8,29.7,31.1,.4,STONE,false)}
  F.B(S.trim,-TA-.2,TA+.2,29.9,31.1,.9,STONE,false);
  // the frame round the roof
  for(const[i,L,D]of[[0,TA,TB],[1,TB,TA],[2,TA,TB],[3,TB,TA]]){const E=K.side(i,D),n=Math.round(L*2/3.2),x=k=>-L-1+(2*L+2)*k/n;for(const h of[31.9,32.9])E.B(S.trim,-L-1.6,L+1.6,h-.11,h+.11,1.7,STONE,false,true);for(let k=0;k<=n;k++)E.B(S.trim,x(k)-.1,x(k)+.1,30.8,33,1.6,STONE,false)}
