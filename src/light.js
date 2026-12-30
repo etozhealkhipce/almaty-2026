@@ -238,6 +238,9 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
  const st=T.sky.copy(t);
  // what lights the shade: with the looks the sky's own neutral light, the warm of the evening and the brown of a grey day stay in the sky and in the sun
  if(co>0){const e=low*.8*(1-cloud*.6)*(1-.8*rift)*(1-night*.9)*co*.92,g=cloud*(1-.6*night)*(1-rift)*co*.9;t.r*=(1-(1-1/T.dusk.r)*e)*(1-(1-1/T.grey.r)*g)*(1-.05*co*day);t.g*=1+(1/T.dusk.g-1)*e;t.b*=(1+(1/T.dusk.b-1)*e)*(1+(1/T.grey.b-1)*g)*(1+.09*co*day);k*=1+.10*grey*day*co}
+ // The sky dome still illuminates the shade when the direct sun is already grazing the horizon.
+ const twilight=ss(18,-1,el)*ss(-11,3,el)*(1-thick)*(1-.7*Math.min(1,smog));
+ k+=.92*twilight;t.r*=1-.09*twilight;t.b*=1+.22*twilight;
  scene.environmentIntensity=light.env0*k;wx[8]=t.r;wx[9]=t.g;wx[10]=t.b;
  const ro=light.ro0-(az-light.az0/RAD)*RAD*(s&&!light.fixed?1:0),c=Math.cos(ro),n=Math.sin(ro),A=ambient.uAmb.value,a=light.env0*k;scene.environmentRotation.y=ro;
  // turned by ro about y: x' = x c + z s, z' = z c - x s
