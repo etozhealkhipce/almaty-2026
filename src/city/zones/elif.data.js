@@ -9,7 +9,7 @@ import * as AU from './elif-auezov.js';
 import * as ZH from './elif-zhandosov.js';
 import * as ZK from './elif-zharokov.js';
 import * as AB from './elif-abay.js';
-export const clear=[...RZ.clear,...SO.clear,...TI.clear,...SA.clear,...AU.clear,...ZH.clear,...ZK.clear,...AB.clear],trees=[...RZ.trees,...SO.trees,...TI.trees,...SA.trees,...AU.trees,...ZH.trees,...ZK.trees,...AB.trees],fences=[...RZ.fences,...SO.fences,...TI.fences,...SA.fences,...AU.fences,...ZH.fences,...ZK.fences,...AB.fences],lamps=[...RZ.lamps,...SO.lamps,...TI.lamps],young=SO.young,ground=[...SA.ground,...AU.ground],build=[...SO.build,...TI.build,...AU.build,...ZH.build,...ZK.build,...AB.build];
+export const clear=[...RZ.clear,...SO.clear,...TI.clear,...SA.clear,...AU.clear,...ZH.clear,...ZK.clear,...AB.clear],trees=[...RZ.trees,...SO.trees,...TI.trees,...SA.trees,...AU.trees,...ZH.trees,...ZK.trees,...AB.trees],fences=[...RZ.fences,...SO.fences,...TI.fences,...SA.fences,...AU.fences,...ZH.fences,...ZK.fences,...AB.fences],lamps=[...RZ.lamps,...SO.lamps,...TI.lamps,...AB.lamps],young=SO.young,ground=[...SA.ground,...AU.ground],build=[...SO.build,...TI.build,...AU.build,...ZH.build,...ZK.build,...AB.build];
 export const draw=kit=>{RZ.draw(kit);SO.draw(kit);TI.draw(kit);SA.draw(kit);AU.draw(kit);ZH.draw(kit);ZK.draw(kit);AB.draw(kit)};
 export const houses=[...RZ.houses,...SO.houses,...TI.houses,...SA.houses,...AU.houses,...ZH.houses,...ZK.houses,...AB.houses,
  // ---- Satpaev, the north side: long slabs of grey-brown brick and panel
