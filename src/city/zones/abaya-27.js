@@ -4,7 +4,7 @@
 // The map differs from every picture in three things: a strip of lawn between the halves (there is only paint), a canal eight metres wide on the northern side (a shed and a wall stand on it), a walk along the southern kerb (it lies behind the lawn).
 // On no picture from the ground: the sides and yards of all houses but 102D, 100B, the filling station at 100B from near, the five storeys behind the trees of Zhetysu 2 below the roof. They are kept plain. No marks of firms, the painting on the long wall is only its colours.
 import {C,r2,PALE,DARK} from './republic-parts.js';import {trolley} from './opera-kit.js';import {bays} from '../series.js';
-import {O as COTTAGE} from './kit.js';
+import {O as COTTAGE} from './kit.js';import {lamps as NEXT} from './abaya-28.js';
 import {five,fence,door,board,bench,bin,walls,awning,showcase,displayWindow,sign,shopSigns,wallText,streetObjects,roadPaint,roadSign,streetLamp,laneMast,signalPost,fuelCanopy,priceStele,pipeRail,turned,noStopSign,prioritySign} from './street-kit.js';
 const O=[-8227,4278],LEN=Math.hypot(334,126),U=[-334/LEN,126/LEN],N=[-U[1],U[0]];
 export const at=(a,b)=>r2([O[0]+U[0]*a+N[0]*b,O[1]+U[1]*a+N[1]*b]);
@@ -167,5 +167,8 @@ export function draw(kit){
  {const W=wall('pump');if(W){W.B(M.met,W.L/2,3.7,.12,W.L+.1,.6,.24,C('#57b431'));sign(kit,W,3,3.6,3.05,{text:'Мини-маркет',color:C('#2f6f3a'),height:.6})}}
  {const q=place(127.4,-40.4);if(q){q.B(M.trim,0,0,.1,.9,.5,2.6,[.33,.32,.3]);q.B(M.met,0,0,5.8,.44,11.4,2.1,C('#1f4f98'));q.B(M.met,0,.9,5.8,.48,11.4,.34,C('#7fa83a'));for(const g of[-1,1])q.B(M.met,g*.24,-.15,10.2,.03,1.5,1.3,C('#7fa83a'),true);q.post(0,0,1)}}
  // ---- wires of the trolley buses on the posts of both sides
- trolley(kit,N_LAMPS.map(a=>[...at(a,northB(a)),-1,northB(a)-NK(a)+6.1]),-N[0],-N[1],{arm:4.6,band:.2});trolley(kit,S_LAMPS.map(a=>[...at(a,southB(a)),1,SK(a)-southB(a)+6.1]),N[0],N[1],{arm:4.6,band:.2});
+ trolley(kit,N_LAMPS.map(a=>[...at(a,northB(a)),-1,northB(a)-NK(a)+6.1]),-N[0],-N[1],{arm:4.6,band:.2});trolley(kit,S_LAMPS.map(a=>[...at(a,southB(a)),1,SK(a)-southB(a)+(a>340?10.6:6.1)]),N[0],N[1],{arm:4.6,band:.2});
+ // and on to the first post of the next piece on either side: its wires hang 12.4 and 16.3 m from the posts, less the pair
+ for(const[a,b,r,n,m,g]of[[351.6,northB(351.6),7.1,NEXT[0],12.4,-1],[349.6,southB(349.6),11.8,NEXT[12],16.3,1]]){const p=at(a,b);if(!kit.here(...p))continue;
+  const hang=([x,z],d)=>[x+N[0]*g*d-kit.X,kit.y(x,z)+6.1,z+N[1]*g*d-kit.Z];for(const o of[3.2,3.8])kit.wire(hang(p,r-o),hang(n,m-o),.15,.2,.13,3)}
 }
