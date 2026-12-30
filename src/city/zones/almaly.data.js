@@ -1,6 +1,6 @@
 // Zone almaly: single houses, and Tole bi street by street. Format: README.md here.
 import {bare} from './republic-parts.js';import * as KZ from './almaly-kozhamkulov.js';import * as MK from './almaly-makatayev.js';import * as T6 from './tole-bi-06.js';
-import * as T7 from './tole-bi-07.js';import * as T8 from './tole-bi-08.js';
-const S=[KZ,MK,T6,T7,T8],all=k=>S.flatMap(s=>s[k]||[]);
+import * as T7 from './tole-bi-07.js';import * as T8 from './tole-bi-08.js';import * as T9 from './tole-bi-09.js';
+const S=[KZ,MK,T6,T7,T8,T9],all=k=>S.flatMap(s=>s[k]||[]);
 export const moveStops=all('moveStops'),houses=all('houses'),build=all('build'),fences=all('fences'),clear=all('clear'),lawn=all('lawn'),wide=all('wide'),pave=all('pave'),inlay=all('inlay'),trees=all('trees'),lamps=all('lamps'),boards=all('boards'),masts=all('masts'),cars=all('cars'),fronts=all('fronts');
 export const draw=kit=>{const g0=kit.S.gl.q.n;for(const s of S)s.draw(kit);bare(kit,g0)};
