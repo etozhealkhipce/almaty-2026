@@ -21,6 +21,9 @@ export const KITS = {
   ttkit: { name: 'Комбинезон', shoes: 'tt', colours: [{ name: 'Синий и коралл', c: ['#1b3b8c', '#141a2c', '#ff7350'] }, { name: 'Жемчуг и бирюза', c: ['#e6e5e1', '#0f7680', '#17191d'] }, { name: 'Карбон и лайм', c: ['#1f2227', '#2c3036', '#c3dc3c'] }] },
 };
 export const HELMETS = { own: { name: 'Городской' }, road: { name: 'С очками' }, tt: { name: 'С визором' } };
-export const FIRST = { bike: 'bike', paint: 0, kit: 'own', colour: 0, helmet: 'own' };
-/** a saved choice, with anything unknown put right */
-export function sane(o) { const l = { ...FIRST, ...(o && typeof o === 'object' ? o : {}) }, has = (t, k) => typeof k === 'string' && Object.hasOwn(t, k), at = (a, i) => (a && Number.isInteger(i) && i >= 0 && i < a.length ? i : 0); if (!has(BIKES, l.bike)) l.bike = 'bike'; if (!has(KITS, l.kit)) l.kit = 'own'; if (!has(HELMETS, l.helmet)) l.helmet = 'own'; return { bike: l.bike, paint: at(PAINTS[l.bike], l.paint), kit: l.kit, colour: at(KITS[l.kit].colours, l.colour), helmet: l.helmet }; }
+/** what the hero is built with, before any file has come */
+export const BASE = { bike: 'bike', paint: 0, kit: 'own', colour: 0, helmet: 'own', v: 2 };
+/** what a new player gets: the white road bicycle and its white kit */
+export const FIRST = { bike: 'road', paint: 1, kit: 'roadkit', colour: 1, helmet: 'road', v: 2 };
+/** a saved choice, with anything unknown put right. Without `v` it is older than the white first choice: the old first one was nobody's choice and gives way */
+export function sane(o) { const s = o && typeof o === 'object' ? o : null, l = !s || !s.v && Object.keys(BASE).every(k => k === 'v' || (s[k] ?? BASE[k]) === BASE[k]) ? { ...FIRST } : { ...BASE, ...s }, has = (t, k) => typeof k === 'string' && Object.hasOwn(t, k), at = (a, i) => (a && Number.isInteger(i) && i >= 0 && i < a.length ? i : 0); if (!has(BIKES, l.bike)) l.bike = 'bike'; if (!has(KITS, l.kit)) l.kit = 'own'; if (!has(HELMETS, l.helmet)) l.helmet = 'own'; return { bike: l.bike, paint: at(PAINTS[l.bike], l.paint), kit: l.kit, colour: at(KITS[l.kit].colours, l.colour), helmet: l.helmet, v: 2 }; }
