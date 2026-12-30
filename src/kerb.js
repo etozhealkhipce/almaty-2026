@@ -6,6 +6,8 @@
 // From afar a kerb is a bar (city/ground.js, ground.js). Near the eye kerb-view.js draws the stones instead: every corner has its place on the bar and an offset that grows as one comes near.
 // The body is closed by construction: a joint is a section that lies deeper, not a hole.
 import {nearCuts,lowered} from './city/crossings.js';
+/** the concrete stone round a lawn (src/edges.js): how wide, its top and the foot of its front over the terrain, how far one may stand up */
+export const GARDEN = { w: .08, top: .165, foot: .10, cap: .025 };
 export const KCELL = 8, KNEAR = 20, KEND = 19, KFADE = [11, 18.5], OFF = .064;              // cell of the grid; how far cells are made; where the bar begins; where the stones grow; metres of a full offset
 /** shared with the materials of the bars: x, z of the eye and how far the stones are really there. Bars tell themselves by a normal of length .8 */
 export const kerbing = { uKerb: { value: { x: 0, y: 0, z: 0 } } }, BAR = .8;
@@ -27,9 +29,9 @@ export function stone(id, i, wear) {
 }
 const JOINT = [0, .027, .024, 1];
 /** the five corners of a section: [in, up] on the bar and what is moved there; W: width of the stone, y1: its top; low: nothing may lie deeper, the lawn behind is a sheet */
-function section(S, t, drop, inset, joint, W, y1, y0, o) {
+function section(S, t, drop, inset, joint, W, y1, y0, o, cap = .010) {
   const out = S ? min(-.005, S.o0 + (S.o1 - S.o0) * t - .012) : 0, li = S ? S.lift : 0, le = S ? S.lean : 0, lowF = .139 - y1, lowT = .143 - y1; o.length = 0;
-  o.push(0, y0, out, 0, 0, y1, out + (joint ? .02 * joint : 0), min(.008, max(lowF, li + le - drop)), 0, y1, max(-.03, out) + inset, min(.010, max(lowT, li + le - .001 - (joint ? .02 * joint : 0))), W, y1, out, min(.010, max(lowT, li - le - (joint ? .02 * joint : 0))), W, y1 - .07, out, 0); return o; }
+  o.push(0, y0, out, 0, 0, y1, out + (joint ? .02 * joint : 0), min(cap - .002, max(lowF, li + le - drop)), 0, y1, max(-.03, out) + inset, min(cap, max(lowT, li + le - .001 - (joint ? .02 * joint : 0))), W, y1, out, min(cap, max(lowT, li - le - (joint ? .02 * joint : 0))), W, y1 - .07, out, 0); return o; }
 
 /** a run of stones along A → B with `into` = unit vector to the lawn. quad(a, b, c, d) gets corners [x, height over the terrain, z] in order; wound so that they look out if A → B has the lawn on its right (turn: the other way) */
 export function kerbStones({ A, B, into, id = 0, wear = .65, top = .165, foot = 0, width = .17, turn = false }, quad) {
@@ -38,7 +40,7 @@ export function kerbStones({ A, B, into, id = 0, wear = .65, top = .165, foot = 
   for (let i = 0; i < n; i++) { const S = stone(id, i, wear); put(L * i / n, null, 0, JOINT[1], JOINT[2], 1); for (const [t, d, e, j] of S.T) put(L * (i + t) / n, S, t, d, e, j); } put(L, null, 0, JOINT[1], JOINT[2], 1); }
 
 // ---------------------------------------------------------------- edges of a tile
-/** collects edges in the order in which they are drawn and joins them to chains. kind 0 kerb, 1 lip of a ditch */
+/** collects edges in the order in which they are drawn and joins them to chains. kind 0 kerb, 1 lip of a ditch, 4 garden kerb */
 export class Edges { constructor() { this.a = []; this.first = 0; this.s = 0; this.steps = []; }
   add(ax, az, bx, bz, kind, flip) { const a = this.a, n = a.length, f = kind + (flip ? 2 : 0), L = Math.hypot(bx - ax, bz - az); if (L < .02) return; if (!n || a[n - 6] !== ax || a[n - 5] !== az || a[n - 1] !== f) { this.close(); this.first = n / 8; } a.push(ax, az, bx, bz, this.s, 0, this.first, f); this.s += L; }
   close() { const a = this.a; for (let k = this.first * 8; k < a.length; k += 8) a[k + 5] = this.s; this.first = a.length / 8; this.s = 0; } }
@@ -49,8 +51,10 @@ export function packEdges(list, X, Z, w, h, wearOf) {
   for (let k = 0; k < n; k++) { const o = k * 8, dx = E[o + 2] - E[o], dz = E[o + 3] - E[o + 1], L = sqrt(dx * dx + dz * dz) || 1, g = E[o + 7] & 2 ? -1 : 1; W[k] = 255 * wearOf(E[o] + dx / 2, E[o + 1] + dz / 2, -dz / L * g, dx / L * g, E[o + 7] & 1); }
   const [c, I] = grid(n, k => { const o = k * 8; b[0] = min(E[o], E[o + 2]) - .2; b[1] = min(E[o + 1], E[o + 3]) - .2; b[2] = max(E[o], E[o + 2]) + .2; b[3] = max(E[o + 1], E[o + 3]) + .2; return b; }, nx, nz), [sc, sI] = grid(m, k => { const o = k * 16; b[0] = b[2] = S[o]; b[1] = b[3] = S[o + 1]; return b; }, nx, nz);
   return { E, W, c, I, S, sc, sI, nx, nz, X, Z, cuts: list.cuts }; }
-const idOf = (D, first) => { const o = first * 8; return round((D.E[o] + D.X) * 20) * 7919 + round((D.E[o + 1] + D.Z) * 20) * 104729 | 0; };
+export const idOf = (D, first) => { const o = first * 8; return round((D.E[o] + D.X) * 20) * 7919 + round((D.E[o + 1] + D.Z) * 20) * 104729 | 0; };
 
+/** a garden kerb has no foundation: every row lies at a height of its own, single stones have gone down or stand out */
+export const garden = (S, id) => { S.lift = clamp(S.lift * 1.7 + (hash(id, 7, 3) - .45) * .026, -.026, GARDEN.cap); return S; };
 /** the stones of one cell of 8 m; u, v: its number in the world (x / 8). y(x, z): terrain; ox, oz: where the coordinates of the mesh begin. null: nothing there
  *  pos: place on the bar · off (Int8): offset in OFF metres · uv · tint (Uint8): tone, sand, green, brightness of a step or cap, 0 for a kerb · idx */
 export function stonesIn(D, u, v, y, ox, oz) {
@@ -58,15 +62,15 @@ export function stonesIn(D, u, v, y, ox, oz) {
   const { E, X, Z } = D, pos = [], off = [], uv = [], tint = [], idx = [], done = new Set(), x0 = u * KCELL - X, z0 = v * KCELL - Z, o = []; let n = 0;
   const vert = (x, h, z, dx, dy, dz, s, t, a, b, c, d) => { pos.push(x + X - ox, h, z + Z - oz); off.push(clamp(round(dx / OFF * 127), -127, 127), clamp(round(dy / OFF * 127), -127, 127), clamp(round(dz / OFF * 127), -127, 127), 0); uv.push(s, t); tint.push(clamp(a * 160, 0, 255), b * 255, c * 255, d * 255); return n++; };
   const strip = m => { for (let k = 0; k < m - 1; k++) { const a = n - 2 * m + k, b = n - m + k; idx.push(a, b, b + 1, a, b + 1, a + 1); } };
-  for (let e = D.c[q]; e < D.c[q + 1]; e++) { const k0 = D.I[e], b = k0 * 8, total = E[b + 5], first = E[b + 6], fl = E[b + 7], N = max(1, round(total)), l = total / N, kind = fl & 1, W = kind ? .13 : .17, y1 = kind ? .17 : .165, y0 = kind ? -.42 : 0, sg = fl & 2 ? 1 : -1, L0 = Math.hypot(E[b + 2] - E[b], E[b + 3] - E[b + 1]);
+  for (let e = D.c[q]; e < D.c[q + 1]; e++) { const k0 = D.I[e], b = k0 * 8, total = E[b + 5], first = E[b + 6], fl = E[b + 7], N = max(1, round(total)), l = total / N, kind = fl & 1, G = fl & 4, W = G ? GARDEN.w : kind ? .13 : .17, y1 = G ? GARDEN.top : kind ? .17 : .165, y0 = G ? GARDEN.foot : kind ? -.42 : 0, sg = fl & 2 ? 1 : -1, L0 = Math.hypot(E[b + 2] - E[b], E[b + 3] - E[b + 1]);
     for (let i = floor(E[b + 4] / l); i <= min(N - 1, floor((E[b + 4] + L0) / l)); i++) { const key = first * 65536 + i; if (done.has(key)) continue; done.add(key);
       let k = k0; const mid = (i + .5) * l, go = s => { while (k > first && E[k * 8 + 4] > s) k--; while (k * 8 + 12 < E.length && E[k * 8 + 14] === first && E[k * 8 + 12] <= s) k++; return k; };
       go(mid); { const a = k * 8, L = Math.hypot(E[a + 2] - E[a], E[a + 3] - E[a + 1]), t = (mid - E[a + 4]) / L, x = E[a] + (E[a + 2] - E[a]) * t, z = E[a + 1] + (E[a + 3] - E[a + 1]) * t; if (x < x0 || z < z0 || x >= x0 + KCELL || z >= z0 + KCELL) continue; }
-      const id = idOf(D, first), S = stone(id, i, D.W[k] / 255), put = (s, c, t, d, inset, j) => {
+      const id = idOf(D, first), S = G ? garden(stone(id, i, D.W[k] / 255), id) : stone(id, i, D.W[k] / 255), put = (s, c, t, d, inset, j) => {
         go(s); const a = k * 8, L = Math.hypot(E[a + 2] - E[a], E[a + 3] - E[a + 1]), ex = (E[a + 2] - E[a]) / L, ez = (E[a + 3] - E[a + 1]) / L, w = clamp(s - E[a + 4], 0, L), x = E[a] + ex * w, z = E[a + 1] + ez * w, h = y(x + X, z + Z); let nx = -ez * sg, nz = ex * sg, m = 1;
         // where the edge bends both stones meet on the bisector
         if (w < .002 && k > first) { const p = a - 8, M = Math.hypot(E[p + 2] - E[p], E[p + 3] - E[p + 1]), mx = nx - (E[p + 3] - E[p + 1]) / M * sg, mz = nz + (E[p + 2] - E[p]) / M * sg, r = Math.hypot(mx, mz); if (r > .5) { m = min(1.6, 2 / r); nx = mx / r; nz = mz / r; } }
-        section(c, t, d, inset, j, W, y1, y0, o);
+        section(c, t, d, inset, j, W, y1, y0, o, G ? GARDEN.cap : .010);
         if (D.cuts) {
           const px = D.absolute ? x + X : x, pz = D.absolute ? z + Z : z, L = nearCuts(D.cuts, px, pz);
           if (L) for (let g = 4; g < 20; g += 4) {
@@ -102,6 +106,6 @@ export const SHRINK = .022;
 /** x, z in the coordinates of the field */
 export function liftAt(D, x, z) {
   const i = floor(x / KCELL), j = floor(z / KCELL); if (i < 0 || j < 0 || i >= D.nx || j >= D.nz) return 0; const q = j * D.nx + i, E = D.E;
-  for (let e = D.c[q]; e < D.c[q + 1]; e++) { const k = D.I[e], a = k * 8, dx = E[a + 2] - E[a], dz = E[a + 3] - E[a + 1], L = sqrt(dx * dx + dz * dz), px = x - E[a], pz = z - E[a + 1], s = (px * dx + pz * dz) / L; if (s < 0 || s > L) continue; const w = (px * -dz + pz * dx) / L * (E[a + 7] & 2 ? 1 : -1); if (w < -.002 || w > (E[a + 7] & 1 ? .132 : .172)) continue;
+  for (let e = D.c[q]; e < D.c[q + 1]; e++) { const k = D.I[e], a = k * 8; if (E[a + 7] & 4) continue; /* a garden kerb: topAt() of src/edges.js */ const dx = E[a + 2] - E[a], dz = E[a + 3] - E[a + 1], L = sqrt(dx * dx + dz * dz), px = x - E[a], pz = z - E[a + 1], s = (px * dx + pz * dz) / L; if (s < 0 || s > L) continue; const w = (px * -dz + pz * dx) / L * (E[a + 7] & 2 ? 1 : -1); if (w < -.002 || w > (E[a + 7] & 1 ? .132 : .172)) continue;
     const N = max(1, round(E[a + 5])), S = stone(idOf(D, E[a + 6]), min(N - 1, floor((E[a + 4] + s) / E[a + 5] * N)), D.W[k] / 255); return S.lift < -.01 ? S.lift : 0; }
   return 0; }

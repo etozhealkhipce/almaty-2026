@@ -42,7 +42,7 @@ ${TNOISE}`)
  float dc=distance(w,uEye.xz),edge=max(abs(q.x),abs(q.y));
  // it runs out over a third of its square; the thin wide blades of the big square carry on where the dense small one ends
  float k=smoothstep(T*.5,T*.5-(wide?6.:3.),edge)*(wide?smoothstep(3.5,8.,dc):1.);
- if(k>0.&&F.y>.05&&F.x>-9e3){float h0=h21(floor(aT.zw*911.)+3.),h1=fract(h0*57.),clump=vn(w/1.9+5.),wild=vn(w/13.+3.),edgy=1.-smoothstep(.12,.5,F.y);
+ if(k>0.&&F.y>.2&&F.x>-9e3){/* the stone, the soil behind it and the grass in it belong to src/edges.js */float h0=h21(floor(aT.zw*911.)+3.),h1=fract(h0*57.),clump=vn(w/1.9+5.),wild=vn(w/13.+3.),edgy=1.-smoothstep(.2,.55,F.y);
   float rim=smoothstep(.12,.35,F.z)*(1.-smoothstep(.5,.8,F.z));
   // thick in clumps and at the edges where no mower comes, thin where people walk
   float on=step(aT.z,(.78+.5*smoothstep(.35,.7,clump)+.4*edgy)*(1.-.93*smoothstep(.45,.9,F.z))*(.35+.65*k)+.5*rim*k);
