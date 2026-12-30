@@ -6,5 +6,5 @@ export default {id:'mikro',box:[-11500,1700,-5600,7600],
   /* west of Yassaui: old grey asphalt */{o:[-10481,2339],u:[-.95616,.29286],a:[14,440],b:[-60,60],band:[98,99]}],
  nopark:[[-9736,2077,9],[-9735,2102,9],[-9803,2110,14],[-9812,2125,5],[-10000,2172,13],[-10564,2340,5],[-10580,2345,5],[-10741,2395,5],[-10777,2408,5]],
  // Abai avenue between Altynsarin and Yantarnaya: its cars stand in the bays that abaya-24.js describes, none on the lanes
- noslots:[[-7680,3530,-7340,3890]],
+ noslots:[[-7680,3530,-7340,3890],/* the last piece, abaya-34.js: only the cars it names */[-10660,5000,-10500,5140]],
  load:()=>import('./mikro.data.js')};

@@ -937,3 +937,26 @@ export function slatRoof(q,{l=14,w=5,h=2.9,wood=C('#8a4b2e'),iron=[.03,.032,.035
  for(const[u,v]of posts){q.B(S.met,u,v,h/2,.12,h+.05,.12,iron,false);q.post(u,v,.12)}
  for(let i=0;i<l/1.3;i++)q.B(S.trim,-l/2+.6+i*1.3,g*(w/2+.02),h-.07-.05*(i%2),.09,.11,.09,[.8,.68,.42],true);
 }
+/** a concrete tray for water in a lawn, two pale edges and a dark damp bottom, laid flat, so that wheels cross it: place = streetObjects(…), from a0 to a1 along b, w wide. A square mouth closes each end that is asked for */
+export function concreteTray(place,a0,a1,b,{w=.62,ends=[1,1],color=C('#a9a698'),step=3.2}={}){
+ const n=Math.max(1,Math.round((a1-a0)/step)),l=(a1-a0)/n;
+ for(let i=0;i<n;i++){const q=place(a0+(i+.5)*l,b);if(!q)continue;const c=color.map(v=>v*(.82+.24*hash(i,a0+b,81)));for(const s of[-1,1])q.B(q.S.trim,0,s*w/2,-.02,l-.03,.3,.13,c);q.B(q.S.trim,0,0,-.1,l,.24,w,color.map(v=>v*.33))}
+ [a0,a1].forEach((a,i)=>{const q=ends[i]&&place(a,b);if(q){q.B(q.S.trim,0,0,-.02,.5,.36,w+.5,color.map(v=>v*.9));q.B(q.S.trim,0,0,.17,.3,.03,w*.6,color.map(v=>v*.3),false)}});
+}
+/** a sea container as a shed: l long along the street, ribbed sheets, corner posts, the doors at its +u end; plate = false: no pale plate. Solid with a ring of fence kind 5 round it */
+export function shippingContainer(q,{l=12.2,w=2.44,h=2.6,color=C('#2456a0'),plate=true}={}){
+ if(!q)return;const S=q.S,dark=color.map(v=>v*.62);
+ q.B(S.met,0,0,h/2+.02,l-.1,h-.14,w-.12,color.map(v=>v*.86));
+ const n=Math.round(l/.46);for(let i=0;i<n;i++)for(const s of[-1,1])q.B(S.met,-l/2+l*(i+.5)/n,s*(w/2-.045),h/2,.2,h-.3,.05,color.map(v=>v*(.92+.16*hash(i,s,82))),false);
+ for(const u of[-1,1])for(const v of[-1,1])q.B(S.met,u*(l/2-.08),v*(w/2-.08),h/2-.04,.17,h+.12,.17,dark);
+ for(const v of[-1,1])for(const y of[.06,h-.06])q.B(S.met,0,v*(w/2-.05),y,l,.13,.12,dark,true);
+ for(const u of[-1,1])for(const y of[.06,h-.06])q.B(S.met,u*(l/2-.05),0,y,.12,.13,w,dark,true);
+ for(const v of[-.62,-.2,.2,.62])q.rod(S.met,[l/2+.02,v,.15],[l/2+.02,v,h-.15],.025,[.42,.43,.42]);
+ if(plate)q.B(S.met,l/2-1,-(w/2+.01),h*.62,.5,.95,.03,[.62,.6,.55],true);
+}
+/** the yellow cabinet of a gas regulator on its slab behind a low railing, l along the street */
+export function gasCabinet(q,{l=4.6,w=3.4,color=C('#d9a92a')}={}){
+ if(!q)return;const S=q.S;q.B(S.trim,0,0,.02,l,.3,w,C('#a7a396'));q.B(S.met,0,0,1.15,2.3,1.95,1.15,color);q.B(S.met,0,0,2.17,2.5,.1,1.35,color.map(v=>v*.7),true);
+ for(const u of[-.57,.57])for(const s of[-1,1]){q.B(S.met,u,s*.59,1.15,1.04,1.7,.03,color.map(v=>v*.88));q.B(S.met,u,s*.61,1.75,.5,.3,.03,color.map(v=>v*.4))}
+ const P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[u*(l/2-.1),v*(w/2-.1)]);P.forEach((p,i)=>{const e=P[(i+1)%4],n=Math.round(Math.hypot(e[0]-p[0],e[1]-p[1])/1.1);for(const h of[.55,1.2])q.rod(S.met,[...p,h],[...e,h],.03,color);for(let k=0;k<n;k++){const u=p[0]+(e[0]-p[0])*k/n,v=p[1]+(e[1]-p[1])*k/n;q.rod(S.met,[u,v,.1],[u,v,1.2],.03,color)}q.post(...p,.1)});
+}
