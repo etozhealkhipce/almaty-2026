@@ -1,20 +1,19 @@
 // Seifullin to Masanchi. KartaView 6349993 (November 2022), 4904921, 4904937 and 4812537 (March 2022).
 // OpenStreetMap outlines and shop doors; roof shapes, paths and parking bays checked against Esri World Imagery.
 import {walls,shops,curtain,WHITE,DARK,PALE} from './opera-kit.js';
+import {raisedBoom,streetObjects} from './street-kit.js';
 
 // Metres west along Tole bi, then north. The road climbs across its width, not just along it.
-const l=Math.hypot(295,28),ux=-295/l,uz=28/l;
-const at=(a,b)=>[-1649+ux*a-uz*b,536+uz*a+ux*b].map(v=>Math.round(v*100)/100);
+const l=Math.hypot(295,28);
+export const ux=-295/l,uz=28/l;
+export const at=(a,b)=>[-1649+ux*a-uz*b,536+uz*a+ux*b].map(v=>Math.round(v*100)/100);
 const ring=P=>P.map(p=>at(...p)),rect=(a,b,c,d)=>ring([[a,c],[b,c],[b,d],[a,d]]);
 const edge=a=>17.4-.012*a;
-// Seifullin corner: use the last street-level evidence (exposed frame), not a guessed finished facade.
-// Across the street the gatehouse sits on the south lip of the campus drive.
+// The two corners themselves, the tower and the campus gate, are in tole-bi-07-corners.js. The gatehouse sits on the south lip of the campus drive.
 export const build=[
- {ring:rect(21,45,30,69).flat(),kind:4,lv:3,h:10.8,k:16,sd:.42,wall:'#9f837a'},
  {ring:rect(15.2,21,-30.7,-24.4).flat(),kind:4,lv:1,h:3,k:8,sd:.38,wall:'#c8bda8',shape:1,roof:'#943e32'}
 ];
-export const fences=[{kind:1,h:2.65,P:ring([[18,69],[18,28],[21,25],[45.5,25],[45.5,40]])}];
-export const clear=[rect(11,287,-6,23.5),rect(70,119,23,44),rect(18,46,24,70),rect(15,21.5,-31,-24)];
+export const clear=[rect(11,287,-6,23.5),rect(70,119,23,44),rect(15,21.5,-31,-24)];
 // Round the corners into the existing crossing. The two deeper cuts on the north side are for nose-in parking.
 export const wide=[ring([[7,22],[10,22],[11,19.5],[14,17.8],[20,17.2],[51,16.9],[54,21.8],[135,20.9],[141,16],
  [157,15.7],[220,14.9],[225,19.9],[253,19.5],[256,14.4],[279,14.1],[291,12.7],[291,-2.8],[279,-6],[150,-4.5],[23,-2.9],[15,-3],[10,-5],[7,-6]])];
@@ -23,6 +22,8 @@ export const inlay=[
  // One continuous paved apron from the stop to the drive. The shops straddle a tile boundary.
  [2,ring([[10,16],[138,15],[144,20],[144,28],[116,28],[116,37],[113,37],[113,49],[89,49],[89,45],[104,45],[104,26],[69,26],[69,24.5],[11,25]]),null,true],
  [2,ring([[149,19.7],[223,18.9],[223,18],[256,17.6],[256,18.5],[279,18.2],[279,13.8],[285,13.5],[285,21.4],[255,21.8],[255,24],[250,24],[250,35],[236,35],[236,24],[222,24],[222,22],[149,23]]),null,true],
+ // The second footway, close under the west wing of the clinic, and its link to the pavement.
+ [2,ring([[249.5,27],[301,27],[301,29.2],[249.5,29.2]]),null,true],[2,ring([[282.8,21],[285,21],[285,27.4],[282.8,27.4]]),null,true],
  // Preserve the main avenue into the medical campus and both end junctions.
  [2,ring([[12,-2],[21,-2],[21,-4.9],[138,-6.3],[138,-9.6],[12,-8.2]]),null,true],
  [2,ring([[151,-6.45],[276,-7.95],[276,-5],[284,-5],[284,-11.4],[151,-9.8]]),null,true]];
@@ -40,24 +41,31 @@ export const cars=[57,60,63,72,75.2,81,84,86.9,95,98,110,113,116,122,128,131,227
 const row=(A,b)=>A.map((a,i)=>[...at(a,b(a)+.21*Math.sin(a)),12.8+2.6*Math.cos(a*2)+i%4,['street','elm','street','oak','elm'][i%5]]);
 export const trees=[...row([25,34,41,49,60,68,76,85,101,109,117,124,159,165,176,185,193,208,216,224,233,240,251,260,267],a=>-3.8-.012*a),
  ...row([55,77,88,100,119,127,134],a=>edge(a)+6.25),...row([162,173,181,196,204,212,217,259,271],a=>edge(a)+1.55),
- ...row([170,179,187,198,211,219,229,258,267,276,283,293],a=>26.4+1.6*Math.sin(a)),
+ ...row([170,179,187,198,211,219,229,258,267,276,283,293],a=>a>250?24.4+.5*Math.sin(a):26.4+1.6*Math.sin(a)),
  ...Array.from({length:26},(_,i)=>[...at(181+i*1.52+.19*Math.cos(i*3),18.38-i*.016+.12*Math.sin(i)),.85+.11*Math.sin(i),4])];
 
 const older=(lv,wall,h,sd,roof='#9d4e42')=>({kind:8,k:1,sd,lv,h,wall,shape:1,roof});
 export const houses=[
- [-1708,508,{lv:2,kind:1,k:3,sd:.42,h:7.1,wall:'#cab9a4',shape:0}],
+ [-1708,508,{lv:1,kind:1,k:3,sd:.42,h:4.5,wall:'#74564c',shape:0}],
  [-1750,489,{lv:9,kind:4,k:12,sd:.55,h:30.3,wall:'#ded9ca',shape:0,bare:true}],
  [-1780,510,{lv:4,kind:4,k:7,sd:.28,h:14.1,wall:'#696767',shape:0}],
  [-1895,515,older(2,'#efe5cf',8.4,.74,'#924638')],
  [-1679,576,{lv:4,kind:4,k:1,sd:.56,h:14.2,wall:'#d7aca0',shape:0}],
- [-1691,590,older(2,'#ceb09a',7.4,.21)],[-1748,602,older(2,'#dbb39b',8.2,.43)],[-1845,612,older(2,'#dfbda5',8.4,.57)]
+ [-1691,590,older(2,'#ceb09a',7.4,.21)],[-1748,602,older(2,'#e6b4a6',9.6,.43,'#b0594b')],[-1845,612,older(2,'#e6b4a6',9.6,.57,'#a9443a')]
 ];
 const WALL={office:[-1750,489,-1782.45,499.7,-1718,494.35],east:[-1750,489,-1718,494.35,-1719.65,478.35],
  cafe:[-1708,508,-1717.1,517.8,-1697.7,516.15],grill:[-1780,510,-1791.25,521.75,-1769.4,520.25],
- clinic:[-1895,515,-1910.75,526.8,-1880.95,524.25]};
+ clinic:[-1895,515,-1910.75,526.8,-1880.95,524.25],
+ west:[...at(280,46),...at(305.1,39.9),...at(259.6,39.5)],east2:[...at(200,46),...at(229.7,39.8),...at(178.9,39.3)],far:[...at(320,47),...at(335.8,44),...at(305.1,43.8)],
+ cafeSide:[-1708,508,...at(46.6,24.4),...at(46.5,40.2)],gate:[...at(18,-27.5),...at(15.2,-30.7),...at(15.2,-24.4)]};
 export function draw(kit){
  const {S,rod}=kit,{wall}=walls(kit,WALL);
  shops(kit,wall,[['cafe',1,8,3.35,1.15,[.24,.08,.04]],['grill',2,20,3.95,0,DARK]]);
+ // Beside the tower: a pale upper storey under a flat white roof, and brown slats along the side that looks at its court.
+ const cafe=wall('cafe');if(cafe){cafe.B(S.trim,4.9,4.55,-3.2,9.9,2.1,6.8,[.5,.5,.49]);cafe.B(S.trim,4.9,5.72,-3.2,10.7,.24,7.8,[.72,.72,.7]);cafe.B(S.met,14.5,4.95,-.05,9.6,.06,.06,[.45,.45,.45]);cafe.B(S.met,14.5,5.3,-.05,9.6,.06,.06,[.45,.45,.45])}
+ const slats=wall('cafeSide');if(slats){slats.B(S.trim,9.6,2.2,.1,12,4.5,.2,[.05,.032,.024]);for(let u=3.8;u<15.6;u+=.42)slats.B(S.trim,u,2.2,.26,.14,4.5,.14,[.115,.068,.045])}
+ const hut=wall('gate');if(hut){for(const u of[1.3,3.1]){hut.B(S.trim,u,1.75,.06,1.25,1.25,.12,WHITE);hut.B(S.gl,u,1.75,.1,1.02,1.02,.1,[.07,.1,.12])}hut.B(S.trim,5.1,1.12,.07,1.1,2.24,.14,WHITE);hut.B(S.gl,5.1,1.6,.12,.72,.95,.1,[.07,.1,.12])}
+ raisedBoom(streetObjects(kit,at,[ux,uz])(16.4,-23.7,90),[.62,.6,.56],[.5,.04,.03],1);
  const grill=wall('grill');
  if(grill){
   for(const u of[4.2,17.6])curtain(kit,grill,u,7.65,3.1,6.6,2,2,[.17,.23,.26],PALE);
@@ -82,6 +90,13 @@ export function draw(kit){
    W.B(S.gl,u,h+2.16,.09,w,2.1,.12,glass);
    for(let j=1;j<Math.round(w/2);j++)W.B(S.met,u+w*(j/Math.round(w/2)-.5),h+2.16,.18,.052,2.1,.06,frame);
   }
+ }
+ // The long wings of the clinic: dark foot, belt between the storeys, broad lesenes on the lines between windows, white cornice under the red roof.
+ for(const name of['west','east2','far']){
+  const W=wall(name);if(!W)continue;const k=Math.floor((W.L-.9)/3),bw=(W.L-.9)/k;
+  W.B(S.trim,W.L/2,-.35,.07,W.L,1.9,.14,[.27,.22,.18]);W.B(S.trim,W.L/2,4.1,.07,W.L,.26,.14,WHITE);
+  W.B(S.trim,W.L/2,7.75,.16,W.L+.3,.5,.32,WHITE);W.B(S.trim,W.L/2,8.08,.28,W.L+.5,.16,.56,PALE);
+  for(let i=0;i<=k;i++)if(i%3===0||i===k)W.B(S.trim,i===0?.32:i===k?W.L-.32:.45+i*bw,4.05,.09,.62,6.9,.18,WHITE);
  }
  // Deep white arcade of the former city hospital. Raised capitals and a dark base under the round shafts.
  const W=wall('clinic');if(!W)return;
