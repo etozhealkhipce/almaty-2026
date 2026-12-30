@@ -317,3 +317,13 @@ export function stoneRail(q,l,{stone=C('#4c4a47'),foot=.55,h=1.9}={}){
  q.B(S.trim,0,0,foot+.03,l,.08,.5,stone.map(v=>v*1.25));for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2,.07,h-foot+.1,.07,black,false);
  for(const y of[foot+.16,h-.12])q.rod(S.met,[-l/2,0,y],[l/2,0,y],.02,black);for(let u=-l/2+.14;u<l/2;u+=.15)q.rod(S.met,[u,0,foot+.06],[u,0,h],.011,black);
 }
+/** Filling station, as on Zhandosov: a level canopy, two pump islands and four supports. */
+export function fillingStation(q,{length=22,width=9,color=C('#2968a3')}={}){
+ if(!q)return;const m=q.S.met,light=[.56,.57,.55],steel=[.25,.25,.24];
+ q.B(m,0,0,5.08,length,.36,width,light);q.B(m,0,0,5.53,length+.08,.62,width+.08,color);
+ for(const u of[-length*.31,length*.31]){
+  for(const v of[-width*.3,width*.3]){q.B(m,u,v,2.25,.48,5.4,.48,light,false);q.post(u,v,.32)}
+  q.B(m,u,0,-.05,2.6,.68,1.2,steel,false);q.B(m,u,0,1.04,1.2,1.55,.55,light);q.B(m,u,0,1.42,1.26,.5,.61,color);
+  for(const d of[-.83,0,.83])q.post(u+d,0,.59);
+ }
+}
