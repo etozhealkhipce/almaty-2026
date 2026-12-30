@@ -31,7 +31,7 @@ export const build=[
  vol(110.6,124,69.4,72.9,{h:4.1,kind:1,k:3,sd:.4,wall:'#a49a8a',roof:'#8f8d86'}),vol(171.4,188.6,69.8,73.1,{h:4,kind:1,k:3,sd:.6,wall:'#8d8578',roof:'#a5a29a'}),
  poly(HALL141,{h:5.2,k:3,sd:.4,wall:'#8f7b61',roof:'#6b6e68'}),poly(CORNER,{h:7.2,lv:2,k:3,sd:.6,wall:'#b7a283',roof:'#77756d'}),
  // Aimanov 124: a tower and a low block, both of blue glass in a dark grid
- vol(104.4,129.4,-96.9,-59.9,{h:34,lv:8,k:5,sd:.5,wall:'#37599a',roof:'#8c9696'}),vol(129.6,175,-94,-60,{h:15.5,lv:3,k:5,sd:.5,wall:'#37599a',roof:'#929c9c'}),
+ vol(104.4,129.4,-96.9,-59.9,{h:34,lv:8,k:5,sd:.5,wall:'#37599a',roof:'#8c9696',far:{k:5,lv:8,h:34,wall:'#37599a'}}),vol(129.6,175,-94,-60,{h:15.5,lv:3,k:5,sd:.5,wall:'#37599a',roof:'#929c9c'}),
  // huts over the vents of the station, faced with pinkish stone
  vol(50,53.4,-28.4,-23.2,{h:2.7,k:15,sd:.2,wall:'#a48d7c',roof:'#8b8a83'}),vol(52.6,57.4,-60.4,-54.4,{h:3,k:15,sd:.2,wall:'#a48d7c',roof:'#8b8a83'}),vol(26,28.8,-56.8,-53,{h:2.5,k:15,sd:.2,wall:'#a48d7c',roof:'#8b8a83'}),vol(235.4,241.8,-54.2,-48.3,{h:2.9,k:15,sd:.2,wall:'#a48d7c',roof:'#8b8a83'})];
 /** shops where the pictures or the map show them */

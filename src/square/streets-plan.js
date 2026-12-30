@@ -45,7 +45,7 @@ export const ZEBRA = [{ at: [-31.4, -188.3], to: [-27.2, -186.8, .9956, -.0937, 
 // ---- the iron fence of the park: runs of [x, z] with gaps where a path of the map goes through
 const cut = (a, b, gaps, w0) => { const o = []; let s = a; for (const g of [...gaps].sort((p, q) => p - q)) { const w = g === 124.8 ? 4 : w0/* that path runs in at a slant */; if (g - w > s) o.push([s, g - w]); s = g + w; } if (b > s) o.push([s, b]); return o; };
 const line = (p, a, b, d) => { const n = max(1, Math.round((b - a) / 13)); return Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return p(t, typeof d === 'function' ? d(t) : d); }); };
-export const FENCES = [...[[-239, -139], [-127, -40], [13, 128], [180, 271]].flatMap(([a, b]) => cut(a, b, [-116.3, 42.8, 124.8].filter(g => g > a && g < b), 2).map(r => ({ s: 'kaz', L: line(kaz, ...r, x => kazFoot(x)[1] + .3) }))), ...cut(KUN.z0, KUN.z1, [15.9, 32], 2.3).map(r => ({ s: 'kun', L: line(kun, ...r, KUN.fence) }))];
+export const FENCES = [...[[-239, -139], [-127, -73]/* no fence before the banquet hall */, [13, 128], [180, 271]].flatMap(([a, b]) => cut(a, b, [-116.3, 42.8, 124.8].filter(g => g > a && g < b), 2).map(r => ({ s: 'kaz', L: line(kaz, ...r, x => kazFoot(x)[1] + .3) }))), ...cut(KUN.z0, KUN.z1, [15.9, 32], 2.3).map(r => ({ s: 'kun', L: line(kun, ...r, KUN.fence) }))];
 /** signs [x, z, turn, kind], kind 0 crossing (blue, a white triangle), 1 parking (a blue plate over a small white one). No lettering */
 export const SIGNS = [[...kaz(-127.5, 7.75), 1.48, 0], [...kun(46, 8.2), .09, 0], [...kaz(126.5, 7.9), 1.48, 1]];
 /** planters of light stone on the forecourt opposite Dostyk */
