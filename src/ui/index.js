@@ -8,7 +8,8 @@ import {t,say3,lang,LANGS,streetName} from '../i18n.js';
 import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
 import {buildGarage} from './garage.js';
-const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q + W','вилли: ехать на заднем колесе, медленно подкручивая'],['Q','мэнуал: катиться на заднем колесе'],['Q + Пробел','баннихоп, выше обычного прыжка'],['A, D в прыжке','разворот на 180, из дуги баннихопом на 360'],['A, D задом','развернуться вперёд'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['R','вернуться на велосипед, если упал или застрял'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
+/** the key, a press or a hold, what it does (a condition stands before the colon) */
+const KEYS=[['W A S D','держать','ехать и рулить'],['Shift + W','держать','ехать стоя, быстрее'],['Пробел','нажать','прыгнуть'],['Пробел','держать','тормозить'],['Q + W','держать','вилли: крутить педали на заднем колесе'],['Q','держать','мэнуал: катиться на заднем колесе'],['Q + Пробел','нажать','баннихоп: прыжок выше, на ходу'],['A / D','держать','вместе с прыжком: разворот на 180°'],['A / D','держать','с баннихопом из поворота: на 360°'],['A / D','нажать','если катишься задом: развернуться'],['M','нажать','открыть карту, перенестись'],['F','нажать','слезть с велосипеда или сесть'],['R','нажать','если упал или застрял: снова на велосипед'],['C','нажать','камера дальше или ближе'],['V','нажать','вид из глаз: включить или выключить'],['H','нажать','звонок'],['G','держать','смотреть назад'],['Esc','нажать','пауза и меню']];
 const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 /** the language changes: the whole interface is built again, the menu stays open */
 export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
@@ -53,14 +54,17 @@ function make(ctx,map){
   map.full(g,W,H,view,ctx.player,m,app.route.pts)}
  // ---------------- the menu
  const menu=h('section','menu',root);menu.setAttribute('aria-label',t('Меню'));show(menu,false);
- function seg(parent,label,items,get,set){const f=h('div','set',parent);h('span','lab',f,t(label));const r=h('div','seg',f);const paint=()=>[...r.children].forEach((b,i)=>{cls(b,'on',items[i][0]===get());b.setAttribute('aria-pressed',items[i][0]===get())});for(const[k,w]of items)btn('',r,t(w),()=>{set(k);paint()});paint()}
+ // the game takes Tab, arrows and Space for itself: inside the menu they belong to its fields
+ menu.onkeydown=e=>{if(e.code!=='Escape'&&e.code!=='KeyM')e.stopPropagation()};
+ function seg(parent,label,items,get,set,kind='set'){const f=h('div',kind,parent);h('span','lab',f,t(label));const r=h('div','seg',f);const paint=()=>[...r.children].forEach((b,i)=>{cls(b,'on',items[i][0]===get());b.setAttribute('aria-pressed',items[i][0]===get())});for(const[k,w]of items)btn('',r,t(w),()=>{set(k);paint()});paint()}
+ function list_(parent,label,items,get,set){const f=h('label','set line',parent);h('span','lab',f,t(label));const s=h('select','',f);for(const[k,w]of items)h('option','',s,t(w)).value=k;s.value=get();s.onchange=()=>set(s.value)}
  function range(parent,label,min,max,step,get,set,fmt){const f=h('label','set',parent),l=h('span','lab',f,t(label)),v=h('output','',l,fmt(get())),i=h('input','',f);i.type='range';i.min=min;i.max=max;i.step=step;i.value=get();i.oninput=()=>{set(+i.value);v.textContent=fmt(+i.value)}}
- function build(){menu.textContent='';const b=h('div','panel',menu),a=h('div','col',b),c=h('div','col',b);h('h2','',a,t('Пауза'));
+ function build(){menu.textContent='';const b=h('div','panel',menu);b.tabIndex=-1;b.focus({preventScroll:true});const a=h('div','col',b),c=h('div','col',b);h('h2','',a,t('Пауза'));
   const acts=h('div','acts big',a);btn('main',acts,t('Ехать дальше'),()=>setOpen(''));btn('',acts,t('Открыть карту'),()=>setOpen('map'));if(ctx.garage)btn('',acts,t('Велосипед и форма'),()=>setOpen('garage'));
   range(a,'Время',0,1435,5,()=>Math.round(S.clock/5)*5%1440,v=>{S.clock=v},clock);
-  seg(a,'Время идёт само',[[true,'Да'],[false,'Нет']],()=>S.flow,v=>{S.flow=v});seg(a,'Погода',SKIES,()=>S.sky,v=>app.sky(v));
+  seg(a,'Время идёт само',[[true,'Да'],[false,'Нет']],()=>S.flow,v=>{S.flow=v},'set line');list_(a,'Погода',SKIES,()=>S.sky,v=>app.sky(v));
   seg(a,'Язык',LANGS,lang,v=>window.setLang(v));seg(a,'Графика',GFX,()=>S.set.gfx,v=>{S.set.gfx=v;bus.emit('ui:settings',{gfx:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
-  h('h3','',c,t('Управление'));const dl=h('dl','keys',c);for(const[k,w]of KEYS){h('dt','',dl,t(k));h('dd','',dl,t(w))}
+  h('h3','',c,t('Управление'));const dl=h('dl','keys',c);for(const[k,m,w]of KEYS){h('dt','',dl,t(k));h('dd','how',dl,t(m));h('dd','',dl,t(w))}
   h('p','sum',c,say3(`Проехал ${dec(S.km)} км, нашёл мест: ${S.seen.length} из ${PLACES.length}`,`Жүрген жол: ${dec(S.km)} км, табылған орындар: ${S.seen.length}/${PLACES.length}`,`Ridden ${dec(S.km)} km, places found: ${S.seen.length} of ${PLACES.length}`));
   const d=h('details','',c);h('summary','',d,t('Авторы и источники'));const box=h('div','cred',d);h('p','',box,say3('Карта: участники OpenStreetMap (ODbL). Рельеф: Terrain Tiles. Текстуры и небо: ambientCG, Poly Haven (CC0). Шрифт Golos Text (OFL).','Карта: OpenStreetMap қатысушылары (ODbL). Рельеф: Terrain Tiles. Текстуралар мен аспан: ambientCG, Poly Haven (CC0). Golos Text қарпі (OFL).','Map: OpenStreetMap contributors (ODbL). Relief: Terrain Tiles. Textures and sky: ambientCG, Poly Haven (CC0). Typeface Golos Text (OFL).'));for(const q of CREDITS){const [what,changes]=say3([q.what,q.changes],q.kk,q.en),p=h('p','',box,`${what}: `);const l=h('a','',p,q.title);l.href=q.url;l.target='_blank';l.rel='noopener';p.append(`, ${q.by}, ${q.licence}. ${changes}`)}}
  const garage=h('section','garage',root);garage.setAttribute('aria-label',t('Велосипед и форма'));show(garage,false);let leave=null;
