@@ -1,10 +1,10 @@
-// Zone anetbaba: Tole bi from Yassaui west to the bend where the new road leaves the old one, 440 m, both sides. Outlines and addresses, the masts of the 220 kV line, the new road: OpenStreetMap (December 2026).
+// Zone mikro: Tole bi from Yassaui west to the bend where the new road leaves the old one, 440 m, both sides. Outlines and addresses, the masts of the 220 kV line, the new road: OpenStreetMap (December 2026).
 // Looks, only looked at: KartaView drive 6142089 of 22 September 2022 (rides west on the northern half, 27 frames of this piece), the front of the market of car parts on a newspaper's picture (2023 or later),
 // the house 30А on six pictures of a housing catalogue (2014 and later), Esri World Imagery (already with the road works) for roofs, hedges, rows of cars and all that lies south of the road.
 // Written by a = metres west along the street from (-10481, 2339) and b = metres north of that line: at(a, b). The halves of the road lie round b = 23 (west) and b = 1.5 (east) as far as a = 270, then they bend to the south.
 // On no picture, therefore plain: the fronts of 1Б, 2, 30/1, 30/2, 38 and 38Б, the pumps, the sheds behind the car park, the lawns of the new road (it was opened in autumn 2026). Format: README.md here.
-import {F,HALL,M} from './kit.js';import {C,r2,PALE,DARK,tools} from './republic-parts.js';
-import {nine,five,door,board,bench,bin,walls,sign,wallText,awning,displayWindow,streetObjects,roadSign,roadPaint,pylon,noStopSign,barFrame,frame,rect,vol} from './street-kit.js';
+import {HALL} from './kit.js';import {C,r2,PALE,DARK,tools,bare} from './republic-parts.js';
+import {nine,five,door,board,bench,bin,walls,sign,wallText,awning,displayWindow,streetObjects,roadSign,roadPaint,pylon,noStopSign,barFrame,canopy,frame,rect,vol} from './street-kit.js';
 const A=[-10481,2339],LEN=Math.hypot(382,117),U=[-382/LEN,117/LEN],N=[-117/LEN,-382/LEN];
 export const at=(a,b)=>r2([A[0]+U[0]*a+N[0]*b,A[1]+U[1]*a+N[1]*b]);
 const R=P=>P.map(p=>at(...p)),flat=P=>R(P).flat(),box4=(a0,a1,b0,b1)=>[[a0,b0],[a1,b0],[a1,b1],[a0,b1]];
@@ -118,7 +118,8 @@ const WALL={market:onWall([87,150],[126.3,108.8],[47.6,108.6]),rowW:onWall([115,
  trade:onWall([65,-40],[24.2,-31.4],[105.2,-30]),tradeE:onWall([65,-40],[24.4,-50.1],[24.2,-31.4]),flats:onWall([300,-47],[249.5,-39.3],[302.7,-38.2]),fuel:onWall([202,-38],[196,-32.2],[207.8,-32.2]),
  kiosks:onWall([141,-20],[131,-18.6],[151.4,-18.6]),long:onWall([330,108],[343.6,95.4],[319.6,95.4]),blue:onWall([350,108],[356.6,95.6],[343.8,95.6]),grey:onWall([212,105],[232.4,90.6],[196.3,90.6])};
 const SKY=C('#2f86c4'),NAVY=C('#1d3f7c'),YELLOW=C('#e2ab22'),GLASS=[.015,.05,.17],RED=C('#a5282a'),GREY=C('#8b8c88');
-export function draw(kit){
+export function draw(kit){const g0=kit.S.gl.q.n;paint(kit);bare(kit,g0)}// no air conditioners on the glass drawn here
+function paint(kit){
  const{S,X,Z,here,y,wire}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U),{quad,house,ring}=tools(kit);
  // ---- the market of car parts: two wings that climb to the drum, blue glass, a yellow belt, a sky-blue edge that bends with the roof
  {const W=wall('market');if(W){const n=[W.nx,0,W.nz],back=[-W.nx,0,-W.nz],mid=W.L/2,half=13.8,top=s=>8.3+2.9*(1-(1-s)**1.8),q=(m,P,k,c)=>quad(m,...P.map(p=>W.at(...p)),k,c);
@@ -150,7 +151,7 @@ export function draw(kit){
  {const W=wall('flats');if(W){for(const[u,w,t]of[[20,3.6,'food'],[27.6,3.6,'food']])displayWindow(kit,W,u,w,{trade:t});awning(kit,W,23.8,13,3.1,1.2,C('#3b7a4a'));sign(kit,W,23.8,7.6,3.75,{text:'Мини-маркет',color:C('#2d6a3c'),height:.8})}}
  {const W=wall('kiosks');if(W){for(let k=0;k<5;k++){const u=2.2+k*4;W.B(S.met,u,2.75,.12,3.7,.55,.2,[RED,C('#28518c'),C('#3b6f45'),C('#b8892c'),C('#5c5f62')][k]);if(k===3)W.B(S.met,u,1.2,.06,2.8,2.3,.1,GREY);else displayWindow(kit,W,u,2.9,{trade:['flowers','showcase','food','','cafe'][k],bottom:.8,top:2.35})}}}
  // ---- the fuel station: a pale roof with a blue edge on four posts, two pumps, the shop behind
- {const q=place(202,-26.4);if(q){const w=C('#cfd2d0');q.B(S.met,0,0,5.1,21.6,.9,10.2,w,true);q.B(S.met,0,0,4.86,21.7,.3,10.3,C('#2a62ad'),true);q.B(S.met,0,0,5.58,21.2,.06,9.8,GREY);for(const u of[-7,7])for(const v of[-3.1,3.1]){q.B(S.met,u,v,2.3,.34,4.8,.34,w,false);q.post(u,v,.28)}
+ {const w=C('#cfd2d0'),q=canopy(place(202,-26.4),{l:21.6,w:10.2,h:4.7,edge:C('#8fa9c4'),posts:[[-7,-3.1],[7,-3.1],[-7,3.1],[7,3.1]]});if(q){
    q.B(S.trim,0,0,.05,9.8,.3,1.2,[.33,.32,.3]);for(const u of[-3.2,3.2]){q.B(S.met,u,0,1.05,.9,1.75,.5,w);q.B(S.met,u,0,1.5,.7,.4,.54,DARK);q.B(S.met,u,0,.42,.92,.3,.52,C('#2a62ad'));for(const e of[-1,1])q.rod(S.met,[u+.5,e*.14,1.7],[u+.54,e*.2,.4],.025,DARK)}
    for(const u of[-6.6,0,6.6])for(const v of[-2.4,2.4])q.B(S.met,u,v,4.62,.9,.06,.5,[.72,.72,.68],true)}
   const W=wall('fuel');if(W){W.B(S.met,W.L/2,3.8,.12,W.L+.2,.6,.3,C('#2a62ad'));displayWindow(kit,W,3.4,4.2,{trade:'food'});W.B(S.met,8.4,1.15,.08,1.6,2.3,.1,DARK);W.B(S.gl,8.4,1.2,.14,1.3,2,.04,[.05,.075,.09])}}
