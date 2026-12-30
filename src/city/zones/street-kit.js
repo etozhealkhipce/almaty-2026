@@ -726,3 +726,29 @@ export function archSlab(kit,W,{lv=9,h=29.4,step=6.7,w=2.9,from=1,white=C('#cfca
 export function rollShutter({S},W,u,w,h=2.7,color=[.42,.43,.42],o=.1){
  W.B(S.met,u,h/2,o/2,w,h,o,color);W.B(S.met,u,h+.12,.12,w+.14,.3,.24,color.map(v=>v*.8));for(let y=.25;y<h;y+=.27)W.B(S.met,u,y,o+.008,w-.06,.03,.016,color.map(v=>v*.55));
 }
+/** the priority road sign over the turn of a slip lane: a yellow diamond in a white rim, a blue disc with a white arrow to the right below it, and a white plate with a bent black arrow; seen from u*g */
+export function prioritySign(q,{h=3.5,g=-1,w=.62,plate=true}={}){
+ if(!q)return;const S=q.S,ivory=[.72,.72,.7],blue=C('#1553a8'),yel=C('#e8b21c'),e=g*.05;
+ q.rod(S.met,[0,0,-.2],[0,0,h+w*.75],.04,STEEL);q.post(0,0,.1);
+ const f=(P,c,o=0)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,h+b]),[g,0],c),d=r=>[[0,r],[r,0],[0,-r],[-r,0]];
+ f(d(w*.75),ivory,.02);f(d(w*.62),yel,.03);
+ const y0=h-w*1.25,r=w*.5;
+ for(let k=0;k<12;k++){const p=t=>[e+g*.04,-Math.cos(t*Math.PI/6)*r*g,y0+Math.sin(t*Math.PI/6)*r],P=[[e+g*.04,0,y0],p(k),p(k+1),p(k+1)];q.Q(S.met,P,[g,0],blue)}
+ const f2=(P,c,o=.055)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,y0+b]),[g,0],c);
+ f2([[-.045,-r*.6],[.045,-r*.6],[.045,r*.12],[-.045,r*.12]],ivory);f2([[-.04,-.02],[r*.34,-.02],[r*.34,.1],[-.04,.1]],ivory);f2([[r*.2,-.2],[r*.5,.04],[r*.2,.28],[r*.2,.28]],ivory);
+ if(plate){const yp=y0-w*1.35,pl=(P,c,o=.05)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yp+b]),[g,0],c);
+  pl([[-w*.42,-.24],[w*.42,-.24],[w*.42,.24],[-w*.42,.24]],ivory);
+  const b=(P,c,o=.06)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yp+b]),[g,0],c);
+  b([[-.03,-.16],[.03,-.16],[.03,.04],[-.03,.04]],DARK);b([[0,0],[.17,0],[.17,.07],[0,.07]],DARK);b([[.14,-.1],[.24,.03],[.14,.16],[.14,.16]],DARK)}
+}
+/** a long blue board over the lanes before a crossing: two white arrows, one bending left and one right, a broken line between them, on two grey legs; seen from u*g */
+export function laneBoard(q,{w=2.8,h=1.7,h0=2,g=-1,legs=.9}={}){
+ if(!q)return;const S=q.S,blue=C('#1553a8'),ivory=[.72,.72,.7],yc=h0+h/2,e=g*.05;
+ for(const s of[-1,1]){q.rod(S.met,[0,s*legs,-.1],[0,s*legs,yc+h*.4],.05,STEEL);q.post(0,s*legs,.1)}
+ q.B(S.met,e*.5,0,yc,.05,w,h,[.32,.33,.34],true);
+ const f=(P,c,o=.03)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yc+b]),[g,0],c);
+ f([[-w/2+.08,h/2-.08],[w/2-.08,h/2-.08],[w/2-.08,-h/2+.08],[-w/2+.08,-h/2+.08]],blue);
+ const arrow=(a0,d)=>{f([[a0-.055,-.46],[a0+.055,-.46],[a0+.055,.06],[a0-.055,.06]],ivory);f([[a0-.055,.04],[a0+.055,.04],[a0+.055+d*.19,.3],[a0-.055+d*.19,.3]],ivory);f([[a0+d*.19-.1,.24],[a0+d*.19+.1,.24],[a0+d*.19,.42],[a0+d*.19,.42]],ivory)};
+ arrow(-w*.24,-1);arrow(w*.24,1);
+ for(let k=0;k<4;k++)f([[-.035,-.48+k*.26],[.035,-.48+k*.26],[.035,-.36+k*.26],[-.035,-.36+k*.26]],ivory);
+}
