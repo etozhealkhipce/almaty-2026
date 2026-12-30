@@ -790,6 +790,40 @@ export function panelJoints({S},W,lv,h,c,some=.8,k=0){
 }
 /** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
 export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
+// ---- parts met first on Abai avenue between Altynsarin and Yantarnaya
+/** the railing in the middle of Abai avenue: black posts and rails, a gilded lyre in every third of a metre, from a to b in the city. Solid only with a fence of kind 5 on the same line */
+export function goldFence(kit,a,b,{h=1.05,step=2.5,iron=[.022,.023,.025],gold=C('#c9a04e')}={}){
+ const{S,X,Z,here,y,box}=kit,{quad}=tools(kit),L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),d=L/n,tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,K=[-tz,0,tx],J=[tz,0,-tx];
+ for(let i=0;i<=n;i++){const x=a[0]+tx*d*i,z=a[1]+tz*d*i;if(!here(x,z))continue;const Y=y(x,z),e=(y(x+tx*d,z+tz*d)-Y)/d,p=(u,v)=>[x-X+tx*u,Y+v+e*u,z-Z+tz*u];
+  box(S.met,...p(0,h/2),tx,tz,.09,h+.22,.09,iron);if(i===n)continue;
+  // rails and lyres are flat strips with two faces: four sides of a bar as thin as a finger nobody sees
+  const strip=(u0,v0,u1,v1,w,up,c)=>{const o=up?[w,0]:[0,w],P=[p(u0,v0),p(u0+o[0],v0+o[1]),p(u1+o[0],v1+o[1]),p(u1,v1)];quad(S.met,...P,K,c);quad(S.met,...P,J,c)};
+  for(const v of[.12,h-.24,h-.05])strip(0,v,d,v,.045,false,iron);
+  for(let k=0,m=Math.round(d/.36);k<m;k++){const u=(k+.5)*d/m-.03,c=gold.map(v=>v*(.75+.45*kit.hash(i*7+a[0],k,72)));strip(u-.1,.16,u+.08,.5,.06,true,c);strip(u+.08,.5,u-.07,h-.24,.06,true,c)}}
+}
+/** a way down to the metro of 2022 under a wedge of green glass, l long and w wide: its high end looks to u*g between two orange pillars, its low end lies near the ground. q = its middle. Solid only with fences of kind 5 */
+export function metroPavilion(q,{l=17,w=7.6,high=5,low=2.3,g=-1,orange=C('#d98a1c')}={}){
+ if(!q)return;const S=q.S,GL=[.045,.24,.27],ROOF=[.12,.3,.33],BEAM=[.1,.105,.11],p=(t,v,h)=>[t*g,v,h];// t runs from the low end -l/2 to the high end l/2
+ const T=t=>low+(high-low)*(t+l/2)/l,n=Math.round(l/2.8);
+ for(const s of[-1,1]){q.B(S.trim,0,s*w/2,.28,l,.6,.34,C('#8f8b83'));
+  for(let i=0;i<n;i++){const a=-l/2+l*i/n,b=a+l/n,m=.9+.2*(i%2);for(const k of[1,-1])q.Q(S.gl,[p(a,s*w/2,.58),p(b,s*w/2,.58),p(b,s*w/2,T(b)),p(a,s*w/2,T(a))],[0,s*k,0],GL.map(v=>v*m*(k<0?.6:1)));q.rod(S.met,p(a,s*(w/2-.12),.5),p(a,s*(w/2-.12),T(a)),.05,BEAM)}
+  q.rod(S.met,p(-l/2,s*w/2,T(-l/2)-.12),p(l/2+1.4,s*w/2,T(l/2+1.4)-.12),.08,BEAM)}
+ // the roof of overlapping panes runs out over the entrance
+ const m=n+1,R=l+2.1;for(let i=0;i<m;i++){const a=-l/2-.5+R*i/m,b=a+R/m+.12,o=.04*(i%2);for(const k of[1,-1])q.Q(S.gl,[p(a,-w/2-.5,T(a)+o),p(b,-w/2-.5,T(b)+o),p(b,w/2+.5,T(b)+o),p(a,w/2+.5,T(a)+o)],[0,0,k],ROOF.map(v=>v*(k<0?.5:.9+.2*(i%2))));q.rod(S.met,p(a+.3,-w/2-.3,T(a+.3)-.1),p(a+.3,w/2+.3,T(a+.3)-.1),.06,BEAM)}
+ q.Q(S.gl,[p(-l/2,-w/2,.5),p(-l/2,w/2,.5),p(-l/2,w/2,low),p(-l/2,-w/2,low)],[-g,0,0],GL);
+ // the front: pillars in orange plates, a grey lintel, glass doors, glass up to the roof
+ const f=(l/2-.5)*g;for(const s of[-1,1]){q.B(S.met,f,s*(w/2-.45),1.75,1.3,3.5,1.15,orange);for(const h of[.95,1.8,2.65])q.B(S.met,f,s*(w/2-.45),h,1.32,.03,1.17,orange.map(v=>v*.45));q.B(S.trim,f,s*(w/2-.45),.12,1.4,.26,1.25,[.12,.1,.09])}
+ const i=w-2;q.B(S.met,f,0,2.85,.5,.5,i,C('#9a9c9b'));q.Q(S.gl,[[f,-i/2,3.1],[f,i/2,3.1],[f,i/2,high-.25],[f,-i/2,high-.25]],[g,0,0],GL);
+ for(let k=0;k<4;k++){const a=-i/2+i*k/4;q.Q(S.gl,[[f,a+.06,.1],[f,a+i/4-.06,.1],[f,a+i/4-.06,2.55],[f,a+.06,2.55]],[g,0,0],[.05,.1,.11]);q.B(S.met,f+g*.02,a,1.3,.08,2.6,.09,[.5,.51,.5])}q.B(S.met,f+g*.02,i/2,1.3,.08,2.6,.09,[.5,.51,.5]);
+}
+/** plates that hang in a roadFrame: a blue one with an arrow for every lane ('l', 's', 'r'), or with lanes = '' the yellow rhomb of the main road. h = their middle, seen from u*g */
+export function framePlate(q,lanes='ss',{g=1,h=7.55}={}){
+ if(!q)return;const S=q.S,r=-g,n=lanes.length,f=(P,c,o=.52)=>q.Q(S.met,P.map(([a,b])=>[g*o,a*r,h+b]),[g,0,0],c),W=[.68,.67,.63];
+ if(!n){q.B(S.met,g*.46,0,h,.07,1.1,1.1,[.5,.5,.48],true);for(const[e,o,c]of[[.5,.52,W],[.38,.54,C('#e0a81c')]])f([[-e,0],[0,-e],[e,0],[0,e]],c,o);return}
+ q.B(S.met,g*.46,0,h,.07,1.25,n*.95+.1,C('#1f63c0'),true);
+ [...lanes].forEach((k,i)=>{const x=(i-(n-1)/2)*.95,s=k==='l'?-1:k==='r'?1:0;if(!s){f([[x-.06,-.45],[x+.06,-.45],[x+.06,.18],[x-.06,.18]],W);f([[x-.2,.16],[x+.2,.16],[x,.48],[x,.48]],W)}
+  else{f([[x-.06-s*.12,-.45],[x+.06-s*.12,-.45],[x+.06-s*.12,.2],[x-.06-s*.12,.2]],W);f([[x-s*.18,.08],[x+s*.12,.08],[x+s*.12,.2],[x-s*.18,.2]],W);f([[x+s*.1,-.06],[x+s*.36,.14],[x+s*.36,.14],[x+s*.1,.34]],W)}});
+}
 
 // ---- parts met first on Abai avenue between Zharokov and Gagarin: long slabs with ribbons of loggias, the exits of the underground, the round canopies of a trading house
 /** the front of a long slab of the seventies whose loggias run through from end to end: a parapet to every floor, glass over most of it, open dark places here and there. from = first floor with loggias, cell = metres of one loggia, open = share of open ones. The house wants `balconies:false` */
