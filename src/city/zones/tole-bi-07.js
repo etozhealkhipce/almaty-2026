@@ -7,7 +7,14 @@ const l=Math.hypot(295,28),ux=-295/l,uz=28/l;
 const at=(a,b)=>[-1649+ux*a-uz*b,536+uz*a+ux*b].map(v=>Math.round(v*100)/100);
 const ring=P=>P.map(p=>at(...p)),rect=(a,b,c,d)=>ring([[a,c],[b,c],[b,d],[a,d]]);
 const edge=a=>17.4-.012*a;
-export const clear=[rect(11,287,-6,23.5),rect(70,119,23,44)];
+// Seifullin corner: use the last street-level evidence (exposed frame), not a guessed finished facade.
+// Across the street the gatehouse sits on the south lip of the campus drive.
+export const build=[
+ {ring:rect(21,45,30,69).flat(),kind:4,lv:3,h:10.8,k:16,sd:.42,wall:'#9f837a'},
+ {ring:rect(15.2,21,-30.7,-24.4).flat(),kind:4,lv:1,h:3,k:8,sd:.38,wall:'#c8bda8',shape:1,roof:'#943e32'}
+];
+export const fences=[{kind:1,h:2.65,P:ring([[18,69],[18,28],[21,25],[45.5,25],[45.5,40]])}];
+export const clear=[rect(11,287,-6,23.5),rect(70,119,23,44),rect(18,46,24,70),rect(15,21.5,-31,-24)];
 // Round the corners into the existing crossing. The two deeper cuts on the north side are for nose-in parking.
 export const wide=[ring([[7,22],[10,22],[11,19.5],[14,17.8],[20,17.2],[51,16.9],[54,21.8],[135,20.9],[141,16],
  [157,15.7],[220,14.9],[225,19.9],[253,19.5],[256,14.4],[279,14.1],[291,12.7],[291,-2.8],[279,-6],[150,-4.5],[23,-2.9],[15,-3],[10,-5],[7,-6]])];
