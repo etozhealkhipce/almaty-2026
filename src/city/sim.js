@@ -17,7 +17,7 @@ export function fill(a,n,s,rings,val,only=-1){let lo=1e9,hi=-1e9,ne=0;for(const 
 /** a stroke along a polyline */
 export function stroke(a,n,s,P,w,val,step=2,only=-1){for(let i=0;i+step+1<P.length;i+=step){const ax=P[i],az=P[i+1],bx=P[i+step],bz=P[i+step+1],L=Math.hypot(bx-ax,bz-az);if(L<1e-3)continue;const ox=-(bz-az)/L*w/2,oz=(bx-ax)/L*w/2;fill(a,n,s,[[ax+ox,az+oz,bx+ox,bz+oz,bx-ox,bz-oz,ax-ox,az-oz]],val,only)}}
 /** surface raster of a tile (codes of FORMAT.md) */
-export function raster(T,n=N){const s=TILE/n,a=new Uint8Array(n*n);for(const l of T.surfaces)for(const p of l.polys)fill(a,n,s,p,l.code);for(const o of T.over||[])fill(a,n,s,[o.ring],o.code);/* the yards of landmarks */
+export function raster(T,n=N){const s=TILE/n,a=new Uint8Array(n*n);const late=[];for(const l of T.surfaces)for(const p of l.polys)if(p.thin)late.push(p);else fill(a,n,s,p,l.code);for(const p of late)for(const c of[0,8,10,11,12])fill(a,n,s,p,2,c);/* slits.js: over the lawn, whatever the order of the layers */for(const o of T.over||[])fill(a,n,s,[o.ring],o.code);/* the yards of landmarks */
  for(const q of T.strips||[])if(q.kind===2&&!q.open/* its zone gives the pit itself */)stroke(a,n,s,q.P,q.w+.8,9,3);
  for(const h of T.houses)if(!h.gone&&!((h.flags&1)&&h.min>2.5))fill(a,n,s,h.rings,4);for(const p of T.foreign||[])fill(a,n,s,p,4);return a}
 /** things to run into, as typed arrays with a cell index: D = 8 floats each (x,z,ux,uz,hl,hw,r,kind), r>0 a circle */

@@ -36,12 +36,14 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
  const miss=t=>{t.fail=(t.fail||0)+1;t.again=performance.now()+Math.min(20000,250*2**t.fail)};
  function putBase(t,r){t.base=2;const v=t.baseV=(t.baseV||0)+1,B=t.B={parts:[],far:null,crowns:null,trees:r?.trees||new Float32Array(0)};if(!r){t.base=0;miss(t);return}
   step(t,'base',()=>{B.far=view.far(t.X,t.Z,hg,r);B.far.visible=false});for(const p of r.parts)step(t,'base',()=>{const m=view.mesh(p,t.X,t.Z);m.visible=false;B.parts.push(m)});step(t,'base',()=>{B.crowns=view.crowns(r,t.X,t.Z);if(B.crowns)B.crowns.visible=false});
-  step(t,'base',()=>{t.base=3;for(const m of B.parts)m.visible=true;view.horizon.add(t.k,r.blocks,t.X,t.Z);if(B.crowns)B.crowns.visible=true;B.far.visible=t.detail!==3;far.tile(t.i,t.j,true);if(t.sim)t.sim.trees=B.trees;if(t.D?.doors){doors(t)}if(dist(t.i,t.j,me.x,me.z)<HAND[1]+80)wood(t)})}
+  step(t,'base',()=>{t.base=3;for(const m of B.parts)m.visible=true;decks(t);view.horizon.add(t.k,r.blocks,t.X,t.Z);if(B.crowns)B.crowns.visible=true;B.far.visible=t.detail!==3;far.tile(t.i,t.j,true);if(t.sim)t.sim.trees=B.trees;if(t.D?.doors){doors(t)}if(dist(t.i,t.j,me.x,me.z)<HAND[1]+80)wood(t)})}
+ // the detail draws the same decks with openings at the zebras: the plain ones from afar would close them again
+ const decks=t=>{for(const m of t.B?.parts||[])if(m.name.endsWith('Far'))m.visible=t.detail!==3};
  const doors=t=>{const f=t.B?.parts.find(m=>m.name==='facade');if(f&&t.D?.doors){view.setDoors(f,t.D.doors);t.D.doors=null}},wood=t=>{if(!t.wood&&t.B?.trees.length){t.wood=trees.prepare(t.B.trees,t.X,t.Z);trees.add(t.wood)}};
  function putDetail(t,r){if(!r){t.detail=0;miss(t);return}t.fail=0;t.detail=2;t.detailV=(t.detailV||0)+1;const D=t.D={parts:[],doors:r.doors};t.sim=q.add(t.i,t.j,{...r.sim,relief:r.relief,kerb:r.kerb,soil:r.soil});if(t.B)t.sim.trees=t.B.trees;furniture=true;simV++;for(const f of onsim)f(t);
   for(const p of r.parts)step(t,'detail',()=>{const m=view.mesh(p,t.X,t.Z);m.visible=false;m.userData.old=!!p.old;D.parts.push(m)});step(t,'detail',()=>view.setDensity(t.i,t.j,r.den));if(t.base===3)step(t,'detail',()=>doors(t));
-  step(t,'detail',()=>{t.detail=3;for(const m of D.parts)m.visible=!(m.userData.old&&models.on);if(t.B?.far)t.B.far.visible=false;if(t.base===3)doors(t)})}
- function dropDetail(t){t.detailV=(t.detailV||0)+1;for(const m of t.D?.parts||[])view.drop(m);t.D=null;t.detail=0;q.remove(t.i,t.j);t.sim=null;furniture=true;simV++;if(t.B?.far&&t.base===3)t.B.far.visible=true;for(const f of onsim)f(t,true)}
+  step(t,'detail',()=>{t.detail=3;for(const m of D.parts)m.visible=!(m.userData.old&&models.on);if(t.B?.far)t.B.far.visible=false;if(t.base===3){decks(t);doors(t)}})}
+ function dropDetail(t){t.detailV=(t.detailV||0)+1;for(const m of t.D?.parts||[])view.drop(m);t.D=null;t.detail=0;q.remove(t.i,t.j);t.sim=null;furniture=true;simV++;if(t.B?.far&&t.base===3){t.B.far.visible=true;decks(t)}for(const f of onsim)f(t,true)}
  function dropBase(t){if(t.detail>1)dropDetail(t);t.baseV=(t.baseV||0)+1;if(t.B){view.horizon.remove(t.k);for(const m of t.B.parts)view.drop(m);if(t.B.crowns)view.dropCrowns(t.B.crowns);if(t.B.far)view.dropFar(t.B.far)}t.B=null;t.base=0;far.tile(t.i,t.j,false)}
  const onsim=new Set();let furniture=true,simV=0;
  // ---------------------------------------------------------------- what to load next: nearest first, ahead of him before behind him
@@ -76,6 +78,7 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
  // the gratings over the ditches are bars in the mesh of the tile; near by finer ones go over them (src/props-near.js), 1.5, 1.8 or 2.4 m wide
  const L=[];for(const t of near)for(const c of t.sim.covers||[])if(c.grate){const m=(c.lo+c.hi)/2,m4=new THREE.Matrix4().makeRotationY(Math.atan2(-c.uz,c.ux)).setPosition(c.x-c.uz*m+t.X,c.y,c.z+c.ux*m+t.Z);seat(hg,m4.elements);const e=m4.elements,l=c.hi-c.lo;for(let k=8;k<11;k++)e[k]*=l;L.push({name:'grate',v:c.r<.83?0:c.r<1.05?1:2,m:m4})}
  for(const t of near){const o=t.sim;/* once a tile: there may be hundreds */o.hung??=(o.corners||[]).map(c=>{const m=new THREE.Matrix4().makeRotationY(c[2]).setPosition(c[0]+t.X,c[5],c[1]+t.Z);seat(hg,m.elements);return{name:c[3],v:c[4],m,small:c[3]==='x_odds'||c[3]==='x_weeds'}});for(const q of o.hung)L.push(q)}
+ models.fences(near.filter(t=>t.sim.yard).map(t=>({X:t.X,Z:t.Z,rows:t.sim.yard,own:t.sim.yardOwn??={}})));
  models.spots(L,near.flatMap(t=>(t.sim.stains||[]).map(s=>[s[0]+t.X,s[1]+t.Z,...s.slice(2)])))}
  // ---------------------------------------------------------------- frame
  const eye=new THREE.Vector3(),dir=new THREE.Vector3(),detailParts=[];ground.traverse(o=>{if(o.isMesh&&(o.material===view.H.conc||o.material===view.H.aryk||o.material===view.H.paint)){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();detailParts.push(o)}});houses.traverse(o=>{if(o.isMesh&&(o.material===view.M.trim||o.material===view.M.met||o.material===view.M.glass||o.material===view.M.bits)){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();detailParts.push(o)}});

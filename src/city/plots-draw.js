@@ -1,9 +1,9 @@
 // The plan of plots.js as quads: fences, gates, pipes, poles and wires (world heights), and before that the sheds, verandas and arbours of the yards (each on its own plane, so that they turn solid like porches). Worker only.
-import {boxAt,owner} from './soup.js';import {RES,N,TILE} from './sim.js';import {rng} from '../util.js';import {hash} from './series.js';import {BIT} from '../bits.js';import {LOOK} from './plots.js';
+import {boxAt,owner} from './soup.js';import {RES,N,TILE} from './sim.js';import {rng} from '../util.js';import {hash} from './series.js';import {BIT} from '../bits.js';import {LOOK} from './plots.js';import {L as LK,F as FL,count,number} from './bays.js';
 const GAS=[.62,.42,.04],CONC=[.42,.41,.385],STEEL=[.13,.14,.14],POLE=[.33,.32,.3],WOODP=[.2,.15,.1],KIND=[BIT.sheet,BIT.brick,BIT.wood,BIT.panel,BIT.slate,BIT.gate];
 const uvOf=(kind,side,w,h,seed)=>{const q=Math.max(1,Math.min(250,Math.round(w*5))),u=256*(2*kind+side)+.01,v=8*(32*q+Math.floor(seed*31.99));return[u,v,u+249.9,v,u+249.9,v+h,u,v+h]};
 /** one upright quad for the shader of bits.js; ya, yb = height of the foot at both ends, n = the side it is seen from */
-export function sheet(S,x0,z0,x1,z1,ya,yb,h,n,col,kind,seed=0){const w=Math.hypot(x1-x0,z1-z0),r=(x1-x0)*n[1]-(z1-z0)*n[0]>0,u=uvOf(kind,0,w,h,seed);// counter-clockwise seen from n
+export function sheet(S,x0,z0,x1,z1,ya,yb,h,n,col,kind,seed=0,near=0/* 1: from less than 13 m pieces of props-near.js stand here instead */){const w=Math.hypot(x1-x0,z1-z0),r=(x1-x0)*n[1]-(z1-z0)*n[0]>0,u=uvOf(kind,near,w,h,seed);// counter-clockwise seen from n
  if(r)S.quad([x0,ya,z0],[x1,yb,z1],[x1,yb+h,z1],[x0,ya+h,z0],[n[0],0,n[1]],u,col);else S.quad([x1,yb,z1],[x0,ya,z0],[x0,ya+h,z0],[x1,yb+h,z1],[n[0],0,n[1]],u,col)}
 /** a thin bar with three sides between two points, 6 triangles */
 export function rod(S,a,b,r,col){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;const up=Math.abs(dy)>.8,ux=up?1:-dz/Math.hypot(dx,dz),uz=up?0:dx/Math.hypot(dx,dz),vx=dy*uz,vy=dz*ux-dx*uz,vz=-dy*ux,P=[0,1,2].map(k=>{const t=k*2.0944+.5236,c=Math.cos(t)*r,s=Math.sin(t)*r;return[ux*c+vx*s,vy*s,uz*c+vz*s]});
@@ -12,15 +12,22 @@ export function rod(S,a,b,r,col){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];cons
 export const wires=bars=>(a,b,sag,h,k,m)=>{let p0=a;for(let i=1;i<=m;i++){const t=i/m,s=4*sag*t*(1-t),q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-s,a[2]+(b[2]-a[2])*t],L=Math.hypot(q[0]-p0[0],q[2]-p0[2])||1;bars.quad(p0,q,[q[0],q[1]+h,q[2]],[p0[0],p0[1]+h,p0[2]],[-(q[2]-p0[2])/L,0,(q[0]-p0[0])/L],[0,2,0,2,k,2,k,2],[.05,.05,.05]);p0=q}};
 const HB=.25;// so much of a fence is under the ground
 export function drawPlots(T,hg,X,Z,{bits,met,trim},bars){const p=T.plots,y=(x,z)=>hg.y(x+X,z+Z)+.13;if(!p||!p.n)return;
+ const rows=[],row=(x0,z0,x1,z1,ya,yb,h,look,c,seed,fl=0)=>rows.push(x0,z0,x1,z1,ya,yb,h,look,c[0],c[1],c[2],number(seed),fl,0);
  for(const f of p.fences){const[x0,z0,x1,z1]=f.P,ya=y(x0,z0)-HB,yb=y(x1,z1)-HB,L=Math.hypot(x1-x0,z1-z0),n=[-(z1-z0)/L,(x1-x0)/L],h=f.h+HB;
   if(f.look===LOOK.bars){bars.quad([x0,ya+HB+.1,z0],[x1,yb+HB+.1,z1],[x1,yb+h,z1],[x0,ya+h,z0],[n[0],0,n[1]],[0,0,L,0,L,1,0,1],f.col);for(let k=0,m=Math.max(1,Math.round(L/3.5));k<=m;k++){const t=k/m,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,v=ya+(yb-ya)*t;rod(met,[x,v,z],[x,v+h+.05,z],.04,f.col)}continue}
-  const w=f.look===LOOK.brick?.13:f.look===LOOK.panel?.07:0;if(!w){sheet(bits,x0,z0,x1,z1,ya,yb,h,n,f.col,KIND[f.look],f.seed);continue}
-  for(const g of[1,-1])sheet(bits,x0+n[0]*w*g,z0+n[1]*w*g,x1+n[0]*w*g,z1+n[1]*w*g,ya,yb,h,[n[0]*g,n[1]*g],f.col,KIND[f.look],f.seed);
+  if(f.look===LOOK.gate){sheet(bits,x0,z0,x1,z1,ya,yb,h,n,f.col,BIT.gate,f.seed,1);row(x0,z0,x1,z1,ya+HB,yb+HB,f.h,f.door?LK.door:LK.gate,f.col,f.seed,f.door||f.hinge1?FL.hinge1:0);continue}
+  /* on a slope walls and sheet go down in steps, boards and slate lean with the ground */const steep=f.look<LOOK.wood||f.look===LOOK.panel?Math.abs(yb-ya)/L>.055:false;row(x0,z0,x1,z1,ya+HB,yb+HB,f.h,f.look,f.col,f.seed,steep?FL.steps:0);
+  /* grapes and hops over a fence at the street, 1.5 m wide */if(f.look!==LOOK.slate&&L>4&&hash(x0+X,z0+Z,45)<.09){const s=(.2+.6*hash(x0+X,z0+Z,46))*L,a=[x0+(x1-x0)*(s-.75)/L,z0+(z1-z0)*(s-.75)/L],b=[x0+(x1-x0)*(s+.75)/L,z0+(z1-z0)*(s+.75)/L],o=(f.look===LOOK.brick?.2:f.look===LOOK.panel?.1:.04),top=f.look===LOOK.wood?1.42:f.h,v=y((a[0]+b[0])/2,(a[1]+b[1])/2);sheet(bits,a[0]+n[0]*o,a[1]+n[1]*o,b[0]+n[0]*o,b[1]+n[1]*o,v+top-.95,v+top-.95,1.1,n,[.07,.15,.03],BIT.vine,f.seed);row(a[0]+n[0]*o,a[1]+n[1]*o,b[0]+n[0]*o,b[1]+n[1]*o,v,v,top,LK.vine,f.col,f.seed)}
+  const w=f.look===LOOK.brick?.13:f.look===LOOK.panel?.07:0;
+  if(steep){const m=count(f.look,L);for(let k=0;k<m;k++){const P=t=>[x0+(x1-x0)*t,z0+(z1-z0)*t],a=P(k/m),b=P((k+1)/m),d=Math.abs(yb-ya)/m/2,v=ya+(yb-ya)*(k+.5)/m,o=w+.05;if(w){for(const g of[1,-1])sheet(bits,a[0]+n[0]*w*g,a[1]+n[1]*w*g,b[0]+n[0]*w*g,b[1]+n[1]*w*g,v-d,v-d,h+d,[n[0]*g,n[1]*g],f.col,KIND[f.look],f.seed,1);trim.quad([a[0]+n[0]*o,v+h,a[1]+n[1]*o],[b[0]+n[0]*o,v+h,b[1]+n[1]*o],[b[0]-n[0]*o,v+h,b[1]-n[1]*o],[a[0]-n[0]*o,v+h,a[1]-n[1]*o],[0,1,0],null,CONC)}else sheet(bits,a[0],a[1],b[0],b[1],v-d,v-d,h+d,n,f.col,KIND[f.look],f.seed,1)}continue}
+  if(!w){sheet(bits,x0,z0,x1,z1,ya,yb,h,n,f.col,KIND[f.look],f.seed,1);continue}
+  for(const g of[1,-1])sheet(bits,x0+n[0]*w*g,z0+n[1]*w*g,x1+n[0]*w*g,z1+n[1]*w*g,ya,yb,h,[n[0]*g,n[1]*g],f.col,KIND[f.look],f.seed,1);
   const o=w+.05,c=CONC;trim.quad([x0+n[0]*o,ya+h,z0+n[1]*o],[x1+n[0]*o,yb+h,z1+n[1]*o],[x1-n[0]*o,yb+h,z1-n[1]*o],[x0-n[0]*o,ya+h,z0-n[1]*o],[0,1,0],null,c);}
- for(const g of p.gates){for(const e of[g.A,g.B]){const v=y(e[0],e[1]),ux=e[2],uz=e[3];if(g.brick){boxAt(trim,e[0],v+g.h/2,e[1],ux,uz,.38,g.h+.35,.38,[.36,.16,.1]);boxAt(trim,e[0],v+g.h+.23,e[1],ux,uz,.5,.1,.5,CONC,true)}else rod(met,[e[0],v-.2,e[1]],[e[0],v+g.h+.12,e[1]],.075,STEEL)}
+ for(const g of p.gates){for(const e of[g.A,g.B]){const v=y(e[0],e[1]),ux=e[2],uz=e[3];row(e[0],e[1],e[0]+ux,e[1]+uz,v,v,g.h+(g.brick?.03:0),LK.post,g.brick?[.36,.16,.1]:STEEL,g.seed,g.brick?FL.brick:0);if(g.brick){boxAt(trim,e[0],v+g.h/2,e[1],ux,uz,.38,g.h+.35,.38,[.36,.16,.1]);boxAt(trim,e[0],v+g.h+.23,e[1],ux,uz,.5,.1,.5,CONC,true)}else rod(met,[e[0],v-.2,e[1]],[e[0],v+g.h+.12,e[1]],.075,STEEL)}
   // grapes over the gate or a little tin roof
   const q=g.seed*7%1,cx=(g.A[0]+g.B[0])/2,cz=(g.A[1]+g.B[1])/2,W=Math.hypot(g.B[0]-g.A[0],g.B[1]-g.A[1]),v=y(cx,cz);if(q<.3){for(const o of[.12,-.3])sheet(bits,g.A[0]-g.n[0]*o,g.A[1]-g.n[1]*o,g.B[0]-g.n[0]*o,g.B[1]-g.n[1]*o,v+g.h-.25,v+g.h-.25,1.1,[-g.n[0],-g.n[1]],[.07,.15,.03],BIT.vine,q*3)}
   else if(q<.42)boxAt(met,cx,v+g.h+.3,cz,g.A[2],g.A[3],W+.7,.05,.8,[.2,.07,.05],true)}
+ T.yard=Float32Array.from(rows);
  for(const g of p.pipes){const P=g.P;if(g.over){const H=5.3,A=P[0],B=P[1],ya=y(...A),yb=y(...B),top=Math.max(ya,yb)+H;for(const[q,v]of[[A,ya],[B,yb]])rod(met,[q[0],v-.2,q[1]],[q[0],top,q[1]],.07,GAS);rod(met,[A[0],top,A[1]],[B[0],top,B[1]],.075,GAS);continue}
   // along the fences at head height, over the gates in a bow
   const hi=P.map((q,i)=>i+1<P.length&&p.gates.some(e=>{const x=(e.A[0]+e.B[0])/2,z=(e.A[1]+e.B[1])/2,r=P[i+1],dx=r[0]-q[0],dz=r[1]-q[1],t=((x-q[0])*dx+(z-q[1])*dz)/(dx*dx+dz*dz);return t>-.25&&t<1.25&&Math.hypot(x-q[0]-dx*t,z-q[1]-dz*t)<2.4})?4.5:2.55);

@@ -61,7 +61,7 @@ export function placeRamps(W,at,still,{max=46,seed=77,tries=24000}={}){
  *  info.top is the height of that thing in metres: whoever flies higher passes over it (a wall has 99).
  *  softBins: bins are not solid (they fly off when hit, see createPlayer). view(x,z): only what is tall and thick enough to hide the camera. */
 export function createSolids(W,at,{parked=[],moving=[],props,fences=W.fences,softBins=false}={}){
- const info={what:'',obj:null,top:99},ramps=createRamps(),TALL={tree:1,car:1,memorial:1,stop:1,place:1};
+ const info={what:'',obj:null,top:99},ramps=createRamps(),EDGE_K={lamp:1,post:1,fence:1,gate:1,bench:1},TALL={tree:1,car:1,memorial:1,stop:1,place:1};
  const C=4,grid=new Map(),items=[],key=(i,j)=>i*8192+j,put=(o,r)=>{items.push(o);for(let i=Math.floor((o.x-r)/C);i<=Math.floor((o.x+r)/C);i++)for(let j=Math.floor((o.z-r)/C);j<=Math.floor((o.z+r)/C);j++){const k=key(i,j);let a=grid.get(k);a||grid.set(k,a=[]);a.push(o)}};
  // crowns for the camera: how wide the leaves are at height y above the ground
  const crowns=new Map(),CR=[(y,h)=>y>h*.22&&y<h?h*.34:0,(y,h)=>y>h*.08&&y<h?h*.11:0,(y,h)=>y>h*.4&&y<h?h*.17:0,(y,h)=>y>h*.02&&y<h?(3.5*Math.pow(1-y/h,.78)+.35)*h/17:0];
@@ -87,6 +87,8 @@ export function createSolids(W,at,{parked=[],moving=[],props,fences=W.fences,sof
  const view=(x,z)=>{const a=grid.get(key(Math.floor(x/C),Math.floor(z/C)));if(a)for(const o of a)if(TALL[o.k]){if(o.r){if(Math.hypot(x-o.x,z-o.z)<o.r)return true}else if(inBox(o,x,z,o.hl,o.hw))return true}return wall(x,z,.3)||!!cars(x,z)};
  // boxes that appear later (kiosks, the workshop: src/places.js), [{x,z,ry,hl,hw}]
  const add=list=>{for(const b of list)box(b.x,b.z,b.ry||0,b.hl,b.hw,'place')};
- return{hit:(x,z)=>still(x,z)||cars(x,z),still,cars,view,canopy,info,add,items,ramps}}
+ /** Items whose cells touch the box, each once, pushed onto out: the chase camera steers round street furniture with it. */
+ const itemsIn=(x0,z0,x1,z1,out)=>{const n=out.length;for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const a=grid.get(key(i,j));if(a)for(const o of a)if(EDGE_K[o.k]&&!out.includes(o,n))out.push(o)}};
+ return{hit:(x,z)=>still(x,z)||cars(x,z),still,cars,view,canopy,itemsIn,info,add,items,ramps}}
 /** Soft end of the map: distance to the line where the rider turns round, and the direction back. */
 export const createEdge=(B,m=60)=>(x,z)=>{const q=[[x-B.x0-m,1,0],[B.x1-m-x,-1,0],[z-B.z0-m,0,1],[B.z1-m-z,0,-1]];let b=q[0];for(const e of q)if(e[0]<b[0])b=e;return{d:b[0],nx:b[1],nz:b[2]}};
