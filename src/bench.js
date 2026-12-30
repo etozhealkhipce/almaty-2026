@@ -27,6 +27,8 @@ const median=a=>a.slice().sort((p,q)=>p-q)[a.length>>1];
 /** pictures that came at least one refresh late */
 export const jerks=a=>{if(!a.length)return 0;const m=median(a);return a.filter(v=>v>22&&v>m*1.6).length};
 import {hertz} from './pace.js';
+import {steerFor} from './bike.js';
+import {bikeOf} from './bikes.js';
 export {hertz};
 const fresh=()=>({frame:[],cpu:[],gpu:[],game:[],city:[],draw:[],calls:[],tris:[],programs:0,saves:0,by:null});
 export function sum(d){return{frame:mean(d.frame),frame1:worst(d.frame),cpu:mean(d.cpu),cpu1:worst(d.cpu),gpu:mean(d.gpu),gpu1:worst(d.gpu),jerks:jerks(d.frame),calls:mean(d.calls),tris:mean(d.tris),game:mean(d.game),city:mean(d.city),draw:mean(d.draw),frames:d.frame.length,programs:d.programs,saves:d.saves,by:d.by}}
@@ -35,7 +37,7 @@ const together=L=>{const o=fresh();for(const d of L)for(const k in o)if(Array.is
 /** o: {ctx, r = the renderer, busy() = a jump to another place is on its way, census(), pause(on)} */
 export function createBench(o){
  const{ctx,r}=o,{app,player,input,q,city}=ctx,gl=r.getContext(),X=gl.getExtension('EXT_disjoint_timer_query_webgl2'),want=q.get('bench');
- app.state.flow=false;app.state.set.drive='real';if(GFX.some(g=>g[0]===want))app.state.set.gfx=want;
+ app.state.flow=false;if(GFX.some(g=>g[0]===want))app.state.set.gfx=want;
  let leg=-1,state='next',time=0,data=[],D=null,at=0,slow=0,tail=0,c0=0,c1=0,c2=0,hidden=false,shown=0,shape=0;const beats=[],open=[];
  const root=h('div','bench',document.body),pill=h('p','bench-now',root);
  const label=()=>{pill.textContent=state==='done'?'':`${t('Замер скорости')} · ${Math.min(leg+1,LEGS.length)}/${LEGS.length} · ${t(LEGS[clamp(leg,0,LEGS.length-1)].name)}`};
@@ -56,7 +58,7 @@ export function createBench(o){
   // thrown by a car, stuck behind somebody: back on the way a little further on
   slow=p.v<.8?slow+dt:0;if(p.base!=='ride'||g.off>6||slow>1.2){D.saves++;const n=ahead(6);put(n.x,n.z,heading(W(),n.i));return}
   const d=Math.max(1,Math.hypot(g.x-p.x,g.z-p.z)),e=wrap(Math.atan2(-(g.x-p.x),-(g.z-p.z))-p.a);
-  input.steer=clamp(p.v<2?e*1.6:Math.atan(p.v*p.v*2*Math.sin(e)/d/9.81)/Math.min(.66,Math.atan(p.v*p.v/1.7/9.81)),-1,1);input.throttle=p.v<PACE?1:0;input.brake=p.v>PACE+1?.5:0}
+  input.steer=p.v<2?clamp(e*1.6,-1,1):steerFor(bikeOf(p.kind),p.v,2*Math.sin(e)/d);input.throttle=p.v<PACE?1:0;input.brake=p.v>PACE+1?.5:0}
 
  // ---- one place after the other
  function go(){const l=LEGS[leg],w=l.way;at=0;time=0;hidden=false;app.state.clock=l.hour*60;app.state.sky=l.sky;app.sky();ctx.weather.set(l.sky,Infinity,{snap:true,hold:true});ctx.bus.emit('game:place',{x:w[0],z:w[1],a:heading(w)});state='settle';label()}

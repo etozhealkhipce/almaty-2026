@@ -53,8 +53,7 @@ const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 
 // ================= the game =================
 const [mHero,mRides,mAudio]=await modules;
-// two ways of riding, changed in the menu: src/bike.js (real, the default) and src/bike-game.js; ?drive=real, ?drive=game begin with one of them · ?drive=arcade: the riding before both, for comparison
-const {createPlayer,SPEC}=await(q.get('drive')==='arcade'?import('./drive-arcade.js'):import('./drive.js'));
+const {createPlayer,SPEC}=await import('./drive.js');
 const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});city.relief.centre?.things(hand);/* what stands on a lawn stands level */
 function still(x,z){return solids.still(x,z)}const hit=solids.hit;
 const rampModel=createRampModel(solids.ramps.list,(x,z)=>level(at(x,z)),160,W.seat);flat.add(rampModel.mesh);
@@ -78,7 +77,7 @@ const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttl
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
 physics.focus(from.x,from.z);
-const app=ctx.app=createApp(ctx);bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});player.setDrive?.(['real','game'].includes(q.get('drive'))?q.get('drive'):app.state.set.drive);
+const app=ctx.app=createApp(ctx);bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
 // ---- the bike and the rider on the screen
