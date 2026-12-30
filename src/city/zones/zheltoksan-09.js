@@ -6,7 +6,7 @@
 // East of the street: a wooded park strip, a footway and a service drive, as the map has it and the pictures show. No houses.
 // Not seen on any picture: the yard behind 179, 181 and 180, the backs of all houses, the west side of Satpaev 16. Format: README.md here, tools: street-kit.js, republic-parts.js.
 import {C,r2,tools} from './republic-parts.js';
-import {streetObjects,roadSign,noStopSign,prioritySign,laneBoard} from './street-kit.js';
+import {streetObjects,roadSign,noStopSign,prioritySign,laneBoard,guardBooth} from './street-kit.js';
 
 const A0=[-918,2283],LEN=Math.hypot(3,315),U=[-3/LEN,315/LEN],N=[-U[1],U[0]],q2=v=>+v.toFixed(2);
 /** a = metres south from (-918,2283) along the chord of the piece, c = metres west of it */
@@ -86,14 +86,7 @@ export function draw(kit){
   rod(S.met,b,t,.04,STEELC);post(b[0],b[2],.1);
   const A=[b[0]+.03,b[1]+6.95,b[2]],Cq=[b[0]+1.02,b[1]+6.86,b[2]+.1],D=[b[0]+.96,b[1]+5.52,b[2]+.14],E=[b[0]+.03,b[1]+5.5,b[2]];
   quad(S.trim,A,Cq,D,E,[0,0,-1],c);quad(S.trim,E,D,Cq,A,[0,0,1],c);}
- {const bx=-940.8,bz=2541.2;if(here(bx,bz)){const g=loc([bx,bz]),w=2.3,d=2.1,h=2.35;
-  B(S.trim,g[0],g[1]+h/2,g[2],1,0,w,h,d,CREAM,true);B(S.trim,g[0],g[1]+h+.08,g[2],1,0,w+.7,.16,d+.7,ROOFG);
-  const P=(sx,sz,y)=>[g[0]+sx*(w/2+.28),g[1]+h+.16+y,g[2]+sz*(d/2+.28)],Tp=(sx,sz)=>[g[0]+sx*.07,g[1]+h+1.12,g[2]+sz*.07];
-  quad(S.trim,P(-1,-1,0),P(1,-1,0),Tp(1,-1),Tp(-1,-1),[0,.7,-.7],ROOFG);quad(S.trim,P(1,1,0),P(-1,1,0),Tp(-1,1),Tp(1,1),[0,.7,.7],ROOFG);
-  quad(S.trim,P(-1,1,0),P(-1,-1,0),Tp(-1,-1),Tp(-1,1),[-.7,.7,0],ROOFG);quad(S.trim,P(1,-1,0),P(1,1,0),Tp(1,1),Tp(1,-1),[.7,.7,0],ROOFG);
-  quad(S.gl,[g[0]+w/2+.02,g[1]+1.12,g[2]-.62],[g[0]+w/2+.02,g[1]+1.12,g[2]+.55],[g[0]+w/2+.02,g[1]+2.0,g[2]+.55],[g[0]+w/2+.02,g[1]+2.0,g[2]-.62],[1,0,0],[.03,.04,.05]);
-  quad(S.gl,[g[0]-.55,g[1]+1.12,g[2]+d/2+.02],[g[0]+.55,g[1]+1.12,g[2]+d/2+.02],[g[0]+.55,g[1]+2.0,g[2]+d/2+.02],[g[0]-.55,g[1]+2.0,g[2]+d/2+.02],[0,0,1],[.03,.04,.05]);
-  post(g[0],g[2],1.4)}}
+ {const s=q(-940.8,2541.2);if(s){guardBooth(s,{size:2.2,h:2.3,wall:CREAM,roof:ROOFG});s.post(0,0,1.3)}}
  {const s=q(-931.6,2519.8);if(s){const g=-1,h=2.3,r=.34,red=C('#b3201f');s.rod(S.met,[0,0,-.2],[0,0,h+r+.25],.035,STEELC);s.post(0,0,.09);
   for(let k=0;k<12;k++){const p=e=>[g*.045,-Math.cos(e*Math.PI/6)*r*g,h+Math.sin(e*Math.PI/6)*r],P=[[g*.045,0,h],p(k),p(k+1),p(k+1)];s.Q(S.met,P,[g,0],red)}
   s.Q(S.met,[[g*.06,-.21,h-.055],[g*.06,.21,h-.055],[g*.06,.21,h+.055],[g*.06,-.21,h+.055]],[g,0],PALE)}}
