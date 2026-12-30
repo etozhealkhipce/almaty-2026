@@ -1,5 +1,6 @@
 // Part of paths.js. T.lines has real pedestrian ways as well as yard drives, both clipped at the tile boundary.
 import seams from './kerb-seams.js';
+import { joinAt } from './deck-joins.js';
 import { crossing, neighbours, finish, meet, nearCuts, lowered, rectangle } from './crossings.js';
 import { N, RES, fill } from './sim.js';
 
@@ -36,6 +37,10 @@ export function kerbPlan(T, X, Z) {
   };
   for (const [x, z, a, w] of T.zebras) add(x, z, Math.cos(a), Math.sin(a), w);
   neighbours(add, seams[X / 512 * 256 + Z / 512], X, Z);
+  for (const q of Q) {
+    const rows = joinAt(q.x + X, q.z + Z);
+    if (rows) { q.join = rows; T.joins = true; }
+  }
   drives(T.lines, add);
   for (const c of T.court?.covers || []) if (c.ramp) add(c.x, c.z, c.ux, c.uz, .25, c.r);
   T.cuts = Q.length ? C : null; if (!Q.length) return;
