@@ -5,7 +5,7 @@
 // Two pictures of Commons show 2026: the new road from its south-western end (19 September: red cycle surface beside grey paving, bare earth, new lamps on every kerb) and Yassaui with the eastern side of the market.
 // On no picture, therefore plain: the fronts of 1Б, 2, 30/1 and 30/2, the pumps, the sheds behind the car park. Format: README.md here.
 import {HALL} from './kit.js';import {C,r2,PALE,DARK,tools,bare} from './republic-parts.js';
-import {nine,five,door,board,bench,bin,walls,sign,wallText,awning,displayWindow,streetObjects,roadSign,roadPaint,pylon,noStopSign,barFrame,canopy,frame,rect,vol} from './street-kit.js';
+import {nine,five,door,board,bench,bin,walls,sign,wallText,awning,displayWindow,streetObjects,roadSign,roadPaint,pylon,noStopSign,barFrame,fuelCanopy,frame,rect,vol} from './street-kit.js';
 const A=[-10481,2339],LEN=Math.hypot(382,117),U=[-382/LEN,117/LEN],N=[-117/LEN,-382/LEN];
 export const at=(a,b)=>r2([A[0]+U[0]*a+N[0]*b,A[1]+U[1]*a+N[1]*b]);
 const R=P=>P.map(p=>at(...p)),flat=P=>R(P).flat(),box4=(a0,a1,b0,b1)=>[[a0,b0],[a1,b0],[a1,b1],[a0,b1]];
@@ -158,10 +158,8 @@ function paint(kit){
  {const W=wall('flats');if(W){for(const[u,w,t]of[[20,3.6,'food'],[27.6,3.6,'food']])displayWindow(kit,W,u,w,{trade:t});awning(kit,W,23.8,13,3.1,1.2,C('#3b7a4a'));sign(kit,W,23.8,7.6,3.75,{text:'Мини-маркет',color:C('#2d6a3c'),height:.8})}}
  {const W=wall('kiosks');if(W){for(let k=0;k<5;k++){const u=2.2+k*4;W.B(S.met,u,2.75,.12,3.7,.55,.2,[RED,C('#28518c'),C('#3b6f45'),C('#b8892c'),C('#5c5f62')][k]);if(k===3)W.B(S.met,u,1.2,.06,2.8,2.3,.1,GREY);else displayWindow(kit,W,u,2.9,{trade:['flowers','showcase','food','','cafe'][k],bottom:.8,top:2.35})}}}
  // ---- the fuel station: a pale roof with a blue edge on four posts, two pumps, the shop behind
- {const w=C('#cfd2d0'),q=canopy(place(202,-26.4),{l:21.6,w:10.2,h:4.7,edge:C('#8fa9c4'),posts:[[-7,-3.1],[7,-3.1],[-7,3.1],[7,3.1]]});if(q){
-   q.B(S.trim,0,0,.05,9.8,.3,1.2,[.33,.32,.3]);for(const u of[-3.2,3.2]){q.B(S.met,u,0,1.05,.9,1.75,.5,w);q.B(S.met,u,0,1.5,.7,.4,.54,DARK);q.B(S.met,u,0,.42,.92,.3,.52,C('#2a62ad'));for(const e of[-1,1])q.rod(S.met,[u+.5,e*.14,1.7],[u+.54,e*.2,.4],.025,DARK)}
-   for(const u of[-6.6,0,6.6])for(const v of[-2.4,2.4])q.B(S.met,u,v,4.62,.9,.06,.5,[.72,.72,.68],true)}
-  const W=wall('fuel');if(W){W.B(S.met,W.L/2,3.8,.12,W.L+.2,.6,.3,C('#2a62ad'));displayWindow(kit,W,3.4,4.2,{trade:'food'});W.B(S.met,8.4,1.15,.08,1.6,2.3,.1,DARK);W.B(S.gl,8.4,1.2,.14,1.3,2,.04,[.05,.075,.09])}}
+ fuelCanopy(place(202,-26.4),{l:21.6,w:10.2,line:C('#2a62ad'),posts:[[-7,-3.1],[7,-3.1],[-7,3.1],[7,3.1]],pumps:[-3.2,3.2]});
+ {const W=wall('fuel');if(W){W.B(S.met,W.L/2,3.8,.12,W.L+.2,.6,.3,C('#2a62ad'));displayWindow(kit,W,3.4,4.2,{trade:'food'});W.B(S.met,8.4,1.15,.08,1.6,2.3,.1,DARK);W.B(S.gl,8.4,1.2,.14,1.3,2,.04,[.05,.075,.09])}}
  // ---- signs by the kerb, the yellow frames that keep cars off the walks
  roadSign(place(84.4,29.6),{h:2.7});roadSign(place(84.8,16.6),{h:2.7});roadSign(place(91.2,8),{h:2.7,g:1});roadSign(place(91.2,-5),{h:2.7,g:1});noStopSign(place(143.4,29.6));roadSign(place(116.4,29.6),{kind:'bus',h:2.7});
  for(const[a,b,r]of[[82,41,0],[91.6,41.4,0],[247.4,39.8,90]])barFrame(place(a,b,r));
