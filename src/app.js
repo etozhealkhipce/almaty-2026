@@ -1,5 +1,5 @@
 // What the ride remembers: the hour, the weather he has chosen, where he stands, which places he has seen, the way to a point on the map.
-//   const app=createApp(ctx)   state {clock (minutes), flow, sky, day, seen[], km, set{gfx,volume,drive}}, update(dt), go(place), jump(x,z), way(to|null), route {pts,dist,turn}, save()
+//   const app=createApp(ctx)   state {clock (minutes), flow, sky, day, seen[], km, set{gfx,guess,volume}}, update(dt), go(place), jump(x,z), way(to|null), route {pts,dist,turn}, save()
 //   route.turn: the next turn of the way or null {side:'left'|'right'|'around', dist, x,z: 15 m past it, bx,bz: 15 m before it}
 // Bus out: game:place {x,z,a} (main.js moves him there) · app:seen {place} · app:note {text}
 import {PLACES,landing} from './places-list.js';import {turnsOf} from './turns.js';
