@@ -90,8 +90,8 @@ export const build = [
 ];
 
 export const fences = [
- // the tall galvanised fence between the north frontage road and the under-bridge yard
- {kind: 0, h: 2.15, P: [at(18, 26.1), at(160, 26.1)]},
+ // the tall galvanised fence between the north frontage road and the under-bridge yard, along the curve of the road
+ {kind: 0, h: 2.15, P: [at(36, 46.6), at(42, 42.1), at(49, 36.8), at(59, 31.4), at(72, 28.0), at(90, 26.7), at(106, 26.5), at(160, 26.1)]},
  // the wire fence of the yard round 7 and 15Б, open where the shops stand
  {kind: 0, h: 1.8, P: [at(331.4, 58.2), at(332.5, 53.6), at(366, 53.6)]},
  {kind: 0, h: 1.8, P: [at(397, 53.5), at(414.4, 53.3)]}
@@ -201,15 +201,15 @@ export function draw(kit) {
   const top = mix(NY, am) + .02, bot = y(x0, z0) - .3;
   const tone = .86 + .22 * hash(Math.floor(a / 6), 7, 31);
   box(S.trim, x0 - X, (top + bot) / 2, z0 - Z, tx, tz, l + .015, top - bot, .42, C('#8e4b39').map(v => v * tone), true);
-  // narrow pale cap under the parapet
+  // darker foot course and narrow pale cap under the parapet
+  box(S.trim, x0 - X, bot + .45, z0 - Z, tx, tz, l + .02, .9, .46, C('#753c30').map(v => v * tone), false);
   box(S.trim, x0 - X, top - .06, z0 - Z, tx, tz, l + .02, .13, .5, C('#b9a68f').map(v => v * tone), false);
  }
- // ---- 8А: orange vertical ribs over the retail house, a pale cornice
  const {wall} = walls(kit, WALL), W = wall('mall');
  if (W) {
   for (let u = .7; u < W.L - .4; u += 1.12) {
    const t = .88 + .2 * hash(u, 5, 17);
-   W.B(S.trim, u, 6.4, .11, .18, 4.25, .16, C('#e2a04a').map(v => v * t));
+   W.B(S.trim, u, 6.8, .11, .18, 3.6, .16, C('#e2a04a').map(v => v * t));
   }
   W.B(S.trim, W.L / 2, 8.78, .12, W.L + .1, .38, .36, C('#b7ad9a'));
   W.B(S.trim, W.L / 2, 8.48, .14, W.L + .06, .16, .28, C('#7a6a58'));
