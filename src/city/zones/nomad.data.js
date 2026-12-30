@@ -1,9 +1,9 @@
 // Zone nomad: the blocks round Nomad (Tole bi, Zharokov, Gagarin, Auezov), house by house. Outlines, storeys and addresses come from OpenStreetMap, looks from street photographs
 // (KartaView, Wikimedia Commons) that were only looked at. The complex itself belongs to src/landmarks: nothing here touches it. Format: README.md here.
-import {F,B,L,M,O,HALL,SHOP} from './kit.js';import * as T14 from './tole-bi-14.js';import * as T15 from './tole-bi-15.js';import * as T16 from './tole-bi-16.js';import * as T17 from './tole-bi-17.js';import * as T18 from './tole-bi-18.js';
+import {F,B,L,M,O,HALL,SHOP} from './kit.js';import * as T14 from './tole-bi-14.js';import * as T15 from './tole-bi-15.js';import * as T16 from './tole-bi-16.js';import * as T17 from './tole-bi-17.js';import * as T18 from './tole-bi-18.js';import * as K14 from './kazybek-bi-14.js';
 /** pieces of streets in files of their own */
-const PIECES=[T14,T15,T16,T17,T18],more=k=>PIECES.flatMap(p=>p[k]||[]);
-export const fronts=more('fronts'),wide=more('wide'),lawn=more('lawn'),inlay=more('inlay'),clear=more('clear'),things=more('things'),fences=more('fences'),marks=more('marks'),noRails=more('noRails'),ground=more('ground'),asphalt=more('asphalt'),moveStops=more('moveStops');
+const PIECES=[T14,T15,T16,T17,T18,K14],more=k=>PIECES.flatMap(p=>p[k]||[]);
+export const fronts=more('fronts'),wide=more('wide'),lawn=more('lawn'),inlay=more('inlay'),clear=more('clear'),things=more('things'),fences=more('fences'),marks=more('marks'),noRails=more('noRails'),ground=more('ground'),asphalt=more('asphalt'),moveStops=more('moveStops'),lamps=more('lamps'),noPaint=more('noPaint');
 export const houses=[...more('houses'),
  // ---- Tole bi, the north side: the old carpet factory with its arches, now a mall; its eastern third has a skin of white panels
  [-4506,727,{lv:2,kind:4,k:8,sd:.46,wall:'#dcb99d',h:7.4,shape:1,roof:'#8c4239'}],[-4395,700,HALL(7,'#a9a59c')],[-4281,659,HALL(7.5,'#b9b4a8')],
