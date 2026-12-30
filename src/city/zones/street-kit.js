@@ -601,3 +601,9 @@ export function towerFront(kit,W,{lv,h,from=1,bays=[],balconies=[],glass=[.06,.1
  balconies.forEach(([u,w],i)=>{for(let k=from;k<lv;k++){const y=W.at(u,.7+k*f-.15,0)[1],r=kit.hash(at0[0]+kit.X+u*3+k*7,at0[2]+kit.Z+i*5+k,61),s=kit.hash(at0[0]+kit.X+u+k*3,at0[2]+kit.Z-k*5,62),c=tone.map(v=>v*(.92+.14*s));
   r<.62?bit(S.bits,e,u,y,w,f-.12,1.15,c,BIT.glazed,s,3):bit(S.bits,e,u,y,w,1.12,1.15,c,BIT.open,s)}});
 }
+// ---- parts met first on Tole bi between Surikov lane and Utegen Batyr street
+/** the column of prices of a filling station: lines of dark figures panels on a coloured slab, both faces along u, w wide across the street. No trade mark */
+export function priceStele(q,{h=7.4,w=1.7,color=C('#23479a'),rows=6}={}){
+ if(!q)return;const S=q.S,pale=[.6,.61,.6];q.B(S.trim,0,0,.1,.9,.5,w+.5,[.33,.32,.3]);q.B(S.met,0,0,h/2+.2,.42,h,w,color);q.post(0,0,w/2);
+ for(const g of[-1,1]){q.B(S.met,g*.22,0,h-.75,.03,.9,w-.2,pale,true);for(let i=0;i<rows;i++){const y=h-1.75-i*.62;q.B(S.met,g*.22,0,y,.03,.5,w-.16,color.map(v=>v*1.7),true);q.B(S.met,g*.24,-g*w*.2,y,.03,.34,w*.42,DARK,true)}q.B(S.met,g*.22,0,1.1,.03,.7,w*.6,pale,true)}
+}
