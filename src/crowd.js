@@ -2,7 +2,7 @@
 // The bones of everybody in sight lie in one small texture, written each frame by src/crowd-pose.js; the mesh is bent in the vertex shader. people.js decides who is drawn here and who as the plain figure.
 // Nothing is fetched before start(): the plain figures of figure.js stand in until a file is there.
 import { castClose } from './depth.js'; import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
-import { CAST } from './crowd-cast.js'; import { NB, readClips, createWalker } from './crowd-pose.js';
+import { small, fit, turn } from './small.js'; import { CAST } from './crowd-cast.js'; import { NB, readClips, createWalker } from './crowd-pose.js';
 export const NAMES = Object.keys(CAST), SEATS = 56;
 /** how many of those who come may be in a suit at all; with the share of the figure about one man in twenty-five */
 const SUITED = .2;
@@ -36,7 +36,7 @@ export function createCrowd(group, base = './people/') {
 {float m=texture2D(normalMap,vNormalMapUv).z,a=smoothstep(.7,.82,m),b=1.-smoothstep(.1,.2,abs(m-.5));gDye=max(a,b);vec3 c=diffuseColor.rgb;c=dyed(c,vT,uL.x,a);c=dyed(c,vU,uL.y,b);if(gDye<.5)c*=vI.w;diffuseColor.rgb=c;}`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.6,.88,gDye);')
           .replace('#include <normal_fragment_maps>', '{vec2 h=texture2D(normalMap,vNormalMapUv).xy*2.-1.;h*=normalScale;normal=normalize(tbn*vec3(h,sqrt(max(.05,1.-dot(h,h)))));}'); } }; m.customProgramCacheKey = () => 'crowd' + !!shadow; return m; };
-  async function picture(url, srgb) { const r = await fetch(print(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
+  async function picture(url, srgb) { const r = await fetch(print(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const t = new THREE.Texture(await turn(async () => fit(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })))); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
   async function load(i) {
     const k = LOOKS[i], [buf, map, bump] = await Promise.all([fetch(print(base + k.name + '.bin')).then(r => { if (!r.ok) throw new Error(k.name + ' ' + r.status); return r.arrayBuffer(); }), picture(base + k.name + '.avif', true), picture(base + k.name + '-n.avif', false)]);
     const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), v = new Uint8Array(h.n * 24); let at = 4 + n; const take = l => { const r = new Uint8Array(buf, at, l); at += Math.ceil(l / 4) * 4; return r; };
@@ -56,9 +56,9 @@ export function createCrowd(group, base = './people/') {
   }
   /** the files come one after the other, the most frequent people first. Whatever fails, the plain figures stay */
   async function start() {
-    if (begun) return; begun = true;
+    if (begun || small.on && !small.figures) return; begun = true;
     try { await MeshoptDecoder.ready; const r = await fetch(print(base + 'clips.bin')); if (!r.ok) throw new Error('clips ' + r.status); walker = createWalker(readClips(await r.arrayBuffer())); } catch (e) { console.warn('people', e.message); return; }
-    for (const i of LOOKS.map((_, i) => i).sort((a, b) => (LOOKS[a].warm === 2) - (LOOKS[b].warm === 2) || LOOKS[b].share - LOOKS[a].share)) {
+    for (const i of LOOKS.map((_, i) => i).sort((a, b) => (LOOKS[a].warm === 2) - (LOOKS[b].warm === 2) || LOOKS[b].share - LOOKS[a].share).slice(0, small.on ? small.figures : 99)) {
       let m; try { m = await load(i); } catch (e) { console.warn('people', e.message); continue; }
       if (!proved) { try { proved = await prove(m); } catch (e) { console.warn('people', e.message); } if (!proved) { console.warn('people: the plain figures stay'); return; } }
       for (const l of m.lods) G.add(l.m); models[i] = m; await pause(60); }
