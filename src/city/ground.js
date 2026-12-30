@@ -200,7 +200,14 @@ export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)
     else{slab(met,...a,...b,.33,.38,.04,c);slab(met,...a,...b,h-.22,h-.17,.04,c);const Y0=y(...a),Y1=y(...b),l=L/m;bars.quad([a[0],Y0+.3,a[1]],[b[0],Y1+.3,b[1]],[b[0],Y1+h-.08,b[1]],[a[0],Y0+h-.08,a[1]],[-uz,0,ux],[0,0,l,0,l,1,0,1],c)}}
    if(f.kind===0||f.kind===3||f.kind===4&&L>1){const q=Math.max(1,Math.round(L/(f.kind===3?4:2.5)));for(let k=0;k<=q;k++)post(ax+(bx-ax)*k/q,az+(bz-az)*k/q,f.kind===3?.75:h+(f.kind===4?.04:-.05),f.kind===4?.09:.07,f.kind===4?[.1,.1,.1]:c,ux,uz)}}}
  for(const g of T.gates){const ux=Math.cos(g.a),uz=Math.sin(g.a),w=g.w,seed=Math.abs(g.x*5.1+g.z*2.7)|0,c=SHEET[seed%6],Y=y(g.x,g.z);
-  if(g.kind===1){post(g.x-ux*w/2,g.z-uz*w/2,1.1,.22,[.7,.45,.08],ux,uz);const n=8,up=g.open?1.15:0;for(let i=0;i<n;i++){const d=(i+.5)*w/n,r=w/2-d*Math.cos(up);boxAt(met,g.x-ux*r,Y+1+Math.sin(up)*d,g.z-uz*r,ux,uz,w/n*Math.max(.25,Math.cos(up)),.09+(up?w/n*.9:0),.06,i%2?[.7,.68,.64]:[.5,.03,.02])}continue}
+  // a lift gate: a yellow cabinet, and beside it the arm in one straight piece, white and red by turns, with its counterweight behind the hinge; raised it stands almost upright
+  if(g.kind===1){const px=g.x-ux*w/2,pz=g.z-uz*w/2,up=g.open?1.4:0,C=Math.cos(up),S=Math.sin(up),y0=y(px,pz)+.93,ox=-uz*.19,oz=ux*.19;
+   post(px,pz,1.02,.3,[.7,.45,.08],ux,uz);boxAt(met,px,y0+.07,pz,ux,uz,.34,.05,.34,[.09,.09,.09]);
+   const beam=(a,b,h,d,c,ends)=>{const q=(l,v,o)=>[px+ox+ux*(l*C-v*S)-uz*o,y0+l*S+v*C,pz+oz+uz*(l*C-v*S)+ux*o],U=[0,0,b-a,0,b-a,h*2,0,h*2];
+    met.quad(q(a,-h,d),q(b,-h,d),q(b,h,d),q(a,h,d),[-uz,0,ux],U,c);met.quad(q(b,-h,-d),q(a,-h,-d),q(a,h,-d),q(b,h,-d),[uz,0,-ux],U,c);
+    met.quad(q(a,h,d),q(b,h,d),q(b,h,-d),q(a,h,-d),[-ux*S,C,-uz*S],U,c);met.quad(q(a,-h,-d),q(b,-h,-d),q(b,-h,d),q(a,-h,d),[ux*S,-C,uz*S],U,c);
+    if(ends){met.quad(q(b,-h,d),q(b,-h,-d),q(b,h,-d),q(b,h,d),[ux*C,S,uz*C],U,c);met.quad(q(a,-h,-d),q(a,-h,d),q(a,h,d),q(a,h,-d),[-ux*C,-S,-uz*C],U,c)}};
+   const n=Math.max(4,Math.round(w/.6));beam(-.42,.02,.08,.045,[.09,.09,.09],true);for(let i=0;i<n;i++)beam(.02+(w-.02)*i/n,.02+(w-.02)*(i+1)/n,.045,.025,i%2?[.5,.03,.02]:[.7,.68,.64],i===n-1);continue}
   if(g.kind===2){const n=Math.max(2,Math.round(w/1.4));for(let i=0;i<=n;i++)post(g.x+ux*(i/n-.5)*w,g.z+uz*(i/n-.5)*w,.75,.12,[.5,.4,.08],ux,uz);continue}
   const h=g.kind===3?1.9:2;for(const s of[-1,1])post(g.x+ux*w/2*s,g.z+uz*w/2*s,h+.15,.14,[.12,.12,.12],ux,uz);
   const leaf=(x,z,dx,dz,l)=>slab(roof,x,z,x+dx*l,z+dz*l,.08,h,.05,c);
