@@ -137,19 +137,22 @@ if(wxMir>.003)gl_FragColor.a=-wxMir;
 export function setSeason(date){return wx[31]=Math.min(1,Math.max(0,(date-.7)/1.7))}
 /** Cascade view depths: [begin, end, fade start]. */
 export const CASCADES=[[0,36,30],[30,160,144]];
+/** Shadow profile: 'low' = one 1024² cascade, 'phone' = one 512² cascade (lights already off), 'auto'/'high' = two 2048² cascades with keepStill. */
+let shadowProfile='auto';
+export const setShadowProfile=gfx=>{shadowProfile=gfx};
 // Tightest stable sphere around each slice of the view; the stock fit wastes half of the near map
 /** The far cascade in two parts, as large open worlds do it: what stands still (houses, trees, lamps) is drawn once and kept, until the eye has moved three metres or turned
  *  two degrees, or 40 pictures have passed (a new tile, the sun); every other picture the kept half is copied back and only what moves is drawn over it.
  *  A frame of lag cannot be seen beyond 30 m. Roots of the scene that stand still say so: userData.still. Everything else counts as moving. */
 // three asks for the count twice: in the shadow pass (right after reading autoUpdate) and when it uploads the matrices, which always needs both
 const lensOf=v=>Math.tan((v.fov>50&&v.fov<WIDEST?WIDEST:v.fov)*Math.PI/360)*Math.hypot(1,v.aspect);
-function countCascades(){const S=this,K=S.store;if(!S.pass)return 2;S.pass=false;S.fresh=true;
+function countCascades(){const S=this,K=S.store;if(!S.pass)return shadowProfile==='low'||shadowProfile==='phone'?1:2;S.pass=false;S.fresh=true;
  if(S.view&&S.map){const e=S.view.matrixWorld.elements,s=S.seen,turn=Math.abs(e[8]-s[8])+Math.abs(e[9]-s[9])+Math.abs(e[10]-s[10]),move=Math.abs(e[12]-s[12])+Math.abs(e[13]-s[13])+Math.abs(e[14]-s[14]),l=lensOf(S.view)/S.lens;
-  S.age++;S.fresh=K?turn>=.04||move>=3||S.age>=40||K.width!==S.mapSize.x||l>1.02||l<.6||fitCascades.grid[1].dir.distanceToSquared(sunDir)>1e-7:turn>=.03||move>=1.2||S.nearOnly}
- S.nearOnly=!S.fresh&&!S.nearOnly;return S.nearOnly?1:K&&S.fresh?3:2}
+  S.age++;S.fresh=shadowProfile==='low'||shadowProfile==='phone'?false:K?turn>=.04||move>=3||S.age>=40||K.width!==S.mapSize.x||l>1.02||l<.6||fitCascades.grid[1].dir.distanceToSquared(sunDir)>1e-7:turn>=.03||move>=1.2||S.nearOnly}
+ S.nearOnly=!S.fresh&&!S.nearOnly;return shadowProfile==='low'||shadowProfile==='phone'?1:K&&S.fresh?3:2}
 const hidden=[],hide=o=>{if(o.visible){o.visible=false;hidden.push(o)}},show=()=>{for(const o of hidden)o.visible=true;hidden.length=0};
 /** true: something d metres from the eye and `top` metres high throws no shadow into the far cascade, wherever he looks */
-export const farMisses=(d,top)=>d+top*1.3*Math.hypot(sunDir.x,sunDir.z)/sunDir.y+4<CASCADES[1][0];
+export const farMisses=(d,top)=>shadowProfile==='low'||shadowProfile==='phone'?true:d+top*1.3*Math.hypot(sunDir.x,sunDir.z)/sunDir.y+4<CASCADES[1][0];
 /** the still half goes to the store or comes back from it; after that the pass goes on in the far tile */
 const tile=new THREE.Box2(),spot=new THREE.Vector2(),port=new THREE.Vector4();
 function swap(S){const K=S.store,r=S.r,w=S.mapSize.x,h=S.mapSize.y,v=S._viewports[1];if(K.width!==w||K.height!==h)K.setSize(w,h);r.initRenderTarget(K);
@@ -165,7 +168,8 @@ export function keepStill(scene,r,close,flit=[]){const S=sunShadow.s,K=new THREE
 function fitCascades(light,view){const S=this,ix=3/S.mapSize.x,D=fitCascades,e=(S.view=view).matrixWorld.elements,ty=Math.tan((view.fov>50&&view.fov<WIDEST?WIDEST:view.fov)*Math.PI/360)/* one layout for every speed: the picture opens and closes, the shadows stay as they are */,k2=ty*ty*(1+view.aspect*view.aspect);
  D.dir.setFromMatrixPosition(light.matrixWorld).normalize();D.rot.lookAt(D.dir,D.o.set(0,0,0),D.up.set(0,1,0));D.inv.copy(D.rot).transpose();
  if(S.map){S.map.scissorTest=!S.fresh;S.map.scissor.set(0,0,S.mapSize.x,S.mapSize.y)}if(S.fresh){S.seen.set(e);if(S.age<99)S.rest+=(Math.max(1,S.age)-S.rest)*.1;S.age=0;S.lens=lensOf(view)}
- for(let i=0;i<(S.fresh?2:1);i++){const[n,f,fade]=CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*(view.fov>WIDEST?1.18:1.001):G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
+ const single=shadowProfile==='low'||shadowProfile==='phone';
+ for(let i=0;i<(single?1:S.fresh?2:1);i++){const[n,f,fade]=single?CASCADES[0]:CASCADES[i],c=Math.min(f,(n+f)/2*(1+k2)),need=Math.sqrt(Math.max((f-c)**2+f*f*k2,(c-n)**2+n*n*k2))*1.004,G=D.grid[i],R=need>G.R||need<G.R*.68?need*(view.fov>WIDEST?1.18:1.001):G.R,tx=2*R/(S.mapSize.x*(1-2*ix)),up=R+190;
   // the texels keep their place: the size changes only with the window or a lens outside the range of the ride, and when the sun has moved the grid turns about the rider
   if(R!==G.R||tx!==G.tx||!G.dir.equals(D.dir)){D.q.set(e[12],e[13],e[14]);if(G.tx){D.a.copy(D.q).applyMatrix4(G.inv);D.p.copy(G.at).applyMatrix4(G.inv);const u=(D.a.x-D.p.x)/G.tx+G.u,v=(D.a.y-D.p.y)/G.tx+G.v;G.u=u-Math.floor(u);G.v=v-Math.floor(v)}G.at.copy(D.q);G.R=R;G.tx=tx;G.dir.copy(D.dir);G.inv.copy(D.inv)}
   D.a.copy(G.at).applyMatrix4(D.inv);const gx=D.a.x-G.u*tx,gy=D.a.y-G.v*tx;
