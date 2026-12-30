@@ -27,6 +27,7 @@ export const KINDS={
  drizzle:{name:'Морось',rain:.3,snowfall:0,fog:.1,smog:0,storm:0,wind:.25,cloud:.88,ice:0,dt:-5},
  rain:{name:'Дождь',rain:.72,snowfall:0,fog:.12,smog:0,storm:0,wind:.45,cloud:.96,ice:0,dt:-7},
  heavy:{name:'Тяжёлые тучи',rain:0,snowfall:0,fog:.03,smog:0,storm:0,wind:.22,cloud:.86,gap:1,ice:0,dt:-3}/* dark clouds with a clear strip under them: at sunset the sun shines in from the side */,
+ gloom:{name:'Тучи и туман',rain:0,snowfall:0,fog:.48,smog:0,storm:0,wind:.1,cloud:.93,gap:.5,ice:0,dt:-4}/* the ride begins with it: a low dark ceiling, and the streets pale after three or four blocks */,
  after:{name:'После дождя',rain:0,snowfall:0,fog:.05,smog:0,storm:0,wind:.12,cloud:.72,gap:.85,ice:0,dt:-5}/* the shower has gone, everything is still wet */,
  thunderstorm:{name:'Гроза',rain:1,snowfall:0,fog:.15,smog:0,storm:1,wind:.95,cloud:1,ice:0,dt:-7},
  dust:{name:'Пыльный ветер',rain:0,snowfall:0,fog:0,smog:.1,dust:1,storm:0,wind:1,cloud:.4,ice:0,dt:-1},

@@ -11,6 +11,7 @@ export const carTop=(c,x,z)=>c.kind&&c.ty<3?c.kind.topY(-((x-c.x)*c.ux+(z-c.z)*c
 export function placeProps(W,at,extra=[]){
  const bench=[],bin=[],light=[];
  W.lamps.forEach((l,i)=>{if(l[3])return;const f=l[2],x=l[0]+Math.cos(f)*2.2,z=l[1]-Math.sin(f)*2.2;if(at(x,z)===0)(i%5===4?bin:bench).push([x,z,f])});
+ if(W.benches)bench.push(...W.benches);
  if(W.square){bench.push(...W.square.benches);bin.push(...W.square.bins)}/* where they really stand: src/square/plan.js */
  for(const p of W.signals)for(let k=0;k<4;k++){const a=-.088+k*Math.PI/2+Math.PI/4;for(let d=5;d<22;d+=.7){const x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d,s=at(x,z);if(s!==1&&s!==4){if(!light.some(o=>Math.hypot(o[0]-x,o[1]-z)<6))light.push([x,z,-.088+k*Math.PI/2]);break}}}
  // the same rule as in life.js for junctions that the map has no lights for
