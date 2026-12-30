@@ -176,3 +176,62 @@ export function shutters(color){
   }
  };
 }
+
+// ---- parts met first on Tole bi between Otarskaya and Sain: the wide street with the tracks of the old tram on its median
+/** paint and wear on the road by the at(along, across) of a street. line: one stripe; letter: the A of the bus lane, read by those who ride along g; patch: a mended place with tar round it; crack: tar along points */
+export function roadPaint(at){
+ const line=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[+((p[0]+q[0])/2).toFixed(2),+((p[1]+q[1])/2).toFixed(2),(q[0]-p[0])/l,(q[1]-p[1])/l,+l.toFixed(2),w,kind,...v?[v]:[]]};
+ return{line,letter:(a,c,g)=>[line([a,c],[a+3.4*g,c-.6],.22),line([a,c],[a+3.4*g,c+.6],.22),line([a+2.3*g,c-.4],[a+2.3*g,c+.4],.3)],
+  patch:(a,c,l,w,v)=>[line([a-l/2,c],[a+l/2,c],w,2,v),...[-1,1].map(s=>line([a-l/2,c+s*w/2],[a+l/2,c+s*w/2],.05,2,.8)),...[-1,1].map(s=>line([a+s*l/2,c-w/2],[a+s*l/2,c+w/2],.06,2,.75))],
+  crack:P=>P.slice(1).map((p,i)=>line(P[i],p,.045,2,.7))};
+}
+/** a parapet of folded tin along the top of a wall, from h0 to h1, o0 metres before the wall at its foot and o1 at its top; step = width of a sheet, every sheet a little lighter or darker. It runs o metres past both ends, so two walls meet at the corner */
+export function tinParapet(kit,W,{h0,h1,o0=.1,o1=.5,step=.55,color=[.42,.43,.42],cap=color}={}){
+ if(!W)return;const{S}=kit,{quad}=tools(kit),n=Math.max(1,Math.round(W.L/step)),N=[W.nx,0,W.nz],u=(i,o)=>-o+(W.L+2*o)*i/n;
+ for(let i=0;i<n;i++){const k=.86+.24*kit.hash(i*3.1+W.L,h0,71);quad(S.met,W.at(u(i,o0),h0,o0),W.at(u(i+1,o0),h0,o0),W.at(u(i+1,o1),h1,o1),W.at(u(i,o1),h1,o1),N,color.map(c=>c*(i%2?k*.9:k)))}
+ quad(S.met,W.at(0,h0,-.05),W.at(W.L,h0,-.05),W.at(W.L+o0,h0,o0),W.at(-o0,h0,o0),[0,-1,0],color.map(c=>c*.5));
+ quad(S.met,W.at(0,h1,-.3),W.at(W.L,h1,-.3),W.at(W.L+o1,h1,o1),W.at(-o1,h1,o1),[0,1,0],cap);
+ quad(S.met,W.at(0,h0,-.3),W.at(W.L,h0,-.3),W.at(W.L,h1,-.3),W.at(0,h1,-.3),[-W.nx,0,-W.nz],color.map(c=>c*.7));
+}
+/** a heating main above the ground: P = [[x, z, height of its middle],…] in the city, r its radius, wrapped in tin with darker seams, on stands of concrete where legs is set */
+export function heatPipe(kit,P,r=.4,{color=[.33,.345,.35],legs=6}={}){
+ const{S,X,Z,here,y,box}=kit,{quad,post}=tools(kit),K=8;
+ for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/4)),q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  for(let k=0;k<n;k++){const p0=q(k/n),p1=q((k+1)/n),m=q((k+.5)/n);if(!here(m[0],m[1]))continue;
+   const A=[p0[0]-X,y(p0[0],p0[1])+p0[2],p0[1]-Z],B=[p1[0]-X,y(p1[0],p1[1])+p1[2],p1[1]-Z],d=[0,1,2].map(j=>B[j]-A[j]),l=Math.hypot(...d);d.forEach((v,j)=>d[j]=v/l);
+   const up=Math.abs(d[1])>.9,s=up?[1,0,0]:[-d[2]/Math.hypot(d[0],d[2]),0,d[0]/Math.hypot(d[0],d[2])],t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]],ring=(C,e,R,g)=>{const w=e*Math.PI*2/K,c=Math.cos(w)*R,h=Math.sin(w)*R;return C.map((v,j)=>v+s[j]*c+t[j]*h+d[j]*g)};
+   for(let e=0;e<K;e++){const w=(e+.5)*Math.PI*2/K,N=s.map((v,j)=>v*Math.cos(w)+t[j]*Math.sin(w)),c=color.map(v=>v*(.88+.2*((k*7+i*3)%5)/4));
+    quad(S.met,ring(A,e,r,-r*.35),ring(A,e+1,r,-r*.35),ring(B,e+1,r,r*.35),ring(B,e,r,r*.35),N,c);quad(S.met,ring(A,e,r*1.05,0),ring(A,e+1,r*1.05,0),ring(A,e+1,r*1.05,.12),ring(A,e,r*1.05,.12),N,color.map(v=>v*.55))}
+   if(legs&&k%2===0&&m[2]>r+.2){const h=m[2]-r;box(S.trim,m[0]-X,y(m[0],m[1])+h/2-.1,m[1]-Z,...(up?[1,0]:[s[0],s[2]]),r*2.1,h+.2,.3,[.36,.35,.33],true);post(m[0]-X,m[1]-Z,r)}
+  }
+  if(legs)post(a[0]-X,a[1]-Z,r);
+ }
+}
+/** rails of a tram that no longer runs, in the grass: at(along, across) of the street, from a0 to a1, off(a) = the middle of the track. Rusty rails that stand a hand out of the turf, sleepers where the turf has left them open */
+export function deadTrack(kit,at,a0,a1,off,{gauge=1.524,rust=[.085,.048,.03],wood=[.15,.135,.115],top=.13}={}){
+ const{S,X,Z,here,y,box,hash}=kit,{quad}=tools(kit),n=Math.max(1,Math.round((a1-a0)/6)),L=(a,c,h)=>{const p=at(a,c);return[p[0]-X,y(...p)+h,p[1]-Z]};
+ for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1)/n,m=at((a+b)/2,off((a+b)/2));if(!here(...m))continue;const ca=off(a),cb=off(b),p=at(a,ca),q=at(b,cb),l=Math.hypot(q[0]-p[0],q[1]-p[1]),n0=[-(q[1]-p[1])/l,0,(q[0]-p[0])/l];
+  for(const g of[-gauge/2,gauge/2]){const f=(k,e,h)=>L(k?b:a,(k?cb:ca)+g+e,h);quad(S.met,f(0,-.04,top),f(1,-.04,top),f(1,.04,top),f(0,.04,top),[0,1,0],rust.map(v=>v*1.7));for(const s of[-1,1]){const w=at(a,ca+s),v=[(w[0]-p[0]),0,(w[1]-p[1])];quad(S.met,f(0,s*.04,top),f(1,s*.04,top),f(1,s*.06,-.06),f(0,s*.06,-.06),v,rust)}}
+  for(let k=0;k<8;k++){const t=(k+.5)/8,u=at(a+(b-a)*t,ca+(cb-ca)*t);if(hash(u[0],u[1],72)<.66)continue;box(S.trim,u[0]-X,y(...u)-.02+.05*hash(u[0],u[1],73),u[1]-Z,n0[0],n0[2],2.3,.1,.22,wood.map(v=>v*(.75+.5*hash(u[0],u[1],74))),false)}
+ }
+}
+/** a thick white mast beside the road with an arm that carries a blue board of lanes; arrows 's' straight on, 'r' to the right. side as in crossingArm; cross = the sign of the crossing on the mast */
+export function laneMast(q,{side=-1,g=-1,reach=6,lanes='ssr',h=5.6,cross=true}={}){
+ if(!q)return;const S=q.S,pale=[.6,.61,.6],white=[.72,.72,.7],n=lanes.length,w=n*.95,mid=(reach-w/2)*side;
+ q.B(S.met,0,0,3.7,.34,7.8,.34,pale,false);q.post(0,0,.3);for(const e of[0,.75])q.rod(S.met,[0,0,h+e],[0,reach*side,h+e],.05,pale);for(let k=0;k<5;k++)q.rod(S.met,[0,reach*side*k/5,h+(k%2?.75:0)],[0,reach*side*(k+1)/5,h+(k%2?0:.75)],.03,pale);
+ q.B(S.met,g*.1,mid,h+.35,.06,1.35,w,C('#1f63c0'),true);q.B(S.met,g*.04,mid,h+.35,.07,1.36,w+.01,[.3,.31,.31],true);
+ // the board looks to u = g; right for the reader is v = r
+ const r=-g,f=(P,c)=>q.Q(S.met,P.map(([a,b])=>[g*.15,mid+a*r,h+.35+b]),[g,0],c);
+ for(let i=0;i<n;i++){const x=-w/2+.95*(i+.5);
+  if(lanes[i]==='r'){f([[x-.2,-.5],[x-.08,-.5],[x-.08,-.02],[x-.2,-.02]],white);f([[x-.2,-.02],[x-.08,-.07],[x+.12,.2],[x+.02,.28]],white);f([[x-.06,.34],[x+.2,.08],[x+.28,.45],[x+.28,.45]],white)}
+  else{f([[x-.06,-.5],[x+.06,-.5],[x+.06,.2],[x-.06,.2]],white);f([[x-.19,.18],[x+.19,.18],[x,.5],[x,.5]],white)}
+  if(i)for(const b of[-.45,-.1,.25])f([[x-.5,b],[x-.45,b],[x-.45,b+.2],[x-.5,b+.2]],white)}
+ if(cross)roadSign(q,{h:2.9,w:.75,g,v:0,post:false});
+}
+/** a large white board on one post that shows a turn round and a way off to the right, no names */
+export function schemeBoard(q,{w=2.4,h=2.5,foot=2.5,g=-1}={}){
+ if(!q)return;const S=q.S,grey=[.13,.13,.135],r=-g;q.B(S.met,0,0,foot/2+.1,.2,foot+.6,.2,[.62,.63,.62],false);q.post(0,0,.2);q.B(S.met,0,0,foot+h/2,.08,h,w,[.68,.68,.66],true);
+ const f=(P,c)=>q.Q(S.met,P.map(([a,b])=>[g*.055,a*r*w/2,foot+h/2+b*h/2]),[g,0],c),bar=(x0,y0,x1,y1,t=.07)=>{const l=Math.hypot(x1-x0,y1-y0),a=-(y1-y0)/l*t,b=(x1-x0)/l*t;f([[x0+a,y0+b],[x1+a,y1+b],[x1-a,y1-b],[x0-a,y0-b]],grey)};
+ for(const[x0,y0,x1,y1]of[[-.96,-.96,.96,-.96],[-.96,.96,.96,.96],[-.96,-.96,-.96,.96],[.96,-.96,.96,.96]])bar(x0,y0,x1,y1,.012);
+ bar(0,-.8,0,.62);f([[-.16,.6],[.16,.6],[0,.86],[0,.86]],grey);bar(0,.2,.62,.2);f([[.6,.04],[.6,.36],[.84,.2],[.84,.2]],grey);bar(0,.3,-.36,.05);bar(-.36,.05,-.36,-.4);f([[-.52,-.38],[-.2,-.38],[-.36,-.62],[-.36,-.62]],grey);
+}
