@@ -138,7 +138,7 @@ export const things=[
 ];
 export const fences=[
  // solids of the iron fences and of the steel rail over the water; the gaps are the landings and the floating bridge
- ...[[62.4,203.6],[215.6,266],[278.8,432]].map(([a0,a1])=>fence(line([a0,FL(a0)],...RAIL.filter(p=>p[0]>a0+1&&p[0]<a1-1),[a1,FL(a1)]),5,1.2)),fence(line([432,FL(432)],[579.9,-33],[599,-33.5]),0,1.2),
+ ...[[62.4,203.6],[215.6,266],[278.8,432]].map(([a0,a1])=>fence(line([a0,FL(a0)],...RAIL.filter(p=>p[0]>a0+1&&p[0]<a1-1),[a1,FL(a1)]),5,1.2)),
  fence(line([216,KN(216)+5.3],[244,KN(244)+5.3],[270,KN(270)+5.3]),5,1.2),fence(line([274,KN(274)+5.3],[281.6,KN(281.6)+5.3]),5,1.2),
  fence(line(...PSE.slice(0,3),[199.5,-53.3]),5,1.1),fence(line([190.4,-58.2],...PSE.slice(4,9)),5,1.1),fence(line(...PSW.slice(0,3),[293.6,-54.2]),5,1.1),fence(line([302.6,-58],...PSW.slice(4)),5,1.1),
  fence(line([230.2,-27.6],[230.2,-46.4],[249.8,-46.4],[249.8,-27.6]),5,1.3),fence(line([235.2,-27.4],[235.2,-36.4],[246.3,-36.4],[246.3,-27.4]),5,1),
