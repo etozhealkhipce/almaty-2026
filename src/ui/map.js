@@ -11,7 +11,7 @@ const NAME=['grass','road','pave','water','house','water','dirt','ballast','spor
 // the colours come from tokens.css (--map-*, --mark-*), read once
 const css=getComputedStyle(document.documentElement),tok=(n,d)=>css.getPropertyValue(n).trim()||d,rgb=h=>(h.length<7&&(h='#'+[...h.slice(1)].map(c=>c+c).join('')),[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
 const COL=NAME.map(n=>rgb(tok('--map-'+n,'#888888'))),PAPER=tok('--map-bg','#c4bba4'),PARK=tok('--map-park','#79905a'),WATER=tok('--map-water','#6c8ca0'),BUILT=tok('--map-built','#b9ae95'),ROAD=tok('--map-road','#faf5e8'),EDGE=tok('--map-edge','#a59b84'),LABEL=tok('--map-label','#3d392f'),HALO=tok('--map-halo','#fdfaf0'),ROUTE=tok('--map-route','#e4602a'),ROUTE_E=tok('--map-route-edge','#1b1a17'),INK=tok('--ink','#14181b'),RED=tok('--map-place','#8a3324'),LINE=rgb(tok('--map-line','#161514')),WALL=rgb(tok('--map-wall','#b98a00'));
-const TILE=256,BASE=.8,LEVELS=7,KEEP=110;// tile level k: BASE*2^k metres in a pixel
+const TILE=256,BASE=.8,LEVELS=7,KEEP=document.documentElement.classList.contains('is-phone')?28:110;// tile level k: BASE*2^k metres in a pixel
 const MARK=Object.fromEntries('place flag'.split(' ').map(k=>[k,tok('--mark-'+k,'#444')]));
 const G2={},glyph=t=>G2[t]||(G2[t]=new Path2D((PATHS[t]||PATHS.pin)));
 const FONT='Science,Golos,sans-serif';if(document.fonts?.load)for(const w of[700,800])document.fonts.load(w+' 20px Science','Гқ1').catch(()=>{});// a canvas does not ask for a font by itself
