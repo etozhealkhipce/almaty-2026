@@ -12,6 +12,7 @@ import {B,L,P,F,M} from './kit.js';
 import {C,tools,WHITE as ivory} from './republic-parts.js';
 import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
 import {NAMES} from '../../buildings.js';
+import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash} from '../series.js';
 export {walls} from './opera-kit.js';
 export {frame,rect,vol,pen} from './tall-kit.js';
 
@@ -199,4 +200,48 @@ export function canopy(q,{l=12,w=7,h=4.8,edge=C('#b3211c'),deep=.9,posts=[]}={})
 export function streetMast(kit,at,a,b,level,{h=10,arms=[1,-1],color=C('#c4c4bf')}={}){
  const {S,X,Z,rod}=kit,p=(o,y)=>{const q=at(a,b+o);return[q[0]-X,level+y,q[1]-Z]};rod(S.met,p(0,-.1),p(0,h*.45),.11,color);rod(S.met,p(0,h*.45),p(0,h-.9),.08,color);
  for(const g of arms){rod(S.met,p(0,h-.9),p(g*.9,h-.15),.05,color);rod(S.met,p(g*.9,h-.15),p(g*2.1,h+.05),.05,color);rod(S.trim,p(g*2,h+.05),p(g*2.75,h+.1),.13,[.5,.5,.47])}
+}
+
+// ---- what the streets of the old centre share. Its houses belong to no tile, so a wall there is given by its two ends, left to right as seen from the street.
+/** the same wall as walls() gives (at, B, L, normal), standing on the ground plane of the hand-made centre. null in another tile */
+export function centreWall(kit,[ax,az],[bx,bz]){
+ const {S,X,Z,here,y,hash}=kit;if(!here((ax+bx)/2,(az+bz)/2))return null;
+ const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,pane=[.3,.25,.7,.25,.7,.75,.3,.75];
+ const at=(u,h,o)=>{const x=ax+tx*u+nx*o,z=az+tz*u+nz*o;return[x-X,y(x,z)-.13+h,z-Z]};
+ const glass=(u,h,o,l,hh,d,c)=>{const n=Math.max(1,Math.round(l/2.6));for(let i=0;i<n;i++){const p=u-l/2+l*i/n,q=p+l/n,k=.7+.6*hash(ax+tx*p,az+tz*p,90);
+  S.gl.quad(at(p,h-hh/2,o+d/2),at(q,h-hh/2,o+d/2),at(q,h+hh/2,o+d/2),at(p,h+hh/2,o+d/2),[nx,0,nz],pane,c.map(v=>v*k))}};
+ // the whole centre leans with the hill, floors and all: a long board has to lean with its wall, so the boxes are made of points of the wall
+ const N=[[tx,0,tz],[0,1,0],[nx,0,nz]];
+ const lean=(m,u,h,o,l,hh,d,c)=>{const p=(i,j,k)=>at(u+i*l/2,h+j*hh/2,o+k*d/2);
+  for(const g of[-1,1]){m.quad(p(-g,-1,g),p(g,-1,g),p(g,1,g),p(-g,1,g),N[2].map(v=>v*g),[0,0,l,0,l,hh,0,hh],c);m.quad(p(g,-1,g),p(g,-1,-g),p(g,1,-g),p(g,1,g),N[0].map(v=>v*g),[0,0,d,0,d,hh,0,hh],c);m.quad(p(-1,g,g),p(1,g,g),p(1,g,-g),p(-1,g,-g),[0,g,0],[0,0,l,0,l,d,0,d],c)}};
+ return{L,nx,nz,at,B:(m,u,h,o,l,hh,d,c)=>m===S.gl?glass(u,h,o,l,hh,d,c):lean(m,u,h,o,l,hh,d,c)};
+}
+/** the kit of draw() for the part of the centre where no tile is: chunk of src/buildings.js, a place in it, here(x,z). Only trim, met and gl; what it draws is solid only if centreFix says so (streetPosts, walls) */
+export function centreKit(chunk,x,z,here){
+ const c=chunk(x,z),wrap=g=>({quad:(a,b,d,e,n,uv,col)=>g.quad(a,b,d,e,n,uv||[0,0,0,0,0,0,0,0],col),tri:(...v)=>g.tri(...v)});
+ return{S:{trim:wrap(c.trim),met:wrap(c.met),gl:wrap(c.gl)},X:0,Z:0,T:{},here,y:()=>.13,box:boxAt,rod,hash};
+}
+/** the light over the lanes as the city puts it up since 2020: a dark square post with a striped foot, an arm with the name plate, one head at the end and one on the post.
+ *  q=place(along, across, turn): the arm goes to −v, the traffic comes from −u */
+export function signalArm(q,arm=6.5,h=5.7){
+ if(!q)return;const {S}=q,G=C('#33373a'),Y=C('#e0a81c'),K=[.02,.022,.024];
+ q.B(S.met,0,0,.12,.5,.24,.5,G);q.B(S.met,0,0,(h+.5)/2,.26,h+.5,.3,G);
+ for(let k=0;k<4;k++)q.B(S.met,0,0,.75+k*.22,.28,.1,.32,Y,false);
+ q.B(S.met,0,-arm/2,h+.2,.2,.34,arm,G,true);
+ for(const g of[-1,1]){q.B(S.met,g*.12,-arm*.38,h+.2,.03,.3,1.9,DARK,true);q.B(S.met,g*.14,-arm*.38,h+.2,.02,.05,1.5,WHITE,true)}
+ for(const [v,y] of[[-arm-.2,h+.1],[-.3,2.75]]){q.B(S.met,-.05,v,y,.24,.98,.36,K,true);
+  for(let k=0;k<3;k++)q.B(S.met,-.19,v,y+.3-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true)}
+ q.post(0,0,.24);
+}
+/** a round lamp or ball on a gate post; h = its middle over the ground */
+export function globe(q,h,r=.24,color=[.72,.72,.68]){
+ if(!q)return;const n=8,p=(k,j)=>{const a=k*Math.PI*2/n,b=-Math.PI/2+j*Math.PI/4;return[Math.cos(a)*Math.cos(b)*r,Math.sin(a)*Math.cos(b)*r,h+Math.sin(b)*r]};
+ for(let j=0;j<4;j++)for(let k=0;k<n;k++){const a=(k+.5)*Math.PI*2/n,b=-Math.PI/2+(j+.5)*Math.PI/4;q.Q(q.S.trim,[p(k,j),p(k+1,j),p(k+1,j+1),p(k,j+1)],[Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b)],color)}
+}
+/** a round column on a square foot with a square head, for porticoes: q=place(along, across), from the ground to h */
+export function column(q,h,r=.4,color=ivory){
+ if(!q)return;const n=10,p=(k,g,y)=>{const a=k*Math.PI*2/n;return[Math.cos(a)*g,Math.sin(a)*g,y]};
+ q.B(q.S.trim,0,0,.3,r*2.7,.6,r*2.7,color);q.B(q.S.trim,0,0,h-.2,r*2.6,.4,r*2.6,color,true);
+ for(let k=0;k<n;k++){const a=(k+.5)*Math.PI*2/n;q.Q(q.S.trim,[p(k,r,.6),p(k+1,r,.6),p(k+1,r*.86,h-.4),p(k,r*.86,h-.4)],[Math.cos(a),Math.sin(a),0],color)}
+ q.post(0,0,r);
 }
