@@ -18,13 +18,16 @@ export const TEMPER={
  taxi:{v:1.08,acc:2.7,k:.95,gap:1.1,pat:3.5,lane:.7,rt:.35,amber:.8,turn:.3},
  show:{v:1.42,acc:4.2,k:1.1,gap:1,pat:2.6,lane:1,rt:.05,amber:1.2,turn:.22},
  learner:{v:.6,acc:1.2,k:.6,gap:2.4,pat:60,lane:0,rt:2.2,amber:0,turn:.12}};
+/** the day of the streets: [hour, share of the cars, rush]. rush 0 … 1: they keep to the big streets and crawl */
+const DAY=[[0,.2,0],[4,.12,0],[6,.35,0],[7,.75,.3],[8,1.3,1],[9,1.3,1],[10,.9,.2],[12,.85,0],[16,.9,.2],[17,1.3,1],[19,1.3,1],[20.5,.85,0],[22,.5,0],[23,.25,0],[24,.2,0]];
+export function dayOf(h){h=(h%24+24)%24;let i=1;while(DAY[i][0]<h)i++;const a=DAY[i-1],b=DAY[i],t=(h-a[0])/(b[0]-a[0]),k=t*t*(3-2*t);return{share:a[1]+(b[1]-a[1])*k,rush:a[2]+(b[2]-a[2])*k}}
 const ME={me:true,v:0,on:false,x:0,z:0,fx:0,fz:-1};// the rider in the list of obstacles
 
 export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  const R=rng(seed+4),src=source||createWorldSource(W,at,{seed,yards}),parked=src.parked,cars=[],near=[],tmp=[];
  const pickType=()=>{const q=R();return q<.36?0:q<.6?1:q<.73?2:q<.9?4:q<.95?3:5};
  const pickTemper=ty=>{if(BUS[ty])return'calm';const q=R();if(ty===4)return q<.65?'calm':'late';return q<.4?'calm':q<.6?'late':q<.8?'taxi':q<.89?(ty===2?'late':'show'):'learner'};
- let uid=0,want=0,scan=0,spawnT=0;const centre={x:src.start?.x??-45,z:src.start?.z??10};
+ let uid=0,want=0,scan=0,spawnT=0,rush=0,big=0,full=false,hour=null;const centre={x:src.start?.x??-45,z:src.start?.z??10};
  const blank=(i,ty)=>({pit:0,pv:0,rol:0,rv:0,st:0,off:0,ow:0,yaw:0,push:0,want:0,ty,i,id:0,x:1e6,z:1e6,ux:1,uz:0,v:0,vx:0,vz:0,vm:10,tp:'calm',wheel:R()*6,fade:0,live:false,ctl:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,pass:null,lead:null,gap:0,P:null,S:null,segs:null,bs:null,rl:null,rd:0,end:false,d:0,si:0,think:0,honk:0,fear:0,stall:0,tx:0,red:false,brake:false,bt:0,evade:0,weave:0,skid:0,gone:false});
 
  // ---------- routes: a car's way as one polyline with 1 m steps [x,z,ux,uz,limit], lengthened as it drives ----------
@@ -100,11 +103,20 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   Object.assign(c,{v,off:0,ow:0,yaw:0,push:0,want:0,pit:0,pv:0,rol:0,rv:0,st:0,pass:null,lead:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,fear:0,stall:0,honk:0,ctl:null,evade:0,red:false,flee:0,broken:0,weave:0,think:R(),tx:12+R()*30,fade,gone:false});
   place(c);if(crowded(c,room)){c.live=false;c.x=c.z=1e6;return false}c.vm=(10.8+R()*3.8)*TEMPER[c.tp].v;c.live=true;c.id=++uid;c.vx=c.ux*v;c.vz=c.uz*v;return true}
  // places on the lanes round the player, one every 12 m: where a car may appear
- const canL=[],canK=[];
- function look(f){const r=RING.car[1];src.lanes(f.x,f.z,r,near);canL.length=canK.length=0;let m=0;for(const L of near)for(let k=8;k<L.pts.length-(L.next?8:45);k+=12){const p=L.pts[k];if(Math.abs(p[0]-f.x)<r&&Math.hypot(p[0]-f.x,p[1]-f.z)<r){m+=12;canL.push(L);canK.push(k)}}want=Math.min(count,Math.round(m/30*sim.density*(sim.wxDensity||1)))}
- function spawn(c,f,lo,hi,fade,tries=6){for(let t=0;t<tries&&canL.length;t++){const i=R()*canL.length|0,L=canL[i],k=canK[i]+(R()*8|0);if(!fits(c.ty,L)||L.w<10&&R()<.55)continue;const p=L.pts[k],dx=f.x-p[0],dz=f.z-p[1],d=Math.hypot(dx,dz);if(d<lo||d>hi)continue;
+ const canL=[],canK=[],JUMP=60,CLEAR=12;
+ function look(f){const r=RING.car[1];src.lanes(f.x,f.z,r,near);canL.length=canK.length=0;let m=0,wide=0;for(const L of near)for(let k=8;k<L.pts.length-(L.next?8:45);k+=12){const p=L.pts[k];if(Math.abs(p[0]-f.x)<r&&Math.hypot(p[0]-f.x,p[1]-f.z)<r){m+=12;if(L.w>=10)wide++;canL.push(L);canK.push(k)}}const day=sim.hour===null?{share:1,rush:0}:dayOf(sim.hour);rush=day.rush;big=wide>canL.length*.2?rush:0;want=Math.min(count,Math.round(Math.min(count,m/30*sim.density*(sim.wxDensity||1))*day.share))}
+ function spawn(c,f,lo,hi,fade,tries=6){const easy=tries;tries+=Math.round(12*rush);/* the first tries of the rush hour are choosy: big streets, close by */for(let t=0;t<tries&&canL.length;t++){const eager=t<tries-easy;const i=R()*canL.length|0,L=canL[i],k=canK[i]+(R()*8|0);if(!fits(c.ty,L)||L.w<10&&R()<(eager?.55+.35*big:.55))continue;const p=L.pts[k],dx=f.x-p[0],dz=f.z-p[1],d=Math.hypot(dx,dz);if(d<lo||d>hi||eager&&d>150&&R()<.8)continue;
    if(lo>60&&R()<.7&&dx*p[2]+dz*p[3]<0)continue;// most of them come towards him
    if(L.J.some(j=>Math.abs(j.d-k)<j.half+14))continue;if(fresh(c,L,k,{fade}))return true}return false}
+ /** rush hour: rows that already stand at the red lights round him, n cars at the most */
+ function queues(n){let m=0;const L0=new Set();canL.forEach((L,i)=>{const p=L.pts[canK[i]];if(L.w>=10&&Math.hypot(p[0]-centre.x,p[1]-centre.z)<150)L0.add(L)});
+  for(const L of L0)for(const j of L.J){if(!j.lit||sim.go(j.ew))continue;let k=j.d-j.half-6.7;for(let i=1+Math.round(R()*3*rush);i>0&&m<n;i--){const c=cars.find(c=>!c.live&&!BUS[c.ty]);if(!c)return m;const h=LEN[c.ty]/2,at=Math.floor(k-h),p=L.pts[at];
+    if(!p||Math.hypot(p[0]-centre.x,p[1]-centre.z)<CLEAR||Math.hypot(p[0]-centre.x,p[1]-centre.z)>170||L.J.some(o=>o!==j&&Math.abs(o.d-at)<o.half+h+2)||!fresh(c,L,at,{v:0,fade:1,room:2.9}))break;m++;k=at-h-1.4-R()*1.2}}
+  return m}
+ /** the picture was cut: he was set down elsewhere or the clock was moved. The street is laid out anew in one go, as at the start, near him too; what already drives here stays */
+ function relay(){look(centre);scan=1;let live=0;for(const c of cars){if(!c.live||!c.P||c.ctl)continue;const d=Math.hypot(c.x-centre.x,c.z-centre.z);if(d>RING.car[1]||d<CLEAR||live>=want)drop(c);else live++}
+  if(rush>.3)live+=queues(want*.5-live);
+  for(const c of cars){if(live>=want)break;if(!c.live&&spawn(c,centre,CLEAR+(BUS[c.ty]?5:0),RING.car[1],1,40))live++}}
  /** a slot for somebody who needs a car here: a free one, else the farthest car, if nobody can see it go */
  const slot=(ty=-1)=>{let b=null,bd=85;for(let i=0;i<count;i++){const c=cars[i];if(ty>=0?c.ty!==ty:c.ty>2)continue;if(!c.live)return c;const d=Math.hypot(c.x-centre.x,c.z-centre.z);if(d>bd&&!c.ctl&&!c.hold){bd=d;b=c}}return b};
  const putCar=(L,k,o={})=>{const c=slot(o.ty);if(!c)return null;c.live=false;return fresh(c,L,k,{room:6.6,...o})?c:null};
@@ -115,7 +127,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   c.yaw=Math.atan2(p[2]*c.uz-p[3]*c.ux,p[2]*c.ux+p[3]*c.uz);c.ctl=null;c.hold=false;c.want=0;c.ow=0;c.pass=null;c.stuck=0;return true};
  const drop=c=>{Object.assign(c,{live:false,x:1e6,z:1e6,vx:0,vz:0,v:0,ctl:null,hold:false,haz:false,fade:0})};
  const none=()=>{};
- const sim={obstacles:[],spring,kick,rocking,extra:src.extra||[],lit:src.lit,cars,parked,source:src,st:src.st||[],lanes:src.all||near,T:0,density:1,jams:[],
+ const sim={obstacles:[],spring,kick,rocking,extra:src.extra||[],lit:src.lit,cars,parked,source:src,st:src.st||[],lanes:src.all||near,T:0,density:1,/* hour of the day, from the weather; null = no time of day */hour:null,jams:[],
   /** what the street module listens to: honk(c,why 'me'|'queue'|'front'), bump(c,speed) it ran into the rider, screech(c), stall(c), halt(c) a taxi stopped where it liked */
   on:{honk:none,bump:none,screech:none,stall:none,halt:none},
   /** the rider's bell: cars going the same way up to 14 m ahead ease off for a moment (f = rider's forward) */
@@ -146,7 +158,7 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   while(c.bs.length&&c.bs[0]<c.d-3)c.bs.shift();if(c.bs.length&&c.dw<=0){const dd=c.bs[0]-c.d;if(dd<28&&dd<gap){gap=dd+1;if(c.v<.25&&dd<1.6){c.dw=7;c.bs.shift()}}}
   c.gap=gap;c.lead=lead;c.red=red;
   // ---- how fast
-  let vm=(c.rush||c.vm)*(sim.wx||1);if(c.flee>0){vm=Math.max(vm,12);c.rt=c.dw=0}else for(const j of sim.jams)if(Math.hypot(c.x-j.x,c.z-j.z)<j.r)vm=Math.min(vm,j.v);
+  let vm=(c.rush||c.vm*(1-.22*rush))*(sim.wx||1);if(c.flee>0){vm=Math.max(vm,12);c.rt=c.dw=0}else for(const j of sim.jams)if(Math.hypot(c.x-j.x,c.z-j.z)<j.r)vm=Math.min(vm,j.v);
   let vt=Math.min(vm,Math.max(0,(gap-tp.gap)*tp.k));if(c.dw>0){c.dw-=dt;vt=0;if(c.dw<=0)c.haz=false}
   if(c.rt>0){c.rt=Math.max(0,c.rt-dt);vt=0}if(c.stall>0){c.stall-=dt;vt=0}
   // hit or frightened, he stands on the brake. The street module stops a car (hold) or makes it give way to a siren
@@ -171,18 +183,19 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   const quick=c.evade>0,step=(quick?3.4:1.8)*Math.min(1,(c.v+(c.pass?.5:0))/(quick?6:4.5))*dt;c.off+=Math.max(-step,Math.min(step,c.want-c.off));
   if(c.push){c.off+=c.push*dt;c.push*=Math.exp(-dt*4);if(Math.abs(c.push)<.02)c.push=0}if(Math.abs(c.off)<1e-3&&!c.want)c.off=0;c.ow=dt>0?(c.off-o0)/dt:0;if(c.yaw){c.yaw*=Math.exp(-dt*(.4+c.v*.5));if(Math.abs(c.yaw)<.002)c.yaw=0}
   // ---- off the stage: too far away, at the end of the world, or hopelessly stuck where it hardly matters
-  const dist=Math.hypot(c.x-centre.x,c.z-centre.z);c.gone=!c.hold&&(dist>RING.car[2]||c.stuck>32&&dist>40||c.stuck>75);
+  const dist=Math.hypot(c.x-centre.x,c.z-centre.z);c.gone=!c.hold&&(dist>RING.car[2]-(full?60*rush:0)||c.stuck>32&&dist>40||c.stuck>75);
   const m=P.length;c.fade=c.gone?c.fade-dt*.8:Math.min(1,c.fade+dt*1.1,c.end?Math.max(0,(m-6-c.d)/9):1);if(c.end&&c.d>m-6||c.gone&&c.fade<=0){drop(c);return}
   place(c);if(touches(c,x0,z0)){if(c.stuck>8&&c.stuck<32&&!lead&&dist>40)c.stuck=33;/* two that block each other for good: one of them fades out */c.d=d0;c.off=o0;c.v=c.ow=c.push=0;place(c)}if(dt>0){c.vx=(c.x-x0)/dt;c.vz=(c.z-z0)/dt;spring(c,dt,(c.v-v0)/dt,c.d>d0?-Math.atan2(u0*c.uz-u1*c.ux,u0*c.ux+u1*c.uz)/dt:0)}}
 
  sim.update=(dt,me,peds)=>{sim.T+=dt;for(const a of used)a.length=0;used.length=0;
-  const far=!me||Math.abs(me.x)>9e4&&Math.abs(me.z)>9e4;ME.on=!far;if(!far){centre.x=ME.x=me.x;centre.z=ME.z=me.z;ME.v=Math.abs(me.v||0);ME.fx=-Math.sin(me.a||0);ME.fz=-Math.cos(me.a||0)}
+  const far=!me||Math.abs(me.x)>9e4&&Math.abs(me.z)>9e4;ME.on=!far;let cut=false;if(!far){cut=Math.hypot(me.x-centre.x,me.z-centre.z)>JUMP;centre.x=ME.x=me.x;centre.z=ME.z=me.z;ME.v=Math.abs(me.v||0);ME.fx=-Math.sin(me.a||0);ME.fz=-Math.cos(me.a||0)}
   for(const c of rocking){spring(c,dt,0,0);if(Math.abs(c.rol)+Math.abs(c.pit)+Math.abs(c.rv)*.1+Math.abs(c.pv)*.1<.001){c.rol=c.pit=c.rv=c.pv=0;rocking.delete(c)}c.still=true}
-  if((scan-=dt)<0){scan=1;look(centre)}
+  if(sim.hour!==null){if(hour===null||Math.abs((sim.hour-hour+36)%24-12)>.5)cut=true;hour=sim.hour}
+  if(cut)relay();else if((scan-=dt)<0){scan=1;look(centre)}
   let live=0;for(const c of cars)if(c.live){if(c.P&&!c.ctl)live++;for(const o of CIRC[c.ty])put(c.x+c.ux*o,c.z+c.uz*o,RAD[c.ty],c)}
   if(!far)for(const k of[-.6,.6])put(ME.x+ME.fx*k,ME.z+ME.fz*k,.45,ME);
   if(peds)for(const p of peds)if(p.road&&p.live)put(p.x,p.z,.55,null);for(const o of sim.obstacles)put(o.x,o.z,o.r,null);
-  if((spawnT-=dt)<0&&live<want){spawnT=.12;let i=R()*count|0;for(let k=0;k<count;k++,i=(i+1)%count)if(!cars[i].live){spawn(cars[i],centre,RING.car[0],RING.car[1],0);break}}
+  full=live>=want;if((spawnT-=dt)<0&&live<want){spawnT=.12;let i=R()*count|0;for(let k=0;k<count;k++,i=(i+1)%count)if(!cars[i].live){spawn(cars[i],centre,RING.car[0],RING.car[1],0);break}}
   for(const c of cars)if(c.live&&!c.ctl&&c.P)drive(c,dt,far)};
 
  for(let i=0;i<count;i++)cars.push(blank(i,pickType()));
