@@ -1,6 +1,7 @@
 // Questions to the loaded tiles: what is under a wheel, what is in the way, which floor. No three, runs in node.
 import {TILE,RES,N,CELL,NC,KINDS} from './sim.js';
 import {apron} from './deck-joins.js';
+import {deckCells,freeAt} from './deck-forks.js';
 const TREEK=0,FENCE=KINDS.indexOf('fence'),STOP=KINDS.indexOf('stop'),PLACE=KINDS.indexOf('place');
 /** hg heights, index = index.json, centre: {rect, at(x,z)} the raster of the hand-made part (optional) */
 export function createQuery({hg,index,centre=null}){
@@ -9,7 +10,7 @@ export function createQuery({hg,index,centre=null}){
  const get=(x,z)=>{const i=Math.floor(x/TILE)-i0,j=Math.floor(z/TILE)-j0;return i<0||j<0||i>=w||j>=h?null:S[j*w+i]};
  const tile=(i,j)=>{i-=i0;j-=j0;return i<0||j<0||i>=w||j>=h?null:S[j*w+i]};
  function add(i,j,sim){const o={...sim,i,j,X:i*TILE,Z:j*TILE,floors:null};if(sim.strips.length){// segments of streets off the ground, by 16 m cells
-   const F=new Map();for(const s of sim.strips){const P=s.P;for(let k=0;k+5<P.length;k+=3){const ax=P[k],az=P[k+1],bx=P[k+3],bz=P[k+4],L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const e={ax,az,ay:P[k+2],by:P[k+5],ta:s.T?.[k/3]||0,tb:s.T?.[k/3+1]||0/* cross slope, metres up per metre to the left of the way */,ux:(bx-ax)/L,uz:(bz-az)/L,L,h:s.w/2,kind:s.kind},m=e.h+1;for(let a=Math.floor((Math.min(ax,bx)-m)/16);a<=(Math.max(ax,bx)+m)/16;a++)for(let b=Math.floor((Math.min(az,bz)-m)/16);b<=(Math.max(az,bz)+m)/16;b++){const c=a*4096+b;let l=F.get(c);l||F.set(c,l=[]);l.push(e)}}}o.floors=F}
+   o.floors=deckCells(sim.strips)}
   if(!S[(j-j0)*w+i-i0])count++;S[(j-j0)*w+i-i0]=o;return o}
  const addGhost=(i,j,sim)=>{if(tile(i,j))return;add(i,j,sim).ghost=true;ghosts.push([i,j]);if(ghosts.length>8){const[a,b]=ghosts.shift();if(tile(a,b)?.ghost)remove(a,b)}},ghosts=[];
  const remove=(i,j)=>{const k=(j-j0)*w+i-i0;if(S[k]){S[k]=null;count--}};
@@ -42,11 +43,22 @@ export function createQuery({hg,index,centre=null}){
  function thing1(t,x,z,tall){const lx=x-t.X,lz=z-t.Z,c=lim(lz/CELL)*NC+lim(lx/CELL),D=t.D;for(let k=t.cells[c],e=t.cells[c+1];k<e;k++){const o=t.I[k]*8,kind=D[o+7];if(tall&&kind!==TREEK&&kind!==STOP&&kind!==PLACE)continue;const dx=lx-D[o],dz=lz-D[o+1],r=D[o+6];
    if(r>0){const d=dx*dx+dz*dz;if(d<r*r){const l=Math.sqrt(d);if(l>1e-3){HIT[0]=dx/l;HIT[1]=dz/l}else{HIT[0]=1;HIT[1]=0}return kind+1}continue}
    const ux=D[o+2],uz=D[o+3],a=dx*ux+dz*uz,b=dz*ux-dx*uz,hl=D[o+4],hw=D[o+5];if(a<=-hl||a>=hl||b<=-hw||b>=hw)continue;if(hl-Math.abs(a)<hw-Math.abs(b)){const s=a<0?-1:1;HIT[0]=ux*s;HIT[1]=uz*s}else{const s=b<0?-1:1;HIT[0]=-uz*s;HIT[1]=ux*s}return kind+1}return 0}
+ /** he is at the edge of the deck `best`: that edge, or the one of another deck here that still has its parapet; null in the mouth of a fork */
+ let sideB=0;
+ function parapet(t,lx,lz){
+  sideB=bestLat;if(!freeAt(best,(lx-best.ax)*best.ux+(lz-best.az)*best.uz,bestLat))return best;
+  for(const e of t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16))){
+   if(e===best||e.kind>1)continue;
+   const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;
+   if(a<0||a>e.L||Math.abs(b)>e.h||Math.abs(b)<=e.h-.35||freeAt(e,a,b))continue;
+   const w=a/e.L,y=e.ay+(e.by-e.ay)*w+b*(e.ta+(e.tb-e.ta)*w);
+   if(Math.abs(y-bestY)<.35){sideB=b;return e}}
+  return null}
  /** false, true (a wall of the raster) or the outward normal [nx,nz] (copy it if you keep it); info.what says what it was */
  function still(x,z){const t=get(x,z);if(inC(x,z))return false;if(t===null){if(x<B.x0||z<B.z0||x>=B.x1||z>=B.z1){info.what='wall';info.obj=null;return true}return false}
-  if(t.floors!==null){floor(x,z,focus.y,t);if(best){const e=best,b=bestLat;if(Math.abs(b)>e.h-.35&&(e.kind>=2||Math.abs(bestY-hg.y(x,z))>.35)&&!(t.joins&&e.kind===0&&apron(t.cuts,x-t.X,z-t.Z)>Math.abs(bestY-hg.y(x,z))-.2)){const s=b<0?1:-1;HIT[0]=-e.uz*s;HIT[1]=e.ux*s;info.what='fence';info.obj=null;return[HIT[0],HIT[1]]}return false}
+  if(t.floors!==null){floor(x,z,focus.y,t);if(best){let e=best,b=bestLat;if(Math.abs(b)>e.h-.35&&(e.kind>=2||Math.abs(bestY-hg.y(x,z))>.35)&&!(t.joins&&e.kind===0&&apron(t.cuts,x-t.X,z-t.Z)>Math.abs(bestY-hg.y(x,z))-.2)&&(e=parapet(t,x-t.X,z-t.Z))){b=sideB;const s=b<0?1:-1;HIT[0]=-e.uz*s;HIT[1]=e.ux*s;info.what='fence';info.obj=null;return[HIT[0],HIT[1]]}return false}
    // on the ground: the flank of an embankment, the low end of a bridge
-   const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(l)for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<0||a>e.L||Math.abs(b)>e.h+.45)continue;const up=e.ay+(e.by-e.ay)*a/e.L-hg.y(x,z);if(e.kind===0&&up>.35&&!(t.joins&&apron(t.cuts,lx,lz)>up-.2)||e.kind===1&&up>.35&&up<3.2){const s=b<0?-1:1;info.what='wall';info.obj=null;return[-e.uz*s,e.ux*s]}}}
+   const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(l)for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<0||a>e.L||Math.abs(b)>e.h+.45||Math.abs(b)>e.h&&freeAt(e,a,b))continue;const up=e.ay+(e.by-e.ay)*a/e.L-hg.y(x,z);if(e.kind===0&&up>.35&&!(t.joins&&apron(t.cuts,lx,lz)>up-.2)||e.kind===1&&up>.35&&up<3.2){const s=b<0?-1:1;info.what='wall';info.obj=null;return[-e.uz*s,e.ux*s]}}}
   const k=thing(t,x,z,false);if(k){info.what=KINDS[k-1];info.obj=null;return[HIT[0],HIT[1]]}const m=wall(x,z,.28);if(m){info.what=m;info.obj=null;return true}return false}
  /** does something tall and thick stand here (for the camera) */
  const view=(x,z)=>{if(inC(x,z))return false;const t=get(x,z);return t!==null&&(thing(t,x,z,true)>0||wall(x,z,.3)==='wall')};

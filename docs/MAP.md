@@ -25,6 +25,7 @@ z = −(широта − 43.2588) × 110574
 | какой дом как выглядит | `src/city/series.js`, фасады в `src/facade.js`, балконы и двери в `src/bits.js`, измеренные цвета и размеры в [docs/HOUSES-COLOURS.md](HOUSES-COLOURS.md) |
 | **зоны города**: дома по фотографиям, деревья, ограды, поправки рельефа | `src/city/zones/`, формат в `src/city/zones/README.md` |
 | тропинки, мостики и решётки через арык, съезды с бордюра, площадки остановок | `src/city/paths.js` |
+| развилки насыпных дорожек и мостов: где край одной лежит на другой, там нет парапета и стены | `src/city/deck-forks.js`, одно правило для картинки, колёс и столкновений, проверка без браузера `node tools/city/deck-forks.mjs` |
 | дом на склоне: пол, цоколь, крыльцо, ступени, уличные лестницы | `src/city/slopes.js` |
 | известные места | `src/landmarks/sites.js` и `src/landmarks/models/` |
 | земля центра, деревья | `src/ground.js`, `src/trees.js`; кто где рисуется `src/city/trees.js`, от 96 м картинки `src/tree-pictures.js` |
