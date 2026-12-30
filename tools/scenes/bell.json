@@ -1,0 +1,10 @@
+[
+ {
+  "name": "bell",
+  "eval": "await L.go(-631,2199,180,6);const mv=c.tr.sim.cars.filter(c=>c.live&&c.v>3&&Math.hypot(c.x-g.player.x,c.z-g.player.z)<120).sort((a,b)=>Math.hypot(a.x-g.player.x,a.z-g.player.z)-Math.hypot(b.x-g.player.x,b.z-g.player.z))[0];if(!mv)return 'no moving car near';const x=mv.x-8*mv.ux,z=mv.z-8*mv.uz,deg=Math.atan2(mv.ux,-mv.uz)*180/Math.PI;await L.go(x,z,deg,0);const car=c.tr.sim.cars.filter(c=>c.live).sort((a,b)=>Math.hypot(a.x-g.player.x,a.z-g.player.z)-Math.hypot(b.x-g.player.x,b.z-g.player.z))[0];const near=c.tr.people.list.filter(p=>p.live&&Math.hypot(p.x-g.player.x,p.z-g.player.z)<12).length;car.x=g.player.x-7*Math.sin(g.player.a);car.z=g.player.z-7*Math.cos(g.player.a);car.ux=-Math.sin(g.player.a);car.uz=-Math.cos(g.player.a);const v0=car.v;c.bus.emit('horn');const y=car.yield,see=c.tr.people.list.filter(p=>p.live&&p.see>0).length;L.run(.4);const v1=car.v;await L.frames(3);return {yield:y>0,v0:+v0.toFixed(2),v1:+v1.toFixed(2),slowed:v1<v0,peopleNear:near,peopleLooking:see}"
+ },
+ {
+  "name": "bell-people",
+  "eval": "await L.go(-631,2199,180,6);const P=()=>c.tr.people.list.filter(p=>p.live&&!p.ext&&!p.act&&!p.down&&Math.hypot(p.x-g.player.x,p.z-g.player.z)<60);const q=P().sort((a,b)=>Math.hypot(a.x-g.player.x,a.z-g.player.z)-Math.hypot(b.x-g.player.x,b.z-g.player.z))[0];if(!q)return 'nobody near';await L.go(q.x+6*Math.sin(q.a),q.z+6*Math.cos(q.a),-q.a*180/Math.PI,0);const pl=c.tr.people.list.find(p=>p.id===q.id)||q;pl.x=g.player.x-6*Math.sin(g.player.a);pl.z=g.player.z-6*Math.cos(g.player.a);const n=P().filter(p=>Math.hypot(p.x-g.player.x,p.z-g.player.z)<24);const b=n.filter(p=>p.see>0).length;c.bus.emit('horn');const a=n.filter(p=>p.see>0||p.hear>0||p.alert>0).length;L.run(.6);await L.frames(3);return {near:n.length,lookingBefore:b,reactingAfter:a,seeAfter:n.filter(p=>p.see>0).length}"
+ }
+]

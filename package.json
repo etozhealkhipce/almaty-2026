@@ -4,9 +4,10 @@
   "description": "",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node tools/city/tree-batches.mjs && vite build",
     "preview": "vite preview --port 5300",
     "look": "node tools/city-look.cjs dist shots tools/scenes/smoke.json",
+    "look:bell": "node tools/city-look.cjs dist shots tools/scenes/bell.json",
     "check-ready": "node tools/check-ready.mjs",
     "check-camera": "node tools/check-camera-wiring.mjs"
   },
