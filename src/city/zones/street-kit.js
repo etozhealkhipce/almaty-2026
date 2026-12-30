@@ -170,7 +170,14 @@ export function shutters(color){
    const x=.45+(i+.5)*e.bw;
    for(const side of [-1,1]){
     const u=x+side*.96;
-    B(T,u,2.29,.055,.56,1.98,.11,blue);
+    const worn=blue.map(v=>v*(.94+.08*((i+side+1)%3))+.013);
+    B(T,u,2.29,.055,.56,1.98,.11,worn);
+    // Two recessed fields with a sun-bleached bevel, front faces only.
+    const panel=(y,w,h,d,c)=>{
+     const p=(a,b)=>[e.A[0]+e.t[0]*(u+a*w)+e.N[0]*d,y+b*h,e.A[1]+e.t[1]*(u+a*w)+e.N[1]*d];
+     T.quad(p(-1,-1),p(1,-1),p(1,1),p(-1,1),[e.N[0],0,e.N[1]],[0,0,1,0,1,1,0,1],c);
+    };
+    for(const y of [1.88,2.7]){panel(y,.211,.35,.119,edge);panel(y-.013,.178,.31,.127,blue)}
     for(const y of [1.46,3.12])B(T,u,y,.125,.55,.09,.04,edge);
    }
    B(T,x,1.29,.09,1.54,.12,.19,edge);
