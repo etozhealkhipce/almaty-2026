@@ -18,16 +18,31 @@ export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);cons
  return{update:dt=>ui.update(dt),get covers(){return ui.shown==='map'},open:v=>ui.open(v),get blocking(){return !!ui.shown},get paused(){return !!ui.shown}}}
 function make(ctx,map){
  const {app,bus}=ctx,S=app.state,root=h('div','ui',document.body),started=()=>document.body.classList.contains('go');
- let open='',T=0,miniT=0,streetT=0,noteT=0,seenN=-1;
+ let open='',T=0,miniT=0,streetT=0,altT=0,noteT=0,seenN=-1;
  // ---------------- on the picture
  const hud=h('div','hud',root),round=btn('mini',hud,'',()=>setOpen('map'));round.setAttribute('aria-label',t('Открыть карту'));const mc=h('canvas','',round);mc.width=mc.height=360;const mg=mc.getContext('2d');
- const info=h('div','info',hud),turn=h('div','turn',info),arrow=h('i','ic',turn),turnT=h('span','',turn),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const street=h('div','street',info),way=h('div','way',info);show(turn,false);show(way,false);
+ const info=h('div','info',hud),turn=h('div','turn',info),arrow=h('i','ic',turn),turnT=h('span','',turn),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const altL=h('div','alt',info),street=h('div','street',info),way=h('div','way',info);show(turn,false);show(way,false);show(altL,false);
  let bent='',said=null,named='';
  /** the next turn of the way: the arrow, how far, into which street. A name he is already on says nothing: the street bends or the new one has none */
  function sayTurn(n){show(turn,!!n);if(!n)return;if(bent!==n.side){bent=n.side;arrow.innerHTML=ICON(bent)}cls(turn,'near',n.dist<25);
   if(said!==n){said=n;const to=map.street(n.x,n.z);named=to&&to!==map.street(n.bx,n.bz)?', '+streetName(to):''}
   const d=dist(n.dist),to=bent==='left'?say3('налево','солға','turn left'):bent==='right'?say3('направо','оңға','turn right'):say3('разворот','кері бұрылыс','turn around');
   txt(turnT,(n.dist<10?say3(`Сейчас ${to}`,`Қазір ${to}`,`Now ${to}`):say3(`Через ${d} ${to}`,`${d}-ден кейін ${to}`,`In ${d} ${to}`))+named)}
+ // ---------------- the height above the sea and the grade of the road, one quiet line under the speed
+ // the relief grid counts metres over the EGM96 geoid with its zero at 804.075 m (tools/city/lib.py): that high lies the world's y 0
+ const SEA=804.0751569407972;let steepT=0,altS='';const ride=[];
+ /** «877 м · подъём 4 %». The grade goes along the way he has ridden, the last ~12 m of it, kerbs and ramps included; before he has
+  *  ridden 8 m it takes the road 6 m before and after his heading. Steeper than 2 % it says so after a second; on the level only the height */
+ function altLine(dt){const p=ctx.player,y=ctx.gy(p.x,p.z)+(p.base==='ragdoll'?0:p.y)+SEA,l=ride.length?ride[ride.length-1]:null,d=l?Math.hypot(p.x-l[0],p.z-l[1]):1e9;
+  if(d>40)ride.length=0;/* a jump over the map: the way between does not count */
+  if(!ride.length)ride.push([p.x,p.z,y,0]);else if(d>=1.2){const s=l[3]+d;ride.push([p.x,p.z,y,s]);while(ride.length>2&&ride[0][3]<s-12)ride.shift()/* keep the point ~12 m back */}
+  const a=ride[0],end=ride[ride.length-1],span=end[3]+Math.hypot(p.x-end[0],p.z-end[1])-a[3];
+  const grade=span>=8?(y-a[2])/span:p.base==='ragdoll'?null:(ctx.gy(p.x-Math.sin(p.a)*6,p.z-Math.cos(p.a)*6)-ctx.gy(p.x+Math.sin(p.a)*6,p.z+Math.cos(p.a)*6))/12;
+  if(grade!==null&&Math.abs(grade)>.02)steepT+=dt;else steepT=0;
+  if((altT-=dt)>0)return;altT=.25;/* the text wakes at most four times a second */
+  const m=Math.round(y),pc=grade!==null&&steepT>1?Math.round(Math.abs(grade)*100):0,unit=say3('м','м','m'),
+   s=pc?m+' '+unit+' · '+(grade>0?say3('подъём','көтеріліс','uphill'):say3('спуск','еңіс','downhill'))+' '+pc+' %':m+' '+unit;
+  if(s!==altS){altS=s;txt(altL,s);show(altL,true)}}
  const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['Пробел','прыжок'],['Q','на заднем колесе'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,t(k));s.append(' '+t(w))}
  const note=h('div','note',root);note.setAttribute('role','status');show(note,false);
  const say=(a,b='')=>{note.textContent='';h('b','',note,a);if(b)h('span','',note,b);show(note,true);noteT=b?6:3.2};
@@ -81,7 +96,7 @@ function make(ctx,map){
  let first=true;function update(dt){T+=dt;const p=ctx.player;if(!started()){map.warm(p);return}
   if(first){first=false;ctx.audio?.setVolume?.(S.set.volume);if(S.set.gfx!=='auto')bus.emit('ui:settings',{gfx:S.set.gfx})}
   if(noteT>0&&!open&&(noteT-=dt)<=0)show(note,false);if(open==='map'){drawMap(dt);return}if(open)return;
-  cls(hint,'off',S.km>.6||T>90);txt(sv,String(Math.round((p.base==='ragdoll'?0:Math.abs(p.v))*3.6)));
+  cls(hint,'off',S.km>.6||T>90);txt(sv,String(Math.round((p.base==='ragdoll'?0:Math.abs(p.v))*3.6)));altLine(dt);
   if((streetT-=dt)<=0){streetT=.5;txt(street,streetName(map.street(p.x,p.z)||ctx.atlas.district?.(p.x,p.z)||''));txt(time,clock(S.clock));const r=app.route;sayTurn(r.pts.length?r.turn:null);show(way,!!r.pts.length);if(r.pts.length)txt(way,t('По маршруту')+' '+dist(r.dist))}
   if((miniT-=dt)<=0){miniT=1/20;const m=PLACES.filter(q=>Math.abs(q.look[0]-p.x)<700&&Math.abs(q.look[1]-p.z)<700).map(q=>({x:q.look[0],z:q.look[1],type:'place'}));if(app.route.to)m.push({x:app.route.to.x,z:app.route.to.z,type:'flag',active:true});map.mini(mg,360,p,m,app.route.pts,150+Math.abs(p.v)*7)}}
  return{root,update,say,key,open:setOpen,close(){leave?.();leave=null},get shown(){return open}}}
