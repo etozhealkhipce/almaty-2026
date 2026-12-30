@@ -528,6 +528,25 @@ export function noseSign(q,{h=2.45}={}){
  for(let k=0;k<12;k++){const p=(e,x)=>[x,Math.cos(e*Math.PI/6)*.36,h+Math.sin(e*Math.PI/6)*.36];for(const f of[-1,1])q.Q(S.met,[[f*.03-.03,0,h],p(k,f*.03-.03),p(k+1,f*.03-.03),p(k+1,f*.03-.03)],[f,0],f<0?blue:STEEL)}
  for(const g of[-1,1])q.Q(S.met,[[-.075,g*.03,h-.2],[-.075,g*.1,h-.2],[-.075,g*.24,h+.18],[-.075,g*.15,h+.2]],[-1,0],white);
 }
+// ---- parts met first on Tole bi between Aimanov and Radostovets
+/** a traffic light on a round post: arm metres long towards side*v, 6 m up when it reaches over the lanes, else beside the post. Seen from u*g */
+export function signalPost(q,{arm=.9,side=-1,g=-1,h=6.6,foot=C('#b4b6b5')}={}){
+ if(!q)return;const S=q.S,K=[.02,.022,.024],y=arm>2?5.9:3.5,v=side*arm;q.rod(S.met,[0,0,-.2],[0,0,h],.13,foot);q.post(0,0,.18);
+ q.rod(S.met,[0,0,y+(arm>2?.3:.2)],[0,v,y+(arm>2?.3:.2)],arm>2?.06:.035,K);q.B(S.met,g*.04,v,y-.1,.24,1,.36,K,true);
+ for(let k=0;k<3;k++)q.B(S.met,g*.18,v,y+.2-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true);
+}
+/** cameras on a beam that one post carries, reach metres long towards side*v; cams and bus (the sign of the bus lane) = metres from the post. They look to u*g */
+export function cameraArm(q,{reach=8,h=6.6,cams=[],bus,side=-1,g=-1,color=[.5,.51,.51]}={}){
+ if(!q)return;const S=q.S,K=[.05,.055,.06];q.rod(S.met,[0,0,-.2],[0,0,h+1],.15,color);q.B(S.met,g*.24,0,1.7,.3,.8,.5,[.4,.41,.4],true);q.post(0,0,.24);
+ q.rod(S.met,[0,0,h],[0,side*reach,h+.12],.08,color);q.rod(S.met,[0,0,h+.9],[0,side*reach*.45,h+.1],.02,color);
+ for(const c of cams){q.rod(S.met,[0,side*c,h],[0,side*c,h+.36],.03,K);q.B(S.met,g*.2,side*c,h+.4,.5,.2,.22,K,true)}
+ if(bus!==undefined)roadSign(q,{kind:'bus',h:h-.5,w:.8,g,v:side*bus,post:false});
+}
+/** a low wall of concrete blocks along c = line from a0 to a1, for ground that is held back behind a walk; no two blocks of one tone */
+export function lowWall(place,a0,a1,c,{h=.55,w=.32,step=3,color=C('#b9b5aa')}={}){
+ const n=Math.max(1,Math.round((a1-a0)/step)),l=(a1-a0)/n;
+ for(let i=0;i<n;i++){const q=place(a0+(i+.5)*l,c);if(!q)continue;const k=.84+.2*(.5+.5*Math.sin(i*2.7+a0));q.B(q.S.trim,0,0,h/2-.1,l-.015,h+.2,w,color.map(v=>v*k));q.B(q.S.trim,0,0,.03,l,.2,w+.02,color.map(v=>v*k*.66))}
+}
 /** a new panel house of one stair: painted upright strips, the middle steps forward, columns of loggias, blind dark ends, the stair tower with the door on the yard side goes over the roof (Alma City, Tole bi 39). L, R = the corners of its front
  *  as seen from outside, d = depth without the steps; ends = [left, right]: 1 where no other house adjoins. Gives the volumes for `build` and draw(kit): loggias and the yellow gas pipe */
 export function loggiaBlock(L,R,{d=13.3,lv=10,h=31,main='#b5654c',pale='#a3a29e',dark='#5c5e61',roof='#77766f',far='#ad7a68',ends=[0,0]}={}){
