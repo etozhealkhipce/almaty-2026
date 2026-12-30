@@ -44,7 +44,7 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
   for(const p of r.parts)step(t,'detail',()=>{const m=view.mesh(p,t.X,t.Z);m.visible=false;m.userData.old=!!p.old;D.parts.push(m)});step(t,'detail',()=>view.setDensity(t.i,t.j,r.den));if(t.base===3)step(t,'detail',()=>doors(t));
   step(t,'detail',()=>{t.detail=3;for(const m of D.parts)m.visible=!(m.userData.old&&models.on);if(t.B?.far)t.B.far.visible=false;if(t.base===3){decks(t);doors(t)}})}
  function dropDetail(t){t.detailV=(t.detailV||0)+1;for(const m of t.D?.parts||[])view.drop(m);t.D=null;t.detail=0;q.remove(t.i,t.j);t.sim=null;furniture=true;simV++;if(t.B?.far&&t.base===3){t.B.far.visible=true;decks(t)}for(const f of onsim)f(t,true)}
- function dropBase(t){if(t.detail>1)dropDetail(t);t.baseV=(t.baseV||0)+1;if(t.B){view.horizon.remove(t.k);for(const m of t.B.parts)view.drop(m);if(t.B.crowns)view.dropCrowns(t.B.crowns);if(t.B.far)view.dropFar(t.B.far)}t.B=null;t.base=0;far.tile(t.i,t.j,false)}
+ function dropBase(t){if(t.detail>1)dropDetail(t);t.baseV=(t.baseV||0)+1;if(t.wood){trees.remove(t.wood);t.wood=null}if(t.B){view.horizon.remove(t.k);for(const m of t.B.parts)view.drop(m);if(t.B.crowns)view.dropCrowns(t.B.crowns);if(t.B.far)view.dropFar(t.B.far)}t.B=null;t.base=0;far.tile(t.i,t.j,false)}
  const onsim=new Set();let furniture=true,simV=0;
  // ---------------------------------------------------------------- what to load next: nearest first, ahead of him before behind him
  const me={x:0,z:0,vx:0,vz:0,seen:false};let scan=0;
