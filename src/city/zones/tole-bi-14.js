@@ -65,12 +65,12 @@ export const fences=[...PALES.map(([a,b])=>({kind:5,h:1.25,P:line([a,21.6],[b,21
  {kind:5,h:3,P:line([188.4,24.2],[197.6,24.2],[197.6,29.8],[188.4,29.8],[188.4,24.2])},{kind:5,h:1,P:line([60.4,35.4],[60.4,30.2],[58.4,30.2])}];
 /** no railings at Nurmakov on any picture */
 export const noRails=[[-3850,715,-3745,765]];
-const paint=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[+((p[0]+q[0])/2).toFixed(2),+((p[1]+q[1])/2).toFixed(2),(q[0]-p[0])/l,(q[1]-p[1])/l,+l.toFixed(2),w,kind,...v?[v]:[]]};
+export const paint=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[+((p[0]+q[0])/2).toFixed(2),+((p[1]+q[1])/2).toFixed(2),(q[0]-p[0])/l,(q[1]-p[1])/l,+l.toFixed(2),w,kind,...v?[v]:[]]};
 /** the letter of the bus lane, read by those who ride west (g = -1) or east */
-const letter=(a,c,g)=>[paint([a,c],[a+3.4*g,c-.6],.22),paint([a,c],[a+3.4*g,c+.6],.22),paint([a+2.3*g,c-.4],[a+2.3*g,c+.4],.3)];
+export const letter=(a,c,g)=>[paint([a,c],[a+3.4*g,c-.6],.22),paint([a,c],[a+3.4*g,c+.6],.22),paint([a+2.3*g,c-.4],[a+2.3*g,c+.4],.3)];
 /** places that were mended, with a seam of tar round them, and cracks */
-const patch=(a,c,l,w,v)=>[paint([a-l/2,c],[a+l/2,c],w,2,v),...[-1,1].map(s=>paint([a-l/2,c+s*w/2],[a+l/2,c+s*w/2],.05,2,.8)),...[-1,1].map(s=>paint([a+s*l/2,c-w/2],[a+s*l/2,c+w/2],.06,2,.75))];
-const crack=P=>P.slice(1).map((p,i)=>paint(P[i],p,.045,2,.7));
+export const patch=(a,c,l,w,v)=>[paint([a-l/2,c],[a+l/2,c],w,2,v),...[-1,1].map(s=>paint([a-l/2,c+s*w/2],[a+l/2,c+s*w/2],.05,2,.8)),...[-1,1].map(s=>paint([a+s*l/2,c-w/2],[a+s*l/2,c+w/2],.06,2,.75))];
+export const crack=P=>P.slice(1).map((p,i)=>paint(P[i],p,.045,2,.7));
 export const marks=[...[[22,11.4,3.6,2.1,.32],[47,2.2,6.5,1.1,.42],[63,8.9,2.4,2.6,.3],[88,12.8,8,.9,.4],[101,.4,3.1,1.9,.36],[168,11.8,5.4,1.5,.38],[187,3.1,2.6,2.3,.3],[206,8.4,9.5,.8,.44],[224,.3,3.4,2.2,.34],[243,13.4,2.2,1.8,.42]].flatMap(p=>patch(...p)),
  ...[[[34,14.6],[34.6,11.9],[34,9],[35,6.2]],[[71,4.9],[74.4,5.2],[78,4.7],[82.5,5.3]],[[179,13.9],[179.7,10.8],[179.1,8]],[[215,4.4],[219,4.8],[223.6,4.2],[228,4.9]]].flatMap(crack),
  ...[[76,13.7],[183,14.1],[204,14.2]].flatMap(([a,c])=>letter(a,c,-1)),...[[92,-1.5],[34,-1.5],[219,-1.1]].flatMap(([a,c])=>letter(a,c,1))];
