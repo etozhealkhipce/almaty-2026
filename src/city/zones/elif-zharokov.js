@@ -18,7 +18,7 @@ export const houses=[
  // Gabdullin to Timiryazev: two roofs of blue tin, a small modern house in grey-green
  [-4260,3458,P4('#c9a98c')],[-4257,3504,P4('#b98f5c',{roof:'#2f55a0'})],[-4261,3545,P4('#cdbd9d',{roof:'#2f55a0'})],[-4255,3564,{lv:2,kind:4,k:5,sd:.4,wall:'#7f9088',h:7.4,shape:0}],
  // ---- the east side, Abay to Satpaev: the office of blue glass, long panels, plaster under a red roof
- [-4317,2260,{lv:7,kind:4,k:5,sd:.5,wall:'#4a86b4',h:23.2,shape:0}],[-4313,2331,L5('#b3a184')],[-4301,2430,P4('#cdb083',{roof:'#8a5048'})],[-4285,2472,L(4,'#c2b9a9',.6,{h:13.7,shape:0})],[-4306,2524,L5('#a89f87')],
+ [-4317,2260,{lv:7,kind:4,k:5,sd:.5,wall:'#4a86b4',h:30.8,shape:0}],[-4313,2331,L5('#b3a184')],[-4301,2430,P4('#cdb083',{roof:'#8a5048'})],[-4285,2472,L(4,'#c2b9a9',.6,{h:13.7,shape:0})],[-4306,2524,L5('#a89f87')],
  // Satpaev to Zhandosov: four houses of the fifties; the last two have three storeys, two on the map
  [-4287,2693,O2('#dcc88e')],[-4283,2741,O2('#cf7f4e')],[-4279,2792,P3('#dccb8c')],[-4275,2836,P3('#dccb8c')],
  // Zhandosov to Gabdullin: shell stone on a terracotta plinth, then end walls in yellow and ochre
@@ -93,7 +93,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{house}=tools(kit),p
  // ---- barrel awnings
  for(const[k,m,h,r,rise,d,col]of barrels){if(!on(k))continue;const w=wall(k),N=8,A=i=>{const a=Math.PI*i/N;return[m-Math.cos(a)*r,h+Math.sin(a)*rise]};for(let i=0;i<N;i++){const[a,b]=A(i),[c,e]=A(i+1),f=Math.hypot(c-a,e-b),n=[(b-e)/f,(c-a)/f];S.trim.quad(w.p(a,b,d),w.p(c,e,d),w.p(c,e,0),w.p(a,b,0),[w.tx*n[0],n[1],w.tz*n[0]],null,col);S.trim.quad(w.p(c,e,d),w.p(a,b,d),w.p(a,b,0),w.p(c,e,0),[-w.tx*n[0],-n[1],-w.tz*n[0]],null,col.map(t=>t*.5))}}
  // ---- the glass office: curtain glass, greenish in the two lower storeys, blue above
- for(const k of['e0','n0','s0'])if(on(k)){const w=wall(k),A={at:w.p,nx:w.n[0],nz:w.n[2],B:(m,u,h,o,l,hh,d,c)=>w.box(m,u,h,o,l,hh,d,c)},n=Math.round(w.L/2.2);k==='s0'?curtain(kit,A,w.L/2,5.6,w.L,2.8,n,1,[.055,.13,.125],STEEL):curtain(kit,A,w.L/2,4,w.L,6,n,2,[.055,.13,.125],STEEL);curtain(kit,A,w.L/2,15.1,w.L,15.8,n,5,[.045,.15,.25],STEEL)}
+ for(const k of['e0','n0','s0'])if(on(k)){const w=wall(k),A={at:w.p,nx:w.n[0],nz:w.n[2],B:(m,u,h,o,l,hh,d,c)=>w.box(m,u,h,o,l,hh,d,c)},n=Math.round(w.L/2.2);k==='s0'?curtain(kit,A,w.L/2,5.6,w.L,2.8,n,1,[.055,.13,.125],STEEL):curtain(kit,A,w.L/2,4,w.L,6,n,2,[.055,.13,.125],STEEL);curtain(kit,A,w.L/2,18.9,w.L,23.4,n,7,[.045,.15,.25],STEEL)}
  // ---- its round posts of pale stone before the lower storeys, a slab over them
  if(on('e0')){const w=wall('e0');for(const t of[1.2,7,12.8,18.6,24.4]){rod(S.trim,w.p(t,w.G-.1,1.5),w.p(t,7.2,1.5),.32,STONE);const q=w.p(t,0,1.5);post(q[0],q[2],.36)}w.box(S.met,w.L/2,7.4,.95,w.L,.5,1.9,SOOT,false)}
  // ---- the office of pinkish stone: two pillars, a slab with a blue board over the door
