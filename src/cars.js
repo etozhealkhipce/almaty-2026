@@ -148,9 +148,9 @@ export function createFleet(cars, n, { near = [17, 50], far = 330, detail = './c
     set(i, M) { m.set(M.elements, i * 16); }, color(i, c) { paint.setColorAt(i, c); }, look(i, k) { if (kind[i] !== k) { kind[i] = k; lod[i] = -1; } },
     extra(i, a, b, c, d) { X[i * 4] = a; X[i * 4 + 1] = b; X[i * 4 + 2] = c; X[i * 4 + 3] = d; },
     update(cam) { if (!asked && detail) { asked = true; full().catch(e => console.warn('cars: the near level did not load', e.message)); } cam.getWorldPosition(cp); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let any = false;
-      for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], d = Math.hypot(x - cp.x, z - cp.z); let l = d > far ? -1 : d < near[0] ? 0 : d < near[1] ? 1 : 2; if (l >= 0 && d > 28) { sp.center.set(x, m[o + 13] + (gy ? gy(x, z) : slope[0] * x + slope[1] * z) + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) l = -1; }
+      for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - cp.x, dz = z - cp.z, d = Math.sqrt(dx * dx + dz * dz); let l = d > far ? -1 : d < near[0] ? 0 : d < near[1] ? 1 : 2; if (l >= 0 && d > 28) { sp.center.set(x, m[o + 13] + (gy ? gy(x, z) : slope[0] * x + slope[1] * z) + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) l = -1; }
         const was = lod[i]; if (l < 0) { if (was !== -2) { for (const B of mesh) B.setVisibleAt(i, false); lod[i] = -2; } continue; } any = true;
         if (was !== l) { mesh.forEach((B, p) => { B.setGeometryIdAt(i, geoOf(kind[i], l, p)); if (was < 0) B.setVisibleAt(i, p < 3 || l < 2 || p === 4); else if (p === 3) B.setVisibleAt(i, l < 2); }); lod[i] = l; }
-        M4.fromArray(m, o); if (seat) { seat(M4.elements, 0); } for (const B of mesh) B.setMatrixAt(i, M4); }
+        M4.fromArray(m, o); if (seat) { seat(M4.elements, 0); } for (let k = 0; k < mesh.length; k++) mesh[k].setMatrixAt(i, M4); }
       tex.needsUpdate = true; for (const B of mesh) B.visible = any; } };
 }
