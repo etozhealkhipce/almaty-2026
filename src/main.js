@@ -44,6 +44,7 @@ await city.ready(from.x,from.z,{r:260,onprogress:k=>load(.7+.08*k)});await Promi
 const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from.x,from.z);await tick(.79);
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
 const spots=placeProps(W,at0);put(P.bench,spots.bench,{far:120});const binLod=put(P.bin,spots.bin,{far:90});put(P.trafficLight,spots.light);
+if(W.overheadEW?.length)put(P.trafficLight.overhead(),W.overheadEW,{near:240,far:240,radius:7});
 const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source,...(SMALL?{count:small.cars,people:small.people,detail:null}:LOW&&{count:40,people:56})});flat.add(tr.group);thin(tr.fleet.group);const pg=createPigeons(-52,2,SMALL?24:undefined);world.add(pg.group);
 // wet leaves: slippery, so they have to be seen
 const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,COL=['#b8862b','#9c5a1e','#c9a23c','#7d4a1c','#a8761f','#6f5a22'];
