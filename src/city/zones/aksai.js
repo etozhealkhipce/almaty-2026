@@ -1,0 +1,4 @@
+// Zone aksai: Tole bi on both sides of Sain, between the zones sayran and mikro. How to fill it: README.md here.
+export default {id:'aksai',box:[-9700,1500,-8200,2400],
+ // the pavements of Tole bi are grey asphalt, not red paving
+ paving:[{o:[-8836,1816],u:[-.95348,.30145],a:[2,440],b:[-60,60],band:[0,0]}],load:()=>import('./aksai.data.js')};

@@ -75,7 +75,7 @@ function joined(T,X,Z,ring){
   if(on(u+ox,v+oz)&&on(u-ox,v-oz)||[ax+bx,az+bz].some(q=>q<.02||q>TILE*2-.02)){K.add(k);inner.add(k)}}
  T.noKerb=K}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
-export function level(T,X,Z,D){redrawTile(T,X,Z);const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
+export function level(T,X,Z,D){if(T.strips?.length)for(const d of D)d.ways?.(T,X,Z);redrawTile(T,X,Z);const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(T.strips?.length) for(const [x,z,y,ground] of landings){
   const a=x-X,b=z-Z;if(a<0||a>TILE||b<0||b>TILE)continue;
   for(const {kind,cls,P} of T.strips)if(kind===0&&cls===7)for(const k of [0,P.length-3]){
