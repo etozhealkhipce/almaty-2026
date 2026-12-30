@@ -8,12 +8,13 @@ import {t,say3,lang,LANGS,streetName} from '../i18n.js';
 import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
 import {buildGarage} from './garage.js';
+import {createTouch} from './touch.js';
 const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q + W','вилли: ехать на заднем колесе, медленно подкручивая'],['Q','мэнуал: катиться на заднем колесе'],['Q + Пробел','баннихоп, выше обычного прыжка'],['A, D в прыжке','разворот на 180, из дуги баннихопом на 360'],['A, D задом','развернуться вперёд'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['R','вернуться на велосипед, если упал или застрял'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
 const GFX=[['phone','Телефон'],['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 /** the language changes: the whole interface is built again, the menu stays open */
-export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
+export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;const isTouch='ontouchstart' in window||navigator.maxTouchPoints>0;const touch=isTouch?createTouch(ctx):null;
  bus.on('app:note',e=>ui.say(t(e.text)));bus.on('toast',e=>ui.say(t(e.text)));bus.on('app:seen',e=>ui.say(nameOf(e.place),noteOf(e.place)));bus.on('key',e=>ui.key(e));let back=0;bus.on('drive:fakie',()=>{if(back++<3)ui.say(t('Катишься задом. A или D: развернуться'))});
- addEventListener('lang',()=>{const o=ui.shown;ui.close();ui.root.remove();ui=make(ctx,map);if(o)ui.open(o)});
+ addEventListener('lang',()=>{const o=ui.shown;ui.close();ui.root.remove();ui=make(ctx,map);if(o)ui.open(o);if(touch)touch.updateLabels()});
  return{update:dt=>ui.update(dt),get covers(){return ui.shown==='map'},open:v=>ui.open(v),get blocking(){return !!ui.shown},get paused(){return !!ui.shown}}}
 function make(ctx,map){
  const {app,bus}=ctx,S=app.state,root=h('div','ui',document.body),started=()=>document.body.classList.contains('go');
