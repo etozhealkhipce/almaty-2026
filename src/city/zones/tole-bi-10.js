@@ -123,7 +123,7 @@ export function draw(kit){
  canopy(place(272,21.3),{l:15,w:4.4,h:3.3,deep:.75,edge:CREAM,posts:[]});for(const[u,v]of[[-6.9,-1.8],[-2.4,-1.8],[2.4,-1.8],[6.9,-1.8],[-6.9,1.8],[-2.4,1.8],[2.4,1.8],[6.9,1.8]]){const q=place(272+u,21.3+v);if(q){q.B(S.trim,0,0,1.6,.62,3.5,.45,PIER,false);q.post(0,0,.36)}}
  for(const a of[275.2,277.6])planter(place(a,17),1.6,.8,.7,C('#4f5a4c'));
  for(const[a,b]of[[203.4,234.4],[242.6,261]])for(let k=0,n=Math.round((b-a)/7.6),d=(b-a)/n;k<n;k++)pipeRail(place(a+(k+.5)*d,15.3),d,[GREY,GREY.map(v=>v*.9)],1.05);
- raisedBoom(place(235.2,17.4,90),PALE,C('#b3261e'));
+ raisedBoom(place(235.2,15.4),PALE,C('#b3261e'),1);
  // ---- 110: white ribs from the ground to the roof, red-brown fields under the windows of every second row
  {const q=W('h110');if(q){const k=21,b=(q.L-.9)/k;for(let i=0;i<=k;i++)q.B(S.trim,.45+i*b,15.2,.13,.3,28,.26,RIB.map(v=>v*(.92+.1*h1(i,8))));for(let i=0;i<k;i+=2)for(let j=1;j<9;j++)q.B(S.trim,.45+(i+.5)*b,1.45+j*3.1,.06,b-.34,1,.12,RED.map(v=>v*(.85+.3*h1(i,j+10))))}}
  // ---- Sharipov 77A: a red-brown belt, a white balustrade before the attic storey
