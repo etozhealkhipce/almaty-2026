@@ -133,7 +133,7 @@ export function draw(kit){
  {const W=wall('arch');if(W){W.B(T.trim,W.L/2,4.2,.06,W.L,9.4,.12,GRANITE);W.B(T.trim,W.L/2,42.9,.08,W.L+.1,4,.16,CROWN);for(const[a,b]of[[.2,6.3],[17.1,22.5]]){W.B(T.trim,(a+b)/2,9.6,1.8,b-a+.5,1.5,3.6,C('#a37d70'));W.B(T.trim,(a+b)/2,10.5,1.85,b-a+.9,.35,4,C('#b08a7c'));W.B(T.gl,(a+b)/2,4.4,.16,b-a-.8,7,.06,[.05,.06,.065]);for(const t of[0,.5,1])W.B(T.trim,a+.45+(b-a-.9)*t,4.1,3,.9,9.4,.9,GRANITE)}}
   const G=wall('bay');if(G){curtain(kit,G,G.L/2,25,G.L-.1,40,5,13,BRONZE,[.17,.13,.08]);for(const g of[-1,1])G.B(T.trim,G.L/2+g*(G.L/2+.8),22.4,.1,1.6,46.4,1.9,MARBLE);archGable(kit,G,G.L/2,45.4,G.L+3.2,4.6,{o:.55,d:1.3,color:BRONZE,stone:MARBLE,rim:1.2});awning(kit,G,G.L/2,G.L,3.9,2.4,STEEL);showcase(kit,G,G.L/2,G.L-1,{bottom:.2,top:3.5,depth:.14})}
   for(const k of['archE','archW']){const e=wall(k);if(e){e.B(T.trim,e.L/2,42.9,.1,e.L,4,.2,CROWN);e.B(T.trim,e.L/2,4.2,.06,e.L,9.4,.12,C('#a58d7f'));for(let i=0;i<9;i++)e.B(T.gl,3.4+i*6.3,43,.22,2.2,1.5,.05,[.05,.06,.07]);for(let i=0;i<8;i++)e.B(T.gl,4.6+i*6.9,2.6,.14,4,3,.06,[.05,.06,.07])}}
-  for(const a of[247,249.6,252.2,261,264.4,267.4]){const q=place(a,52.9);if(q)q.post(0,0,.55)}}
+  for(const a of[246,248.3,250.5,262.2,264.8,267.4]){const q=place(a,52.9);if(q)q.post(0,0,.55)}}
  // ---- 157A: courses of pale stone, windows cut slantwise in pairs, laths under a steep eave of red sheets; dark boards over the shops
  {const W=wall('shop');if(W){mansard(kit,W,{eave:6.95,top:9.45,out:1.5,run:.12,color:REDTIN});
    for(const h of[4.75,5.2,5.65])W.B(T.trim,W.L/2,h,.02,W.L,.04,.06,C('#8f8168'));for(let i=0;i<92;i++)W.B(T.trim,.6+i*1.2,6.45,.1,.5,.85,.2,STONE.map(v=>v*(.6+.12*rnd(i,83))));
