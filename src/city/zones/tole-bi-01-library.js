@@ -1,7 +1,7 @@
 // Tole Bi 27, the children's library: what stands out of its walls. The windows themselves are drawn by the facade shader (style 1, seeds .96 to .99, see src/facade.js).
 // Looks: a photograph of 2008 on Wikimedia Commons (the gable to the street), the picture of the entrance on the site of the city libraries (2023), KartaView drives of 2022 and 2023.
 // deco 'gable' = the two-storey block with its gable to the street, 'wing' = the single-storey wing up to Dostyk. Called from src/buildings.js.
-const PALE = [.6, .575, .51], OLD = [.5, .475, .415], GRANITE = [.13, .05, .04], WOOD = [.2, .125, .08], IRON = [.09, .055, .055], FRAME = [.7, .69, .66];
+const PALE = [.6, .575, .51], OLD = [.5, .475, .415], GRANITE = [.075, .042, .036], WOOD = [.1, .062, .042], IRON = [.09, .055, .055], FRAME = [.7, .69, .66];
 const PAIR = .6, HALF = .42; // half the distance of the two windows of a pair, half the width of one: the same numbers as in the shader
 const at = (e, x, y, z) => [e.A[0] + e.t[0] * x + e.N[0] * z, y, e.A[1] + e.t[1] * x + e.N[1] * z];
 const dir = (e, a, y, n) => { const l = Math.hypot(a, y, n) || 1; return [(e.t[0] * a + e.N[0] * n) / l, y / l, (e.t[1] * a + e.N[1] * n) / l]; };
@@ -115,17 +115,17 @@ function entrance(e, m, { T, Mt, GL, roof, rc, B }) {
     const strip = (lo, hi, z, col) => face(T, e, [a[0], Math.max(0, a[1] + lo), z], [a[2], Math.max(0, a[3] + lo), z], [a[2], a[3] + hi, z], [a[0], a[1] + hi, z], [0, 0, 1], col), back = (lo, hi, z, col) => face(T, e, [a[2], a[3] + lo, z], [a[0], a[1] + lo, z], [a[0], a[1] + hi, z], [a[2], a[3] + hi, z], [0, 0, -1], col);
     strip(-2, .1, z - .02, GRANITE); strip(.05, .95, z, OLD); back(-.2, .95, z - .2, OLD);
     face(T, e, [a[0], a[1] + .95, z + .05], [a[2], a[3] + .95, z + .05], [a[2], a[3] + .95, z - .25], [a[0], a[1] + .95, z - .25], [0, 1, 0], PALE); strip(.83, .95, z + .05, PALE);
-    for (let q = .18; q < 1; q += .31) { const x = a[0] + (a[2] - a[0]) * q, y = a[1] + (a[3] - a[1]) * q; B(T, e, x, y + .46, z + .02, .5, .42, .05, PALE); }
+    for (let q = .18; q < 1; q += .31) { const x = a[0] + (a[2] - a[0]) * q, y = a[1] + (a[3] - a[1]) * q; const u = .24, v = (a[3] - a[1]) / (a[2] - a[0]) * u; face(T, e, [x - u, y + .27 - v, z + .015], [x + u, y + .27 + v, z + .015], [x + u, y + .69 + v, z + .015], [x - u, y + .69 - v, z + .015], [0, 0, 1], PALE); }
     for (const [x, y] of [[m + g * w, top], [m + g * (w + run), .16]]) { B(T, e, x, y / 2 + .56, z - .1, .42, y + 1.12, .42, OLD); B(T, e, x, y + 1.15, z - .1, .52, .1, .52, PALE); }
     B(Mt, e, m + g * (w - .12), (top + 5.05) / 2 + .5, z - .1, .09, 5.05 - top - 1, .09, FRAME);
   }
   B(T, e, m, top + .45, d - .1, 2 * w - .4, .9, .16, OLD); B(T, e, m, top + .95, d - .1, 2 * w - .4, .1, .28, PALE); for (let q = -2; q < 3; q++) B(T, e, m + q * .98, top + .46, d - .01, .5, .44, .05, PALE);
   // door: two leaves of dark wood in a light frame
-  B(T, e, m, top + 1.2, .05, 2.05, 2.4, .1, FRAME); for (const g of [-1, 1]) { B(T, e, m + g * .43, top + 1.08, .1, .82, 2.12, .06, WOOD); for (const y of [.55, 1.55]) B(T, e, m + g * .43, top + y, .14, .52, .72, .03, [.27, .17, .11]); B(Mt, e, m + g * .1, top + 1.05, .17, .04, .34, .05, [.45, .42, .35]); }
+  B(T, e, m, top + 1.2, .05, 2.05, 2.4, .1, FRAME); for (const g of [-1, 1]) { B(T, e, m + g * .43, top + 1.08, .1, .82, 2.12, .06, WOOD); for (const y of [.55, 1.55]) B(T, e, m + g * .43, top + y, .14, .52, .72, .03, [.135, .085, .058]); B(Mt, e, m + g * .1, top + 1.05, .17, .04, .34, .05, [.45, .42, .35]); }
   // canopy: planks in the gable, dark iron on top
-  const y = 5.05, h = 1.15, W = w + .55, D = d + .35; B(T, e, m, y + .04, D / 2, 2 * W - .3, .1, D, [.24, .15, .1]);
-  face(T, e, [m - W + .15, y + .06, D], [m + W - .15, y + .06, D], [m, y + h - .05, D], [m, y + h - .05, D], [0, 0, 1], [.25, .165, .115]);
-  for (let q = 0; q < 5; q++) { const v = .16 + q * .17, u = (W - .15) * (1 - v / h) * 2 - .1; if (u > .2) B(T, e, m, y + v, D + .01, u, .018, .02, [.15, .095, .065]); }
+  const y = 5.05, h = 1.15, W = w + .55, D = d + .35; B(T, e, m, y + .04, D / 2, 2 * W - .3, .1, D, [.15, .108, .08]);
+  face(T, e, [m - W + .15, y + .06, D], [m + W - .15, y + .06, D], [m, y + h - .05, D], [m, y + h - .05, D], [0, 0, 1], [.16, .118, .09]);
+  for (let q = 0; q < 5; q++) { const v = .16 + q * .17, u = (W - .15) * (1 - v / h) * 2 - .1; if (u > .2) B(T, e, m, y + v, D + .01, u, .018, .02, [.09, .066, .05]); }
   for (const g of [-1, 1]) { const p = [at(e, m + g * (W + .1), y, D + .12), at(e, m, y + h, D + .12), at(e, m, y + h, 0), at(e, m + g * (W + .1), y, 0)]; roof.tri(p[0], p[1], p[2], rc); roof.tri(p[0], p[2], p[3], rc); rake(T, e, m + g * (W + .1), y + .02, m, y + h + .02, .14, D, D + .13, IRON); }
 }
 

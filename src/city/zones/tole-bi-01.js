@@ -17,12 +17,12 @@ export const houses=[
  [-27.8,412.5,{kind:3,lv:5,h:16.85,k:0,sd:.5,wall:'#b3b198',shape:0,roof:'#878787'}],
  // north side, west to east: 31 institute (two storeys, pale blue-white, grey hip roof), 29 consulate, 27 library
  [-44.5,340.6,{kind:4,lv:2,h:8.4,k:1,sd:.98,wall:'#ccd4d8',shape:1,roof:'#9a9ea1'}],
- [40.7,349.6,{kind:4,lv:1,h:4.6,k:1,sd:.96,wall:'#d2c5aa',shape:1,roof:'#7d4640'}],
+ [40.7,349.6,{kind:4,lv:1,h:4.6,k:1,sd:.96,wall:'#d2c5aa',shape:1,roof:'#6a4744'}],
  // the low house in the yard behind 29: no photograph shows it, so plain pale plaster like its neighbours
  [5.5,315,{kind:4,lv:1,h:4.25,k:1,sd:.96,wall:'#cbc3b0',shape:1,roof:'#a9abab'}],
- [132,300,{kind:4,lv:1,h:6.5,k:1,sd:.99,wall:'#cdc3b0',shape:1,roof:'#5f4441',deco:'wing'}],
+ [132,300,{kind:4,lv:1,h:6.5,k:1,sd:.99,wall:'#cdc3b0',shape:1,roof:'#4f4240',deco:'wing'}],
  // the yard behind the consulate, from the air: a two-storey pale house under a dull red roof, a long low hall under a brown roof, low yellowish houses (their storeys are the map's)
- [35,303,{kind:4,lv:2,h:7.4,k:1,sd:.96,wall:'#d6cfc1',shape:1,roof:'#74403f'}],
+ [35,303,{kind:4,lv:2,h:7.4,k:1,sd:.96,wall:'#d6cfc1',shape:1,roof:'#604442'}],
  [-19,285,{kind:4,lv:1,h:4.25,k:8,sd:.35,wall:'#cfc8b8',shape:1,roof:'#5a4a42'}],
  [-3,256,{kind:4,lv:1,h:4.25,k:8,sd:.35,wall:'#cbbd97',shape:1,roof:'#5e3f3f'}],
  [15,250,{kind:4,lv:1,h:4.25,k:8,sd:.4,wall:'#c8b88c',shape:1,roof:'#5e3f3f'}],
@@ -34,6 +34,8 @@ const WING=[130.6,299.08,151.64,297.22,154.38,327.7,155.87,344.31,108.07,348.55,
 /** the paved way from the walk to the steps: middle of the front, along it and away from it */
 const C0=[95.755,340.825],AX=[.9961,-.0886],AN=[.0886,.9961],pt=(a,d)=>[C0[0]+AX[0]*a+AN[0]*d,C0[1]+AX[1]*a+AN[1]*d],ring=(a,b,c,d)=>[pt(a,c),pt(b,c),pt(b,d),pt(a,d)];
 const PATHS=[ring(-6.3,6.3,.05,4.6),ring(-2.4,2.4,4.6,14.8)];
+/** the wide way to the door of the institute, between the lawns (seen from the air) */
+const I0=[-37.63,350.16],IP=(a,d)=>[I0[0]+.9973*a+.0728*d,I0[1]-.0728*a+.9973*d];PATHS.push([IP(-2.7,.6),IP(2.7,.6),IP(2.7,18.4),IP(-2.7,18.4)]);
 /** the bus stop's sign on a concrete pole at the kerb: x, z, angle of the street */
 const SIGN=[128.2,356.3,.0886];
 /** closed fence of dark slate-grey ribbed sheet on a stone plinth before the consulate (gaps at the drive and at the wicket), open bars and before Tole Bi 40 (gap at the drive) */
