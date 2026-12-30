@@ -7,11 +7,11 @@ import {C,DARK,STEEL} from './republic-parts.js';import {curtain} from './opera-
 import {nine,door,board,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,turnSign,laths,kerbRing,noseSign,stoneWall,globe,column,tramTrack,wallText,signalPost,cameraArm,lowWall} from './street-kit.js';
 import {at,paint,patch,crack,letter} from './tole-bi-14.js';
 const U=[-.99519,.0977],WEST=264.4,EAST=84.4,NORTH=354.4,SOUTH=174.4;
-const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=P=>P.map(p=>at(...p));
+export const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=P=>P.map(p=>at(...p));
 /** 0…1 from a number, always the same */
-const rnd=(i,k=0)=>{const s=Math.sin(i*12.9898+k*78.233)*43758.5453;return s-Math.floor(s)};
+export const rnd=(i,k=0)=>{const s=Math.sin(i*12.9898+k*78.233)*43758.5453;return s-Math.floor(s)};
 /** an outline cut into pieces of 4.7 m: the plain style (4) puts garage doors on walls over 5 m. Windows are drawn below */
-const cutUp=P=>P.flatMap((p,i)=>{const q=P[(i+1)%P.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(l/4.7-.05);return Array.from({length:n},(_,k)=>at(p[0]+(q[0]-p[0])*k*4.7/l,p[1]+(q[1]-p[1])*k*4.7/l))}).flat(),ring=(a0,a1,c0,c1)=>cutUp([[a0,c0],[a1,c0],[a1,c1],[a0,c1]]);
+export const cutUp=P=>P.flatMap((p,i)=>{const q=P[(i+1)%P.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(l/4.7-.05);return Array.from({length:n},(_,k)=>at(p[0]+(q[0]-p[0])*k*4.7/l,p[1]+(q[1]-p[1])*k*4.7/l))}).flat(),ring=(a0,a1,c0,c1)=>cutUp([[a0,c0],[a1,c0],[a1,c1],[a0,c1]]);
 
 // ---------------------------------------------------------------- houses
 const SIDING='#c9c4b6',plain=o=>({kind:4,k:4,sd:.5,lv:1,shape:0,...o}),ONE='tole-bi-17 2',STONEWALL='#8d7d69';
@@ -39,7 +39,7 @@ export const wide=[[[1030.4,-2.6],[1106,-2.6],[1103,-8.4],[1033.4,-8.4]],[[1120.
  [[1190,19],[1262.4,19],[1261.4,21.9],[1191.5,21.9]],[[1283,19],[1428,19],[1425.5,21.7],[1285.5,21.7]],[[1140.2,5.4],[1147.8,5.4],[1147.8,11.4],[1140.2,11.4]]].map(line);
 /** the old bed of the tram between the two ways: a gap to turn at a = 1144, a small island in the mouth of Gagarin */
 const ISLES=[[[1023.4,3.9],[1139.6,3.9],[1140.1,4.6],[1140.1,9.6],[1139.4,10.3],[1023.4,10.3]],[[1147.9,4.6],[1148.5,3.9],[1201.6,3.9],[1203.2,5.2],[1203.2,8.8],[1201.6,10.3],[1148.5,10.3],[1147.9,9.6]],
- [[1221.6,5],[1222.8,4],[1242.4,4],[1238.4,7.3],[1233.6,9],[1224,9.3],[1221.6,8]],[[1251.4,6],[1253.2,4.2],[1428,4.2],[1428,10.4],[1253.4,10.4],[1251.4,8.6]]];
+ [[1221.6,5],[1222.8,4],[1242.4,4],[1238.4,7.3],[1233.6,9],[1224,9.3],[1221.6,8]],/* goes on in tole-bi-18.js to the gap at 1549 */[[1251.4,6],[1253.2,4.2],[1547.6,4.2],[1548.6,5.4],[1548.6,9.4],[1547.6,10.4],[1253.4,10.4],[1251.4,8.6]]];
 /** only what lies over the asphalt; the strip of the map between them is paved by inlay, so that no grass grows through */
 export const ground=[...[[1023.3,1139.6,3.9,6.9],[1148.4,1201.7,3.9,7],[1253.2,1428,4.2,8.3]].map(q=>[2,strip(...q)]),[2,line(ISLES[2])]];
 export const asphalt=[strip(1204,1246,4.4,11.4)];
@@ -91,14 +91,14 @@ export const marks=[...[[1041,1.4,5.6,1.2,.36],[1066,13,4.2,1.8,.3],[1078,-2.8,3
  ...[[1171,16.1],[1171,13]].flatMap(([a,c])=>[paint([a-2.4,c],[a+1.2,c],.16),paint([a+.6,c-.45],[a+2.4,c],.16),paint([a+.6,c+.45],[a+2.4,c],.16)])];
 
 // ---------------------------------------------------------------- the picture
-const onWall=(p,l,r)=>[...at(...p),...at(...l),...at(...r)];
+export const onWall=(p,l,r)=>[...at(...p),...at(...l),...at(...r)];
 /** walls that carry something, from left to right as seen from outside */
 const WALL={rc:onWall([1177,-36],[1159.9,-26],[1193.9,-26]),rcW:onWall([1177,-36],[1193.9,-26],[1193.9,-46.4]),rcE:onWall([1177,-36],[1159.9,-46.4],[1159.9,-26]),ann:onWall([1142,-38],[1123.4,-30.2],[1160.2,-30.2]),
  tf:onWall([1175,-24.6],[1159.4,-23],[1196.4,-23]),tw:onWall([1175,-24.6],[1196.4,-23],[1196.4,-26.2]),te:onWall([1175,-24.6],[1159.4,-26.2],[1159.4,-23]),af:onWall([1145,-29],[1130.6,-27.4],[1159.6,-27.4]),ae:onWall([1145,-29],[1130.6,-30.4],[1130.6,-27.4]),
  cf:onWall([1280,-21],[1262,-15.7],[1297.8,-15.7]),cw:onWall([1280,-21],[1297.8,-15.7],[1297.8,-27]),ce:onWall([1280,-21],[1262,-27],[1262,-15.7]),cb:onWall([1280,-21],[1297.8,-27],[1262,-27]),
  so:onWall([1328,-37],[1320.9,-26.3],[1334.8,-26.1]),h192:onWall([1068,-36],[1034.4,-31.2],[1102.8,-28.6]),h206:onWall([1387,-36],[1352.2,-28.8],[1420.9,-28.4])};
 const PALE=C(SIDING),GROOVE=C('#9d988b'),BROWN=C('#3b2a22'),BRONZE=[.085,.055,.045],SMOKE=[.06,.075,.085],STONE=C('#77736c'),POST=C('#7d5c4c'),RAIL=[.42,.43,.43],TIN=C('#96423a'),WOOD=C('#4a3226'),ORANGE=C('#b04a1c'),CONCRETE=C('#b9b5aa'),RED=C('#a3161a');
-const conditioner=(S,W,u,h)=>{W.B(S.met,u,h,.24,.86,.58,.34,[.6,.6,.57]);W.B(S.met,u-.12,h,.42,.44,.44,.02,[.2,.2,.2])};
+export const conditioner=(S,W,u,h)=>{W.B(S.met,u,h,.24,.86,.58,.34,[.6,.6,.57]);W.B(S.met,u-.12,h,.42,.44,.44,.02,[.2,.2,.2])};
 /** boards of metal siding from h0 to h1 */
 const siding=(S,W,u,l,h0,h1,d=.12)=>{W.B(S.trim,u,(h0+h1)/2,d/2,l,h1-h0,d,PALE);for(let h=h0+.5;h<h1-.1;h+=.5)W.B(S.trim,u,h,d+.004,l,.035,.012,GROOVE)};
 /** a terrace: rough stone, a rail of four tubes between posts with a ball on top. gap = [u0,u1] left open for the steps */
