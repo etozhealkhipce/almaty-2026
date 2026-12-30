@@ -134,6 +134,6 @@ export function applySites(T,i,j,size=512){const X=i*size,Z=j*size,L=sitesIn(X-1
 
 /** the same for the hand-made centre (world.json, already cut to its rectangle R): trees, bushes and lamps make room; the houses go in dropHouses (src/city/centre.js) */
 export function centreSites(W,R){const L=sitesIn(R.x0,R.z0,R.x1,R.z1).filter(s=>s.x>R.x0&&s.x<R.x1&&s.z>R.z0&&s.z<R.z1),out=p=>!L.some(s=>[...(s.solid||[]),...(s.clear||[])].some(r=>inside(p[0],p[1],r)));
- return{...W,trees:W.trees.filter(out).concat(L.flatMap(s=>s.plant||[])),shrubs:(W.shrubs||[]).filter(out),lamps:W.lamps.filter(out),walls:L.flatMap(s=>(s.boxes||[]).map(([ax,az,bx,bz,w=.4])=>({x:(ax+bx)/2,z:(az+bz)/2,ry:-Math.atan2(bz-az,bx-ax),hl:Math.hypot(bx-ax,bz-az)/2,hw:w}))),drops:L.flatMap(s=>s.drop||[])}}
+ return{...W,trees:W.trees.filter(out).concat(L.flatMap(s=>s.plant||[])),shrubs:(W.shrubs||[]).filter(out),lamps:W.lamps.filter(out),walls:(W.walls||[]).concat(L.flatMap(s=>(s.boxes||[]).map(([ax,az,bx,bz,w=.4])=>({x:(ax+bx)/2,z:(az+bz)/2,ry:-Math.atan2(bz-az,bx-ax),hl:Math.hypot(bx-ax,bz-az)/2,hw:w})))),drops:L.flatMap(s=>s.drop||[])}}
 /** lamps of the landmarks in a box: put(x, z, angle, tall) */
 export function lampsIn(x0,z0,x1,z1,put){for(const s of SITES)for(const p of s.lamps||[])if(p[0]>x0&&p[0]<x1&&p[1]>z0&&p[1]<z1)put(p[0],p[1],0,false)}
