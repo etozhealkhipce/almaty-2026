@@ -100,7 +100,10 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    {const on=base==='ride'&&!p.fakie&&!p.spun,v=Math.max(4,sp),go=clamp(sp/5,0,1),air=p.air>.3?.3:1;glide(gs,on?clamp((p.wish||0)*.19+9.81*Math.tan(clamp(p.bank||0,-.9,.9))/v*.38,-.5,.5)*go*air:0,RIDE.gaze,dt);
     const sx=-Math.sin(p.a),sz=-Math.cos(p.a);glide(ss,base==='ride'&&!(p.air>.3)?clamp((gy(p.x+sx*9,p.z+sz*9)-gy(p.x-sx*3,p.z-sz*3))/12,-.2,.2)*go:rag||base==='foot'?0:ss[0],RIDE.slope,dt)}fov=glide(fs,wantFov,slow?6:RIDE.fov,dt);
    const ph=rag?clamp(pitch+.1,-.1,1):clamp(pitch+.12+level*.025-.045*fast-.05*fly,-.3,1.25);
-   const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-.16*fast+ss[0]*1.3/* lower down a hill, higher up one */;
+   // On steep descents the boom trails over higher ground. Lift above the parapets
+   // to show the turn at the foot of the ramp, using the already smoothed grade.
+   const ramp=ss[0]<-.05?Math.min((-ss[0]-.05)*6.5,.75)*Math.max(0,Math.cos(ya-yaw)):0;
+   const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-.16*fast+ss[0]*1.3+ramp;
    // ---- where is there room? a wall right behind sends the camera round to his side
    if(!fp&&(think-=dt)<=0){think=.08;const need=Math.min(2.1,max*.8);let best=-1,bd=0;
     for(let i=0;i<DODGE.length&&best<need;i++){const f=room(tx,tz,ya+DODGE[i],max,hidden>.6)+(Math.abs(DODGE[i]-wantD)<.01?.3:0);if(f>best){best=f;bd=DODGE[i]}}
