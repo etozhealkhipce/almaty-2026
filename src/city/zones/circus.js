@@ -1,2 +1,6 @@
 // Zone circus: Abai: the circus, the Auezov theatre, Almaty Towers. How to fill it: README.md here.
-export default {id:'circus',box:[-3600,620,-1700,3000],load:()=>import('./circus.data.js')};
+export default {id:'circus',box:[-3600,620,-1700,3000],
+ // Tole bi, Sharipov to Muratbaev: three lanes each way with the bus lane at the kerb, the map had two. The way to the west, then the way to the east
+ redraw:[{w:9,lanes:3,street:59,L:[[[-2507.76,609.05],[-2522.39,610.49],[-2765.4,633.51],[-2779.87,635.63],[-2794.91,636.96]],
+  [[-2794.15,644.92],[-2779.11,643.6],[-2764.55,642.47],[-2521.54,619.45],[-2506.86,617.5]]]}],
+ load:()=>import('./circus.data.js')};
