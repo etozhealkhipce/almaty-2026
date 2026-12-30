@@ -19,7 +19,8 @@ export function createTraffic(W,cars,blocked,at,o={}){at??=(x,z)=>blocked(x,z)?0
  const people=createPeople(W,at,sim,{solids:pk,count:o.people});G.add(people.group);
  const props=createProps(),sg=[];for(const p of sim.extra)for(let k=0;k<4;k++){const a=-.088+k*Math.PI/2+Math.PI/4;for(let d=5;d<22;d+=.7){const x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d,s=at(x,z);if(s!==1&&s!==4){sg.push([x,z,-.088+k*Math.PI/2]);break}}}
  const lights=sg.length?instanced(props.trafficLight,sg,W.slope,{seat:W.seat,gy:W.gy}):null;if(lights)G.add(lights.group);
- const stops=instanced(props.busStop,(W.busStops||[]).map(b=>[b[0],b[1],Math.atan2(-b[3],b[2])]),W.slope,{far:260,seat:W.seat,gy:W.gy});G.add(stops.group);
+ const stops=instanced(props.busStop,(W.busStops||[]).map(b=>[b[0],b[1],Math.atan2(-b[3],b[2])]),W.slope,{far:260,seat:W.seat,gy:W.gy});
+ stops.k=W.busStops?.map(b=>b[4]);G.add(stops.group);
  return{group:G,sim,people,cars,fleet,moving:mv,parked:pk,phase:sim.phase,update(dt,me){sim.update(dt,me,people.list);people.update(dt,me);clock=sim.T;for(let i=0;i<mv.length;i++)set(mv[i]);for(const c of sim.rocking)set(c);for(let i=0;i<pk.length;i++){const c=pk[i];if(c.still){c.still=false;set(c)}}for(const s of signals)s.on.value.set(lampsOf(s.ew,clock))},cull(c){fleet.update(c);people.cull(c);stops.update(c);lights?.update(c)}}}
 /** static props; a list is split between variants of the prop: street light or park lamp, signal heads by direction */
 export function instanced(parts,list,slope,o){

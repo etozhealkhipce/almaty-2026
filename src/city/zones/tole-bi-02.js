@@ -2,7 +2,7 @@
 // KartaView 6543113, 6312809, 6349993, 6312985 and 7764281 (2022–23), Commons aerial from Pushkin (2023).
 import { O, SHOP } from './kit.js';
 import { stalin, modern, shutters, door, fence } from './street-kit.js';
-import { layPath } from '../../square/streets.js';
+import { layPath, stopPad } from '../../square/streets.js';
 
 const looks=new Map([
  // The pink house and the two-storey university dormitory (university report for 2023).
@@ -54,10 +54,10 @@ export function centreFix(W){
  }
  for(const p of paths)W=layPath(W,p);
  // The original shelter sits on the ditch. Keep the line of travel behind its kerb clear.
- const busStops=W.busStops.map(b=>b[0]===-348.21?[-348,420.05,...b.slice(2)]:b);
+ W=stopPad(W,-348.21,-348,418.65,2.25,5.75);
  const sign=[-344.9,418.1,Math.PI+.09];
  const lamps=W.lamps.map(l=>l[0]===-115.83?[-119.5,395.05,...l.slice(2)]:l[0]===-148.93?[-154.2,381.3,...l.slice(2)]:l);
- return {...W,buildings,shops,busStops,lamps,trees:W.trees.concat(trees.map(t=>[...t,0])),
+ return {...W,buildings,shops,lamps,trees:W.trees.concat(trees.map(t=>[...t,0])),
   fences:W.fences.concat([garden.P.flat()]),sheets:[...W.sheets,garden.P.flat()],
   busSigns:[...W.busSigns,sign],streetPosts:[...W.streetPosts,[sign[0],sign[1],.18]]};
 }
