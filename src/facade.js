@@ -19,9 +19,9 @@ const FACADE=`
  else if(k==10){ww=alt<1.5?2.05:1.45;wh=1.55;}else if(k==11){ww=alt<.5?2.2:1.7;wh=min(1.95,fh-1.);sill=.5;if(rule&&h1s<.65){ww-=.25;wh=1.5;sill=.85;}}else if(k==12){ww=bw+.02;wh=min(1.75,fh-1.3);sill=.9;}else if(k==13){ww=1.2;wh=min(1.45,fh-1.1);sill=.62;}
  if(stair){ww=1.25;wh=1.15;sill=.95;}
  ww=min(ww,k==12?bw+.02:bw-.3);
- /* described by hand, seeds .96 to .99: old plaster with stains; .98 round windows only upstairs and in the middle, .99 in pairs (Tole Bi 27, src/city/zones/tole-bi-01-library.js) */bool aged=k==1&&!rule&&sd>.955,pr=aged&&sd>.985,mid=pr&&st0>1.5&&id.y>.5&&L>20.&&L<30.&&abs(ix-(nb-1.)*.5)<.25;
+ /* described by hand, seeds .96 to .99: old plaster with stains; .97 round windows only on the ground floor, .98 only upstairs and in the middle, .99 in pairs (Tole Bi 27, src/city/zones/tole-bi-01-library.js) */bool aged=k==1&&!rule&&sd>.955,pr=aged&&sd>.985,mid=pr&&st0>1.5&&id.y>.5&&L>20.&&L<30.&&abs(ix-(nb-1.)*.5)<.25;
  if(pr){ww=mid?1.7:.84;if(st0>1.5){wh=id.y<.5?2.1:2.5;sill=id.y<.5?1.5:.9;}else{wh=min(2.7,fh-2.3);sill=1.95;}}
- bool arch=(k==1&&(aged&&st0>1.5?id.y>.5&&(pr||abs(ix-(nb-1.)*.5)<3.6):id.y<.5)&&sd>.62&&(!aged||sd>.97))||k==9;
+ bool low=aged&&sd>.965&&sd<.975;bool arch=(k==1&&(aged&&!low&&st0>1.5?id.y>.5&&(pr||abs(ix-(nb-1.)*.5)<3.6):id.y<.5)&&sd>.62&&(!aged||low||sd>.975))||k==9;
  vec2 px=fwidth(vF.xy)+1e-4;float aa=max(px.x,px.y),fade=smoothstep(1.,.28,aa);
  vec2 c=vec2(f.x-bw*.5,f.y-sill-wh*.5);if(pr&&!mid)c.x=abs(c.x)-.6;vec2 hs=vec2(ww,wh)*.5;
  vec2 par=clamp(vVT.xy/max(.25,vVT.z),-1.6,1.6)*(k==5?.03:k==12?.24:.17);
