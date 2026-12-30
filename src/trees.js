@@ -664,5 +664,8 @@ export async function createTrees(list, opts = {}) {
   }
   /** leaves out of another picture in the light and the wind of these trees: a material for each level, one for the shadow, one for a BatchedMesh */
   const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => edgeless(leafMaterial(map, u, v))), depth: depthMaterial(map, { uTime }), batch: batched(leafMaterial(map, u, null)) }; };
-  return { group, update, stats, atlas, leaves };
+  /** what src/tree-pictures.js photographs: every shape except the bushes, all its leaves and the wood of level 1, and the material the pictures are lit with */
+  const pictures = () => ({ atlas, uTime, light: leafMaterial(null, { uTime, uEye, uTurn: { value: 0 }, uThin: { value: 0 } }, new THREE.Vector4(mid, mid + band * 2, 1e6, 2e6)),
+    forms: protos.filter(p => p.kind !== 'shrub').map(p => { const K = KINDS[p.kind]; return { leaf: p.lods[0].leaf, bark: p.lods[1].bark, map: barks[K.bark].map, thin: K.thin, turn: K.turn, wash: K.bark ? 0 : 1 }; }) });
+  return { group, update, stats, atlas, leaves, pictures };
 }
