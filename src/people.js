@@ -35,7 +35,11 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
    if(q<.13){p.style=1;p.sp=.85+Q()*.22}else if(q<.25){p.style=2;p.sp=.68+Q()*.2}else if(q<.39){p.style=3;p.sp=1.6+Q()*.32}else if(q<.6)p.sp=.86+Q()*.2;else p.sp=1.18+Q()*.42}}
  // a number of his own, 0…1, for small habits
  const own=(p,k)=>{const v=Math.sin(p.i*12.99+k*78.2)*43758.5;return v-Math.floor(v)};
- const goal=(c,x,z,on)=>{for(let k=0;k<25;k++){const a=on===undefined?R()*6.283:on+(R()-.5)*2.6,r=35+R()*85,e=cell(x+Math.cos(a)*r,z+Math.sin(a)*r);if(good(e)&&comp[e]===comp[c])return e}return -1};
+ // Prefer the Arbat paving and the Green Bazaar frontage over side streets, and sidewalks over yard drives.
+ // Bias both ends of a walk, not the pool size: no extra path searches or people popping out at a boundary.
+ const busy=(x,z,pad)=>x>-1022-pad&&x<-614+pad&&Math.abs(z+320.9+.1024*(x+1013.6))<21+pad||x>65-pad&&x<226+pad&&Math.abs(z+427+.1*(x-146))<24+pad;
+ const prefer=(c,near)=>near&&busy(X(c),Z(c),0)||(!yard[c]&&!near)||R()<(yard[c]?.12:.22);
+ const goal=(c,x,z,on)=>{const near=busy(x,z,100);let fallback=-1;for(let k=0;k<25;k++){const a=on===undefined?R()*6.283:on+(R()-.5)*2.6,r=35+R()*85,e=cell(x+Math.cos(a)*r,z+Math.sin(a)*r);if(good(e)&&comp[e]===comp[c]){if(prefer(e,near))return e;fallback=e}}return fallback};
  // after stepping aside on to the grass the way starts at the nearest path
  const snap=c=>{if(c<0||cost[c])return c;for(let r=1;r<5;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const e=c+b*w+a;if(e>=0&&e<N&&cost[e])return e}return -1};
  const route=(p,lim)=>{const c=snap(cell(p.x,p.z));if(c<0||!cost[c])return false;const g=goal(c,p.x,p.z);if(g<0)return false;const q=path(c,g,lim);if(!q||q.length<8)return false;p.P=pull(q);p.k=1;p.off=(R()-.35)*.45;return true};
@@ -58,7 +62,10 @@ const clearOf=(p,fx,fz,s)=>free(p.x-fz*s*.4,p.z+fx*s*.4)&&free(p.x-fz*s*.8,p.z+f
   if(!p.ds){p.ds=Math.abs(lat)>.15?Math.sign(lat):p.side;const ok=s=>clearOf(p,fx,fz,s);if(!ok(p.ds)&&ok(-p.ds)&&Math.abs(lat)<.7)p.ds=-p.ds}
   else if(lat*p.ds<-.25&&clearOf(p,fx,fz,-p.ds))p.ds=-p.ds;/* the bicycle has turned to his other side */
   const need=room-lat*p.ds;if(need<=0)return null;const t=Math.max(.2,al/Math.max(mv,.5)-.25),v=Math.max(t>1.2?.45:.7,Math.min(Math.abs(me.v||0)<1.6?.8:2.7,need/t));return[-fz*p.ds*v,fx*p.ds*v]};
- let budget=0,beat=0,most=0;/* 0 = the small map: as many tries as it takes */const spawn=(p,f,min,max)=>{let ways=0;for(let k=0;k<(most?30:12)&&(!most||ways<most);k++){const a=R()*6.283,r=min+R()*(max-min),x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r,c=cell(x,z);if(!good(c))continue;p.x=X(c);p.z=Z(c);p.hx=p.hz=undefined;ways++;if(!route(p,most?6000:undefined))continue;p.live=true;p.id=++uid;p.v=p.vs=p.sp;p.S=strideAt(p.sp);p.fade=0;p.road=false;p.idle=0;p.mv=null;p.plan=p.then=p.wait=p.hold=p.st=p.w=p.ds=p.ex=p.ez=p.back=p.hear=p.stun=p.fl=p.fv=p.fh=p.alert=0;const e=p.P[1];p.a=Math.atan2(-(X(e)-p.x),-(Z(e)-p.z));return true}return false};
+ let budget=0,beat=0,most=0;/* 0 = the small map: as many tries as it takes */const spawn=(p,f,min,max)=>{const near=busy(f.x,f.z,max);let ways=0,skips=0;for(let k=0;k<(most?30:12)&&(!most||ways<most);k++){const a=R()*6.283,r=min+R()*(max-min),x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r,c=cell(x,z);if(!good(c))continue;
+  // At startup spread the extra foot traffic down the street, away from the expensive close-up ring.
+  if(skips<4&&(!prefer(c,near)||r<40&&busy(f.x,f.z,20)&&R()<.45)){skips++;continue}
+  p.x=X(c);p.z=Z(c);p.hx=p.hz=undefined;ways++;if(!route(p,most?6000:undefined))continue;p.live=true;p.id=++uid;p.v=p.vs=p.sp;p.S=strideAt(p.sp);p.fade=0;p.road=false;p.idle=0;p.mv=null;p.plan=p.then=p.wait=p.hold=p.st=p.w=p.ds=p.ex=p.ez=p.back=p.hear=p.stun=p.fl=p.fv=p.fh=p.alert=0;const e=p.P[1];p.a=Math.atan2(-(X(e)-p.x),-(Z(e)-p.z));return true}return false};
  /** one step over the ground: on what can be walked on, along the edge if the straight way is shut; from the grass over grass too. shut = not on to a crossing */
  const can=(x,z,here,shut)=>{const c=cell(x,z);return c>=0&&(cost[c]||open[c]&&here>=0&&!cost[here])&&!(shut&&zeb[c])};
  const mover=shut=>(p,dx,dz)=>{const here=cell(p.x,p.z),s=shut&&!(here>=0&&zeb[here]);if(can(p.x+dx,p.z+dz,here,s)){p.x+=dx;p.z+=dz;return 1}const w=Math.abs(dx)>Math.abs(dz);if(w&&can(p.x+dx,p.z,here,s)){p.x+=dx;return 2}if(can(p.x,p.z+dz,here,s)){p.z+=dz;return 3}if(!w&&can(p.x+dx,p.z,here,s)){p.x+=dx;return 2}return 0},move=mover(false),kerb=mover(true);
