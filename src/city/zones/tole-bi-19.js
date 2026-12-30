@@ -91,7 +91,8 @@ export const trees=TREES.map(([a,c,...o])=>[...at(a,c),...o]);
 /** lamps with two arms between the two ways, as their feet stand on the satellite */
 const POLES=[[1866.2,10.6],[1908.4,10.9],[1952,11.1],[1999.4,11.6],[2051.4,11.9],[2092.4,12],[2128.4,12.1],[2160.8,12.2],[2203.8,12.3]];
 export const median=[{x0:-5866,x1:-5510,a:1.665,at:POLES.map(p=>at(...p))}];
-export const boards=[board(at(...BOARD),WEST+.6,3,1)];
+export const boards=[board(at(...BOARD),WEST+.6,3,1),board(at(1886,26.4),WEST+.6,5,1),board(at(2140,-10.6),EAST+.6,0,1),board(at(2026.8,25.2),WEST+.6,6,1)];
+export const wires=[{P:[...at(1868,8.3),...at(2212,8.3)],w:11.4}];
 export const things=[bin(at(1903.4,22.9),SOUTH),bin(at(1880.6,-7.4),NORTH),bin(at(1941.4,-7.6),NORTH),bin(at(2109.4,28.4),SOUTH),bin(at(2170,-4.2),NORTH),bench(at(1874.2,-9.6),NORTH),bench(at(1878.4,-9.6),NORTH,'bench_iron'),bench(at(2079.4,33),SOUTH),bench(at(2147.6,33.1),SOUTH,'bench_iron'),
  ...[2055.4,2057.8,2060.2].map(a=>[...at(a,-5.7),NORTH,'rack']),[...at(2207.4,25.2),SOUTH,'cabinet'],[...at(2035.2,24.8),SOUTH,'cabinet'],[...at(2206.6,-5.2),NORTH,'cabinet_wide']];
 export const cars=[];{const put=(a,c,ux,uz,i,k)=>{const q=rnd(i,k),w=(q-.5)*.07,x=ux*U[0]-uz*U[1],z=ux*U[1]+uz*U[0];cars.push([...at(a+(q-.5)*.3,c+(q-.5)*.5),x-z*w,z+x*w])};

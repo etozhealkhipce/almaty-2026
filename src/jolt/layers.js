@@ -62,9 +62,17 @@ function packDecks(T, size) {
   const tri = (a, b, c, s) => { const n = P.y.length; P.tri(a[0], a[2], b[0], b[2], c[0], c[2], n); if (P.y.length > n) { v.push(a[1], b[1], c[1]); stone.push(s); } }, quad = (a, b, c, d, s) => { tri(a, b, c, s); tri(a, c, d, s * 2); };
   const forks = deckForks(T.strips), on = (u, w, t) => t === 0 ? u : t === 1 ? w : u.map((c, i) => c + (w[i] - c) * t);
   for (const [si, s] of T.strips.entries()) {
-    const p = s.P, n = p.length / 3, h = s.w / 2, A = [], B = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 1] - p[a * 3 + 1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; const x = p[i * 3], z = p[i * 3 + 1], y = p[i * 3 + 2] + STRIP, q = (s.T?.[i] || 0) * h; A.push([x - uz * h, y + q, z + ux * h]); B.push([x + uz * h, y - q, z - ux * h]); }
+    const p = s.P, n = p.length / 3, h = s.w / 2, A = [], B = [];
+    for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 1] - p[a * 3 + 1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; const x = p[i * 3], z = p[i * 3 + 1], y = p[i * 3 + 2] + STRIP, q = (s.T?.[i] || 0) * h; A.push([x - uz * h, y + q, z + ux * h]); B.push([x + uz * h, y - q, z - ux * h]); }
     for (let i = 0; i + 1 < n; i++) { const a = A[i], b = A[i + 1], c = B[i + 1], d = B[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < .02) continue; quad(a, b, c, d, 0); if (s.kind > 1 || s.open) continue; const tx = (b[0] - a[0]) / L, tz = (b[2] - a[2]) / L; 
       for (const [p, r, g, side] of [[a, b, .3, 0], [d, c, -.3, 1]]) for (const [t0, t1, open] of spans(forks[si][i]?.[side])) if (!open) { const u = on(p, r, t0), w = on(p, r, t1); quad(u, w, [w[0] - tz * g, w[1], w[2] + tx * g], [u[0] - tz * g, u[1], u[2] + tx * g], 1); } }
+    // a strip that ends at the border of the tile goes on a little under its neighbour: a bend right at the border leaves a wedge open at the edge of the road, where a wheel falls through
+    if (s.kind < 2 && n > 1) {
+      const border = (a, b) => a[0] < .02 || a[0] > size - .02 || a[2] < .02 || a[2] > size - .02, ext = 2.5;
+      const tip = (a, b) => { const dx = a[0] - b[0], dz = a[2] - b[2], l = Math.hypot(dx, dz) || 1; return [a[0] + dx / l * ext, a[1], a[2] + dz / l * ext]; };
+      if (border(A[0], B[0])) { const a = A[0], b = B[0], ea = tip(a, A[1]), eb = tip(b, B[1]); quad(ea, a, b, eb, 0); }
+      if (border(A.at(-1), B.at(-1))) { const a = A.at(-1), b = B.at(-1), ea = tip(a, A.at(-2)), eb = tip(b, B.at(-2)); quad(a, ea, eb, b, 0); }
+    }
   }
   return { ...P.done(0, 0, size, size), v: new Float32Array(v), stone: new Uint8Array(stone) };
 }
