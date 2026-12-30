@@ -341,6 +341,29 @@ export function stoneRail(q,l,{stone=C('#4c4a47'),foot=.55,h=1.9}={}){
  q.B(S.trim,0,0,foot+.03,l,.08,.5,stone.map(v=>v*1.25));for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2,.07,h-foot+.1,.07,black,false);
  for(const y of[foot+.16,h-.12])q.rod(S.met,[-l/2,0,y],[l/2,0,y],.02,black);for(let u=-l/2+.14;u<l/2;u+=.15)q.rod(S.met,[u,0,foot+.06],[u,0,h],.011,black);
 }
+/** Filling station, as on Zhandosov: a level canopy, two pump islands and four supports. */
+export function fillingStation(q,{length=22,width=9,color=C('#2968a3')}={}){
+ if(!q)return;const m=q.S.met,light=[.56,.57,.55],steel=[.25,.25,.24];
+ q.B(m,0,0,5.08,length,.36,width,light);q.B(m,0,0,5.53,length+.08,.62,width+.08,color);
+ for(const u of[-length*.31,length*.31]){
+  for(const v of[-width*.3,width*.3]){q.B(m,u,v,2.25,.48,5.4,.48,light,false);q.post(u,v,.32)}
+  q.B(m,u,0,-.05,2.6,.68,1.2,steel,false);q.B(m,u,0,1.04,1.2,1.55,.55,light);q.B(m,u,0,1.42,1.26,.5,.61,color);
+  for(const d of[-.83,0,.83])q.post(u+d,0,.59);
+ }
+}
+
+/** Twin pitched sheets over a shop, with a folded edge and a shaded underside. */
+export function gableAwning(kit,W,u,width,h,depth,rise,color){
+ const {quad}=tools(kit),half=width/2,l=Math.hypot(half,rise),shade=color.map(v=>v*.48);
+ for(const g of[-1,1]){
+  const p=(t,o,y=0)=>W.at(u+g*half*t,h+rise*(1-t)+y,o),n=[g*W.nz*rise/l,half/l,-g*W.nx*rise/l];
+  const face=(a,b,c,d,k,col)=>quad(kit.S.met,p(...a),p(...b),p(...c),p(...d),k,col);
+  for(const y of[0,-.17])face([0,-.06,y],[1,-.06,y],[1,depth,y],[0,depth,y],y?n.map(v=>-v):n,y?shade:color);
+  face([0,depth],[1,depth],[1,depth,-.17],[0,depth,-.17],[W.nx,0,W.nz],color);
+  face([1,depth],[1,-.06],[1,-.06,-.17],[1,depth,-.17],[g*W.nz,0,-g*W.nx],shade);
+ }
+}
+
 // ---- parts met first on Tole bi between Momyshuly and Yassaui
 /** the canopy of a fuel station: l along u, w along v, h = height of its lower side; a pale edge with a coloured line, lamps below, posts [u,v] and pumps [u,…] on an island in the middle. Returns q */
 export function fuelCanopy(q,{l=13,w=9,h=4.6,deep=1,edge=[.62,.62,.58],line=C('#4f9a2e'),posts=[],pumps=[]}={}){
