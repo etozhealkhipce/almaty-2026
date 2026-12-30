@@ -6,7 +6,7 @@
 // On no street picture: the inner yards of the service base (1A/1..4), the back of the trading house 1G, the north side of 51A and the yards along Zhetysu-1. They are kept plain.
 import {C,r2} from './republic-parts.js';
 import {trolley} from './opera-kit.js';
-import {five,fence,door,board,bench,bin,walls,showcase,sign,streetObjects,wallText,rollShutter,glassVault,roadPaint} from './street-kit.js';
+import {five,fence,door,board,bench,bin,walls,showcase,sign,streetObjects,wallText,rollShutter,glassVault,roadPaint,streetLamp} from './street-kit.js';
 import {M} from './kit.js';
 const O=[-8894,4530],LEN=Math.hypot(334,126),U=[-334/LEN,126/LEN],N=[-U[1],U[0]];
 export const at=(a,b)=>r2([O[0]+U[0]*a+N[0]*b,O[1]+U[1]*a+N[1]*b]);
@@ -85,6 +85,9 @@ export const things=[
  bin(at(206,-18.5),NORTH)
 ];
 export const boards=[board(at(203,13.2),EAST,1,2)];
+/** the first southern lamp of the map: the piece to the east clears this corner, so it is set again under the wires */
+const LAMP=[-14.3,-25.5];
+export const lamps=[streetLamp(at(...LAMP),Math.atan2(N[1],N[0]))];
 
 // ---------------------------------------------------------------- cars: parallel rows at both kerbs, the yards of the market, the restaurant 1B and the cafe 54/2
 const par=(a,b,g)=>[...at(a,b),+(g*U[0]).toFixed(3),+(g*U[1]).toFixed(3)];
@@ -162,8 +165,13 @@ export function draw(kit){
  glassVault(place(313.0,24.3),{l:17.5,w:6.5,base:.85,rise:3.0,stone:C('#8f8d86'),glass:[.10,.30,.28],rib:[.55,.56,.54]});
  glassVault(place(315.3,-20.0),{l:17.5,w:6.4,base:.85,rise:3.0,stone:C('#8f8d86'),glass:[.10,.30,.28],rib:[.55,.56,.54]});
  // ---- the trolley wires on the kerb lamps of both sides
- const tp=(L,dir)=>L.map(([a,b])=>[...at(a,b),dir,dir>0?sC(a)-b:b-nC(a)]);
- const NL=[[16.8,-1.2],[94.3,1.5],[126.8,2.5],[190.7,4.8],[213.2,5.9],[277.1,9.3]],SL=[[-14.3,-25.5],[20.8,-24.4],[107.9,-21.3],[171.8,-18.8],[253.4,-14.7],[317.4,-11.4]];
- trolley(kit,tp(NL,-1),-N[0],-N[1],{arm:4.6,band:.2});
- trolley(kit,tp(SL,1),N[0],N[1],{arm:4.6,band:.2});
+ // the third number is the distance to the axis where the wires still swing over from the line of the piece to the east
+ const tp=(L,dir)=>L.map(([a,b,o])=>[...at(a,b),dir,o??(dir>0?sC(a)-b:b-nC(a))]);
+ const NL=[[16.8,-1.2,10],[94.3,1.5],[126.8,2.5],[190.7,4.8],[213.2,5.9],[277.1,9.3]],SL=[[...LAMP,9.7],[20.8,-24.4,6.6],[107.9,-21.3],[171.8,-18.8],[253.4,-14.7],[317.4,-11.4]];
+ trolley(kit,tp(NL,-1),-N[0],-N[1],{band:.2});
+ trolley(kit,tp(SL,1),N[0],N[1],{band:.2});
+ // ---- the span from the last lamps of the piece to the east (a, b, metres to its axis), so that the wires do not end in the air
+ for(const[a,b,o,L,g]of[[-16,-1,12.2,NL,-1],[-31.1,-33.1,19.3,SL,1]]){const p=at(a,b),q=at(L[0][0],L[0][1]);if(!kit.here(...p))continue;
+  const end=(e,d)=>[e[0]+N[0]*g*d-kit.X,kit.y(...e)+6.1,e[1]+N[1]*g*d-kit.Z];
+  for(const v of[3.2,3.8])kit.wire(end(p,o-v),end(q,L[0][2]-v),.15,.2,.13,3)}
 }
