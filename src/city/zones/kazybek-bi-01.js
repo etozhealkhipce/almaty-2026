@@ -30,12 +30,12 @@ const HALLRING=[[184.1,-70.1],[184,-62.2],[170.7,-62.3],[170.3,-28.6],[179.7,-28
 
 // ---------------------------------------------------------------- the ground
 /** just behind the kerb of the south side, and the near edge of its pavement */
-const kerb=a=>5.06+(a-10.3)*.0052,EDGE=[[30,7.55],[60,7.75],[80,8.1],[140,8.2],[170,8.5],[266,8.8]],walk=a=>{let i=0;while(i<EDGE.length-2&&EDGE[i+1][0]<a)i++;const[p,q]=[EDGE[i],EDGE[i+1]];return p[1]+(q[1]-p[1])*(a-p[0])/(q[0]-p[0])};
+const kerb=a=>5.09+(a-10.26)*.004535,EDGE=[[30,7.55],[60,7.75],[80,8.1],[140,8.2],[170,8.5],[266,8.8]],walk=a=>{let i=0;while(i<EDGE.length-2&&EDGE[i+1][0]<a)i++;const[p,q]=[EDGE[i],EDGE[i+1]];return p[1]+(q[1]-p[1])*(a-p[0])/(q[0]-p[0])};
 /** the map had a second narrow pavement and a ditch here: on every picture it is earth with the old trees in it, cut only by the ways to the doors */
-const SOIL=[[31,60],[60,80],[80,101.4],[105.2,140],[140,154.4],[157.6,170],[170,217],[219.8,266]].map(([a,c])=>({k:'soft',P:R([[a,kerb(a)],[c,kerb(c)],[c,walk(c)],[a,walk(a)]])}));
+const SOIL=[[29.6,60],[60,80],[80,101.4],[105.2,140],[140,155],[157.4,170],[170,217.2],[219.4,267]].map(([a,c])=>({k:'soft',P:R([[a,kerb(a)],[c,kerb(c)],[c,walk(c)],[a,walk(a)]])}));
 const GROUND=[...SOIL,
  // the promenade to the university, and the light terrace beside it
- {k:'pave',P:box4(20.2,29.2,10.6,72)},{k:'pave',P:R([[42.2,16.5],[52,16.5],[52,43],[46.5,43.5],[44.6,38]])},
+ {k:'pave',P:box4(20.2,29.2,5.25,72)},{k:'pave',P:R([[42.2,16.5],[52,16.5],[52,43],[46.5,43.5],[44.6,38]])},
  // before the arcade of the hall and its drive
  {k:'pave',P:R([[178.5,-17.4],[206,-15],[206,-24.6],[178.5,-24.6]])},{k:'pave',P:R([[204,-15.2],[226,-14.5],[226,-31.4],[204,-27.2]])}];
 const paths=[box4(95,111,10.4,16.5)];
@@ -54,7 +54,7 @@ const PORT={a:103,b:16.3,cols:[96.2,100.7,105.3,109.8]},ARCADE=[180.5,185.1,189.
 
 export function centreFix(W0){
  let W=laySquare(W0,GROUND);for(const p of paths)W=layPath(W,p);
- const buildings=W.buildings.map(b=>{const l=looks.get(b.id);if(!l)return b;const n={...b,lv:l.lv,h:l.h,c:l.wall,r:l.roof,s:['flat','hipped','gabled'][l.shape??0],look:l,sr:{k:l.k,sd:l.sd,wall:l.wall,roof:l.roof,known:true}};if(b.id===46240)n.P=R(HALLRING).flat();return n});
+ const buildings=W.buildings.map(b=>{const l=looks.get(b.id);if(!l)return b;const n={...b,lv:l.lv,h:l.h,c:l.wall,r:l.roof,s:['flat','hipped','gabled'][l.shape??0],look:l,sr:{k:l.k,sd:l.sd,wall:l.wall,roof:l.roof,known:true}};if(b.id===46240)n.P=R(HALLRING).flat();/* one front instead of two halves: the door of the game comes to its middle */if(b.id===60821)n.P=b.P.filter((_,i)=>i>>1!==3);return n});
  const hall=buildings.findIndex(b=>b.id===46240);
  /** places that must be free: before the hall and under it, the platform of the portico, the promenade, the terrace, the booth */
  const free=p=>{const[a,b]=ab(p[0],p[1]);return!(a>177&&a<226&&b>-31.5&&b<-14.6||a>94&&a<112&&b>9.8&&b<16.6||a>19.8&&a<29.6&&b>10.2&&b<72||a>41.5&&a<52.5&&b>16&&b<43.6||Math.abs(a-BOOTH[0])<2.2&&Math.abs(b-BOOTH[1])<2.1)};
@@ -115,8 +115,8 @@ function institute(kit,K,wall){
   for(const[e,c]of[[l,0],[r,1]])if(!e){const u=c?W.L:0;K.quad(S.trim,W.at(u,H0,OUT),W.at(u,H0,0),W.at(u,H1,0),W.at(u,H0+.2,OUT),[W.nz*(c?1:-1),0,-W.nx*(c?1:-1)],PINK)}};
  for(const[p,q,l,r,low]of[[[160.1,24.1],[209.7,24.4],0,0,CHALK],[[227.1,24.7],[257.9,24.9],0,0,CHALK],[[209.7,24.4],[209.8,14.7],0,1,CLAY],[[209.8,14.7],[227.2,14.9],1,1,CLAY],[[227.2,14.9],[227.1,24.7],1,0,CLAY]]){
   const W=wall(p,q);if(!W)continue;const front=W.L>12&&W.L<20;W.B(S.trim,W.L/2,1.7,.05,W.L,3.5,.1,low);W.B(S.trim,W.L/2,.25,.08,W.L+.1,.9,.16,C('#77706a'));
-  if(low===CHALK){const n=Math.round(W.L/4.6);for(let i=0;i<n;i++){const u=W.L*(i+.5)/n;W.B(S.gl,u,1.95,.08,3.1,1.7,.1,GLASS);for(const g of[-.52,.52])W.B(S.met,u+g,1.95,.15,.08,1.7,.05,WH);W.B(S.met,u,2.35,.15,3.1,.07,.05,WH)}}
-  if(front){const m=W.L/2;W.B(S.gl,m,1.6,.09,6.4,2.7,.12,GLASS);for(let i=0;i<=5;i++)W.B(S.met,m-3.2+i*1.28,1.6,.18,.09,2.7,.07,[.5,.5,.48]);W.B(S.met,m,2.35,.18,6.4,.08,.07,[.5,.5,.48]);W.B(S.trim,m,.06,.9,8,.2,1.8,STEP)}
+  if(low===CHALK){const n=Math.round(W.L/4.6);for(let i=0;i<n;i++){const u=W.L*(i+.5)/n;W.B(S.gl,u,2.35,.08,3.1,1.4,.1,GLASS);for(const g of[-.52,.52])W.B(S.met,u+g,2.35,.15,.08,1.4,.05,WH);W.B(S.met,u,2.65,.15,3.1,.07,.05,WH)}}
+  if(front){const m=W.L/2;W.B(S.gl,m,1.75,.2,6.4,2.6,.12,GLASS);for(let i=0;i<=5;i++)W.B(S.met,m-3.2+i*1.28,1.75,.29,.09,2.6,.07,[.5,.5,.48]);W.B(S.met,m,2.5,.29,6.4,.08,.07,[.5,.5,.48])}
   hood(W,l,r)}
 }
 
