@@ -69,7 +69,7 @@ export const paint=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hyp
 /** the letter of the bus lane, read by those who ride west (g = -1) or east */
 export const letter=(a,c,g)=>[paint([a,c],[a+3.4*g,c-.6],.22),paint([a,c],[a+3.4*g,c+.6],.22),paint([a+2.3*g,c-.4],[a+2.3*g,c+.4],.3)];
 /** places that were mended, with a seam of tar round them, and cracks */
-export const patch=(a,c,l,w,v)=>[paint([a-l/2,c],[a+l/2,c],w,2,v),...[-1,1].map(s=>paint([a-l/2,c+s*w/2],[a+l/2,c+s*w/2],.05,2,.8)),...[-1,1].map(s=>paint([a+s*l/2,c-w/2],[a+s*l/2,c+w/2],.06,2,.75))];
+export const patch=(a,c,l,w,v)=>[paint([a-l/2,c],[a+l/2,c],w,4,v)];
 export const crack=P=>P.slice(1).map((p,i)=>paint(P[i],p,.045,2,.7));
 export const marks=[...[[22,11.4,3.6,2.1,.32],[47,2.2,6.5,1.1,.42],[63,8.9,2.4,2.6,.3],[88,12.8,8,.9,.4],[101,.4,3.1,1.9,.36],[168,11.8,5.4,1.5,.38],[187,3.1,2.6,2.3,.3],[206,8.4,9.5,.8,.44],[224,.3,3.4,2.2,.34],[243,13.4,2.2,1.8,.42]].flatMap(p=>patch(...p)),
  ...[[[34,14.6],[34.6,11.9],[34,9],[35,6.2]],[[71,4.9],[74.4,5.2],[78,4.7],[82.5,5.3]],[[179,13.9],[179.7,10.8],[179.1,8]],[[215,4.4],[219,4.8],[223.6,4.2],[228,4.9]]].flatMap(crack),
