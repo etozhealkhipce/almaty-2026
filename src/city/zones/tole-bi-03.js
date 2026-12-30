@@ -48,7 +48,7 @@ const look=new Map([
 /** doors of shops: point on the wall, trade, house */
 const doors=[[at(109.4,-32.9),'cafe',68013],[at(101,-32.95),'hairdresser',68013],[at(92.5,-32.95),'bakery',68013],[at(169,21.6),'supermarket',36084],[at(226,20.9),'restaurant',36085],[at(203,20.8),'cafe',36085]];
 /** the map draws two pavements with a hand of lawn between them before the cafe: one wide one. Forecourt between the pavement and the shops at the corner of Nazarbaev, and the way along the pink house */
-const paths=[box4(103,123,-28.4,-19),R([[86,-32.7],[123,-32.7],[123,-28.4],[86,-28.4]]),box4(187.4,224.6,15.3,20.6),box4(218,224,-29.2,-18),box4(183,229.5,6.9,9.6),R([[117,27.2],[121.8,29.4],[126.4,26],[121.4,19.6]])];
+const paths=[box4(103,123,-28.4,-19),R([[86,-32.7],[123,-32.7],[123,-28.4],[86,-28.4]]),box4(187.4,224.6,15.3,20.6),box4(218,224,-29.2,-18),box4(187.2,229.5,6.9,9.6),[[-536.9,434.3],[-535.6,434.3],[-533,465],[-534.3,465]],box4(201.4,205.2,12.4,15.6),box4(166.4,171.6,12.4,21.8),R([[117,27.2],[121.8,29.4],[126.4,26],[121.4,19.6]])];
 const gate={a:[115.2,122.6],c:13.2};
 const h=(a,k)=>{const v=Math.sin(a*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
 /** the creeper on the fence before the long house, a clump of thujas at the gate, low shrubs before 45 */
@@ -65,8 +65,9 @@ export function centreFix(W0){
  // no shelter stands before the cafe on any picture, and the map had it on the ditch
  const busStops=Q.busStops.filter(b=>b[0]!==-588.75);
  const posts=[...gate.a.map(a=>[...at(a,gate.c),.42]),...ARMS.filter(p=>at(p[0],p[1])[0]>-605).map(p=>[...at(p[0],p[1]),.24]),...COLUMNS.map(p=>[...p,.42])];
+ const free=p=>{const x=p[0]+378,z=p[1]-413,a=x*U[0]+z*U[1],c=x*U[1]-z*U[0];return!(a>165.6&&a<172.4&&c>12&&c<22||a>200.6&&a<206&&c>12&&c<16||a>217.4&&a<224.6&&c>-29.5&&c<-17.6)};
  const wall=(a0,a1,c0,c1)=>{const p=at((a0+a1)/2,(c0+c1)/2);return{x:p[0],z:p[1],ry:Math.atan2(-U[1],U[0]),hl:(a1-a0)/2,hw:(c1-c0)/2}};
- return{...Q,buildings,extra:[...(Q.extra||[]),chunk=>{const kit=centreKit(chunk,-450,440,x=>x>=-512);old(kit,streetObjects(kit,at,U),tools(kit))}],benches:[...(Q.benches||[]),[...at(118.4,-22.4),1.66],[...at(118.4,-26.2),1.66]],shops:taken,busStops,fences:[...Q.fences,FENCE.flatMap(p=>at(...p))],shrubs:[...(Q.shrubs||[]),...shrubs],
+ return{...Q,buildings,extra:[...(Q.extra||[]),chunk=>{const kit=centreKit(chunk,-450,440,x=>x>=-512);old(kit,streetObjects(kit,at,U),tools(kit))}],benches:[...(Q.benches||[]),[...at(118.4,-22.4),1.66],[...at(118.4,-26.2),1.66]],shops:taken,busStops,fences:[...Q.fences,FENCE.flatMap(p=>at(...p))],shrubs:[...(Q.shrubs||[]).filter(free),...shrubs],
   streetPosts:[...(Q.streetPosts||[]),...posts],walls:[...(Q.walls||[]),...TERRACE.map(([a0,a1])=>wall(a0,a1,15.6,15.8)),wall(106.2,109.2,15.4,18.2)]};
 }
 
