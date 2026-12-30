@@ -6,7 +6,7 @@
 //   layers.focus(x, z)                                 now and then: fetches the tiles around, forgets the far ones
 //   layers.lay(x, z)                                   height over the terrain
 import { level } from '../solids.js';
-import { crossingHeight } from '../city/crossings.js';
+import { crossingHeight, zebraCut } from '../city/crossings.js';
 const C = 4;                                                          // cell of the index, metres
 /** what src/city/ground.js lays over the terrain, by surface code */
 export const OVER = { 0: .13, 1: 0, 2: .14, 3: -.42, 5: -.75, 6: .02, 7: .13, 8: .13, 10: .13, 11: .13, 12: .13 };
@@ -57,19 +57,30 @@ export function packTile(T, earcut, size = 512) {
 /** the decks of a tile, as drawn: mitred quads between the edges of the street, heights in the world; `stone`: the strip of 30 cm along the edge */
 function packDecks(T, size) {
   if (!T.strips?.length) return null; const P = new Pack(), v = [], stone = [];
-  const tri = (a, b, c, s) => { const n = P.y.length; P.tri(a[0], a[2], b[0], b[2], c[0], c[2], n); if (P.y.length > n) { v.push(a[1], b[1], c[1]); stone.push(s); } }, quad = (a, b, c, d, s) => { tri(a, b, c, s); tri(a, c, d, s); };
+  const tri = (a, b, c, s) => { const n = P.y.length; P.tri(a[0], a[2], b[0], b[2], c[0], c[2], n); if (P.y.length > n) { v.push(a[1], b[1], c[1]); stone.push(s); } }, quad = (a, b, c, d, s) => { tri(a, b, c, s); tri(a, c, d, s * 2); };
   for (const s of T.strips) {
     const p = s.P, n = p.length / 3, h = s.w / 2, A = [], B = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 1] - p[a * 3 + 1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; const x = p[i * 3], z = p[i * 3 + 1], y = p[i * 3 + 2] + STRIP, q = (s.T?.[i] || 0) * h; A.push([x - uz * h, y + q, z + ux * h]); B.push([x + uz * h, y - q, z - ux * h]); }
     for (let i = 0; i + 1 < n; i++) { const a = A[i], b = A[i + 1], c = B[i + 1], d = B[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < .02) continue; quad(a, b, c, d, 0); if (s.kind > 1) continue; const tx = (b[0] - a[0]) / L, tz = (b[2] - a[2]) / L; for (const [u, w, g] of [[a, b, .3], [d, c, -.3]]) quad(u, w, [w[0] - tz * g, w[1], w[2] + tx * g], [u[0] - tz * g, u[1], u[2] + tx * g], 1); }
   }
   return { ...P.done(0, 0, size, size), v: new Float32Array(v), stone: new Uint8Array(stone) };
 }
+// At a zebra the inner edge meets the deck, the outer edge meets the street.
+function stoneTop(h, g, cuts, x, z, across) {
+  const cut = h - g < -.25 ? 0 : zebraCut(cuts, x, z);
+  return h + .17 * (1 - cut) + (g + STRIP - h) * cut * Math.max(0, Math.min(1, across));
+}
 /** the highest deck at (x, z) that is not over ref; g: the terrain there. A stone is 17 cm high along low decks and a wall along the others (src/city/ground.js) */
-function lookDeck(d, x, z, ref, g) {
+function lookDeck(d, x, z, ref, g, cuts) {
   const i = Math.floor(x / C), j = Math.floor(z / C); if (i < 0 || j < 0 || i >= d.W || j >= d.H) return NaN; const c = j * d.W + i, t = d.t; let best = NaN;
   for (let k = d.cells[c], e = d.cells[c + 1]; k < e; k++) {
     const n = d.idx[k], o = n * 6, ax = t[o] - x, az = t[o + 1] - z, bx = t[o + 2] - x, bz = t[o + 3] - z, cx = t[o + 4] - x, cz = t[o + 5] - z, u = bx * cz - cx * bz, w = cx * az - ax * cz, q = ax * bz - bx * az, s = u + w + q, E = -2e-3 / Math.abs(s);
-    if (u / s < E || w / s < E || q / s < E) continue; let h = (u * d.v[n * 3] + w * d.v[n * 3 + 1] + q * d.v[n * 3 + 2]) / s; if (d.stone[n]) { if (h - g >= .25) continue; h += .17; } if (h <= ref && !(h <= best)) best = h;
+    if (u / s < E || w / s < E || q / s < E) continue; let h = (u * d.v[n * 3] + w * d.v[n * 3 + 1] + q * d.v[n * 3 + 2]) / s;
+    if (d.stone[n]) {
+      if (h - g >= .25) continue;
+      // Outer vertices: C in ABC, both C and D in ACD.
+      h = stoneTop(h, g, cuts, x, z, (d.stone[n] === 1 ? q : w + q) / s);
+    }
+    if (h <= ref && !(h <= best)) best = h;
   }
   return best;
 }
@@ -96,6 +107,7 @@ export function createLayers({ W = null, at = () => 1, q = null, load = null, ce
   function lay(x, z) {
     if (q && !q.inCentre(x, z)) {
       const p = get(x, z)?.p; let y = p ? look(p, x - Math.floor(x / S) * S, z - Math.floor(z / S) * S) : NaN; const hole = y !== y; if (hole) y = level(at(x, z)); const t = q.get(x, z); if (relief && y > .1 && y < .15) y += relief(x, z); /* the bumps of the lawns, src/relief.js; 0 on all that is no lawn */ if (kerb && y > .16 && y < .175) y += kerb(x, z); /* a sunken kerb stone, src/kerb.js */
+      if (y === .25 && t?.cuts) y -= .23 * zebraCut(t.cuts, x - t.X, z - t.Z); // rail head
       if (t && (t.covers || t.holes)) near(t, x - t.X, z - t.Z); else sc = sh = NONE;
       for (const c of sc) { if (c.y <= y) continue; const dx = x - t.X - c.x, dz = z - t.Z - c.z, u = dx * c.ux + dz * c.uz, v = dz * c.ux - dx * c.uz; if (u < c.r && u > -c.r && v > c.lo && v < c.hi) y = c.from === undefined ? c.y : Math.max(y, c.y + (c.from - c.y) * (v - c.lo) / (c.hi - c.lo)); } /* slabs over the ditches */
       if (y === 0) for (const h of sh) { const dx = x - t.X - h[0], dz = z - t.Z - h[1]; if (dx * dx + dz * dz > h[2] * h[2]) continue; const c = Math.cos(h[4]), s = Math.sin(h[4]), a = (dx * c + dz * s) / h[2], b = (dz * c - dx * s) / h[3], r = a * a + b * b; if (r < 1) y = -h[5] * Math.sqrt(1 - r); } /* potholes */
@@ -109,8 +121,8 @@ export function createLayers({ W = null, at = () => 1, q = null, load = null, ce
   /** streets off the ground: where two decks or a deck and a kerb lie over each other, the highest one counts that he can stand on; low decks have a stone of 17 cm along the edge */
   function deck(t, x, z, y, hole, p) {
     const l = t.floors.get(Math.floor((x - t.X) / 16) * 4096 + Math.floor((z - t.Z) / 16)), g = ground ? ground(x, z) : q.floor(x, z, -1e6).y; if (!l) return y; const base = q.gy(x, z), ref = Math.max(base, q.focus.y ?? base) + .38; /* query.js makes a wall of what is higher than .35 */ let best = base === g || !hole && g + y <= ref + .17 ? g + y : -1e9; /* the ground is drawn under every deck, and here and there through it */
-    if (p) { if (p.deck) { const h = lookDeck(p.deck, x - t.X, z - t.Z, ref, g); if (h > best) best = h; } }
-    else for (const e of l) { const dx = x - t.X - e.ax, dz = z - t.Z - e.az, a = dx * e.ux + dz * e.uz, b = Math.abs(dz * e.ux - dx * e.uz); if (a < -.05 || a > e.L + .05 || b > e.h + .3) continue; const yy = e.ay + (e.by - e.ay) * Math.max(0, Math.min(1, a / e.L)); let h = yy + STRIP; if (b > e.h) { if (e.kind > 1 || yy - g > .25) continue; h += .17; } if (h <= ref && h > best) best = h; }
+    if (p) { if (p.deck) { const h = lookDeck(p.deck, x - t.X, z - t.Z, ref, g, t.cuts); if (h > best) best = h; } }
+    else for (const e of l) { const dx = x - t.X - e.ax, dz = z - t.Z - e.az, a = dx * e.ux + dz * e.uz, b = Math.abs(dz * e.ux - dx * e.uz); if (a < -.05 || a > e.L + .05 || b > e.h + .3) continue; const yy = e.ay + (e.by - e.ay) * Math.max(0, Math.min(1, a / e.L)); let h = yy + STRIP; if (b > e.h) { if (e.kind > 1 || yy - g > .25) continue; h = stoneTop(h, g, t.cuts, x - t.X, z - t.Z, (b - e.h) / .3); } if (h <= ref && h > best) best = h; }
     return best < -1e8 ? STRIP : best - base;
   }
   function focus(x, z, r = 170) {

@@ -48,7 +48,14 @@ async function world(B, baseline=false) {
 }
 const now = await world(W), was = old && await world((await import(new URL('city/centre.js',old))).cropCentre(W0,index.centre),true);
 const inside = (C,x,z) => lowered(nearCuts(C,x,z),x,z,.14)<.14;
-function scan(id) { if(!sampleOnly)for(const {line,at,start,end} of tasks.get(id)||[]) for(let k=start;k<=end;k++) line[k]=now.lay(...at(k)); }
+function scan(id) {
+  if(sampleOnly)return;
+  for(const {line,at,start,end} of tasks.get(id)||[]) for(let k=start;k<=end;k++) {
+    const [x,z]=at(k);
+    // Wheel support is gy + lay. Subtract the terrain slope, not the change of floor at a deck edge.
+    line[k]=now.lay(x,z)+(now.q.gy(x,z)-hg.y(x,z));
+  }
+}
 let seed=173, samples=0, changed=0, drives=0, total=0;
 const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
 function compare(X,Z,A,B,C) {

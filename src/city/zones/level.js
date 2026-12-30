@@ -1,8 +1,21 @@
 import earcut from 'earcut';import {TILE} from '../sim.js';
 // Corrections of the ground of the map: `nudge`, `asphalt`, `lawn`, `inlay` (README.md here). Shared by the picture (apply.js) and by the ground under the wheels (src/jolt/layers-worker.js), so that nobody rides over a kerb that is not drawn.
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
+// Free path ends on zebras: x, z, original strip height (guard against a rebake), hg.y at the joint.
+// Both the mesh and the wheel pack add 2 cm of surfacing above the strip.
+const landings=[
+ [-13481.2,6190.2,14.15,14.106],[-10315.55,1323.1,-37.6,-37.65],[-6964,6197.05,135.8,135.778],
+ [4655.4,-9863.1,-130.2,-130.242],[4651.75,-9871.3,-130.25,-130.292],
+ [4676.25,-9793.1,-129.65,-129.704]
+];
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
+ if(T.strips?.length) for(const [x,z,y,ground] of landings){
+  const a=x-X,b=z-Z;if(a<0||a>TILE||b<0||b>TILE)continue;
+  for(const {kind,cls,P} of T.strips)if(kind===0&&cls===7)for(const k of [0,P.length-3]){
+   if(Math.abs(P[k]-a)<.01&&Math.abs(P[k+1]-b)<.01&&Math.abs(P[k+2]-y)<.01)P[k+2]=ground-.02;
+  }
+ }
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
  turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
