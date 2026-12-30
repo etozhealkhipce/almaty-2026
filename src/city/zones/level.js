@@ -8,6 +8,25 @@ const landings=[
  [4655.4,-9863.1,-130.2,-130.242],[4651.75,-9871.3,-130.25,-130.292],
  [4676.25,-9793.1,-129.65,-129.704]
 ];
+// The approach of a footbridge had lifted the street it crosses by 70 cm, with parapets over the lanes. The street stays a hand above the ground here
+// and the climb (under 16 %) begins at its far edge. Knots: x, z, height of the map (guard against a rebake), new height.
+const approach={X:-7680,Z:-512,knots:[
+ [-7563.8,-485.5,-50.1,-50.18],[-7569.85,-486.25,-50,-50.22],[-7575.1,-488.5,-50.15,-50.27],[-7578.35,-492.2,-50.1,-50.27],[-7580.8,-496.6,-49.95,-50.25],[-7583.25,-501,-49.75,-50.3],[-7586.55,-506.9,-50.15,-50.365],[-7586.75,-499.4,-50.1,-50.315],
+ [-7575.8,-504.5,-48.75,-50],[-7573.45,-501.25,-48.2,-49.4],[-7569.15,-501.45,-47.7,-48.75],[-7563.35,-504.05,-47.2,-47.75],[-7557.55,-506.7,-46.3,-46.77],[-7551.7,-509.3,-45.45,-45.8],
+ [-7567.75,-497.85,-48.05,-48.4],[-7572.85,-507.2,-49.3,-49.98],[-7569.85,-509.95,-49.75,-49.96],[-7578.9,-510.4,-49.65,-49.9]],
+ node:[-7583.25,-501],foot:[-7580.45,-502.3],edge:[-7578.25,-503.3,-50.29]};
+function regrade(T,X,Z){const A=approach;if(X!==A.X||Z!==A.Z)return;
+ const is=(P,k,p)=>Math.abs(P[k]+X-p[0])<.02&&Math.abs(P[k+1]+Z-p[1])<.02,ends=(s,p)=>is(s.P,0,p)?1:is(s.P,s.P.length-3,p)?-1:0,L=T.strips.map(s=>({...s,P:Array.from(s.P)})),hits=A.knots.map(()=>0);
+ for(const {P} of L)for(let k=0;k<P.length;k+=3)A.knots.forEach((n,i)=>{if(is(P,k,n)&&Math.abs(P[k+2]-n[2])<.02){P[k+2]=n[3];hits[i]++}});
+ const road=L.filter(s=>s.cls<6&&ends(s,A.node)),walk=L.filter(s=>s.cls===7&&ends(s,A.node)),climb=L.find(s=>s.cls===7&&ends(s,A.foot)&&!ends(s,A.node));
+ if(hits.includes(0)||road.length!==2||walk.length!==2||!climb)return;
+ // the street itself is the crossing: no footway over it, no stones in the way of the walk
+ T.strips=L.filter(s=>!(walk.includes(s)&&ends(s,A.foot)));
+ for(const s of walk)if(ends(s,A.node)===1)s.P.splice(0,3);else s.P.length-=3;
+ {const k=ends(climb,A.foot)===1?0:climb.P.length-3;climb.P[k]=A.edge[0]-X;climb.P[k+1]=A.edge[1]-Z;climb.P[k+2]=A.edge[2]}
+ for(const s of road){const P=s.P,n=P.length,first=ends(s,A.node)===1,a=first?0:n-3,b=first?3:n-6,l=Math.hypot(P[b]-P[a],P[b+1]-P[a+1]),m=[0,1,2].map(i=>P[a+i]+(P[b+i]-P[a+i])*2/l),q=P.slice(a,a+3);
+  T.strips.push({...s,open:true,T:[0,0],off:first?s.off:s.off+s.P.reduce((d,v,k)=>k%3||!k?d:d+Math.hypot(v-P[k-3],P[k+1]-P[k-2]),0)-2,P:first?[...q,...m]:[...m,...q]});
+  if(first)s.off+=2;for(let i=0;i<3;i++)P[a+i]=m[i]}}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(T.strips?.length) for(const [x,z,y,ground] of landings){
@@ -16,6 +35,7 @@ export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge'
    if(Math.abs(P[k]-a)<.01&&Math.abs(P[k+1]-b)<.01&&Math.abs(P[k+2]-y)<.01)P[k+2]=ground-.02;
   }
  }
+ if(T.strips?.length)regrade(T,X,Z);
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
  turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
