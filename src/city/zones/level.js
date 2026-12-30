@@ -67,12 +67,11 @@ function merge(T,X,Z){const J=joinRoad;
 /** new asphalt lies in the ring: the kerbs that are now between two pieces of asphalt go. Only edges inside the ring can have changed */
 function joined(T,X,Z,ring){
  const x0=Math.min(...ring.map(p=>p[0]))-X-1,x1=Math.max(...ring.map(p=>p[0]))-X+1,z0=Math.min(...ring.map(p=>p[1]))-Z-1,z1=Math.max(...ring.map(p=>p[1]))-Z+1;
- const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),on=(u,v)=>road.reduce((c,p)=>c||p.reduce((s,f)=>s!==pip(u,v,pairs(f)),false),false),K=new Set(T.noKerb);let k=0;
+ const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),on=(u,v)=>road.reduce((c,p)=>c||p.reduce((s,f)=>s!==pip(u,v,pairs(f)),false),false),K=new Set(T.noKerb),inner=T.inner=new Set(T.inner);let k=0;/* inner: both sides are asphalt, seams.js lays no stone there */
  for(const p of road)for(const r of p)for(let i=0,n=r.length;i<n;i+=2,k++){
-  if(K.has(k))continue;
   const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12,u=(ax+bx)/2,v=(az+bz)/2;
   if(u<x0||v<z0||u>x1||v>z1)continue;
-  if(on(u+ox,v+oz)&&on(u-ox,v-oz))K.add(k)}
+  if(on(u+ox,v+oz)&&on(u-ox,v-oz)){K.add(k);inner.add(k)}}
  T.noKerb=K}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
@@ -115,7 +114,7 @@ function cutting(T,X,Z,c){const x=c.P.map(p=>p[0]),z=c.P.map(p=>p[1]);if(Math.ma
  const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),bb=road.map(p=>box(pairs(p[0])));for(const p of road)if(!had.has(p))fresh.add(p);
  const on=(u,v,L)=>road.some((p,i)=>(!L||fresh.has(p))&&u>=bb[i][0]&&u<=bb[i][1]&&v>=bb[i][2]&&v<=bb[i][3]&&p.reduce((s,f)=>s!==pip(u,v,pairs(f)),false)),pit=(u,v)=>pip(u+X,v+Z,foot);
  const K=new Set();let k=0;for(const p of road)p.forEach((r,ri)=>{const n=r.length,old=had.get(p);for(let i=0;i<n;i+=2,k++){if(old&&!old[ri][i/2]){K.add(k);continue}const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12;let open=false;
-   for(const t of[.1,.3,.5,.7,.9]){const u=ax+(bx-ax)*t,v=az+(bz-az)*t;if(old?on(u+ox,v+oz,1)||on(u-ox,v-oz,1):on(u+ox,v+oz)&&on(u-ox,v-oz)||pit(u+ox,v+oz)||pit(u-ox,v-oz))open=true}if(open)K.add(k)}});T.noKerb=K;
+   for(const t of[.1,.3,.5,.7,.9]){const u=ax+(bx-ax)*t,v=az+(bz-az)*t;if(old?on(u+ox,v+oz,1)||on(u-ox,v-oz,1):on(u+ox,v+oz)&&on(u-ox,v-oz)||pit(u+ox,v+oz)||pit(u-ox,v-oz))open=true}if(open)K.add(k)}});T.noKerb=K;T.inner=null;
  // nobody rides or walks over the edge from above: the raster has nothing there (9)
  T.over=[...(T.over||[]),...c.pits.map(r=>({code:9,ring:r.flatMap(p=>[p[0]-X,p[1]-Z])}))];
  const[i,j]=c.over,lay=(a,b,kind)=>({kind,cls:2,flags:33,w:c.w,lanes:6,street:c.street||0,edge:-1,off:0,open:true,P:c.P.slice(a,b+1).flatMap(p=>[p[0]-X,p[1]-Z,p[2]]),T:c.P.slice(a,b+1).map(p=>p[3]||0)});T.strips.push(lay(0,i,2),lay(i,j,3),lay(j,c.P.length-1,2))}

@@ -65,7 +65,7 @@ const letter=(t,c,g)=>[paint([t,c],[t+3.4*g,c-.6],.22),paint([t,c],[t+3.4*g,c+.6
 export const marks=[...steps(25,121,8).slice(1).map(t=>paint([t-8,-5.75],[t,-5.75])),...steps(26,44,3).map(t=>paint([t,-6.1],[t+1.2,-6.1])),...letter(64,-7.7,1),...letter(110,-7.7,1),...letter(166,-8.3,1),...letter(268,-8.3,1),...letter(170,8.2,-1),...letter(262,8,-1)];
 
 // ---------------------------------------------------------------- the picture
-const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#6b2a28'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#1f4f86'),ROYAL=C('#1c3a86'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
+const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#1f4f86'),ROYAL=C('#1c3a86'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
 export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,ring,wall,drum,arch}=tools(kit);
  /** a thing by its own frame: u along the street to the west, v to the north, h over the ground at its middle; yaw turns it, in degrees */
  const thing=(t,c,yaw=0)=>{const[x,z]=at(t,c);if(!here(x,z))return null;const a=yaw*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),d=[U[0]*ca+N[0]*sa,U[1]*ca+N[1]*sa],n=[N[0]*ca-U[0]*sa,N[1]*ca-U[1]*sa],Y=y(x,z),p=(u,v,h)=>[x-X+d[0]*u+n[0]*v,Y+h,z-Z+d[1]*u+n[1]*v],dir=(u,v,h=0)=>[d[0]*u+n[0]*v,h,d[1]*u+n[1]*v];
