@@ -401,3 +401,11 @@ export function turnSign(q,{kind='back',h=2.5,g=-1}={}){
  if(kind==='ahead'){f([[-.05,-.24],[.05,-.24],[.05,.08],[-.05,.08]],white,.01);f([[-.15,.06],[.15,.06],[0,.27],[0,.27]],white,.01);return}
  f([[.09,-.25],[.18,-.25],[.18,.2],[.09,.2]],white,.01);f([[-.18,.13],[.18,.13],[.18,.22],[-.18,.22]],white,.01);f([[-.18,-.06],[-.09,-.06],[-.09,.2],[-.18,.2]],white,.01);f([[-.24,-.05],[-.03,-.05],[-.135,-.24],[-.135,-.24]],white,.01);
 }
+/** low granite blocks along a kerb, A = [[along, across], …] from place(along, across); each a little different in size and tone, no two of one mould */
+export function kerbBlocks(place,A,{w=.58,h=.45,color=[.27,.205,.185],seed=0}={}){
+ for(let i=0;i<A.length;i++){const[a,c,s=1]=A[i],q=place(a,c);if(!q)continue;
+  const k=.86+.24*(.5+.5*Math.sin(a*1.37+seed)),size=w*s,hh=h*s;
+  q.B(q.S.trim,0,0,hh/2-.01,size*.98,hh+.02,size*.98,color.map(v=>Math.min(1,v*k)));
+  q.B(q.S.trim,0,0,hh+.02,size*.78,.07,size*.78,color.map(v=>Math.min(1,v*k*1.08)));
+ }
+}
