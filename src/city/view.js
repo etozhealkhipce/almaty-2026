@@ -1,7 +1,7 @@
 // Everything of the city that touches the GPU: materials taken over from the hand-made centre, pooled buffers, meshes of a tile.
 import {barMaterial} from '../kerb.js';import * as THREE from 'three';import {NOISE,rng} from '../util.js';import {TREE} from './treelist.js';import {slabMaterial} from './slab.js';import {sprayMaterial} from '../landmarks/spray.js';import {TILE} from './sim.js';import {cells,cellAt,createHorizon,createCuller,reach} from '../visible.js';import {sunShadow,sunDir,CASCADES} from '../light.js';import {reliefMaterial} from '../relief-view.js';
 const DEN=4;// the density picture of the near ground covers 4 x 4 tiles and wraps round
-export const HAND=[330,390];// metres: real trees give way to simple crowns here
+export const HAND=[600,660];// metres: real trees give way to simple crowns here
 const NIL={};for(const C of[Int8Array,Uint8Array,Uint16Array,Uint32Array,Int16Array,Float32Array])NIL[C.name]=new C(0);
 /** materials out of the groups that createGround and createBuildings return */
 export function harvest(ground,houses){const M={};let leaves=null;
