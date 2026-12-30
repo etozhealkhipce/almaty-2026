@@ -2,7 +2,7 @@ import {PAVING} from './city/zones/index.js';
 import {dipped,centreBar,centreBars} from './city/centre-cuts.js';
 import {barMaterial,BAR,GARDEN} from './kerb.js';import {centreSeams} from './edges-centre.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';import {small,once} from './small.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
-function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
+function noiseTile(){const S=small.on?512:1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
  for(let y=0,o=0;y<S;y++)for(let x=0;x<S;x++){let s=0,g=0;for(let k=0;k<4;k++){const l=L[k],v=smp(l,x/S*l.n,y/S*l.n);if(!k)g=v;s+=v*W[k]}d[o++]=h(s);d[o++]=h(g)}
  const t=new THREE.DataTexture(d,S,S,THREE.RGFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return once(t)}
