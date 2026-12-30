@@ -25,7 +25,7 @@ export const houses=[
  // Aksai-2, the south side: grey panels of five storeys with a row of shops before 24, the slab 25 with its blind end to the street
  [...at(118.5,-74),five('panel',{wall:'#b7b1a4',sd:.8,shape:0,h:15.9})],[...at(137,-58),five('panel',{wall:'#b1aa9d',sd:.74,shape:0,h:15.9})],[...at(146,-58),{...five('panel',{wall:'#b1aa9d',sd:.74,shape:0,h:15.9}),pass:true}],[...at(169,-58),five('panel',{wall:'#a8a39b',sd:.86,shape:0,h:15.9})],
  [...at(210,-53),five('panel',{wall:'#b6ada0',sd:.77,shape:0,h:15.9})],[...at(270,-49),five('panel',{wall:'#a7a5a2',sd:.9,shape:0,h:15.9,plinth:'#77736d'})],[...at(222,-100),five('panel',{wall:'#b3aa9b',sd:.7,shape:0,h:15.9})],
- [...at(270,-40.4),SHOP(1,'#8d8a86',{h:4,shape:0,roof:'#777a7b'})],[...at(134,-45),{lv:1,kind:4,k:8,sd:.5,wall:'#b5ae9f',h:4,shape:0,roof:'#7d7b76'}],[...at(333,-56),F(.74,'#a3988a')],[...at(338,-92),F(.7,'#aa9e8c')],
+ [...at(270,-40.4),SHOP(1,'#8d8a86',{h:4.1,shape:0,roof:'#777a7b',shops:0})],[...at(134,-45),{lv:1,kind:4,k:8,sd:.5,wall:'#b5ae9f',h:4,shape:0,roof:'#7d7b76'}],[...at(333,-56),F(.74,'#a3988a')],[...at(338,-92),F(.7,'#aa9e8c')],
  [...at(56,-62),{lv:3,kind:4,k:12,sd:.4,wall:'#b8b2a6',h:10.5,shape:0,roof:'#7f7d79'}],
  // the row of kiosks behind the stop and the cover before them (drawn below), the kiosk at the corner
  [...at(335.5,-20.4),SHOP(1,'#7c342c',{h:3.7,shape:0,roof:'#8f999a',shops:0})],[...at(332,-14),{gone:true,pass:true}],[...at(377.6,-15),SHOP(1,'#8b8478',{h:3.2,shape:0,roof:'#6d7274',shops:0})]];
@@ -35,7 +35,8 @@ export const build=[
  {ring:ring(73.8,78.4,63,77.4),kind:1,k:8,sd:.4,lv:1,h:4,wall:'#cfc09c',shape:0,roof:'#8a8070',balconies:false},
  // kiosks at the kerb lane in the east, brown ones at the corner of Momyshuly
  kiosk(20.6,28.2,42.6,46.8,'#5d4136'),kiosk(9.4,18.8,42.9,46.8,'#40474a',2.9),kiosk(361,367.2,51.6,57,'#6a4b36',3)];
-export const fronts=[[24.4,42.6,3],[14,42.9,0],[127.6,58.6,0],[329.4,-17,4],[334.6,-17.1,0],[340,-17.2,1],[377.4,-12,0]].map(([a,b,k])=>door(at(a,b),k));
+/** shoes, clothes, a chemist, a baker, a grocer, copies: the boards that can be read between the trees */
+export const fronts=[[127.6,58.6,0],[254.2,-38.5,28],[262,-38.5,8],[270,-38.5,4],[279,-38.5,30],[288.6,-38.5,42],[298.4,-38.5,0],[243.4,-38.5,24]].map(([a,b,k])=>door(at(a,b),k));
 
 // ---------------------------------------------------------------- the ground
 const G=(code,P)=>[code,R(P),null,true],up=(f,d)=>a=>f(a)+d;
@@ -43,7 +44,7 @@ const G=(code,P)=>[code,R(P),null,true],up=(f,d)=>a=>f(a)+d;
 export const wide=[band(108,281,()=>-19,()=>-16.4),box4(119.4,148.8,35.4,47),box4(180.4,203,39.2,45),[[281,-16.2],[301,-16.2],[301,-27],[281,-27]]].map(R);
 export const inlay=[
  // one lawn from kerb to kerb between the halves, broken by the crossings and the turn: no ditch and no walk on any picture
- G(2,[[101.5,3],[101.5,19.2],[110.3,19.2],[110.3,3]]),G(2,[[367.3,3],[367.3,19.4],[377,19.4],[377,3]]),G(0,[[377,4],[377,18.8],[385,18.8],[386.6,16],[386.6,7],[385,4]]),
+ G(2,[[101.5,3],[101.5,19.2],[110.3,19.2],[110.3,3]]),G(2,[[367.3,3],[367.3,19.4],[377,19.4],[377,3]]),G(0,[[377,3],[377,20],[392,20],[392,3]]),G(2,[[366,26.6],[366,30.9],[386.4,30.9],[386.4,26.6]]),G(2,[[366,-8.2],[366,-2.6],[388.4,-2.6],[388.4,-8.2]]),
  G(0,[[25,3],[25,19],[101.6,19],[101.6,3]]),G(0,[[110.2,3],[110.2,19.4],[367.4,19.4],[367.4,3]]),
  // soil with elms right behind the kerb instead of the ditch, paving where people wait and turn
  G(0,[[27,26.4],[27,28.7],[36,29.6],[48.1,29.6],[48.1,26.4]]),G(2,band(94.6,110.7,up(cn,4),up(cn,6.95))),G(0,band(48,89,up(cn,4),up(cn,6.95))),G(0,band(154,263.5,up(cn,4),up(cn,6.95))),G(0,band(269,366,up(cn,4),up(cn,6.95))),
@@ -101,7 +102,7 @@ const onWall=(p,l,r)=>[...at(...p),...at(...l),...at(...r)];
 /** from left to right as seen from outside */
 const WALL={s15:onWall([64,70],[72.6,60.4],[59.5,61.1]),t15:onWall([56,72],[59.9,67.2],[52,67.7]),porch:onWall([76,70],[78.4,77.4],[78.4,63]),porchS:onWall([76,70],[78.4,63],[73.8,63]),
  wash:onWall([109,63],[114.1,52.7],[104.4,52.8]),washE:onWall([109,63],[104.4,52.8],[104.6,72.7]),washW:onWall([109,63],[114.2,72.6],[114.1,52.7]),h18a:onWall([137,65],[153.2,58],[121.4,58.7]),shops:onWall([270,-40.4],[235.6,-38.5],[305,-38.5]),
- end25:onWall([333,-56],[327.6,-38.7],[339.3,-39]),row:onWall([335.5,-20.4],[326.5,-16.9],[344.6,-17.3]),k1:onWall([24,44.6],[28.2,42.6],[20.6,42.6]),k2:onWall([14,44.6],[18.8,42.9],[9.4,42.9]),k3:onWall([364,54],[367.2,51.6],[361,51.6])};
+ end25:onWall([333,-56],[327.6,-38.7],[339.3,-39]),row:onWall([335.5,-20.4],[326.5,-16.9],[344.6,-17.3]),k1:onWall([24,44.6],[28.2,42.6],[20.6,42.6]),k2:onWall([14,44.6],[18.8,42.9],[9.4,42.9]),k4:onWall([377.6,-15],[373.5,-11.9],[381.4,-12.2]),k3:onWall([364,54],[367.2,51.6],[361,51.6])};
 const RED=C('#b3211c'),CREAM=C('#d0c19b'),BLUE=C('#38648f'),MAGENTA=C('#a63a86'),TENT=C('#92332b'),WOOD=C('#6a452e'),RUST=C('#6a4a38'),BEIGE=C('#b3a288'),BROWN=C('#5f4a3e'),GREY=C('#8f877b'),BOARD=C('#1b58a6'),CONCRETE=C('#a9a69d');
 export function draw(kit){
  const{S,X,Z,here,y,hash}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U),{quad}=tools(kit);
@@ -144,18 +145,18 @@ export function draw(kit){
  {const W=wall('wash');if(W){W.B(S.met,W.L-1.5,5.9,-1.35,2.3,2.3,2.3,MAGENTA);W.B(S.met,W.L-1.5,5.9,-.19,.12,1.7,.03,PALE)}}
  // ---- 18A: three low round gables with a red rim over the windows
  {const W=wall('h18a');if(W){const n=[W.nx,0,W.nz];for(const u of[5.4,W.L/2,W.L-5.4]){const p=(t,r,o)=>W.at(u+Math.cos(t)*r,4.7+Math.sin(t)*r*.42,o);for(let k=0;k<8;k++){const a=k*Math.PI/8,b=a+Math.PI/8;quad(S.trim,p(a,4.4,.12),p(b,4.4,.12),W.at(u,4.7,.12),W.at(u,4.7,.12),n,C('#dedacf'));quad(S.trim,W.at(u,4.7,-.1),p(a,4.4,-.1),p(b,4.4,-.1),W.at(u,4.7,-.1),n.map(v=>-v),C('#a8a49a'));quad(S.met,p(a,4.35,.16),p(a,4.62,.16),p(b,4.62,.16),p(b,4.35,.16),n,RED);quad(S.met,p(a,4.62,.16),p(b,4.62,.16),p(b,4.62,-.12),p(a,4.62,-.12),[W.nz*Math.cos(a+.2),Math.sin(a+.2),-W.nx*Math.cos(a+.2)],RED)}}
-  sign(kit,W,5.4,5,3.7,{text:'АЗЫҚ-ТҮЛІК • ПРОДУКТЫ',color:RED,height:.8});sign(kit,W,W.L/2,4.6,3.7,{text:'Дәмхана',color:C('#1d57a8'),height:.8});sign(kit,W,W.L-5.4,4.8,3.7,{text:'САЛОН КРАСОТЫ',color:C('#1d57a8'),height:.8})}}
+  sign(kit,W,5.4,5,3.7,{text:'АЗЫҚ-ТҮЛІК • ПРОДУКТЫ',color:RED,height:.8});sign(kit,W,W.L/2,4.6,3.7,{text:'Дәмхана',color:C('#1d57a8'),height:.8})}}
  // ---- the row of shops before 24: boards of different trades, displays, a thin roof over the doors
- {const W=wall('shops');if(W){W.B(S.trim,W.L/2,3.95,.4,W.L+.4,.16,1,C('#8a8f90'));for(const[u,w,text,c]of[[4,6.4,'КӨШІРМЕ • КОПИЦЕНТР',C('#4b5a63')],[19.5,8.6,'АЯҚ КИІМ • ОБУВЬ',RED],[29,5.4,'Бутик',C('#0f7484')],[39.4,8.4,'ДӘРІХАНА • АПТЕКА',C('#1d7a44')],[51,5.6,'НАУБАЙХАНА • ПЕКАРНЯ',C('#8a4a1e')],[62.4,6.6,'АЗЫҚ-ТҮЛІК • ПРОДУКТЫ',C('#1c4f9a')]])sign(kit,W,u,w,3.42,{text,color:c,height:.76});
-  for(const[u,w,t]of[[17,3,'clothes'],[22.4,2.6,'showcase'],[29,3,'clothes'],[37,2.8,'pharmacy'],[51,2.8,'bakery'],[60,3,'food'],[65.6,2.4,'food']])displayWindow(kit,W,u,w,{trade:t,top:2.8})}}
+ {const W=wall('shops');if(W){W.B(S.trim,W.L/2,4.08,.5,W.L+.4,.14,1.1,C('#8a8f90'));W.B(S.trim,W.L/2,.1,.06,W.L,.9,.12,C('#6f6b66'));for(const[u,w,t]of[[13.2,3,'showcase'],[22.6,2.4,'clothes'],[30.4,2.2,'clothes'],[39,2.4,'pharmacy'],[48.2,3,'bakery'],[57.9,2.8,'office'],[67,2.2,'food']])displayWindow(kit,W,u,w,{trade:t,top:2.7})}}
  // ---- 25: ribs of concrete on the upper part of its blind end
  {const W=wall('end25');if(W){for(let k=0;k<6;k++)W.B(S.trim,W.L/2-1.5+k*.62,25.2,.08,.2,4.6,.16,C('#8d8375'));W.B(S.trim,W.L/2,28.9,.1,W.L+.2,.3,.22,C('#8d8375'))}}
  // ---- the kiosks behind the stop under a long bent roof
- {const q=place(332.4,-13.6);if(q){const K=[[3.5,3.9],[1.6,3.86],[-.6,3.6],[-2.6,3.2],[-3.7,2.86]],T=C('#b9b4a8');for(let i=0;i+1<K.length;i++){const[p,r]=[K[i],K[i+1]],l=Math.hypot(r[0]-p[0],r[1]-p[1]),n=[0,(p[1]-r[1])/l*-1,Math.abs(p[0]-r[0])/l];for(const[o,g,c]of[[.1,1,T],[0,-1,T.map(v=>v*.55)]])q.Q(S.trim,[[-12.6,p[0],p[1]+o],[12.6,p[0],p[1]+o],[12.6,r[0],r[1]+o],[-12.6,r[0],r[1]+o]],n.map(v=>v*g),c);for(const g of[-1,1])q.Q(S.trim,[[g*12.6,p[0],p[1]],[g*12.6,r[0],r[1]],[g*12.6,r[0],r[1]+.1],[g*12.6,p[0],p[1]+.1]],[g,0],C('#7a4a40'))}
+ {const q=place(332.4,-13.6);if(q){const K=[[3.5,3.9],[1.6,4.02],[-.6,3.98],[-2.6,3.78],[-3.7,3.6]],T=C('#b9b4a8');for(let i=0;i+1<K.length;i++){const[p,r]=[K[i],K[i+1]],l=Math.hypot(r[0]-p[0],r[1]-p[1]),n=[0,(p[1]-r[1])/l*-1,Math.abs(p[0]-r[0])/l];for(const[o,g,c]of[[.1,1,T],[0,-1,T.map(v=>v*.55)]])q.Q(S.trim,[[-12.6,p[0],p[1]+o],[12.6,p[0],p[1]+o],[12.6,r[0],r[1]+o],[-12.6,r[0],r[1]+o]],n.map(v=>v*g),c);for(const g of[-1,1])q.Q(S.trim,[[g*12.6,p[0],p[1]],[g*12.6,r[0],r[1]],[g*12.6,r[0],r[1]+.1],[g*12.6,p[0],p[1]+.1]],[g,0],C('#7a4a40'))}
    q.B(S.met,0,3.5,3.92,25.2,.34,.08,C('#8a3b31'),true);for(const u of[-11.6,-5.8,0,5.8,11.6]){q.rod(S.met,[u,3,-.2],[u,3,3.85],.06,STEEL);q.post(u,3,.12)}}
-  const W=wall('row');if(W){W.B(S.met,W.L/2,3.2,.14,W.L-.4,.5,.2,C('#2f6aa0'));for(const u of[5.6,11.2,16.2])displayWindow(kit,W,u,1.9,{trade:u<9?'food':'showcase',top:2.7})}}
+  const W=wall('row');if(W){for(const[u,text,c]of[[3.1,'Самса • Лагман',C('#2f6aa0')],[9,'Дүкен 24/7',RED],[15,'ДӘРІХАНА • АПТЕКА',C('#1d7a44')]])sign(kit,W,u,5.2,3.08,{text,color:c,height:.62});for(const u of[2,8,14])displayWindow(kit,W,u,2.6,{trade:u<9?'food':'pharmacy',top:2.6});for(const u of[4.8,10.8,16.8])W.B(S.met,u,1.08,.07,1.1,2.16,.1,C('#5d6468'))}}
  // ---- kiosks
- {const W=wall('k1');if(W){sign(kit,W,W.L/2,3.4,2.62,{text:'ДОНЕР',color:C('#7a2418'),height:.7});showcase(kit,W,1.4,1.9,{bottom:.9,top:2.1,depth:.1});W.B(S.met,6.4,1.4,.06,1.5,1.7,.08,C('#c79a26'))}const V=wall('k2');if(V){sign(kit,V,V.L/2,4,2.5,{text:'Мини-маркет',color:DARK,height:.64});for(const u of[2,7.4])displayWindow(kit,V,u,2.2,{trade:'food',bottom:.8,top:2.1})}
+ {const W=wall('k1');if(W){sign(kit,W,W.L/2,3.4,2.62,{text:'ДОНЕР',color:C('#7a2418'),height:.7});showcase(kit,W,1.4,1.9,{bottom:.9,top:2.1,depth:.1});W.B(S.met,6.6,1.4,.06,1.3,1.7,.08,C('#c79a26'));W.B(S.met,4,1.05,.06,1,2.1,.08,C('#2f2723'))}const V=wall('k2');if(V){sign(kit,V,V.L/2,4,2.5,{text:'Мини-маркет',color:DARK,height:.64});for(const u of[2,7.4])displayWindow(kit,V,u,2.2,{trade:'food',bottom:.8,top:2.1});V.B(S.met,4.7,1.05,.06,1,2.1,.08,C('#23282b'))}
+  const M=wall('k4');if(M){sign(kit,M,M.L/2,4.6,2.7,{text:'АЗЫҚ-ТҮЛІК • ПРОДУКТЫ',color:C('#1c4f9a'),height:.66});for(const u of[1.7,6.6])displayWindow(kit,M,u,2.2,{trade:'food',bottom:.8,top:2.2});M.B(S.met,4.2,1.05,.06,1,2.1,.08,C('#5d6468'))}
   const Q=wall('k3');if(Q){sign(kit,Q,Q.L/2,4.4,2.6,{text:'Самса • Лагман',color:RED,height:.7});showcase(kit,Q,Q.L/2,3.2,{bottom:1,top:2.1,depth:.12});for(let k=0;k<5;k++)Q.B(S.trim,Q.L/2,.12+k*.2,.05,Q.L,.03,.03,C('#4a3426'))}}
  // ---- the summer terrace at the corner: a fence of planks with flower boxes, red sails on black poles
  {const run=(a,b,l,turn)=>{const q=place(a,b,turn);if(!q)return;q.B(S.trim,0,0,.2,l,.5,.24,C('#5a3b30'),false);for(let k=0;k<4;k++)q.B(S.trim,0,0,.56+k*.17,l-.16,.145,.05,WOOD.map(v=>v*(.85+.3*hash(a*3+k,b,98))),true);for(const e of[-l/2,l/2])q.B(S.trim,e,0,.65,.16,1.4,.18,C('#3d291f'),false);q.B(S.trim,0,0,1.28,l-.1,.2,.3,C('#3d291f'),true);for(let u=-l/2+.25;u<l/2-.1;u+=.42)q.B(S.trim,u,(hash(u*9,a,99)-.5)*.08,1.42+hash(u*7,a,97)*.05,.36,.14,.26,[.05,.11+.05*hash(u,a,95),.03],false)};
