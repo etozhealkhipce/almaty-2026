@@ -115,7 +115,8 @@ export function buildGround(T,hg,X,Z,ras=null){
  // paint in a cutting lies on its road; over the covered part only what runs along it
  const dips=(T.strips||[]).filter(s=>s.open),yr=(x,z,ux,uz)=>{for(const s of dips){const P=s.P,h=s.w/2;for(let i=0;i+5<P.length;i+=3){const dx=P[i+3]-P[i],dz=P[i+4]-P[i+1],L=Math.hypot(dx,dz)||1,a=((x-P[i])*dx+(z-P[i+1])*dz)/L,b=((z-P[i+1])*dx-(x-P[i])*dz)/L;if(a<-.05||a>L+.05||Math.abs(b)>h||s.kind===3&&Math.abs(ux*dx+uz*dz)/L<.8)continue;const w=a/L,k=i/3;return P[i+2]+(P[i+5]-P[i+2])*w+b*(s.T[k]+(s.T[k+1]-s.T[k])*w)+.02}}return y(x,z)};
  /* yel: 1 the yellow of the crossings, -1 the green of the cycle lanes, told to the material by a leaning normal */const mark=(x,z,ux,uz,l,w,yel=0,up=0)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,q=[[x-a+c,z-b+d],[x-a-c,z-b-d],[x+a-c,z+b-d],[x+a+c,z+b+d]].map(p=>paint.vert(p[0],(dips.length?yr(p[0],p[1],ux,uz):y(p[0],p[1]))+.012+up,p[1],yel*.6,yel?.8:1,0));paint.tri(q[0],q[2],q[1]);paint.tri(q[0],q[3],q[2])};
- for(const m of T.marks||[])mark(...m);// painted by a zone
+ /* dark on the asphalt: a patch or a seam of tar (kind 2), the track of wheels, darkest along its middle (kind 3); v 0…1 how dark */const dark=(x,z,ux,uz,l,w,soft,v)=>{const p=(a,b,s)=>{const i=x+ux*a-uz*b,j=z+uz*a+ux*b;return paint.vert(i,(dips.length?yr(i,j,ux,uz):y(i,j))+.012,j,-1,0,s)},row=b=>[p(-l/2,b*w/2,b&&soft?0:v),p(l/2,b*w/2,b&&soft?0:v)],R=soft?[row(-1),row(0),row(1)]:[row(-1),row(1)];for(let i=0;i+1<R.length;i++){paint.tri(R[i][0],R[i+1][1],R[i][1]);paint.tri(R[i][0],R[i+1][0],R[i+1][1])}};
+ for(const m of T.marks||[])m[6]>1?dark(...m.slice(0,6),m[6]===3,m[7]??.5):mark(...m);// painted by a zone
  const nearJ=(x,z,m)=>{for(const j of T.junctions)if((j[0]-x)**2+(j[1]-z)**2<(j[2]+m)**2)return true;return false};
  // the streets in the areas of the zones as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
  const street=(s,lanes,one,cx,cz,ux,uz,run,skip)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
@@ -187,6 +188,9 @@ export function buildGround(T,hg,X,Z,ras=null){
  return{sheets:[road.pack('road'),pave.pack('pave'),soft.pack('soft'),aryk.pack('aryk'),water.pack('water'),conc.pack('conc'),paint.pack('paint')].filter(Boolean),beam,edges}}
 // ---------------------------------------------------------------- fences and gates, into the soups of the houses (owner -1 = world heights)
 const SHEET=[[.17,.055,.04],[.08,.17,.11],[.12,.13,.14],[.28,.2,.12],[.1,.14,.22],[.33,.3,.24]],MESH=[.06,.09,.075],WALL=[[.42,.4,.36],[.45,.36,.27],[.36,.35,.33]];
+/** Where the cabinet of a lift gate stands: 1 at the end the map gives, -1 at the other one, 0 nowhere. Streets are often wider here than the map had them, and a gate at the mouth of a yard then stood in a lane; a closed one always stays, it is solid */
+export function gateSide(T,g){if(!g.open)return 1;const ux=Math.cos(g.a)*g.w/2,uz=Math.sin(g.a)*g.w/2,lane=(x,z)=>{for(const l of T.lines){if(l.cls>4)continue;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<l.w/2+.4)return true}}return false};
+ if(lane(g.x,g.z))return 0;return lane(g.x-ux,g.z-uz)?lane(g.x+ux,g.z+uz)?0:-1:1}
 export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)+.13,bars=new Soup();
  // a slab between two points that follows the ground: front, back, top
  const slab=(S,ax,az,bx,bz,y0,y1,w,c,da=0,db=0)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const ex=-(bz-az)/L,ez=(bx-ax)/L,nx=ex*w/2,nz=ez*w/2,ha=y(ax,az)-da,hb=y(bx,bz)-db,U=[0,0,L,0,L,y1-y0,0,y1-y0];
@@ -200,7 +204,14 @@ export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)
     else{slab(met,...a,...b,.33,.38,.04,c);slab(met,...a,...b,h-.22,h-.17,.04,c);const Y0=y(...a),Y1=y(...b),l=L/m;bars.quad([a[0],Y0+.3,a[1]],[b[0],Y1+.3,b[1]],[b[0],Y1+h-.08,b[1]],[a[0],Y0+h-.08,a[1]],[-uz,0,ux],[0,0,l,0,l,1,0,1],c)}}
    if(f.kind===0||f.kind===3||f.kind===4&&L>1){const q=Math.max(1,Math.round(L/(f.kind===3?4:2.5)));for(let k=0;k<=q;k++)post(ax+(bx-ax)*k/q,az+(bz-az)*k/q,f.kind===3?.75:h+(f.kind===4?.04:-.05),f.kind===4?.09:.07,f.kind===4?[.1,.1,.1]:c,ux,uz)}}}
  for(const g of T.gates){const ux=Math.cos(g.a),uz=Math.sin(g.a),w=g.w,seed=Math.abs(g.x*5.1+g.z*2.7)|0,c=SHEET[seed%6],Y=y(g.x,g.z);
-  if(g.kind===1){post(g.x-ux*w/2,g.z-uz*w/2,1.1,.22,[.7,.45,.08],ux,uz);const n=8,up=g.open?1.15:0;for(let i=0;i<n;i++){const d=(i+.5)*w/n,r=w/2-d*Math.cos(up);boxAt(met,g.x-ux*r,Y+1+Math.sin(up)*d,g.z-uz*r,ux,uz,w/n*Math.max(.25,Math.cos(up)),.09+(up?w/n*.9:0),.06,i%2?[.7,.68,.64]:[.5,.03,.02])}continue}
+  // a lift gate: a yellow cabinet, and beside it the arm in one straight piece, white and red by turns, with its counterweight behind the hinge; raised it stands almost upright
+  if(g.kind===1){const side=gateSide(T,g);if(!side)continue;const px=g.x-ux*side*w/2,pz=g.z-uz*side*w/2,up=g.open?1.4:0,C=Math.cos(up),S=Math.sin(up),y0=y(px,pz)+.93,vx=ux*side,vz=uz*side,ox=-vz*.19,oz=vx*.19;
+   post(px,pz,1.02,.3,[.7,.45,.08],ux,uz);boxAt(met,px,y0+.07,pz,ux,uz,.34,.05,.34,[.09,.09,.09]);
+   const beam=(a,b,h,d,c,ends)=>{const q=(l,v,o)=>[px+ox+vx*(l*C-v*S)-vz*o,y0+l*S+v*C,pz+oz+vz*(l*C-v*S)+vx*o],U=[0,0,b-a,0,b-a,h*2,0,h*2];
+    met.quad(q(a,-h,d),q(b,-h,d),q(b,h,d),q(a,h,d),[-vz,0,vx],U,c);met.quad(q(b,-h,-d),q(a,-h,-d),q(a,h,-d),q(b,h,-d),[vz,0,-vx],U,c);
+    met.quad(q(a,h,d),q(b,h,d),q(b,h,-d),q(a,h,-d),[-vx*S,C,-vz*S],U,c);met.quad(q(a,-h,-d),q(b,-h,-d),q(b,-h,d),q(a,-h,d),[vx*S,-C,vz*S],U,c);
+    if(ends){met.quad(q(b,-h,d),q(b,-h,-d),q(b,h,-d),q(b,h,d),[vx*C,S,vz*C],U,c);met.quad(q(a,-h,-d),q(a,-h,d),q(a,h,d),q(a,h,-d),[-vx*C,-S,-vz*C],U,c)}};
+   const n=Math.max(4,Math.round(w/.6));beam(-.42,.02,.08,.045,[.09,.09,.09],true);for(let i=0;i<n;i++)beam(.02+(w-.02)*i/n,.02+(w-.02)*(i+1)/n,.045,.025,i%2?[.5,.03,.02]:[.7,.68,.64],i===n-1);continue}
   if(g.kind===2){const n=Math.max(2,Math.round(w/1.4));for(let i=0;i<=n;i++)post(g.x+ux*(i/n-.5)*w,g.z+uz*(i/n-.5)*w,.75,.12,[.5,.4,.08],ux,uz);continue}
   const h=g.kind===3?1.9:2;for(const s of[-1,1])post(g.x+ux*w/2*s,g.z+uz*w/2*s,h+.15,.14,[.12,.12,.12],ux,uz);
   const leaf=(x,z,dx,dz,l)=>slab(roof,x,z,x+dx*l,z+dz*l,.08,h,.05,c);
