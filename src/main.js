@@ -21,7 +21,7 @@ const [W0,mt,sf,hdr,data,nav,cars]=await Promise.all([get('./world.json','world'
 let sfb=new Uint8Array(sf);if(sfb[0]===31&&sfb[1]===139)sfb=new Uint8Array(await new Response(new Blob([sf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 // the hand-made centre keeps its own raster (at0) and its sheared plane; everything else is the streamed city
 W0.pip=pip;const [sx,sz]=W0.slope,at0=(x,z)=>{const K=W0.rast,i=Math.floor((x-K.x)/K.R),j=Math.floor((z-K.z)/K.R);return i<0||j<0||i>=K.w||j>=K.h?9:sfb[j*K.w+i]};
-W0.fences=openFences(W0,at0);const W=cropCentre(W0,data.index.centre);cathedralRaster(W.rast,sfb);squareRaster(W.rast,sfb);await tick(.46);const sun=createLight(scene,hdr,W,q);
+W0.at=at0;W0.fences=openFences(W0,at0);const W=cropCentre(W0,data.index.centre);cathedralRaster(W.rast,sfb);squareRaster(W.rast,sfb);await tick(.46);const sun=createLight(scene,hdr,W,q);
 const world=new THREE.Group();world.matrixAutoUpdate=false;world.matrix.set(1,0,0,0, sx,1,sz,0, 0,0,1,0, 0,0,0,1);world.matrixWorldNeedsUpdate=true;scene.add(world);
 const M=createMountains(W,mt,sun);scene.add(M);
 await tick(.5);const ground=createGround(W);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);world.add(ground,houses,createFences(W));await tick(.64);
