@@ -12,8 +12,22 @@ export const GROUND_LEAF={value:null},GROUND_LEAFM={value:null};
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
 const G1=v=>Number(v).toFixed(5);
 /** the paving of single streets, from the zones: grey pavers in groups of 40 x 20 cm of three tones, plain beside a pale band in the middle */
-const PAVED=PAVING.map(({o,u,a,b,band})=>`{vec2 d=vG-vec2(${G1(o[0])},${G1(o[1])}),s=vec2(dot(d,vec2(${G1(u[0])},${G1(u[1])})),dot(d,vec2(${G1(-u[1])},${G1(u[0])})));if(s.x>${G1(a[0])}&&s.x<${G1(a[1])}&&s.y>${G1(b[0])}&&s.y<${G1(b[1])}){float e=max(${G1(band[0])}-s.y,s.y-${G1(band[1])}),k=smoothstep(.5,2.6,e);vec2 g0=max(l0,1.),g1=max(l0+1.,1.);
- float r=mix(mix(pav(q+7.,g0),pav(q+7.,vec2(g1.x,g0.y)),lt.x),mix(pav(q+7.,vec2(g0.x,g1.y)),pav(q+7.,g1),lt.x),lt.y),m=1.-smoothstep(.25,1.1,max(wq.x,wq.y*.6));c=e<0.?vec3(.40,.385,.36):vec3(.235,.228,.22)*(1.+k*(m*(.5*smoothstep(.62,.7,r)-.42*smoothstep(.36,.28,r))+.03));}}`).join('');
+const PAVED=PAVING.map(({o,u,a,b,band})=>`{
+  // street frame: s.x along the street, s.y across it, from origin o and direction u
+  vec2 d=vG-vec2(${G1(o[0])},${G1(o[1])}),
+       s=vec2(dot(d,vec2(${G1(u[0])},${G1(u[1])})),dot(d,vec2(${G1(-u[1])},${G1(u[0])})));
+  if(s.x>${G1(a[0])}&&s.x<${G1(a[1])}&&s.y>${G1(b[0])}&&s.y<${G1(b[1])}){
+    // e<0 inside the pale middle band, k fades the stone relief in from the band edge
+    float e=max(${G1(band[0])}-s.y,s.y-${G1(band[1])}),k=smoothstep(.5,2.6,e);
+    vec2 g0=max(l0,1.),g1=max(l0+1.,1.);
+    // bilinear blend of the stone tone of four neighbouring cells
+    float r=mix(mix(pav(q+7.,g0),pav(q+7.,vec2(g1.x,g0.y)),lt.x),
+                mix(pav(q+7.,vec2(g0.x,g1.y)),pav(q+7.,g1),lt.x),lt.y),
+          m=1.-smoothstep(.25,1.1,max(wq.x,wq.y*.6));
+    c=e<0.?vec3(.40,.385,.36)
+          :vec3(.235,.228,.22)*(1.+k*(m*(.5*smoothstep(.62,.7,r)-.42*smoothstep(.36,.28,r))+.03));
+  }
+}`).join('');
 export const TNOISE=`uniform sampler2D tNo;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 /* numbers of stones run into ten thousands far from the centre, and there the hash gives stripes: they are wrapped first */
 #define HWRAP(v) mod(v,vec2(289.,283.))
