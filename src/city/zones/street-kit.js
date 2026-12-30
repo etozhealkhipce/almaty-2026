@@ -937,6 +937,49 @@ export const conditioner=(S,W,u,h)=>{W.B(S.met,u,h,.24,.86,.58,.34,[.6,.6,.57]);
 export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
  W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
 }
+// ---- parts met first on Abai avenue between Yassaui and Taitory batyr: the footbridge over a wide street
+/** the steel of a footbridge over its deck (the deck itself is a strip of the map): two trusses with leaning struts, a railing of bars inside, plates along the edge, cross beams below, globes on the upper chord.
+ *  a, b = the ends of the middle line [x, z, height of the deck over the sea of the game], w = width of the deck */
+export function trussWalk(kit,a,b,{w=3.3,h=1.35,step=2.5,deep=1.1,color=C('#8d989c'),globes=12}={}){
+ const {S,X,Z,here,rod,bars}=kit,{quad}=tools(kit);if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;
+ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],N=2*Math.round(L/step/2),d=L/N,dark=color.map(v=>v*.62),place=streetObjects(kit,(x,z)=>[x,z],u);
+ const p=(t,v,e)=>[a[0]+u[0]*t+n[0]*v-X,a[2]+(b[2]-a[2])*t/L+e,a[1]+u[1]*t+n[1]*v-Z];
+ for(const s of[-1,1]){const v=s*w/2;rod(S.met,p(0,v,.1),p(L,v,.1),.08,color);rod(S.met,p(0,v,h),p(L,v,h),.08,color);
+  for(let i=0;i<N;i++){rod(S.met,p(i*d,v,i%2?h:.1),p((i+1)*d,v,i%2?.1:h),.05,color);if(i%6===0)rod(S.met,p(i*d,v,.1),p(i*d,v,h),.06,color)}
+  const o=v+s*.02,A=p(0,o,-deep-.03),B=p(L,o,-deep-.03),D=p(0,o,.12),E=p(L,o,.12);quad(S.met,...(s>0?[A,B,E,D]:[B,A,D,E]),[n[0]*s,0,n[1]*s],color.map(c=>c*.86));
+  const r=v-s*.16;bars.quad(p(0,r,.05),p(L,r,.05),p(L,r,1.12),p(0,r,1.12),[n[0]*s,0,n[1]*s],[0,0,L,0,L,1,0,1],dark)}
+ for(let i=0;i<=N;i+=2)rod(S.met,p(i*d,-w/2,-deep-.08),p(i*d,w/2,-deep-.08),.07,dark);
+ for(let t=globes/2,i=0;t<L;t+=globes,i++){const v=(i%2?1:-1)*w/2,c=p(t,v,h);rod(S.met,c,p(t,v,h+1),.03,dark);const x=c[0]+X,z=c[2]+Z,q=place(x,z);if(q)globe(q,c[1]-kit.y(x,z)+1.15,.2)}
+}
+/** a stair or landing under an arched roof of pale sheets: a = upper end, b = lower end of the middle line [x, z, height over the sea], w = width, wall = where the arch starts over the steps, rise = its height. steps draws treads over a sloping strip */
+export function barrelCover(kit,a,b,{w=3.4,wall=1.1,rise=1.5,step=2.4,color=C('#c3c8c8'),iron=C('#8d989c'),steps=true}={}){
+ const {S,X,Z,here,rod,box,bars}=kit,{quad}=tools(kit);if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;
+ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],k=Math.max(1,Math.round(L/step)),M=6;
+ const p=(t,v,e)=>[a[0]+u[0]*t+n[0]*v-X,a[2]+(b[2]-a[2])*t/L+e,a[1]+u[1]*t+n[1]*v-Z],arc=(t,j)=>{const f=Math.PI*j/M;return p(t,-Math.cos(f)*w/2,wall+Math.sin(f)*rise)};
+ for(let i=0;i<k;i++){const t0=L*i/k,t1=L*(i+1)/k,c=color.map(v=>v*(.9+.2*(i*5%3)/2));for(let j=0;j<M;j++){const f=Math.PI*(j+.5)/M,m=[-n[0]*Math.cos(f)*rise,Math.sin(f)*w/2,-n[1]*Math.cos(f)*rise],l=Math.hypot(...m),q=m.map(v=>v/l),P=[arc(t0,j),arc(t1,j),arc(t1,j+1),arc(t0,j+1)];quad(S.met,...P,q,c);quad(S.met,...[...P].reverse(),q.map(v=>-v),c.map(v=>v*.7))}}
+ for(let i=0;i<=k;i++){const t=L*i/k;for(let j=0;j<M;j++)rod(S.met,arc(t,j),arc(t,j+1),.035,iron);for(const s of[-1,1])rod(S.met,p(t,s*w/2,0),p(t,s*w/2,wall),.04,iron)}
+ for(const s of[-1,1]){rod(S.met,p(0,s*w/2,wall),p(L,s*w/2,wall),.04,iron);bars.quad(p(0,s*w/2,.05),p(L,s*w/2,.05),p(L,s*w/2,1),p(0,s*w/2,1),[n[0]*s,0,n[1]*s],[0,0,L,0,L,1,0,1],iron.map(v=>v*.7))}
+ if(steps){const m=Math.round(L/.6);for(let i=0;i<m;i++){const c=p((i+.5)*L/m,0,.03);box(S.trim,...c,u[0],u[1],.06,.07,w-.7,C('#7c7d7a'))}}
+}
+/** the support of a footbridge at the kerb: two round legs that lean apart along u under a cross head, on one block. h = underside of the deck over the ground */
+export function legPair(q,h,{spread=1,foot=1.35,r=.36,color=C('#a2a5a3')}={}){
+ if(!q)return;const S=q.S;q.B(S.trim,0,0,.12,foot*2+1.4,.6,1.5,C('#b4b2ab'),false);
+ for(const g of[-1,1]){q.rod(S.trim,[g*foot,0,.3],[g*spread,0,h-.5],r,color);q.post(g*foot,0,r+.1)}
+ q.B(S.met,0,0,h-.28,spread*2+1.5,.5,.7,C('#8d989c'),true);
+}
+/** a blue board with the name of a river, on two leaning legs. Seen from u*g */
+export function riverSign(q,lines,{w=3.1,h=1.35,foot=1.9,g=-1}={}){
+ if(!q)return;const S=q.S,t=foot+h/2,{f,text}=boardFace(q,g);for(const s of[-1,1]){q.rod(S.met,[-g*.7,s*w*.3,-.2],[-g*.05,s*w*.3,t],.045,STEEL);q.rod(S.met,[-g*.05,s*w*.3,-.2],[-g*.05,s*w*.3,t],.045,STEEL);q.post(0,s*w*.3,.1)}
+ q.B(S.met,0,0,t,.07,h,w,C('#1553a8'),true);const x=w/2-.06,y=h/2-.06;for(const P of[[[-x,y-.04],[x,y-.04],[x,y],[-x,y]],[[-x,-y],[x,-y],[x,-y+.04],[-x,-y+.04]]])f(P.map(([a,b])=>[a,t+b]),WHITE,1);
+ lines.forEach((s,i)=>text(s,0,t+(i?-.27:.27),.3,WHITE));
+}
+/** a hall of bent sheets on its long low walls: L, R = the corners of one long side, d = depth, wall = height of the straight part, rise = height of the arch */
+export function archHall(kit,L,R,d,{wall=1.2,rise=4.6,color=C('#a9b0b1'),step=3}={}){
+ const {S,X,Z,here,y}=kit,{quad}=tools(kit),w=frame(L,R,d);if(!here(...w.c))return;const M=10,k=Math.max(1,Math.round(w.w/step)),Y=y(...w.c);
+ const pt=(i,j)=>{const f=Math.PI*j/M,q=w.at(-w.A+w.w*i/k,Math.cos(f)*w.B);return[q[0]-X,Y+wall+Math.sin(f)*rise,q[1]-Z]},low=(i,j)=>{const q=pt(i,j);return[q[0],Y+wall-.1,q[2]]};
+ for(let i=0;i<k;i++)for(let j=0;j<M;j++){const f=Math.PI*(j+.5)/M,m=[w.n[0]*Math.cos(f)*rise,Math.sin(f)*w.B,w.n[1]*Math.cos(f)*rise],l=Math.hypot(...m);quad(S.met,pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),m.map(v=>v/l),color.map(v=>v*(.86+.22*((i*7+j*3)%5)/4)))}
+ for(const[i,g]of[[0,-1],[k,1]])for(let j=0;j<M;j++){const P=[low(i,j),low(i,j+1),pt(i,j+1),pt(i,j)];quad(S.met,...(g>0?P:[...P].reverse()),[w.t[0]*g,0,w.t[1]*g],color.map(v=>v*.72))}
+}
 // ---- part met first on Abai avenue at Turgut Ozala
 /** a tall lit screen on a dark foot at a corner, both faces along the street: h high, w wide; fields = colours from the top down, word = the notice in the upper field. No trade marks */
 export function screenPillar(q,{h=6.6,w=1.9,word='ЖАРНАМА',fields=[C('#23282d'),C('#b5611c'),C('#c98a2b'),C('#7d2f1c')],frame=C('#c4551d')}={}){
