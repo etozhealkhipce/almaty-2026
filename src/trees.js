@@ -642,11 +642,11 @@ export async function createTrees(list, opts = {}) {
       const B = p.bands, last = B[3].w < 1e6 ? B[3].w : 1e9, reach = Math.min(last, shadowFar);
       for (const s of p.sets) { s.n = 0; s.ns[0] = s.ns[1] = 0; }
       const put = (s, it) => { const o = s.n * 16, m = it.m, A = s.mat.array; for (let i = 0; i < 16; i++) A[o + i] = m[i]; const q = s.n * 4, c = it.c, T = s.tin.array; T[q] = c[0]; T[q + 1] = c[1]; T[q + 2] = c[2]; T[q + 3] = c[3]; s.n++; };
-      for (const it of p.items) it.d = Math.hypot(it.x - eye.x, it.z - eye.z);
+      const items = p.items; for (let i = 0; i < items.length; i++) { const it = items[i], dx = it.x - eye.x, dz = it.z - eye.z; it.d = Math.sqrt(dx * dx + dz * dz); }
       // near to far: early depth rejection, and the casters of each cascade form a prefix
       if (tick < 3 || (tick + pi) % 4 === 0) p.items.sort((a, b) => a.d - b.d);
-      for (const it of p.items) {
-        const d = it.d, h = it.h; if (d > last) { if (d > last + 6) break; continue; } const slack = .4 + d * .03;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i], d = it.d, h = it.h; if (d > last) { if (d > last + 6) break; continue; } const slack = .4 + d * .03;
         sph.center.set(it.x, h * .55, it.z); sph.radius = h * .62 + slack;
         const seen = d < 12 || fr.intersectsSphere(sph); let c = 2;
         if (d < reach) { // the crown's shadow may lie in view while the tree does not

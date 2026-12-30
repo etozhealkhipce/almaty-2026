@@ -58,7 +58,7 @@ export async function createCityTrees({renderer,base='./tex/'}){
   PV.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(PV);const tv=Math.tan(camera.fov*Math.PI/360),nearCast=CASCADES[0][1]*Math.hypot(1,tv,tv*camera.aspect)+40,shadowFar=CASCADES[1][1]+45,sx=-sunDir.x/sunDir.y,sz=-sunDir.z/sunDir.y;
   for(const p of protos){for(const s of p.sets){s.A.n=s.S.n=0;s.S.ns[0]=s.S.ns[1]=0}if(p.near)p.near.n=0}far.n=dark.n=0;let drawn=0;const R=C.R=HAND[1]+12;C.nearCast=nearCast;C.shadowFar=shadowFar;C.sx=sx;C.sz=sz;C.fx=-e[8];C.fy=-e[9];C.fz=-e[10];
   // three lists, near to far, so that the casters of each cascade form a prefix and near crowns hide far ones
-  for(const cells of tiles)for(const o of cells){const dx=Math.max(o.x0-eye.x,0,eye.x-o.x1),dz=Math.max(o.z0-eye.z,0,eye.z-o.z1),d2=dx*dx+dz*dz;if(d2>R*R)continue;
+  for(const cells of tiles)for(let c=0;c<cells.length;c++){const o=cells[c],dx=Math.max(o.x0-eye.x,0,eye.x-o.x1),dz=Math.max(o.z0-eye.z,0,eye.z-o.z1),d2=dx*dx+dz*dz;if(d2>R*R)continue;
    // Only beyond both cascades is it safe to discard the whole cell behind a house.
    if(d2>Math.max(nearCast,shadowFar)**2){const g=(o.y1-o.y0)*.62+1;
     box.min.set(o.x0-g,o.y0-g,o.z0-g);box.max.set(o.x1+g,o.y1+g,o.z1+g);
