@@ -52,6 +52,8 @@ function disc(sr){
 const pads=sr=>map(add(roll(sr,1250,.8),roll(sr,2650,6),0,.32),sr,t=>.88+.12*Math.sin(TAU*4*t));
 function city(sr){const d=6,a=filt(filt(noise(sr,d+.3),sr,'lp',420),sr,'lp',700);map(a,sr,t=>.8+.2*Math.sin(TAU*t/3));add(a,filt(noise(sr,d+.3),sr,'bp',1100,.4),0,.06);const o=seamless(a,sr,.3);
  for(let i=0;i<3;i++){const f=300+uni()*140,h=map(add(tone(sr,.35,f,null,'saw'),tone(sr,.35,f*1.26,null,'saw')),sr,trap(.35,.03,.12));addWrap(o,filt(h,sr,'lp',900),Math.round(uni()*o.length),.012)}return o}
+/* Crickets: four voices, each a burst of 3-4 short 4.3-4.9 kHz ticks, bursts per loop are whole numbers so the 6 s seam is silent-safe */
+function crickets(sr){const D=6,a=buf(sr,D);[[17,4350],[19,4600],[22,4850],[25,4480]].forEach(([n,f],v)=>{const per=D/n,ph=uni()*per,k=3+(v&1),g=.5+.2*uni();for(let i=0;i<n;i++)for(let j=0;j<k;j++){const o=ph+i*per+j*.021;addWrap(a,tone(sr,.011,t=>f*(1-.03*t*60),t=>Math.sin(Math.PI*t/.011)**2),Math.round(o*sr),g*(1-.12*j))}});return a}
 function birds(sr){const a=buf(sr,8);for(let i=0;i<22;i++){const f=2600+uni()*2600,n=1+(uni()*4|0),g=.25+.75*uni(),s=uni()*8,sw=uni()<.5?1:-1;for(let k=0;k<n;k++)addWrap(a,tone(sr,.07,t=>f*(1+sw*(t*5-.15))+180*Math.sin(TAU*38*t),trap(.07,.012,.03)),Math.round((s+k*.11)*sr),g)}return a}
 function crowd(sr){const a=buf(sr,5),V='aeou';for(let i=0;i<70;i++){const f=95+uni()*130,d=.1+uni()*.22,v=voice(sr,d,p=>f*(1+.18*Math.sin(p*3+i)),V[uni()*4|0],V[uni()*4|0],.3);addWrap(a,v,Math.round(uni()*a.length),.3+.7*uni())}// Warm up the filter on the previous lap: a voice can straddle the join.
  const pad=Math.round(.01*sr),b=new Float32Array(pad+a.length);b.set(a.subarray(-pad));b.set(a,pad);return filt(b,sr,'lp',1800).slice(pad)}
@@ -109,7 +111,7 @@ export const SOUNDS={
  disc:['loop',.6,disc],chain:['loop',.6,chain],pads:['loop',.6,pads],
  skid:['loop',.6,skid],
  engine:['loop',.5,sr=>motor(sr,52,[[1,.9],[2,.8],[3,.5],[4,.35],[6,.2],[8,.12]],.6,.35)],
- city:['loop',.45,city],birds:['loop',.4,birds],crowd:['loop',.5,crowd],
+ city:['loop',.45,city],birds:['loop',.4,birds],crickets:['loop',.4,crickets],crowd:['loop',.5,crowd],
  bell:['shot',.6,bell],truck:['shot',.95,truck],
  carhorn:['shot',.7,sr=>honk(sr,.45,[398,502],3000)],carhorn2:['shot',.7,sr=>{const a=buf(sr,.8),h=honk(sr,.2,[350,440],2600);add(a,h,0,1,sr);add(a,honk(sr,.45,[350,440],2600),.28,1,sr);return a}],
  crash:['shot',.95,crash],bin:['shot',.85,bin],glass:['shot',.7,glass],thud:['shot',.8,thud],box:['shot',.75,box],
