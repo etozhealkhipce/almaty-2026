@@ -49,10 +49,18 @@ export function mend(T) {
       if (Math.abs(m) > 1e-6) { const a = s0 - h0 / m, b = s0 + (SLIT - h0) / m; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b)); } else if (h0 < 0 || h0 > SLIT) continue;
       if (hi - lo < .05) continue;
       const A = h0 + (lo - s0) * m, B = h0 + (hi - s0) * m; if (Math.max(A, B) < HAIR) continue;
-      const mid = (lo + hi) / 2; if (shut(ax + ux * mid, az + uz * mid, nx, nz, (A + B) / 2)) continue;
-      // a centimetre under both walks, so that no seam is left
+      // look along the whole length, every 40 cm: only the stretches where nothing (road, ditch, water) crosses the slit are closed
+      const hAt = s => h0 + (s - s0) * m, steps = Math.max(1, Math.ceil((hi - lo) / .4));
       const P = (s, h) => [ax + ux * s + nx * h, az + uz * s + nz * h];
-      const piece = [[...P(lo, -.01), ...P(hi, -.01), ...P(hi, B + .01), ...P(lo, A + .01)]]; piece.thin = true; polys.push(piece); // the lawn stays under it: ground.js lays it 4 mm higher
+      for (let i = 0, from = -1; i <= steps; i++) {
+        const s = lo + (hi - lo) * (i + .5) / steps, open = i < steps && !shut(ax + ux * s, az + uz * s, nx, nz, hAt(s));
+        if (open && from < 0) from = i;
+        if (!open && from >= 0) {
+          const s0b = lo + (hi - lo) * from / steps, s1b = lo + (hi - lo) * i / steps; from = -1;
+          // a centimetre under both walks, so that no seam is left
+          const piece = [[...P(s0b, -.01), ...P(s1b, -.01), ...P(s1b, hAt(s1b) + .01), ...P(s0b, hAt(s0b) + .01)]]; piece.thin = true; polys.push(piece); // the lawn stays under it: ground.js lays it 4 mm higher
+        }
+      }
     }
   }
   if (polys.length) T.surfaces = [...T.surfaces, { code: 2, polys }];
