@@ -1,7 +1,7 @@
 // Zone circus: Tole bi street from Muratbaev west to Mukanov, both sides, 311 m. Outlines, addresses and the bridge over the Esentai come from OpenStreetMap (December 2026), looks from street
 // photographs that were only looked at: KartaView drives 4730361 (west) and 4730409 (east) of 9 March 2022, 6030185 of 5 September and 6349993 of 14 November 2022; roofs from an aerial picture without a date.
 // Everything is written by t = metres west of the axis of Muratbaev along the street and c = metres north of its middle (south is below 0): at(t, c). Format: README.md here, tools: tall-kit.js, republic-parts.js.
-// Widened: the map gives the carriageway east of Kozhamkulov 14.5 m, the photographs show three lanes to the east there. To the north the kerb stays, a footway and a bus stop of the map lie right behind it.
+// Widened: the map gives the carriageway east of Kozhamkulov 14.5 m, the photographs show three lanes each way with the bus lane at the kerb. West of Muratbaev the north kerb goes 2.5 m out, and the footway, the kerb trees and the bus stop with its railing move with it.
 // On no picture: the east and south side of the tower, the yard behind the yellow wall, the private houses behind their fences. The shops carry the general words of the game, no names and no emblems; the steel figures of the little square are left out.
 import {S as SHELL} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,PANE,tools} from './republic-parts.js';import {frame,rect,vol,pen} from './tall-kit.js';import {bit,BIT} from '../../bits.js';import {NAMES} from '../../buildings.js';import {letters} from '../../landmarks/parts.js';
 import {streetObjects,gatePost,raisedBoom,gateway} from './street-kit.js';
@@ -30,8 +30,10 @@ export const build=[vol(TOWER,rect(-TA,TA,-TB,TB),TH,7,15,'#dfe0dd',{sd:.7,far:{
  {ring:[...at(61.6,-20.6),...at(66,-20.6),...at(66,-17),...at(61.6,-17)],kind:4,lv:1,h:2.8,k:8,sd:.5,wall:'#dedbd3',shape:2,roof:'#6d6963',one:'tb11 hut'}];
 
 // ---------------------------------------------------------------- the ground
-/** three lanes to the east: from the corner of Muratbaev to the mouth of Kozhamkulov; both ends lie on corners of the asphalt of the map */
-export const wide=[[at(14.6,-5),at(23,-9.6),at(121,-9.6),at(132.8,-9.6),at(132.8,-5),at(120,-5)]];
+/** three lanes each way with the bus lane at the kerb: from the corner of Muratbaev to the mouth of Kozhamkulov; the south kerb 4.4 m out, the north one 2.5 m (the second northern piece reaches into the narrow bay before the crossing); every end lies on a corner or inside the asphalt of the map */
+export const wide=[[at(14.6,-5),at(23,-9.6),at(121,-9.6),at(132.8,-9.6),at(132.8,-5),at(120,-5)],
+ [at(14.6,7.7),at(23,10.5),at(121.4,10.5),at(121.4,7.7)],
+ [at(121,5.6),at(132.8,5.6),at(132.8,9.7),at(132.8,10.5),at(121,10.5)]];
 export const inlay=[
  // the pavements run from the kerb to the green fence in the north, to the strip of earth in the south
  [2,strip(15.2,120.4,7.4,16.9),null,true],[2,[at(14.6,-5),at(23,-9.4),at(120.8,-9.4),at(120.8,-14),at(34,-14),at(34,-24.6),at(10,-24.6),at(10,-13)],null,true],
@@ -46,7 +48,7 @@ export const lamps=[[56,-10.3],[91,-10.3],[122.4,-10.4],[199,-16.4]].map(p=>[...
 /** no two alike: huge old elms stand right at the kerb in a few places only, young ones in the strip before the yellow wall, two poplars at the board; hedges of thuja behind the green fence */
 export const trees=[[74.6,-10.5,18.5,'street'],[48,-10.6,16,'street'],[111.5,-10.5,13.5,'elm'],[128.6,-10.9,24,1],[130.3,-11.1,22,1],[29.5,-24.6,15,'elm'],[52,-24,14,'elm'],
  [78,-15.8,8.6,'oak'],[85.5,-16.2,7.4,'birch'],[92,-15.8,9.6,'elm'],[99,-16.2,8,'oak'],[105.5,-15.8,8.8,'birch'],[117,-16,9.8,'elm'],
- [18.6,9.4,17,'street'],[106.4,8.8,17.5,'street'],[118,8.8,15,'elm'],[158.5,-21.6,15.5,'elm'],[230,18.9,9,'oak'],[250.5,18.4,9.5,'elm'],[266,18.2,9,'oak'],[285,18.6,8.6,'elm'],
+ [18.6,11.9,17,'street'],[106.4,11.3,17.5,'street'],[118,11.3,15,'elm'],[158.5,-21.6,15.5,'elm'],[230,18.9,9,'oak'],[250.5,18.4,9.5,'elm'],[266,18.2,9,'oak'],[285,18.6,8.6,'elm'],
  [31,-19,3.6,3],[35.5,-21,2,4],[38.5,-21.4,2.4,4],[41.5,-20.8,2.2,4],[44.5,-21.4,3.4,3],[47.5,-21,2.3,4],[122.4,19.9,8.5,3]].map(([t,c,...o])=>[...at(t,c),...o])
  .concat([...steps(24,54,2.3),...steps(69,120,2.3)].map((t,i)=>[...at(t,20.2+(i*7%5)*.2),1.9+(i*11%6)*.14,4]));
 export const fences=[
@@ -59,11 +61,13 @@ export const fences=[
  {kind:5,h:2.3,P:line([243.4,21.6],[255.8,21.6])},{kind:5,h:2.6,P:line([255.8,21.6],[262.4,21.6])},{kind:5,h:2.3,P:line([262.4,21.6],[296,21.6])}];
 export const boards=[[...at(131.6,-13.6),EAST,1,1],[...at(244,17.9),WEST,2,2],[...at(293.5,-16.4),EAST,5,1]];
 export const wires=[{P:[...at(20,1.4),...at(303,1.4)],w:11.6}];
+/** the bus stop of the map stood right behind the old northern kerb: it moves north with the kerb, off the bus lane */
+export const moveStops=[[-2854.25,637.95,...at(60.64,12.04)]];
 export const cars=[228.5,231.2,239.8,242.5,245.2,250.6].map(t=>[...at(t,-35),...N]);
 /** the line of the bus lane and the letter A in it; a line in short pieces follows the ground */
 const paint=(a,b,w=.15,kind=0,v)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[+((p[0]+q[0])/2).toFixed(2),+((p[1]+q[1])/2).toFixed(2),(q[0]-p[0])/l,(q[1]-p[1])/l,+l.toFixed(2),w,kind,...v?[v]:[]]};
 const letter=(t,c,g)=>[paint([t,c],[t+3.4*g,c-.6],.22),paint([t,c],[t+3.4*g,c+.6],.22),paint([t+2.3*g,c-.4],[t+2.3*g,c+.4],.3)];
-/** the double line in the middle: a little north of the axis of the map up to Kozhamkulov, where the eastern half is wider; it stops at the mouths of streets and at crossings only */
+/** the double line in the middle: a little north of the axis of the map up to Kozhamkulov; it stops at the mouths of streets and at crossings only */
 const MID=[[15,1.35],[120,1.35],[136,.4],[146,.1],[222,-.35],[240,-1.1],[280,-.65],[300,-.35]],bend=(L,t)=>{let i=0;while(i<L.length-2&&L[i+1][0]<t)i++;const[a,b]=L[i],[c,d]=L[i+1];return b+(d-b)*Math.max(0,Math.min(1,(t-a)/(c-a)))},mid=t=>bend(MID,t);
 const run=(a,b,d,f,w,gap=0)=>steps(a,b,d).slice(1).map((t,i,l)=>{const s=i?l[i-1]:a;return paint([s,f(s)],[t-gap,f(t-gap)],w)}),double=(a,b)=>[-.15,.15].flatMap(o=>run(a,b,6,t=>mid(t)+o,.14));
 /** the two halves west of the bridge lie apart on the map: their middles */
@@ -72,12 +76,15 @@ const lines=[...double(16.5,128.6),...double(149.6,218),...double(226.6,294.2),
  ...[-3.35,3.35,6.7].flatMap(o=>run(155.6,222.6,8.4,t=>mid(t)+o,.13,5.2)),...run(150,217,8.4,t=>mid(t)-6.7,.15),
  ...[t=>HS(t)-1.67,t=>HS(t)+1.67,t=>HN(t)-1.67,t=>HN(t)+1.67].flatMap(g=>run(227,245,6,g,.13,3))];
 /** what years have left on the asphalt: tracks of wheels in every lane, no lane like the next; places mended, with a seam of tar round them; cracks closed with tar. The photographs show an even, dark, mended surface, not where every patch lies */
-const tracks=[[18,128,[-7.7,-3.5,-.2,2.8,5.8]],[150,294,[-8.2,-5,-1.9,1.5,4.9,7.4]]].flatMap(([a,b,C],n)=>C.flatMap((c,i)=>[-.78,.78].flatMap((o,j)=>steps(a+i*1.7,b-j*2.3,13).slice(1).map((t,k,l)=>{const s=k?l[k-1]:a+i*1.7;return paint([s,c+o+.12*Math.sin(s*.09+i)],[t,c+o+.12*Math.sin(t*.09+i)],.62+.12*((i*3+n)%4),3,.13+.05*((i*5+j+n)%4))}))));
+const tracks=[[18,128,[-7.7,-3.5,-.2,2.8,5.8,8.9]],[150,294,[-8.2,-5,-1.9,1.5,4.9,7.4]]].flatMap(([a,b,C],n)=>C.flatMap((c,i)=>[-.78,.78].flatMap((o,j)=>steps(a+i*1.7,b-j*2.3,13).slice(1).map((t,k,l)=>{const s=k?l[k-1]:a+i*1.7;return paint([s,c+o+.12*Math.sin(s*.09+i)],[t,c+o+.12*Math.sin(t*.09+i)],.62+.12*((i*3+n)%4),3,.13+.05*((i*5+j+n)%4))}))));
 const patch=(t,c,l,w,v)=>{const a=t-l/2,b=t+l/2,d=c-w/2,e=c+w/2;return[paint([a,c],[b,c],w,2,v),paint([a,d],[b,d],.05,2,.8),paint([a,e],[b,e],.05,2,.8),paint([a,d],[a,e],.06,2,.75),paint([b,d],[b,e],.06,2,.75)]};
 const crack=(P,w=.045)=>P.slice(1).map((p,i)=>paint(P[i],p,w,2,.72));
-const mended=[...[[27,-3.6,4.2,2.3,.34],[43,5.4,7,1.1,.42],[58,-7.6,2.6,1.9,.3],[73,3,3.4,2.4,.36],[88.5,-2.2,9.5,.8,.44],[104,-6.4,3,2.6,.3],[117,4.6,5.2,1.7,.38],[153.5,4.8,5,2.5,.36],[161,-4.6,2.4,1.8,.44],[169,-.9,11,.7,.4],[180.4,5.2,1.1,6.4,.42],[188.5,2.2,4.4,2.6,.4],[193,-5.2,6.5,1.5,.34],[198.5,5.6,2.6,2.2,.46],[205.5,-1.9,3.8,1.9,.36],[212,3.9,8,.8,.42],[229,-3.2,4.6,2.8,.38],[241,3.4,6.2,1.2,.42],[255,-6,3,2.2,.34],[268,2,5,2,.36],[284,-3.8,7.5,.9,.42]].flatMap(p=>patch(...p)),
+const mended=[...[[27,-3.6,4.2,2.3,.34],[43,5.4,7,1.1,.42],[58,-7.6,2.6,1.9,.3],[73,3,3.4,2.4,.36],[88.5,-2.2,9.5,.8,.44],[104,-6.4,3,2.6,.3],[57,8.8,3.6,2.2,.36],[96,8.4,4.2,1.7,.34],[117,4.6,5.2,1.7,.38],[153.5,4.8,5,2.5,.36],[161,-4.6,2.4,1.8,.44],[169,-.9,11,.7,.4],[180.4,5.2,1.1,6.4,.42],[188.5,2.2,4.4,2.6,.4],[193,-5.2,6.5,1.5,.34],[198.5,5.6,2.6,2.2,.46],[205.5,-1.9,3.8,1.9,.36],[212,3.9,8,.8,.42],[229,-3.2,4.6,2.8,.38],[241,3.4,6.2,1.2,.42],[255,-6,3,2.2,.34],[268,2,5,2,.36],[284,-3.8,7.5,.9,.42]].flatMap(p=>patch(...p)),
  ...[[[33,-9],[33.7,-6.2],[33.2,-3.4],[34.1,-.6]],[[64,.2],[66.8,.5],[69.5,.1],[73.4,.6],[77,.4]],[[97,7],[96.5,4.6],[97.3,2.2]],[[157,-1.6],[160.5,-1.2],[163.9,-1.7],[168,-1.3]],[[190.6,8.8],[191.3,6.2],[190.9,3.6],[191.8,1.4],[191.4,-1.8],[192.2,-4.2]],[[194,1.6],[197.2,2],[200.5,1.5],[204.8,1.9],[208.6,1.4]],[[209.4,-8.6],[208.8,-5.7],[209.7,-3.1],[209.3,-.9]],[[233,6.9],[232.4,4],[233.3,1.2]],[[249,-1.9],[252.4,-2.3],[256.8,-1.8],[260.1,-2.2]],[[276,7.6],[276.7,4.9],[276.1,2.4]]].flatMap(P=>crack(P))];
-export const marks=[...tracks,...mended,...lines,...steps(25,121,8).slice(1).map(t=>paint([t-8,-5.75],[t,-5.75])),...steps(26,44,3).map(t=>paint([t,-6.1],[t+1.2,-6.1])),...letter(64,-7.7,1),...letter(110,-7.7,1),...letter(166,-8.3,1),...letter(268,-8.3,1),...letter(170,8.2,-1),...letter(262,8,-1)];
+export const marks=[...tracks,...mended,...lines,...steps(25,121,8).slice(1).map(t=>paint([t-8,-5.75],[t,-5.75])),...steps(26,44,3).map(t=>paint([t,-6.1],[t+1.2,-6.1])),...letter(64,-7.7,1),...letter(110,-7.7,1),
+ // the bus lane of the western half: the solid line from the third lane, short dashes where the buses enter, the letter A in it
+ ...steps(25,121,8).slice(1).map(t=>paint([t-8,7.45],[t,7.45])),...steps(26,44,3).map(t=>paint([t,7.8],[t+1.2,7.8])),...letter(64,8.95,-1),...letter(110,8.95,-1),
+ ...letter(166,-8.3,1),...letter(268,-8.3,1),...letter(170,8.2,-1),...letter(262,8,-1)];
 
 // ---------------------------------------------------------------- the picture
 const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),POST=['#77604f','#826a57','#6d5648','#7b6455'].map(C),FOOT=C('#8f8672'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#38566f'),ROYAL=C('#2c3f69'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
@@ -110,7 +117,7 @@ export function draw(kit){const{S,X,Z,T,here,y,rod,bars}=kit,{house,ring,wall,dr
  // ---- the green fence of the northern pavement: low bays of rods with a lozenge
  for(const[a,b]of[[23,54],[68,120]])for(let t=a;t<b;t+=2){const q=thing(t,17.4);if(!q)continue;q.rod(S.met,[0,0,-.1],[0,0,.86],.035,TURQ);for(const h of[.2,.74])q.rod(S.met,[0,0,h],[2,0,h],.022,TURQ);for(const[e,f]of[[.2,.74],[.74,.2]])q.rod(S.met,[.5,0,e],[1.5,0,f],.014,TURQ);for(const u of[.5,1.5])q.rod(S.met,[u,0,.2],[u,0,.74],.014,TURQ)}
  // ---- the bus stop stands on a deck over the old ditch: pipes round both ends
- for(const[t,g]of[[53.6,-1],[68.2,1]]){const q=thing(t,12.1);if(!q)continue;for(const v of[-1,1]){for(const u of[0,2*g])q.rod(S.met,[u,v,-.1],[u,v,1.05],.035,CONCRETE);for(const h of[1.02,.55])q.rod(S.met,[0,v,h],[2*g,v,h],.028,CONCRETE);q.post(0,v,.07);q.post(2*g,v,.07)}}
+ for(const[t,g]of[[53.6,-1],[68.2,1]]){const q=thing(t,14.6);if(!q)continue;for(const v of[-1,1]){for(const u of[0,2*g])q.rod(S.met,[u,v,-.1],[u,v,1.05],.035,CONCRETE);for(const h of[1.02,.55])q.rod(S.met,[0,v,h],[2*g,v,h],.028,CONCRETE);q.post(0,v,.07);q.post(2*g,v,.07)}}
  // ---- the bridge over the Esentai: concrete blocks at the ends, a kerb and a railing between them; a low white wall leads on in the south
  for(const[a,b,c]of[[184.5,214.5,-17],[181.5,213.5,15.3]]){for(const t of[a+1.5,b-1.5]){const q=thing(t,c);if(q){q.B(S.trim,0,0,.48,3,1.05,.45,CONCRETE,false);q.B(S.trim,0,0,1.03,3.1,.07,.55,PALE)}}
   const n=12,d=(b-a-6)/n;for(let i=0;i<n;i++){const q=thing(a+3+d*(i+.5),c);if(!q)continue;q.B(S.trim,0,0,.05,d,.3,.4,CONCRETE,false);const g=c<0?1:-1;bars.quad(q.p(-d/2,0,.2),q.p(d/2,0,.2),q.p(d/2,0,.95),q.p(-d/2,0,.95),q.dir(0,g),[0,0,d,0,d,1,0,1],STEEL);q.rod(S.met,[-d/2,0,1],[d/2,0,1],.06,PALE);if(i)q.rod(S.met,[-d/2,0,.1],[-d/2,0,1],.04,STEEL)}}
@@ -118,7 +125,7 @@ export function draw(kit){const{S,X,Z,T,here,y,rod,bars}=kit,{house,ring,wall,dr
  // ---- signs over the lanes: the crossing at Kozhamkulov, yellow frames on bent arms; the bus lane, blue
  const plate=(q,u,v,h,w,g,cross)=>{q.B(S.met,u,v,h,.06,w,w,cross?ORANGE:SIGN);const e=.045*g,k=cross?w*.38:0;if(cross){q.Q(S.met,[[u+e,v-k,h-k],[u+e,v+k,h-k],[u+e,v+k,h+k],[u+e,v-k,h+k]],[g,0],SIGN);const m=[u+e*1.5,v,h+k*.8];q.Q(S.met,[[u+e*1.5,v-k*.85,h-k*.75],[u+e*1.5,v+k*.85,h-k*.75],m,m],[g,0],WHITE);q.B(S.met,u+e*1.7,v,h-k*.15,.012,k*.8,k*.22,DARK)}else{q.B(S.met,u+e,v,h-.12,.02,w*.5,w*.12,WHITE);const m=[u+e*1.3,v,h+w*.36];q.Q(S.met,[[u+e*1.3,v-.17,h+.08],[u+e*1.3,v+.17,h+.08],m,m],[g,0],WHITE);q.B(S.met,u+e,v,h-w*.34,.02,w*.16,w*.44,WHITE)}};
  for(const[t,c,g]of[[149.6,-12.4,1],[143.2,12.3,-1]]){const q=thing(t,c);if(!q)continue;const s=c<0?1:-1,K=[[0,5.1],[.9,6],[2.2,6.6],[3.9,6.9],[5.6,6.9]];q.rod(S.met,[0,0,-.2],[0,0,5.4],.09,PALE);for(let i=0;i<4;i++)q.rod(S.met,[0,K[i][0]*s,K[i][1]],[0,K[i+1][0]*s,K[i+1][1]],.055,PALE);plate(q,.02*g,5.6*s,6.7,1.1,g,true);plate(q,.1*g,0,3.2,1.05,g,true);q.post(0,0,.14)}
- for(const[t,c,g]of[[126.4,-10.6,1],[16.6,9,-1]]){const q=thing(t,c);if(!q)continue;const s=c<0?1:-1;q.rod(S.trim,[0,0,-.2],[0,0,8.2],.15,CONCRETE);q.rod(S.met,[0,0,5.8],[0,3.4*s,5.8],.035,STEEL);plate(q,.03*g,3.4*s,5.7,1,g,false);q.post(0,0,.2)}
+ for(const[t,c,g]of[[126.4,-10.6,1],[16.6,11.5,-1]]){const q=thing(t,c);if(!q)continue;const s=c<0?1:-1;q.rod(S.trim,[0,0,-.2],[0,0,8.2],.15,CONCRETE);q.rod(S.met,[0,0,5.8],[0,3.4*s,5.8],.035,STEEL);plate(q,.03*g,3.4*s,5.7,1,g,false);q.post(0,0,.2)}
  // ---- yellow boards of warning on two legs: a red triangle over a white field
  for(const[t,c,g]of[[43.4,12.6,-1],[102.5,12.4,-1],[155.6,-13.2,1]]){const q=thing(t,c);if(!q)continue;for(const v of[-.42,.42]){q.rod(S.met,[g*-.35,v,-.1],[0,v,2.4],.035,STEEL);q.post(0,v,.07)}q.B(S.met,0,0,3.35,.06,2.1,1.15,ORANGE);const e=g*.045,m=[e,0,3.95],k=[e*1.4,0,3.78];q.Q(S.met,[[e,-.4,3.25],[e,.4,3.25],m,m],[g,0],RED);q.Q(S.met,[[e*1.4,-.25,3.33],[e*1.4,.25,3.33],k,k],[g,0],WHITE);q.B(S.met,e,0,2.85,.02,.24,.62,WHITE)}
  // ---- the arch at the restaurant: two cream pillars, a beam with a red line of light
