@@ -929,6 +929,15 @@ export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,
 export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
  W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
 }
+// ---- part met first on Abai avenue at Turgut Ozala
+/** a tall lit screen on a dark foot at a corner, both faces along the street: h high, w wide; fields = colours from the top down, word = the notice in the upper field. No trade marks */
+export function screenPillar(q,{h=6.6,w=1.9,word='ЖАРНАМА',fields=[C('#23282d'),C('#b5611c'),C('#c98a2b'),C('#7d2f1c')],frame=C('#c4551d')}={}){
+ if(!q)return;const S=q.S,K=[.03,.032,.036],n=fields.length,b=.85,f=(h-.15-b)/n;
+ q.B(S.met,0,0,.4,.5,.8,w*.7,K,false);q.B(S.met,0,0,(h+.75)/2,.42,h-.75,w,K,true);q.post(0,-w*.3,.3);q.post(0,w*.3,.3);
+ for(const g of[-1,1]){const F=boardFace(q,g,.225);
+  fields.forEach((c,i)=>F.f([[-w/2+.1,h-.12-f*(i+1)],[w/2-.1,h-.12-f*(i+1)],[w/2-.1,h-.12-f*i],[-w/2+.1,h-.12-f*i]],c));
+  F.f([[-.42,b+.35],[.42,b+.35],[.42,b+f*2.1],[-.42,b+f*2.1]],[.55,.52,.44],1);F.f([[-.3,b+.7],[.3,b+.7],[.3,b+f*1.7],[-.3,b+f*1.7]],frame,2);F.text(word,0,h-.12-f*.5,.2,[.8,.78,.7])}
+}
 // ---- parts met first on Kazybek bi between Valikhanov and Tulebaev: an old house with tall windows, a summer terrace of slats, a cash machine
 /** a window in a pale frame with a sill and a ledge, on a wall of centreWall or walls(): u = its middle, y0…y1 over the ground, w wide, bars upright, a cross bar at `cross` of its height */
 export function framedWindow({S},W,u,y0,y1,w,{frame=WHITE,glass=[.05,.065,.08],bars=2,cross=.7}={}){
