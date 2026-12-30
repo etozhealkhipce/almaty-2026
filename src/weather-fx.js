@@ -55,15 +55,20 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  function flare(x,y,z,s,r,g,b){if(nf>=FLARE)return;const i=nf*4,j=nf++*3,P=fP.array,C=fC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=s;C[j]=r*.55;C[j+1]=g*.55;C[j+2]=b*.55}/* the camera opens wider at night (grade.js), so the lights themselves are weaker */
  function decal(kind,x,y,z,ux,uz,len,wid,r,g,b){if(nd>=DECAL)return;const i=nd*4,j=nd++*3,P=dP.array,Q=dQ.array,C=dC.array;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=kind;Q[i]=ux;Q[i+1]=uz;Q[i+2]=len;Q[i+3]=wid;C[j]=r*.38;C[j+1]=g*.38;C[j+2]=b*.38}
  /** the mirror image of a light on the wet road: where the eye would see it, drawn out towards the eye */
- function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7)*(wx[40]?.4:1);/* one that lies at his feet is seen from above, and water mirrors little there; most of it is a true reflection now (grade.js) */const l=1+1.1*wx[48],o=i*(1+1.6*wx[48]);decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,(1+D*f*.16+H*.12)*l,.14+D*.005,r*o,gr*o,b*o)}
+ function streak(x,y,z,g,k,r,gr,b){const ex=cam.position.x,ez=cam.position.z,dx=x-ex,dz=z-ez,D=Math.hypot(dx,dz);if(D<2||D>140)return;const h=Math.max(.3,cam.position.y-g),H=Math.max(.2,y-g),f=h/(H+h),px=ex+dx*f,pz=ez+dz*f,i=k*(1-D/140)*Math.min(1,D*f/7)*(wx[40]?.4:1);/* one that lies at his feet is seen from above, and water mirrors little there; most of it is a true reflection now (grade.js) */const l=1+1.1*wx[48],o=i*(1+1.6*wx[48]);
+  // At grazing angles a rough surface stretches the image. Keep the near end away from the eye.
+  const reach=D*f,base=(1+reach*.16+H*.12)*l,night=S.night;
+  const len=base+night*(Math.min(.52*reach,1.3+reach*.24+H*.16)-base);
+  const gain=o*(1+night*((wx[40]?1.6*(1-ss(4,14,reach)):0)-.22))/(1+night*wx[48]);
+  decal(1,px,ctx.gy(px,pz)+.02,pz,dx/D,dz/D,len,.14+D*.005,r*gain,gr*gain,b*gain)}
  // the lamps near him, taken over when the map is made
  const lp=new Float32Array(LAMPS*4),lb=new Float32Array(LAMPS*4),raw=new Float32Array(LAMPS*6);let ln=0,lm=0;
  function lights(el){nf=nd=0;const dusk=S.gap*(1-ss(3,10,el)),on=lampsOn,car=Math.max(S.night,.8*dusk,.45*S.rain,.8*S.fog,.5*S.haze*(S.haze>.5?1:0),.6*S.snowfall),wet=S.wet*(1-.75*S.snow)*(Math.max(S.night,.7*dusk)*.85+.15);
-  if(on>.02)for(let i=0;i<ln;i++){const o=i*4,x=lp[o],y=lp[o+1],z=lp[o+2],k=on*(lp[o+3]?1:.6);flare(x,y,z,lp[o+3]?1.6:.8,(lp[o+3]?2.9:1.5)*k,(lp[o+3]?2.05:1.02)*k,(lp[o+3]?1.12:.52)*k);if(wet>.05)streak(x,y,z,y-(lp[o+3]?9.2:3.4),wet*k*.36,1.5,.98,.48)}
+  if(on>.02)for(let i=0;i<ln;i++){const o=i*4,x=lp[o],y=lp[o+1],z=lp[o+2],k=on*(lp[o+3]?1:.6);flare(x,y,z,lp[o+3]?1.6:.8,(lp[o+3]?2.1:1.15)*k,(lp[o+3]?1.58:.85)*k,(lp[o+3]?.96:.49)*k);if(wet>.05)streak(x,y,z,y-(lp[o+3]?9.2:3.4),wet*k*.36,1.5,1.12,.68)}
   const L=ctx.tr?.sim?.cars;if(car>.05&&L)for(let i=0;i<L.length;i++){const c=L[i];if(!c.live||c.fade<.4)continue;const dx=cam.position.x-c.x,dz=cam.position.z-c.z,d=dx*dx+dz*dz;if(d>26000)continue;
    const f=dx*c.ux+dz*c.uz>0?1:-1,K=f>0?c.kind?.lamp:c.kind?.tail,l=K?Math.abs(K[2])+.02:LEN[c.ty]/2+.05,w=K?K[0]:HW[c.ty]-.24,g=ctx.gy(c.x,c.z),y=g+(K?K[1]:c.ty===3||c.ty===5?.85:.7),k=car*c.fade,face=.25+.75*Math.abs(dx*c.ux+dz*c.uz)/Math.sqrt(d+.01);
    for(let s=-1;s<2;s+=2){const x=c.x+c.ux*l*f-c.uz*w*s,z=c.z+c.uz*l*f+c.ux*w*s;if(f>0){flare(x,y,z,.95,1.7*k*face,1.5*k*face,1.15*k*face);if(wet>.05)streak(x,y,z,g,wet*k*.7,1.3,1.12,.85)}else{const b=c.brake?2.3:1;flare(x,K?y:y+.12,z,.5,.95*k*b*face,.05*k*b,.03*k*b);if(wet>.05)streak(x,y,z,g,wet*k*.6*b,1.1,.05,.03)}}
-   if(f<0&&d<9000&&wx[40]>0){const b=(c.brake?1.9:1)*k*(.10*dusk+.75*wet)*(1-d/9000),m=l+1.15;if(b>.02)decal(1,c.x-c.ux*m,g+.025-(wx[28]*c.ux+wx[29]*c.uz)*m,c.z-c.uz*m,c.ux,c.uz,2.5,w+.5,1.45*b,.055*b,.03*b)}/* the red of its lamps spread over the asphalt */
+   if(f<0&&d<9000&&wx[40]>0){const b=(c.brake?1.9:1)*k*(.10*dusk+.75*wet)*(1-S.night)*(1-d/9000),m=l+1.15;if(b>.02)decal(1,c.x-c.ux*m,g+.025-(wx[28]*c.ux+wx[29]*c.uz)*m,c.z-c.uz*m,c.ux,c.uz,2.5,w+.5,1.45*b,.055*b,.03*b)}/* the red of its lamps spread over the asphalt */
    if(S.night>.15&&d<12000)decal(0,c.x+c.ux*(l+6.5),g+.03+(wx[28]*c.ux+wx[29]*c.uz)*(l+6.5),c.z+c.uz*(l+6.5),c.ux,c.uz,6.6,2.7,.30*k,.265*k,.20*k)}
   flares.visible=nf>0;decals.visible=nd>0;fg.instanceCount=nf;dg.instanceCount=nd;if(nf)fP.needsUpdate=fC.needsUpdate=true;if(nd)dP.needsUpdate=dQ.needsUpdate=dC.needsUpdate=true}
  // ---------------------------------------------------------------- a few leaves in the air, only where crowns are near (the map of the sky knows it)
@@ -102,7 +107,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  let back=new Uint8Array(MAP*MAP*4);const code=new Uint8Array(MAP*MAP),CELL=SIZE/MAP,job={on:false,row:0,x0:0,z0:0,ph:0};let mx=1e9,mz=1e9;
  const lowAt=(x,z)=>{const i=Math.floor((x-wx[12])/CELL),j=Math.floor((z-wx[13])/CELL);return i<0||j<0||i>=MAP||j>=MAP||!wx[15]?0:wxMap.image.data[(j*MAP+i)*4]/255};
  function take(x,z,a,tall){if(lm>=LAMPS*2)return;const o=lm++*3;raw[o]=tall?x+2.04*Math.cos(a):x;raw[o+1]=tall?z-2.04*Math.sin(a):z;raw[o+2]=tall?1:0}
- function glowOf(n){const lx=raw[n*3],lz=raw[n*3+1],tall=raw[n*3+2]>0,r=(tall?21:13)/CELL,cx=(lx-job.x0)/CELL,cz=(lz-job.z0)/CELL,k=tall?225:175,r2=tall?7:9;/* (reach / height of the head)²: bright under it, a quarter of that between two of them */
+ function glowOf(n){const lx=raw[n*3],lz=raw[n*3+1],tall=raw[n*3+2]>0,r=(tall?21:13)/CELL,cx=(lx-job.x0)/CELL,cz=(lz-job.z0)/CELL,k=tall?205:170,r2=tall?12:13;/* (reach / height of the head)²: bright under it, a quarter of that between two of them */
   for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(MAP-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(MAP-1,cx+r);i++){const d=((i+.5-cx)**2+(j+.5-cz)**2)/(r*r);if(d<1){const o=(j*MAP+i)*4+1;back[o]=Math.min(255,back[o]+k*(1-d)*(1+d*r2)**-1.5)}}
   if(n<LAMPS){const o=n*4;lb[o]=lx;lb[o+1]=ctx.gy(lx,lz)+.13+(tall?9.12:3.4);lb[o+2]=lz;lb[o+3]=tall?1:0}}
  function mapWork(rows){
@@ -123,7 +128,7 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   // the ground near him as a plane
   const d=6,gx=(gy(p.x+d,p.z)-gy(p.x-d,p.z))/(2*d),gz=(gy(p.x,p.z+d)-gy(p.x,p.z-d))/(2*d);wx[28]=gx;wx[29]=gz;wx[30]=gy(p.x,p.z)-gx*p.x-gz*p.z;
   const dark=Math.max(ss(.25,.7,s.night),s.fog>.7&&s.night>.05?.6:0);lampsOn=dark*s.power;
-  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*2.1;wx[6]=1+.75*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;wx[11]=s.night*s.power*(s.hour>23||s.hour<6?.24:.46);
+  wx[0]=s.wet;wx[1]=s.snow;wx[2]=s.pool*(1-.8*s.snow);wx[3]=s.rain;wx[4]=T%600;wx[5]=lampsOn*2.1;wx[6]=1+.75*s.night*s.power;wx[7]=s.ice;wx[23]=s.heat;{const h=(s.hour+12)%24;/* 0 at noon */wx[11]=s.night*s.power*(.46-.24*ss(10,12.3,h)*(1-ss(17.2,18.4,h)))}
   if(p.mode!=='foot'&&p.mode!=='ragdoll'){const fx=-Math.sin(p.a),fz=-Math.cos(p.a),has=!!p.upgrades?.lights;wx[16]=p.x+fx*1.25;wx[17]=gy(p.x,p.z)+(p.y||0)+(p.air||0)+.95;wx[18]=p.z+fz*1.25;wx[19]=Math.max(s.night,.3*s.storm)*(has?3.2:1.6);const g=gx*fx+gz*fz-(has?.12:.17),n=1/Math.hypot(1,g);wx[20]=fx*n;wx[21]=g*n;wx[22]=fz*n}else wx[19]=0;
   // the colour of everything made of water in the air: a bit lighter than the haze behind it
   const f=scene.fog.color;uCol.value.setRGB(f.r*1.35+.02,f.g*1.35+.022,f.b*1.35+.026);

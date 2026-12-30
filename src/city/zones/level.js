@@ -53,6 +53,26 @@ function meet(s,X,Z,planes){const P=s.P,n=P.length/3,on=i=>planes.find(p=>Math.h
   if(p&&i){const m=[a[0]-P[i*3-3],a[1]-P[i*3-2]],l=Math.hypot(...m),x=u+m[0]/l,z=v+m[1]/l;lean[o]=(p[3]*x-p[2]*z)/Math.hypot(x,z)}
   if(i+2===n){out.push(...b);lean.push(K.at(-1)[2])}}
  if(hit){s.P=out;s.T=lean}}
+// Two streets (10.5 m and 7.5 m) run into one at the footbridge approach. The map drew its asphalt round the wide one and left
+// pavement under its eastern half, so a kerb ran over the carriageway. The wide street is asphalt over its whole width here and
+// the kerbs that now lie between two pieces of asphalt are gone. Centre line in city metres; the first points of it lie on asphalt already.
+const joinRoad={w:10.5,tiles:[[-7680,-512]],node:[-7583.25,-501],
+ P:[[-7578.35,-492.2],[-7580.8,-496.6],[-7583.25,-501],[-7586.55,-506.9],[-7589.35,-512],[-7590.8,-514.6],[-7592.3,-517.2]]};
+function merge(T,X,Z){const J=joinRoad;
+ // guard against a rebake: a street of this width must still run through the points
+ const here=(s,q)=>{for(let k=0;k<s.P.length;k+=3)if(Math.abs(s.P[k]+X-q[0])<.5&&Math.abs(s.P[k+1]+Z-q[1])<.5)return true;return false};
+ if(!J.tiles.some(t=>t[0]===X&&t[1]===Z)||!T.strips.some(s=>s.cls<6&&s.w===J.w&&J.P.slice(2,5).some(q=>here(s,q))))return;
+ const ring=outline(J.P,J.w/2);
+ inlay(T,X,Z,[[1,ring]]);
+ // only edges inside the ring can have changed
+ const x0=Math.min(...ring.map(p=>p[0]))-X-1,x1=Math.max(...ring.map(p=>p[0]))-X+1,z0=Math.min(...ring.map(p=>p[1]))-Z-1,z1=Math.max(...ring.map(p=>p[1]))-Z+1;
+ const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),on=(u,v)=>road.reduce((c,p)=>c||p.reduce((s,f)=>s!==pip(u,v,pairs(f)),false),false),K=new Set(T.noKerb);let k=0;
+ for(const p of road)for(const r of p)for(let i=0,n=r.length;i<n;i+=2,k++){
+  if(K.has(k))continue;
+  const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12,u=(ax+bx)/2,v=(az+bz)/2;
+  if(u<x0||v<z0||u>x1||v>z1)continue;
+  if(on(u+ox,v+oz)&&on(u-ox,v-oz))K.add(k)}
+ T.noKerb=K}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(T.strips?.length) for(const [x,z,y,ground] of landings){
@@ -61,7 +81,7 @@ export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge'
    if(Math.abs(P[k]-a)<.01&&Math.abs(P[k+1]-b)<.01&&Math.abs(P[k+2]-y)<.01)P[k+2]=ground-.02;
   }
  }
- if(T.strips?.length)regrade(T,X,Z);
+ if(T.strips?.length){regrade(T,X,Z);merge(T,X,Z)}
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
  turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
