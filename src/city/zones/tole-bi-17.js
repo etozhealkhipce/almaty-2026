@@ -4,7 +4,7 @@
 // The frame is that of tole-bi-14.js: a = metres west along the street (1024 to 1431 here), c = metres north. Format: README.md here.
 // On no picture: the fronts of 202A, 200B and 200A but for its red roof and dark wall, the ground floors of 202 to 206 behind the trees, the yards, all backs. They are kept plain. Signs carry the general words of the game.
 import {C,DARK,STEEL} from './republic-parts.js';import {curtain} from './opera-kit.js';
-import {nine,door,board,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,turnSign,outer,laths,kerbRing,noseSign,stoneWall,globe,column,tramTrack,wallText,signalPost,cameraArm,lowWall} from './street-kit.js';
+import {nine,door,board,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,turnSign,laths,kerbRing,noseSign,stoneWall,globe,column,tramTrack,wallText,signalPost,cameraArm,lowWall} from './street-kit.js';
 import {at,paint,patch,crack,letter} from './tole-bi-14.js';
 const U=[-.99519,.0977],WEST=264.4,EAST=84.4,NORTH=354.4,SOUTH=174.4;
 const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=P=>P.map(p=>at(...p));
@@ -30,7 +30,7 @@ export const build=[
  // the raised terraces before it, faced with rough stone
  {ring:ring(1159.4,1196.4,-26.2,-23),...plain({h:1.75,wall:STONEWALL,roof:'#8e867a'}),one:ONE},
  {ring:ring(1130.6,1159.6,-30.4,-27.4),...plain({h:1.75,wall:STONEWALL,roof:'#8e867a'}),one:ONE},
- {ring:ring(1262,1297.8,-27,-15.7),...plain({h:3.7,wall:'#5f4334',roof:'#8f3d36'}),one:'tole-bi-17 200',far:{k:8,lv:1,h:4.8,wall:'#5f4334',roof:'#9a423a'}}];
+ {ring:ring(1262,1297.8,-27,-15.7),...plain({h:3.6,wall:'#5f4334',roof:'#8f3d36'}),one:'tole-bi-17 200',far:{k:8,lv:1,h:4.8,wall:'#5f4334',roof:'#9a423a'}}];
 export const fronts=[[1086.6,-29.2,2],[1056.2,-30.4,14],[1367,-28.7,18],[1415,-28.4,66]].map(([a,c,k])=>door(at(a,c),k));
 
 // ---------------------------------------------------------------- the ground
@@ -74,9 +74,11 @@ row(25.6,1031,1176,4.4,11,9,15,x=>Math.abs(x-1122)<2.6);row(28.6,1031,1176,6,13,
 row(27.4,1189,1270,4.1,17,5.4,7.6,x=>[1195,1202.2,1225,1246,1261.7].some(b=>Math.abs(b-x)<1.4));
 row(24.9,1285,1310,4.6,19,11,17);row(29.4,1286,1356,5.2,23,10,16);row(23.4,1363,1428,4.2,29,11,18.5);row(27.2,1364,1428,5.6,31,9,16,null,1.4);
 export const trees=TREES.map(([a,c,...o])=>[...at(a,c),...o]);
+/** no railings on any picture, neither between the two ways nor along the park */
+export const noRails=[[-4962,776,-4786,902]];
 export const noTrees=[[-5094,792,-4676,882]];
 export const boards=[[...at(1145.6,-9.8),EAST+.6,7,1],[...at(1121.8,26),WEST+.6,4,1]];
-export const things=[bin(at(1330.6,26.4),SOUTH),bin(at(1147.2,-8.4),NORTH),[...at(1224.4,7.4),EAST,'cabinet'],[...at(1204.6,26.6),SOUTH,'cabinet'],bin(at(1187.2,-12.4),NORTH)];
+export const things=[bin(at(1330.6,26.4),SOUTH),bin(at(1147.2,-8.4),NORTH),[...at(1224.4,7.4),EAST,'cabinet'],[...at(1204.6,26.6),SOUTH,'cabinet'],bin(at(1184.4,-12.4),NORTH)];
 /** cars in the two bays and before 202A, with places free */
 export const cars=[];{const bay=(a0,a1,c,step,k)=>{for(let a=a0,i=0;a<=a1;a+=step,i++){const q=rnd(i,k);if(q<.24)continue;const w=(q-.5)*.06;cars.push([...at(a+(q-.5)*.7,c+(q-.5)*.3),-U[0]-U[1]*w,-U[1]+U[0]*w])}};bay(1037.4,1100,-7.2,6.3,2);bay(1315,1334,-6.05,6.2,4);
  for(const[a,c,s]of[[1313,-20.4,1],[1315.8,-20.2,-1],[1322.4,-14.2,1],[1331.6,-14.6,-1]])cars.push([...at(a,c),-U[1]*s,U[0]*s])}
@@ -121,7 +123,7 @@ export function draw(kit){
  // ---- 200A: a low house of dark wood under a red tin roof of two slopes, a long row of windows to the street
  {const W=wall('cf'),R=5.9,E=3.75,o=.7,mid=5.3;if(W){const L=W.L,n=(k)=>[W.nx*k,.94,W.nz*k],Q=(u0,u1,d0,h0,d1,h1,N,c)=>S.met.quad(W.at(u0,h0,d0),W.at(u1,h0,d0),W.at(u1,h1,d1),W.at(u0,h1,d1),N,null,c);
    for(let i=0;i<12;i++){const u0=-.6+i*(L+1.2)/12,u1=u0+(L+1.2)/12,k=.88+.2*rnd(i,6);Q(u0,u1,o,E-.25,-mid,R,n(.34),TIN.map(v=>v*k));Q(u1,u0,-11.3-o,E-.25,-mid,R,n(-.34),TIN.map(v=>v*k*.92))}
-   for(const u of[0,L]){const s=u?1:-1,N=[-W.nz*-s,0,W.nx*-s];S.trim.quad(...(u?[W.at(u,E-.1,0),W.at(u,E-.1,-11.3),W.at(u,R-.08,-mid),W.at(u,R-.08,-mid)]:[W.at(u,E-.1,-11.3),W.at(u,E-.1,0),W.at(u,R-.08,-mid),W.at(u,R-.08,-mid)]),[W.nz*s,0,-W.nx*s],null,WOOD)}
+   for(const u of[0,L]){const s=u?1:-1;S.trim.quad(...(u?[W.at(u,E-.3,0),W.at(u,E-.3,-11.3),W.at(u,R-.08,-mid),W.at(u,R-.08,-mid)]:[W.at(u,E-.3,-11.3),W.at(u,E-.3,0),W.at(u,R-.08,-mid),W.at(u,R-.08,-mid)]),[W.nz*s,0,-W.nx*s],null,WOOD)}
    W.B(S.met,L/2,E-.25,o-.04,L+1.2,.24,.08,TIN.map(v=>v*.6));W.B(S.trim,L/2,.2,.06,L,1.2,.12,C('#6d4a3b'));
    for(let i=0;i<9;i++){const u=2.2+i*3.9;if(i===4)continue;curtain(kit,W,u,2.05,3,1.7,3,1,[.08,.085,.08],WOOD.map(v=>v*.7))}for(let i=0;i<10;i++)W.B(S.trim,Math.min(L-.2,Math.max(.2,.25+i*3.9)),1.9,.12,.3,3.5,.24,WOOD.map(v=>v*.8));
    W.B(S.met,17.8,1.35,.14,2,2.6,.1,DARK);showcase(kit,W,17.8,1.7,{bottom:.3,top:2.4,depth:.24,color:SMOKE});W.B(S.trim,17.8,.05,.7,3.2,.3,1.4,STONE);sign(kit,W,17.8,5.4,3.2,{text:'Дастарқан',color:C('#4a1d18'),height:.7,offset:.42,depth:.06})}
@@ -137,15 +139,16 @@ export function draw(kit){
  for(const[a0,a1]of[[1028,1139],[1149,1201],[1254.4,1427]])for(const c of[5.25,7.3]){const n=Math.round((a1-a0)/12);tramTrack(kit,Array.from({length:n+1},(_,i)=>at(a0+(a1-a0)*i/n,c)),{color:[.075,.062,.052]})}
  if(wire)for(let i=0;i+1<POLES.length;i++){const p=at(POLES[i],8.6),q=at(POLES[i+1],8.6);if(!here(...p))continue;for(const[o,h]of[[-.18,8.2],[.18,8.2],[0,7.8]])wire([p[0]-kit.X+U[1]*o,kit.y(...p)+h,p[1]-kit.Z-U[0]*o],[q[0]-kit.X+U[1]*o,kit.y(...q)+h,q[1]-kit.Z-U[0]*o],.55,.1,.13,5)}
  {const q=place(1127.2,8.6);if(q){q.rod(S.met,[0,0,-.2],[.25,.1,4.6],.13,STEEL);q.rod(S.met,[.25,.1,4.6],[-.15,.2,8.8],.12,STEEL);q.post(0,0,.2)}}
- noseSign(place(1222.6,6.2));noseSign(place(1252.6,7.2));turnSign(place(1138.6,9),{kind:'back'});turnSign(place(1149.4,5.4),{kind:'ahead',g:1});
+ noseSign(place(1222.6,6.2));noseSign(place(1252.6,7.2));turnSign(place(1138.6,9),{kind:'back'});turnSign(place(1149.6,8.9),{kind:'ahead',g:1});
  // ---- lights, cameras and signs
+ {const q=place(1224,6.5);if(q){q.rod(S.met,[0,0,-.2],[0,0,8],.13,STEEL);q.post(0,0,.2)}}
  signalPost(place(1168.4,8.8),{arm:6.4,side:1});signalPost(place(1176,25.6),{arm:.9,side:-1,h:8,foot:CONCRETE});signalPost(place(1195,26.2),{arm:.9,side:-1,h:8,foot:CONCRETE});signalPost(place(1246,26.2),{arm:.9,side:-1,h:8,foot:CONCRETE});
- for(const a of[1174.6,1247.6]){const q=place(a,24);if(q){q.rod(S.met,[0,0,-.2],[0,0,2.5],.035,STEEL);q.post(0,0,.09);q.B(S.met,-.03,0,2.25,.04,.62,1,[.66,.66,.64],true);const W={nx:q.dir(-1,0)[0],nz:q.dir(-1,0)[2],at:(u,h,o)=>q.p(-.03-o,-u,h)};wallText(kit,W,'ТОКТА',0,2.4,.2,DARK,{offset:.03});wallText(kit,W,'СТОП',0,2.1,.2,DARK,{offset:.03})}}
+ for(const a of[1174.6,1247.6]){const q=place(a,24);if(q){q.rod(S.met,[0,0,-.2],[0,0,2.5],.035,STEEL);q.post(0,0,.09);q.B(S.met,-.03,0,2.25,.04,.62,1,[.66,.66,.64],true);const W={nx:q.dir(-1,0)[0],nz:q.dir(-1,0)[2],at:(u,h,o)=>q.p(-.03-o,u,h)};wallText(kit,W,'ТОҚТА',0,2.4,.2,DARK,{offset:.03});wallText(kit,W,'СТОП',0,2.1,.2,DARK,{offset:.03})}}
  cameraArm(place(1202.2,26.4),{reach:4.2,h:6.8,cams:[1.2,2.4,3.6],side:-1});cameraArm(place(1282.2,25.6),{reach:11,h:6.4,cams:[2.4,4.4,6.6,9.4,10.4],bus:5.6,side:-1});cameraArm(place(1181.4,-9.4),{reach:11,h:6.6,cams:[3.4,6,8.6],side:1,g:1});
  cameraArm(place(1223.6,-12.2),{reach:19,h:7,cams:[5,8,11,14,17],side:1,g:1});cameraArm(place(1224.8,26.4),{reach:20.2,h:7,cams:[6,9,12,15,18],side:-1});
  roadSign(place(1300.4,22.6),{kind:'bus',h:2.8});roadSign(place(1164.6,-6),{kind:'bus',h:2.7,g:1});roadSign(place(1258.6,24),{kind:'cross',h:2.6});roadSign(place(1265,-5.6),{kind:'cross',h:2.6,g:1});roadSign(place(1308.4,-5.2),{kind:'parking',h:2.6,g:1});
  // the red shield of a shop on a grey foot, before 192
- {const q=place(1037,-10.4,8);if(q){q.B(S.trim,0,0,.8,.45,1.8,1.5,C('#8f8f8c'));q.B(S.met,0,0,2.15,.42,1.05,2.5,RED,true);q.B(S.met,0,.35,2.85,.4,.42,1.5,RED,true);const L=g=>({nx:q.dir(g,0)[0],nz:q.dir(g,0)[2],at:(u,h,o)=>q.p(g*(.21+o),u*g,h)});for(const g of[-1,1]){wallText(kit,L(g),'ДВЕРИ',0,2.2,.42,[.7,.7,.68],{offset:.02,w:.24});q.Q(S.met,[[g*.24,-.6*g,.7],[g*.24,.2*g,.7],[g*.24,.2*g,1],[g*.24,-.6*g,1]],[g,0],RED);q.Q(S.met,[[g*.24,.2*g,.55],[g*.24,.65*g,.85],[g*.24,.2*g,1.15],[g*.24,.2*g,1.15]],[g,0],RED)}q.post(0,0,.8)}}
+ {const q=place(1037,-10.4,8);if(q){q.B(S.trim,0,0,.8,.45,1.8,1.5,C('#8f8f8c'));q.B(S.met,0,0,2.15,.42,1.05,2.5,RED,true);q.B(S.met,0,.35,2.85,.4,.42,1.5,RED,true);const L=g=>({nx:q.dir(g,0)[0],nz:q.dir(g,0)[2],at:(u,h,o)=>q.p(g*(.21+o),-u*g,h)});for(const g of[-1,1]){wallText(kit,L(g),'ДВЕРИ',0,2.2,.42,[.7,.7,.68],{offset:.02,w:.24});q.Q(S.met,[[-.6,.7],[.2,.7],[.2,1],[-.6,1]].map(([v,h])=>[g*.24,-v*g,h]),[g,0],RED);q.Q(S.met,[[.2,.55],[.65,.85],[.2,1.15],[.2,1.15]].map(([v,h])=>[g*.24,-v*g,h]),[g,0],RED)}q.post(0,0,.8)}}
 }
 /** lamps with two arms between the two ways, as the shadows on the satellite count them */
 const POLES=[1025,1072.4,1119,1165.6,1199.6,1254.4,1299,1344.2,1388.2,1431.2];
