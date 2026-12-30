@@ -1,7 +1,7 @@
 // node tools/props/close/near.mjs   the things of things.mjs → public/props/near.bin (what one sees from less than 13 m: two levels, several variants) and, for add.mjs, their farther levels (ownKinds()).
 // The pictures come from tex.py. Vertices of 20 bytes: place int16 x 3 (1/4000 m), colour u8 (kit.mjs, code()), material u8, normal int8 x 3, edge u8, metres along the surface int16 x 2 (1/2000 m), shade u8, 3 spare.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { MeshoptEncoder } from 'meshoptimizer';
-import { Shop, finish, shade, COLOURS } from './kit.mjs'; import * as A from './things.mjs'; import { CORNERS, CORNERS_FAR } from './corners.mjs'; const THINGS = { ...A.THINGS, ...CORNERS }, FARTHER = { ...A.FARTHER, ...CORNERS_FAR };
+import { Shop, finish, shade, COLOURS } from './kit.mjs'; import * as A from './things.mjs'; import { CORNERS, CORNERS_FAR } from './corners.mjs'; import { FENCES } from './fences.mjs'; const THINGS = { ...A.THINGS, ...CORNERS, ...FENCES }, FARTHER = { ...A.FARTHER, ...CORNERS_FAR };
 await MeshoptEncoder.ready; const here = p => fileURLToPath(new URL(p, import.meta.url)), SC = 4000, US = 2000, lin = v => +((v / 255) ** 2.2).toFixed(4);
 /** the colours as the shaders take them, linear */
 export const palette = Object.values(COLOURS).flat().map(h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16))));
