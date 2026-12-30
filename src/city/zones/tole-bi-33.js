@@ -19,7 +19,7 @@ const along=(R,d,a0,a1)=>{const o=[a0,...R.flatMap(p=>[p[0]-3,p[0]+3]).filter(a=
 const ribbon=(R,d0,d1,a0=0,a1=END)=>strip([...along(R,d0,a0,a1),...along(R,d1,a0,a1).reverse()]);
 
 // ---------------------------------------------------------------- the ground
-const EARTH=[126,111,86,240],RED=[108,60,48,255],EDGE=4.6,CUT=40,K0=6.05,K1=8.05,K2=9.95;
+const EARTH=[126,111,86,240],RED=[108,60,48,255],EDGE=4.6,CUT=40,K0=6.05,K1=8.05,K2=9.95,EAST=-50;/* the northern path begins at the lane beside piece 32 */
 /** how far the bare earth of the building site reaches: the plots on both sides */
 const NORTH=[[0,36],[40,56],[62,55.6],[104,49.6],[130,37],[151,36],[170,35],[177,14],[187,11.8],[196,9.4],[252,17.4],[275,16],[277.6,-5],[301,-11.4],[322,-17.4],[346,-14],[383,-12],[384,-38],[399,-46],[400,-53.2],[444,-45],[472,-40.4],[END,-38.6]];
 const SOUTH=[[0,-20],[26,-25],[44,-24.6],[48,-32.4],[78,-30.6],[85,-32],[111,-38],[120,-46],[131,-52],[144,-58.6],[157,-67],[168,-72],[180,-68],[203,-84],[212,-98],[214,-116],[248,-113],[279,-110.6],[322,-112],[323.4,-139],[438,-131.6],[446,-150],[END,-160]];
@@ -40,12 +40,12 @@ export const inlay=[
  ...earth(along(NR,EDGE,0,END),NORTH),...earth(along(SR,-EDGE,0,END),SOUTH),...earth(along(NR,-EDGE,0,END),along(SR,EDGE,0,END)),
  ...WEEDS.map((w,k)=>G(10,blob(w,k))),...TRACKS.map(P=>G(6,track(P))),G(5,strip([...WATER[0],...WATER[1].slice().reverse()])),
  // cycle path and pavement on the outer side of each half, over the canal in one piece
- G(8,ribbon(NR,K0,K1),RED),G(2,ribbon(NR,K1,K2)),G(8,ribbon(SR,-K0,-K1,4),RED),G(2,ribbon(SR,-K1,-K2,4)),
+ G(12,ribbon(NR,EDGE,K2+.35,EAST,0),EARTH),G(2,strip([[-57.4,59.4],[-50.6,45.6],[-47.2,45.4],[-53.8,60.6]])),G(8,ribbon(NR,K0,K1,EAST),RED),G(2,ribbon(NR,K1,K2,EAST)),G(8,ribbon(SR,-K0,-K1,4),RED),G(2,ribbon(SR,-K1,-K2,4)),
  // the crossing: from pavement to pavement over the earth in the middle
  G(2,strip([[365.9,-109.5],[372,-96.8],[379.9,-70.6],[384.1,-71.8],[376.1,-96],[370.1,-111.2]])),
  G(2,[...ribbon(NR,EDGE,K1+.1,379.6,384.4)]),G(2,ribbon(SR,-EDGE,-K1-.1,365.8,370.4))];
 /** the trees, lamps and fences that rules had put on the building site */
-export const clear=[strip([...along(SR,-1,0,END),...SOUTH.slice().reverse()]),strip([...along(NR,1,0,END),...NORTH.slice().reverse()]),strip([...along(NR,1,0,END),...along(SR,-1,0,END).reverse()])];
+export const clear=[ribbon(NR,1,K2+.35,EAST,0),strip([...along(SR,-1,0,END),...SOUTH.slice().reverse()]),strip([...along(NR,1,0,END),...NORTH.slice().reverse()]),strip([...along(NR,1,0,END),...along(SR,-1,0,END).reverse()])];
 
 // ---------------------------------------------------------------- lamps, signs and lines of the new road
 /** where other lanes run into the road, by its four edges: no lamp and no yellow line there */
@@ -53,8 +53,8 @@ const GAPS={no:[[102,126],[214,243],[340,362],[376,388]],ni:[[214,236],[376,388]
 const open=(k,a,m=0)=>GAPS[k].some(g=>a>g[0]-m&&a<g[1]+m);
 /** a = first lamp; the steps differ by some metres, a lamp that would stand in a gap or on the bridge moves on */
 const row=(k,R,d,first,step)=>{const o=[];for(let a=first;a<END-3;){if(open(k,a,1.5)||Math.abs(a-155-(R===SR?9:0))<9){a+=3;continue}const[p,b,s]=spot(R,a,d),g=-Math.sign(d),v=[N[0]*g-U[0]*g*s,N[1]*g-U[1]*g*s];o.push([...at(p,b),+Math.atan2(v[1],v[0]).toFixed(3),1]);a+=step+noise(a,step)*5-2.5}return o};
-export const lamps=[...row('no',NR,5.72,14,35),...row('so',SR,-5.72,27,36),...row('ni',NR,-5.8,31,38),...row('si',SR,5.8,12,37)];
-const YELLOW=[];for(const[k,R,g]of[['no',NR,1],['so',SR,-1]])for(let a=1;a<END-6;a+=5){if(open(k,a+2.5,3))continue;const p=at(...spot(R,a,9*g)),q=at(...spot(R,a+5,9*g)),l=Math.hypot(q[0]-p[0],q[1]-p[1]);YELLOW.push([(p[0]+q[0])/2,(p[1]+q[1])/2,(q[0]-p[0])/l,(q[1]-p[1])/l,l,.3,1,.13])}
+export const lamps=[...row('no',NR,5.72,-22,35),...row('so',SR,-5.72,27,36),...row('ni',NR,-5.8,31,38),...row('si',SR,5.8,12,37)];
+const YELLOW=[];for(const[k,R,g]of[['no',NR,1],['so',SR,-1]])for(let a=g>0?EAST+2:1;a<END-6;a+=5){if(open(k,a+2.5,3))continue;const p=at(...spot(R,a,9*g)),q=at(...spot(R,a+5,9*g)),l=Math.hypot(q[0]-p[0],q[1]-p[1]);YELLOW.push([(p[0]+q[0])/2,(p[1]+q[1])/2,(q[0]-p[0])/l,(q[1]-p[1])/l,l,.3,1,.13])}
 export const marks=YELLOW;
 
 // ---------------------------------------------------------------- roofs by the picture; colours of walls are a choice among those usual in Kalkaman
