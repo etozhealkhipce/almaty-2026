@@ -1,4 +1,4 @@
-import * as THREE from 'three';import earcut from 'earcut';import {Geo,NOISE,rng,tex,LAWN} from './util.js';import {facadeMat} from './facade.js';import {bit,BIT,bitsMat} from './bits.js';import {series,hash,bays,GUESS} from './city/series.js';
+import * as THREE from 'three';import earcut from 'earcut';import {Geo,NOISE,rng,tex,LAWN} from './util.js';import {facadeMat} from './facade.js';import {bit,BIT,bitsMat} from './bits.js';import {series,hash,bays,GUESS} from './city/series.js';import {plan,trim} from './city/zones/tole-bi-01-library.js';
 const C=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]},mul=(c,k)=>c.map(v=>v*k),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // facade styles and their colours: src/city/series.js, the walls themselves: src/facade.js, balconies and doors: src/bits.js
 const BASE=.7;
@@ -63,12 +63,12 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    else if(kind==='big'){for(let i=0;i<4;i++)B(T,0,.08+i*.125,1.05-i*.17,Math.min(e.bw+1.2,5)-i*.2,.17,2.1-i*.34,[.4,.385,.36]);const w=Math.min(2.5,e.bw-.5);B(T,0,1.95,.08,w+.7,3,.16,tr);for(const g of[-1,1]){B(T,g*(w/2+.2),1.95,.22,.34,2.95,.2,WHITE);B(T,g*(w/2+.2),3.36,.24,.46,.14,.26,WHITE)}B(GL,0,1.75,.17,w,2.5,.05,[.075,.06,.045],4);B(T,0,3.55,.3,w+1.1,.26,.55,WHITE);B(T,0,3.75,.34,w+1.3,.1,.68,WHITE);for(const g of[-1,1])B(Mt,g*.09,1.6,.22,.035,.7,.05,[.45,.38,.22]);B(Mt,w/2+.75,2,.03,.5,.36,.05,[.3,.22,.1])}
    else{for(let i=0;i<3;i++)B(T,0,.08+i*.14,.75-i*.17,2.3,.18,1.5-i*.34,CONC);B(T,0,1.7,.06,1.7,2.55,.12,tr);B(GL,0,1.6,.13,1.25,2.2,.05,[.07,.075,.08],2);B(T,0,3.06,.6,2.2,.12,1.2,CONC);for(const g of[-1,1])B(Mt,g*.9,2.85,.55,.04,.5,.04,DARK)}
    apron(T,e,x,kind==='big'?3:kind==='res'?2.3:1.9,far||zm+.7)};
-  if(!b.m&&k!==4&&b.st!=='l'){if(res){const m=Math.min(4,Math.max(1,Math.round((back?.L||0)/19)));if(back)for(let i=0;i<m;i++)enter(back,Math.floor((i+.5)/m*back.n),'res')}else if(front)enter(front,front.n>>1,kb===6?'wood':(kb===1||kb===7||kb===5||kb===9)?'big':'mid');if(k===9)for(const e of long)if(e!==front&&e.L>30)enter(e,e.n>>1,'big')}
+  if(b.deco)plan(b,E);else if(!b.m&&k!==4&&b.st!=='l'){if(res){const m=Math.min(4,Math.max(1,Math.round((back?.L||0)/19)));if(back)for(let i=0;i<m;i++)enter(back,Math.floor((i+.5)/m*back.n),'res')}else if(front)enter(front,front.n>>1,kb===6?'wood':(kb===1||kb===7||kb===5||kb===9)?'big':'mid');if(k===9)for(const e of long)if(e!==front&&e.L>30)enter(e,e.n>>1,'big')}
   // concrete strip along the foot of the walls where grass would touch them
   if(!b.m&&b.st!=='l')E.forEach((e,i)=>{if(e.L<1.5||e.shut)return;if(ask('w'+bi+','+i,()=>{for(let x=.2;x<e.L;x+=.8)for(const d of[.35,.8,1.1]){const v=W.at(e.A[0]+e.t[0]*x+e.N[0]*d,e.A[1]+e.t[1]*x+e.N[1]*d);if(v!==0&&!(v===4&&d<.8))return 0}return 1})){if(W.feet)W.feet.push([e.A,e.t,e.N,e.L]);/* the tiles lay it on the ground, not on the floor */else(small?wtwo:wbox)(ch.trim,e,e.L/2,.075,.4,e.L+.02,.155,.8,[.27,.26,.245])}});
   // ---- walls and their relief
-  for(const e of E){const o=F.p.length/3,D=[0,1,2,3].map(i=>e.door[i]??-9);for(const[q,y,x]of[[e.A,y0,0],[e.Z,y0,e.L],[e.Z,y1,e.L],[e.A,y1,0]]){F.p.push(q[0],y,q[1]);F.n.push(e.N[0],0,e.N[1]);F.u.push(x,y);F.c.push(...col);F.F.push(x,y-y0,e.L,y1-y0);F.K.push(kb===k?k:k+32*(kb+1),(e.blind?-1:1)*(y0>0&&b.st!=='l'?Math.max(1,lv):lv),sd,fh);F.D.push(...D)}F.i.push(o,o+1,o+2,o,o+2,o+3);
-   const L=e.L,m=L/2,B=small?(G,...a)=>wtwo(G,e,...a):(G,...a)=>wbox(G,e,...a);if(L<.5||e.shut)continue;if(k===4){if(L>5&&!b.m)for(let x=2;x<L-1.4;x+=3.1)B(Mt,x,1.2,.03,2.4,2.2,.06,[[.12,.19,.15],[.17,.17,.18],[.2,.1,.07]][(x*7|0)%3]);B(Mt,m,y1,.1,L+.2,.12,.2,[.25,.26,.26]);continue}
+  for(const e of E){const o=F.p.length/3,D=[0,1,2,3].map(i=>e.door[i]??-9);for(const[q,y,x]of[[e.A,y0,0],[e.Z,y0,e.L],[e.Z,y1,e.L],[e.A,y1,0]]){F.p.push(q[0],y,q[1]);F.n.push(e.N[0],0,e.N[1]);F.u.push(x,y);F.c.push(...col);F.F.push(x,y-y0,e.L,(b.top||y1)-y0);F.K.push(kb===k?k:k+32*(kb+1),(e.blind?-1:1)*(y0>0&&b.st!=='l'?Math.max(1,lv):lv),sd,fh);F.D.push(...D)}F.i.push(o,o+1,o+2,o,o+2,o+3);
+   const L=e.L,m=L/2,B=small?(G,...a)=>wtwo(G,e,...a):(G,...a)=>wbox(G,e,...a);if(L<.5||e.shut||b.top)continue;if(k===4){if(L>5&&!b.m)for(let x=2;x<L-1.4;x+=3.1)B(Mt,x,1.2,.03,2.4,2.2,.06,[[.12,.19,.15],[.17,.17,.18],[.2,.1,.07]][(x*7|0)%3]);B(Mt,m,y1,.1,L+.2,.12,.2,[.25,.26,.26]);continue}
    if(pitched){const d=k===1?.62:.5;B(T,m,y1-.09,d/2,L+d,.18,d,k===6?WHITE:tr);if(k===1){B(T,m,y1-.3,.16,L+.32,.24,.32,tr);B(T,m,y1-.95,.05,L+.1,.09,.1,tr)}if(L>3)B(Mt,m,y1+.05,d+.05,L+d*2+.1,.12,.13,[.3,.31,.31])}
    else if(k===5){B(Mt,m,y1+.25,-.05,L+.04,.6,.2,[.2,.22,.24]);if(!e.blind){const st=Math.max(1,Math.round(e.n/8));const lo=b.sr||kb===k||y0>1.4?y0+.7:2.05;for(let i=0;i<=e.n;i+=st)B(Mt,.45+i*e.bw,(lo+y1)/2,.06,.09,y1-lo,.12,[.36,.38,.4])}}
    else{const d=k===1||k===14?.6:b.tall?.5:.16;if(k===1||k===14){B(T,m,y1-.1,d/2,L+d,.2,d,tr);B(T,m,y1-.3,.17,L+.34,.22,.34,tr);B(T,m,y1-.95,.05,L+.1,.09,.1,tr)}else if(k!==9)B(T,m,y1-.12,d/2,L+d,.2,d,CONC);else B(T,m,y1-.1,.2,L+.4,.24,.4,tr);
@@ -84,7 +84,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    // bands of concrete between the ribbons of windows
    if(k===12&&!e.blind&&!far&&L>4)for(let l=b.sr?0:1;l<lv;l++)B(T,m,y0+.7+l*fh+.78,.11,L+.1,.14,.22,tr);
    // balconies
-   if(res&&!b.m&&!e.blind&&lv>2&&fh>2.2&&k!==5&&k!==13&&k!==8&&k!==12&&L>(k===2||k===11?9:6.5)&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const busy=i=>e.door.includes(i);
+   if(res&&b.look?.balconies!==false&&!b.m&&!e.blind&&lv>2&&fh>2.2&&k!==5&&k!==13&&k!==8&&k!==12&&L>(k===2||k===11?9:6.5)&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const busy=i=>e.door.includes(i);
     if(k===10&&e===front&&e!==back&&L>12&&sd<.6){const w=(e.n-2)*e.bw;for(let l=1;l<lv;l++)bit(BT,e,m,.7+l*fh-.17,w,l===lv-1?fh-.05:fh-.02,1.15,[.5,.49,.46],BIT.long,HH(e,0,l),l===lv-1?3:2)}
     else{const ev=k===1?6:k===2||k===11?3:4,o=HH(e,1,1)*ev|0,pair=k===0||k===10;for(let i=0;i<e.n;i++){const z=(i+o)%ev;if(z>(pair?1:0)||busy(i)||e.n>4&&(i===0||i===e.n-1))continue;const x=.45+(i+.5)*e.bw;
      if(k===2){const c=sd<.55?[.13,.23,.07]:[.5,.48,.43],w=e.bw-.25;for(let l=1;l<lv;l++)bit(BT,e,x,.7+l*fh-.17,w,fh-.02,.38,c,BIT.loggia,HH(e,i,l),l===lv-1?3:l===1?2:0);continue}
@@ -96,6 +96,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    // the gas pipe of the yard side, yellow, with its risers
    if(res&&!b.m&&e===back&&!far&&fh>2.2&&lv>2&&lv<7&&(k===0||k===1||k===10)&&L>12){const Y=[.62,.4,.05],y=.7+fh-.3;B(Mt,m,y,.13,L-.5,.055,.055,Y);const lo=b.sr?.6:2.02;/* in the centre nothing new may stand below the handlebar: its solids are baked */for(const x of[.3,L-.3])B(Mt,x,(y+lo)/2,.13,.055,y-lo,.055,Y)}
   }
+  if(b.deco){trim(b,{E,T,Mt,GL,F,roof:ch.roof,rc,col,sd,lv,k,B:wbox});if(b.top)return}
   // ---- roofs
   const o=obb(P),holes=polys[bi].H,rect=o&&b.a/o.A>.88&&!holes.length,f=[],h=[];P.forEach(p=>f.push(...p));for(const q of holes){h.push(f.length/2);q.forEach(p=>f.push(...p))}const cap=(y,c=rc)=>{const t=earcut(f,h);for(let i=0;i<t.length;i+=3){const V=j=>[f[2*t[i+j]],y,f[2*t[i+j]+1]];ch.roof.tri(V(0),V(1),V(2),c)}};
   if(b.s==='dome'){cap(y1);return}

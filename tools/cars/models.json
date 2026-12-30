@@ -7,7 +7,9 @@
   "sedan":   { "files": ["carla/Car/4Wheeled/LincolnMKZ2020/SM_Lincoln2020Parked.glb"], "yaw": -90, "L": 4.891, "cap": [0.09, "rimd"], "panes": [["glass", "lens", 0, 2, 0.3, 0.92, -3, -1.5], ["glass", "lens", 0, 2, 0.3, 1.0, 1.7, 3]], "materials": [
       ["LicensePlate", "plate"], ["/MI_GlassExt", "glass"], ["/MI_VehicleLights", "beam"], ["bodywork", "paint"],
       ["/MI_Interior", "wheel", "carla/Car/4Wheeled/LincolnMKZ2020/Materials/M_Interior_Lincoln_d.png", "carla/Car/4Wheeled/LincolnMKZ2020/Materials/M_Interior_Lincoln_ormh.png"]],
-    "places": [["beam", "tail", 0, 2, 0, 3, 0, 9], ["chrome|satin|steel|light|white", "mesh", 0, 0.36, 0.52, 0.8, -9, -2.1], ["blk|clad|clad2|chrome|satin|dsteel", "paint", 0.72, 2, 0.72, 1.02, 1.3, 2.05]] },
+    "places": [["beam", "tail", 0, 2, 0, 3, 0, 9], ["chrome|satin|steel|light|white", "mesh", 0, 0.36, 0.52, 0.8, -9, -2.1], ["blk|clad|clad2|chrome|satin|dsteel", "paint", 0.72, 2, 0.72, 1.02, 1.3, 2.05]],
+    "decals": [["light|white", "amber", 0.89, 0.91, 0.44, 0.64, -1.92, -1.77, [[0.6182, 0.7192], [0.6621, 0.7163], [0.6836, 0.7173], [0.7041, 0.7202], [0.7046, 0.7344], [0.6230, 0.7388]]],
+      ["light|white", "tail", 0.75, 0.9, 0.43, 0.55, 1.85, 2.18, [[0.4966, 0.3862], [0.5664, 0.3760], [0.5674, 0.3862], [0.4868, 0.3979]]]] },
   "patrol":  { "files": ["carla/Car/4Wheeled/NissanPatrol2021/SM_Patrol2021Parked.glb"], "yaw": -90, "L": 5.17, "hubSign": 0.1, "materials": [
       ["LicensePlate", "plate"], ["/MI_GlassInt", "drop"], ["/MI_GlassExt_Lights", "lens"], ["/MI_GlassExt", "glass"], ["/MI_Lights", "beam"], ["BodyWork", "paint"],
       ["/MI_Details", "wheel", "carla/Car/4Wheeled/NissanPatrol2021/Materials/T_Interior_NissanPatrol2021_d.png", "carla/Car/4Wheeled/NissanPatrol2021/Materials/T_Interior_NissanPatrol2021_ormh.png"]],
