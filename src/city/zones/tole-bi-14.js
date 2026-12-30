@@ -42,7 +42,7 @@ export const inlay=[
  [2,[at(264.6,21.6),at(267.6,21.6),at(269.4,30),at(269.4,36),at(250.6,35.7),at(250.6,30.4),at(264.6,30.4)]],
  // through the house over Aitiev
  [2,strip(271.1,275.5,-31.5,-47.4),null,true],[2,strip(278.1,281.7,-31.5,-47.4),null,true]];
-export const clear=[strip(54,109,23.6,35.4),strip(186,205,21.6,36),strip(249,270,29,36),strip(219.6,225.6,21,33),strip(270,284.6,-31.8,-22)];
+export const clear=[strip(54,109,23.6,35.4),strip(186,205,21.6,36),strip(249,270,29,36),strip(219.6,225.6,21,33),strip(270,284.6,-31.8,-22),strip(123.6,131.9,-30,-12.5)];
 
 // ---------------------------------------------------------------- what stands on it
 const TREES=[
@@ -127,7 +127,7 @@ export function draw(kit){
  {const W=wall('h156');if(W){W.B(S.trim,94.5,-.3,.08,27,1,.16,BROWN);W.B(S.met,94.5,3.6,.2,26,.9,.3,DARK);sign(kit,W,88,5,3.6,{text:'АЯҚ КИІМ • ОБУВЬ',color:DARK,height:.72,offset:.42,depth:.05});sign(kit,W,101,4.6,3.6,{text:'СҰЛУЛЫҚ • КРАСОТА',color:WINE,height:.72,offset:.42,depth:.05});[84.4,89.6,94.8,99.4,105].forEach((u,i)=>displayWindow(kit,W,u,3,{trade:['clothes','showcase','clothes','salon','salon'][i]}))}}
  // ---- the house over Aitiev: round corners of white in the two passages, six rows of four narrow windows over the pier
  {const q=place(276.8,-31.9);if(q){for(const[u0,u1]of[[-5.8,-1.2],[1.2,4.95]])for(const v of[.08,-14.98])for(const s of[-1,1]){const u=s<0?u0:u1;for(let k=0;k<4;k++){const a=k*Math.PI/8,b=a+Math.PI/8,r=1.1,P=t=>[u-s*r*(1-Math.sin(t)),v,6.25-r+r*Math.cos(t)];q.Q(S.trim,[[u,v,6.25],P(a),P(b),[u,v,6.25]],[0,v>0?1:-1],PALE)}}
-   for(let l=0;l<6;l++)for(let k=0;k<4;k++)q.B(S.met,-1.35+k*.9,.06,8+l*2.72,.42,1.75,.08,[.07,.08,.095]);for(let k=0;k<5;k++)q.B(S.trim,-1.8+k*.9,.1,15.1,.2,16.4,.2,C(STONE));q.B(S.trim,-.4,.08,6.3,12.4,.3,.2,PALE)}}
+   for(let l=0;l<6;l++)for(let k=0;k<4;k++)q.B(S.met,-1.35+k*.9,.06,8+l*2.72,.42,1.75,.08,[.07,.08,.095]);for(let k=0;k<5;k++)q.B(S.trim,-1.8+k*.9,.1,15.1,.2,16.4,.2,C(STONE));q.B(S.trim,-.4,.08,6.3,12.4,.3,.2,PALE);/* the two piers in plain stone, all round */for(const[u,w]of[[-6.55,1.62],[0,2.52]])q.B(S.trim,u,-7.45,2.95,w,6.5,15.04,C('#a99c8e'),false)}}
  // ---- signs
  roadSign(place(13.6,16.6),{kind:'bus',h:2.5});roadSign(place(179.4,16.9),{kind:'parking',h:2.7});roadSign(place(115.4,17),{h:2.6});roadSign(place(153.2,-4.4),{h:2.6,g:1});
  crossingArm(place(256.9,17.3));crossingArm(place(263.4,-5.6),{side:1,g:1});
