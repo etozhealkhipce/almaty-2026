@@ -119,9 +119,10 @@ const avoid=(p,me)=>{
   if(nw>=capW)return false;
   let best=null,bd=1e9;
   for(const s of stops){const d=Math.hypot(s[0]-f.x,s[1]-f.z);if(d>max||d>=bd)continue;const need=stopNeed(s);if(need<=0)continue;const k=stopKey(s);if((cool.get(k)||0)>sim.t||(cnt.get(k)||0)>=need)continue;bd=d;best=s}
-  if(!best)return false;const s=best,st=(p.i*7+((sim.t*3)|0))%SPOTS.length;
+  if(!best)return false;// Step through all waiting positions, not just two opposite ones in a batch of arrivals.
+  const s=best,st=(p.i*5+((sim.t*3)|0))%SPOTS.length;
   for(let j=0;j<SPOTS.length;j++){const o=SPOTS[(st+j)%SPOTS.length],[x,z]=stopSpot(s,o[0],o[1]);const c=cell(x,z);if(c<0||cost[c]!==1)continue;
-   let ok=true;for(const q of list)if(q.live&&q.bus&&Math.abs(q.x-x)<.8&&Math.abs(q.z-z)<.8){ok=false;break}
+   let ok=true;for(const q of list)if(q.live&&q.bus&&(q.x-x)**2+(q.z-z)**2<1.3**2){ok=false;break}
    if(!ok)continue;waiterBorn(p,s,x,z);return true}
   return false;
  };

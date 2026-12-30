@@ -4,7 +4,7 @@
 // The frame is that of tole-bi-14.js: a = metres west along the street (1024 to 1431 here), c = metres north. Format: README.md here.
 // On no picture: the fronts of 202A, 200B and 200A but for its red roof and dark wall, the ground floors of 202 to 206 behind the trees, the yards, all backs. They are kept plain. Signs carry the general words of the game.
 import {C,DARK,STEEL} from './republic-parts.js';import {curtain} from './opera-kit.js';
-import {nine,door,board,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,turnSign,laths,kerbRing,noseSign,stoneWall,globe,column,tramTrack,wallText,signalPost,cameraArm,lowWall} from './street-kit.js';
+import {nine,door,board,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,turnSign,laths,kerbRing,noseSign,stoneWall,globe,column,tramTrack,wallText,signalPost,cameraArm,lowWall,conditioner} from './street-kit.js';
 import {at,paint,patch,crack,letter} from './tole-bi-14.js';
 const U=[-.99519,.0977],WEST=264.4,EAST=84.4,NORTH=354.4,SOUTH=174.4;
 export const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=P=>P.map(p=>at(...p));
@@ -98,7 +98,7 @@ const WALL={rc:onWall([1177,-36],[1159.9,-26],[1193.9,-26]),rcW:onWall([1177,-36
  cf:onWall([1280,-21],[1262,-15.7],[1297.8,-15.7]),cw:onWall([1280,-21],[1297.8,-15.7],[1297.8,-27]),ce:onWall([1280,-21],[1262,-27],[1262,-15.7]),cb:onWall([1280,-21],[1297.8,-27],[1262,-27]),
  so:onWall([1328,-37],[1320.9,-26.3],[1334.8,-26.1]),h192:onWall([1068,-36],[1034.4,-31.2],[1102.8,-28.6]),h206:onWall([1387,-36],[1352.2,-28.8],[1420.9,-28.4])};
 const PALE=C(SIDING),GROOVE=C('#9d988b'),BROWN=C('#3b2a22'),BRONZE=[.085,.055,.045],SMOKE=[.06,.075,.085],STONE=C('#77736c'),POST=C('#7d5c4c'),RAIL=[.42,.43,.43],TIN=C('#96423a'),WOOD=C('#4a3226'),ORANGE=C('#b04a1c'),CONCRETE=C('#b9b5aa'),RED=C('#a3161a');
-export const conditioner=(S,W,u,h)=>{W.B(S.met,u,h,.24,.86,.58,.34,[.6,.6,.57]);W.B(S.met,u-.12,h,.42,.44,.44,.02,[.2,.2,.2])};
+export {conditioner};
 /** boards of metal siding from h0 to h1 */
 const siding=(S,W,u,l,h0,h1,d=.12)=>{W.B(S.trim,u,(h0+h1)/2,d/2,l,h1-h0,d,PALE);for(let h=h0+.5;h<h1-.1;h+=.5)W.B(S.trim,u,h,d+.004,l,.035,.012,GROOVE)};
 /** a terrace: rough stone, a rail of four tubes between posts with a ball on top. gap = [u0,u1] left open for the steps */
