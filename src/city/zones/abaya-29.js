@@ -145,10 +145,10 @@ export function draw(kit){
    W.B(M.trim,u,5.02,.07,1.62,1.45,.11,WHITEISH);W.B(M.gl,u,5.02,.15,1.34,1.18,.05,[.07,.09,.1]);
    W.B(M.trim,u,2.1,.07,d-.55,1.95,.1,WHITEISH);showcase(kit,W,u,d-.8,{bottom:1.2,top:2.95,depth:.16,color:[.09,.11,.12]})}
   sign(kit,W,W.L/2,5.2,3.95,{text:'БУРГЕРЫ',color:C('#76281c'),height:.72,offset:.22,depth:.2})}}
- // ---- the service building 1a/4: a long one-storey workshop, windows in a row, brown fascia, boards of car service and billiards
+ // ---- the service building 1a/4: a long one-storey workshop, windows in a row, brown fascia, boards of the car service
  {const W=wall('service');if(W){W.B(M.trim,W.L/2,4.44,.12,W.L+.15,.42,.26,C('#6f6152'));W.B(M.trim,W.L/2,.27,.1,W.L+.1,.54,.22,C('#8b8174'));
   for(let u=4.8;u<W.L-3.2;u+=5.6){if(Math.abs(u-50)<3||Math.abs(u-69)<3)continue;W.B(M.trim,u,2.3,.12,1.9,1.42,.14,C('#d8d2c4'));W.B(M.gl,u,2.3,.2,1.62,1.16,.06,[.10,.13,.15])}
-  for(const[u,w,t,c]of[[11,3.2,'СТО',BLUE],[27,5.4,'24 ЧАСА',RED],[43,5,'БИЛЬЯРД',RED],[58,3.2,'СТО',BLUE],[76,5.4,'24 ЧАСА',BLUE]])wallText(kit,W,t,u,3.86,.62,c,{offset:.32});
+  for(const[u,w,t,c]of[[11,3.2,'СТО',BLUE],[27,5.4,'24 ЧАСА',RED],[58,3.2,'СТО',BLUE],[76,5.4,'24 ЧАСА',BLUE]])wallText(kit,W,t,u,3.86,.62,c,{offset:.32});
   rollShutter(kit,W,50,3.1,3.05,[.36,.38,.36]);rollShutter(kit,W,69,3.1,3.05,[.32,.34,.33])}}
  // ---- the car wash 1A/1: dark charcoal walls, brown fascia, a blue band with a long word, white-framed panes, an open bay, a white board on the roof
  {const W=wall('carwash');if(W){W.B(M.trim,W.L/2,4.3,.14,W.L+.1,.52,.3,C('#7a4b2f'));W.B(M.trim,W.L/2,.34,.1,W.L,.68,.2,C('#2f3132'));
