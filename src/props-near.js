@@ -1,12 +1,12 @@
 // Bins, containers, benches, the feet of street lamps, gratings and the litter beside them as they look from one metre: public/props/near.bin and two pictures, made by tools/props/close.
 // Fetched when the first of them is less than LOAD metres away, drawn up to NEAR: one BatchedMesh, one draw. The shadow stays with the plain shape of props.js, which is then left out of the picture itself.
 // Eight materials in a texture array at one millimetre a pixel; what age does to them (chips that begin at edges, rust, runs, dust, faded paint) is worked out in the shader from the place of the thing.
-import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js'; import { PAINT, pal } from './props-paint.js';
+import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js'; import { small } from './small.js'; import { PAINT, pal } from './props-paint.js';
 export const NEAR = 13, FINE = 5, LOAD = 34; const CAP = 1000, OW = new THREE.Vector4(1, 1, 1, 1);
 export const near = { on: false, mesh: null, kinds: {}, want, put, rest, n: 0, tris: 0 };
 let asked = false; const pause = () => new Promise(f => setTimeout(f, 0));
 /** seen = [renderer, scene, camera] or null, top = where the mesh goes */
-function want(seen, top) { if (asked) return; asked = true; go(seen, top).catch(e => console.warn('street furniture stays plain near by:', e?.message || e)); }
+function want(seen, top) { if (asked || small.on) return; asked = true; go(seen, top).catch(e => console.warn('street furniture stays plain near by:', e?.message || e)); }
 async function go(seen, top) {
   const r = await fetch(print('./props/near.bin')); if (!r.ok) throw new Error('near.bin ' + r.status); const P = await readNear(await r.arrayBuffer()), [c, d] = await Promise.all(P.pictures.map((p, i) => layers('./props/' + p)));
   build(P, c, d); await pause(); if (seen) try { const [g, s, cam] = seen; g.initTexture(c); await pause(); g.initTexture(d); await pause(); await s.userData.warmModels(cam, near.mesh); } catch (e) { console.warn('props-near', e?.message); }
