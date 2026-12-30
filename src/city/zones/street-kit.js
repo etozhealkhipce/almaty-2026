@@ -221,3 +221,11 @@ export function column(q,h,r=.4,color=ivory){
  for(let k=0;k<n;k++){const a=(k+.5)*Math.PI*2/n;q.Q(q.S.trim,[p(k,r,.6),p(k+1,r,.6),p(k+1,r*.86,h-.4),p(k,r*.86,h-.4)],[Math.cos(a),Math.sin(a),0],color)}
  q.post(0,0,r);
 }
+/** low granite blocks along a kerb, A = [[along, across], …] from place(along, across); each a little different in size and tone, no two of one mould */
+export function kerbBlocks(place,A,{w=.58,h=.45,color=[.27,.205,.185],seed=0}={}){
+ for(let i=0;i<A.length;i++){const[a,c,s=1]=A[i],q=place(a,c);if(!q)continue;
+  const k=.86+.24*(.5+.5*Math.sin(a*1.37+seed)),size=w*s,hh=h*s;
+  q.B(q.S.trim,0,0,hh/2-.01,size*.98,hh+.02,size*.98,color.map(v=>Math.min(1,v*k)));
+  q.B(q.S.trim,0,0,hh+.02,size*.8,.07,size*.8,color.map(v=>Math.min(1,v*k*1.08)));
+ }
+}
