@@ -679,3 +679,15 @@ export function priceStele(q,{h=7.4,w=1.7,color=C('#23479a'),rows=6}={}){
  if(!q)return;const S=q.S,pale=[.6,.61,.6];q.B(S.trim,0,0,.1,.9,.5,w+.5,[.33,.32,.3]);q.B(S.met,0,0,h/2+.2,.42,h,w,color);q.post(0,0,w/2);
  for(const g of[-1,1]){q.B(S.met,g*.22,0,h-.75,.03,.9,w-.2,pale,true);for(let i=0;i<rows;i++){const y=h-1.75-i*.62;q.B(S.met,g*.22,0,y,.03,.5,w-.16,color.map(v=>v*1.7),true);q.B(S.met,g*.24,-g*w*.2,y,.03,.34,w*.42,DARK,true)}q.B(S.met,g*.22,0,1.1,.03,.7,w*.6,pale,true)}
 }
+// ---- parts met first on Tole bi between Anosov and Turgut Ozal
+/** the long front of a nine-storey slab of about 1985: columns of loggias under round heads in white panels, brick-red and pale parapets by turns. step = metres from column to column, w = width of a loggia. Give the house `balconies:false` */
+export function archSlab(kit,W,{lv=9,h=29.4,step=6.7,w=2.9,from=1,white=C('#cfcabd'),red=C('#8f4a3c'),pale=C('#b9b2a4')}={}){
+ if(!W)return;const {S}=kit,n=Math.floor((W.L-1.2)/step),x=i=>(W.L-(n-1)*step)/2+i*step,N=[W.nx,0,W.nz],top=h-.35,y=top-1.35,r=w/2;
+ for(const[k,tone]of[[0,red],[1,pale]])towerFront(kit,W,{lv,h,from,tone,balconies:Array.from({length:n},(_,i)=>i).filter(i=>i%2===k).map(i=>[x(i),w])});
+ for(let i=0;i<n;i++){const u=x(i);for(const g of[-1,1])W.B(S.trim,u+g*(r+.22),h/2,.62,.4,h-.5,1.24,white);W.B(S.trim,u,top+.1,.62,w+.86,.42,1.26,white);
+  for(let k=0;k<6;k++){const p=t=>[u-Math.cos(t*Math.PI/6)*r,y+Math.sin(t*Math.PI/6)*1.2],[a,b]=[p(k),p(k+1)];S.trim.quad(W.at(a[0],a[1],1.2),W.at(b[0],b[1],1.2),W.at(b[0],top,1.2),W.at(a[0],top,1.2),N,null,white)}}
+}
+/** a roller shutter pulled down before a door or a window: u its middle, w wide, from the ground to h */
+export function rollShutter({S},W,u,w,h=2.7,color=[.42,.43,.42],o=.1){
+ W.B(S.met,u,h/2,o/2,w,h,o,color);W.B(S.met,u,h+.12,.12,w+.14,.3,.24,color.map(v=>v*.8));for(let y=.25;y<h;y+=.27)W.B(S.met,u,y,o+.008,w-.06,.03,.016,color.map(v=>v*.55));
+}
