@@ -14,8 +14,8 @@ import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
 import {NAMES} from '../../buildings.js';
 import {letters} from '../../landmarks/parts.js';
 import {frame,rect,vol,plain} from './tall-kit.js';import {bit,BIT} from '../../bits.js';
-import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash} from '../series.js';
-export {walls} from './opera-kit.js';
+import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash,bays} from '../series.js';
+import {walls} from './opera-kit.js';export {walls};
 export {frame,rect,vol,pen} from './tall-kit.js';
 
 // Keep the renderer's normal style seeds and floor rules. Entrance points are on the wall, not the pavement.
@@ -726,3 +726,43 @@ export function archSlab(kit,W,{lv=9,h=29.4,step=6.7,w=2.9,from=1,white=C('#cfca
 export function rollShutter({S},W,u,w,h=2.7,color=[.42,.43,.42],o=.1){
  W.B(S.met,u,h/2,o/2,w,h,o,color);W.B(S.met,u,h+.12,.12,w+.14,.3,.24,color.map(v=>v*.8));for(let y=.25;y<h;y+=.27)W.B(S.met,u,y,o+.008,w-.06,.03,.016,color.map(v=>v*.55));
 }
+// ---- parts met first on Karasai Batyr between Zenkov and Valikhanov
+/** loggias that go round a corner of a tower: P = points of the wall in the city from left to right as seen from outside, h = a point inside the house. A pale parapet, glass over it and a slab to each of the floors, `out` metres before the wall; h0 = the lowest slab */
+export function bentLoggias(kit,h,P,{floors=11,h0=3.9,fh=3.16,out=.85,rail=1.05,color=C('#d6d3cb'),glass=[.085,.1,.115]}={}){
+ const {S,X,Z}=kit,E=walls(kit,{}).floor(h[0]-X,h[1]-Z);if(!E)return;
+ const n=P.length,D=P.slice(1).map((p,i)=>{const x=p[0]-P[i][0],z=p[1]-P[i][1],l=Math.hypot(x,z)||1;return[-z/l,x/l,l]});
+ const O=P.map((p,i)=>{const a=D[Math.max(0,i-1)],b=D[Math.min(n-2,i)],x=a[0]+b[0],z=a[1]+b[1],l=Math.hypot(x,z)||1,k=out/Math.max(.6,l/2);return[p[0]+x/l*k,p[1]+z/l*k]});
+ const at=(p,y)=>{const x=p[0]-X,z=p[1]-Z;return[x,E.a+E.gx*x+E.gz*z+y,z]},face=(m,a,b,y0,y1,N,uv,c)=>m.quad(at(a,y0),at(b,y0),at(b,y1),at(a,y1),N,uv,c);
+ const side=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],l=Math.hypot(x,z)||1;return[-z/l,0,x/l]},runs=[[P[0],O[0]],...O.slice(1).map((q,i)=>[O[i],q]),[O[n-1],P[n-1]]];
+ for(let j=0;j<floors;j++){const y=h0+j*fh,t=.9+.16*hash(j*3+P[0][0],P[0][1],71),c=color.map(v=>v*t);
+  runs.forEach(([a,b],i)=>{const N=side(a,b),g=.75+.5*hash(i*5+P[0][0],j*7+P[0][1],72);face(S.trim,a,b,y-.2,y+rail,N,null,c);face(S.gl,a,b,y+rail,y+fh-.2,N,[0,0,1,0,1,1,0,1],glass.map(v=>v*g))});
+  if(j===floors-1)runs.forEach(([a,b])=>face(S.trim,a,b,y+fh-.2,y+fh+.12,side(a,b),null,c));
+  for(let i=0;i+1<n;i++){S.trim.quad(at(P[i],y-.2),at(P[i+1],y-.2),at(O[i+1],y-.2),at(O[i],y-.2),[0,-1,0],null,c.map(v=>v*.6));if(j===floors-1)S.trim.quad(at(O[i],y+fh+.12),at(O[i+1],y+fh+.12),at(P[i+1],y+fh+.12),at(P[i],y+fh+.12),[0,1,0],null,c)}}
+}
+/** the box of a guard beside a barrier: walls, a window to every side, a roof of four slopes. Solid only with a fence of kind 5 */
+export function guardBooth(q,{size=2,h=2.45,wall=C('#94645a'),roof=C('#9a4030')}={}){
+ if(!q)return;const S=q.S,r=size/2,e=r+.38,t=h+size*.42,s=1/Math.hypot(e,t-h);
+ q.B(S.trim,0,0,h/2-.1,size,h+.2,size,wall,false);q.B(S.trim,0,0,h+.02,e*2,.14,e*2,roof.map(v=>v*.6),true);
+ for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const w=r*.62,p=(k,o,y)=>[u*o-v*k,v*o+u*k,y];
+  q.Q(S.met,[p(-w-.07,r+.012,1),p(w+.07,r+.012,1),p(w+.07,r+.012,2.05),p(-w-.07,r+.012,2.05)],[u,v],WHITE);q.Q(S.gl,[p(-w,r+.024,1.07),p(w,r+.024,1.07),p(w,r+.024,1.98),p(-w,r+.024,1.98)],[u,v],[.05,.065,.07]);
+  q.Q(S.trim,[p(-e,e,h+.08),p(e,e,h+.08),p(0,0,t),p(0,0,t)],[u*(t-h)*s,v*(t-h)*s,e*s],roof.map(c=>c*(u?1:.9)))}
+}
+/** a fence of stone pillars with iron bars between them on a low foot, from a to b in the city; every second pillar carries a white ball of light. Solid only with a fence of kind 5 on the same line */
+export function pillarFence(kit,a,b,{step=3.3,h=1.7,w=.52,foot=.35,iron=1.25,stone=C('#c2b390'),base=C('#94645a'),balls=true}={}){
+ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),U=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=Math.max(1,Math.round(L/step)),d=L/n,place=streetObjects(kit,t=>[a[0]+U[0]*t,a[1]+U[1]*t],U),K=[.025,.027,.03];
+ for(let i=0;i<=n;i++){const q=place(i*d,0);if(!q)continue;const m=q.S.trim,t=stone.map(v=>v*(.9+.2*hash(i,a[0],73)));q.B(m,0,0,h/2-.1,w,h+.2,w,t,false);q.B(m,0,0,h+.05,w+.14,.1,w+.14,stone,true);if(balls&&i%2)globe(q,h+.32,.2);
+  if(i===n)continue;q.B(m,d/2,0,foot/2-.1,d-w,foot+.2,.34,base,false);const g=q.S.met;for(const y of[foot+.1,iron-.06])q.rod(g,[w/2,0,y],[d-w/2,0,y],.022,K);
+  kit.bars.quad(q.p(w/2,0,foot+.1),q.p(d-w/2,0,foot+.1),q.p(d-w/2,0,iron-.06),q.p(w/2,0,iron-.06),q.dir(0,1),[0,0,d-w,0,d-w,1,0,1],K)}
+}
+/** joints between the panels of an old block of flats, mended by hand: no two of one width, some missing, drips under them. They lie where the shader has its floors and the piers between the windows.
+ *  lv, h = storeys and height of the house, c = colour, some 0..1 = how many of them, k = seed */
+export function panelJoints({S},W,lv,h,c,some=.8,k=0){
+ const [n,bw]=bays(0,W.L),fh=(h-1)/lv,top=.7+lv*fh,R=(i,q)=>{const s=Math.sin(i*12.9898+q*78.233)*43758.5453;return s-Math.floor(s)};
+ const band=(u0,u1,h0,h1,g)=>S.trim.quad(W.at(u0,h0,.025),W.at(u1,h0,.025),W.at(u1,h1,.025),W.at(u0,h1,.025),[W.nx,0,W.nz],null,c.map(v=>v*g));
+ for(let l=0;l<lv;l++){const y=.7+l*fh;
+  for(let i=0;i<n;i++){const q=R(i+l*41,k+7),w=.035+q*.05;if(R(i+l*41,k)<some)band(.45+i*bw,.45+(i+1)*bw,y-w,y+w,.82+.3*q)}
+  for(let i=0;i<=n;i++){const q=R(i+l*41,k+17),w=.03+q*.05,u=Math.max(.1,Math.min(W.L-.1,.45+i*bw));if(R(i+l*41,k+13)>=some)continue;
+   band(u-w,u+w,y+w,Math.min(top,y+fh*(q>.8?.55:1)),.8+.3*q);const d=Math.min(W.L-.06-u,.16+.2*R(i,k+l));if(q>.45&&l&&d>.1)band(u+d,u+d+.05,y-.35-q*.6,y-.09,.8+.3*q)}}
+}
+/** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
+export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
