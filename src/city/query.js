@@ -1,5 +1,6 @@
 // Questions to the loaded tiles: what is under a wheel, what is in the way, which floor. No three, runs in node.
 import {TILE,RES,N,CELL,NC,KINDS} from './sim.js';
+import {apron} from './deck-joins.js';
 const TREEK=0,FENCE=KINDS.indexOf('fence'),STOP=KINDS.indexOf('stop'),PLACE=KINDS.indexOf('place');
 /** hg heights, index = index.json, centre: {rect, at(x,z)} the raster of the hand-made part (optional) */
 export function createQuery({hg,index,centre=null}){
@@ -43,9 +44,9 @@ export function createQuery({hg,index,centre=null}){
    const ux=D[o+2],uz=D[o+3],a=dx*ux+dz*uz,b=dz*ux-dx*uz,hl=D[o+4],hw=D[o+5];if(a<=-hl||a>=hl||b<=-hw||b>=hw)continue;if(hl-Math.abs(a)<hw-Math.abs(b)){const s=a<0?-1:1;HIT[0]=ux*s;HIT[1]=uz*s}else{const s=b<0?-1:1;HIT[0]=-uz*s;HIT[1]=ux*s}return kind+1}return 0}
  /** false, true (a wall of the raster) or the outward normal [nx,nz] (copy it if you keep it); info.what says what it was */
  function still(x,z){const t=get(x,z);if(inC(x,z))return false;if(t===null){if(x<B.x0||z<B.z0||x>=B.x1||z>=B.z1){info.what='wall';info.obj=null;return true}return false}
-  if(t.floors!==null){floor(x,z,focus.y,t);if(best){const e=best,b=bestLat;if(Math.abs(b)>e.h-.35&&(e.kind>=2||Math.abs(bestY-hg.y(x,z))>.35)){const s=b<0?1:-1;HIT[0]=-e.uz*s;HIT[1]=e.ux*s;info.what='fence';info.obj=null;return[HIT[0],HIT[1]]}return false}
+  if(t.floors!==null){floor(x,z,focus.y,t);if(best){const e=best,b=bestLat;if(Math.abs(b)>e.h-.35&&(e.kind>=2||Math.abs(bestY-hg.y(x,z))>.35)&&!(t.joins&&e.kind===0&&apron(t.cuts,x-t.X,z-t.Z)>Math.abs(bestY-hg.y(x,z))-.2)){const s=b<0?1:-1;HIT[0]=-e.uz*s;HIT[1]=e.ux*s;info.what='fence';info.obj=null;return[HIT[0],HIT[1]]}return false}
    // on the ground: the flank of an embankment, the low end of a bridge
-   const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(l)for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<0||a>e.L||Math.abs(b)>e.h+.45)continue;const up=e.ay+(e.by-e.ay)*a/e.L-hg.y(x,z);if(e.kind===0&&up>.35||e.kind===1&&up>.35&&up<3.2){const s=b<0?-1:1;info.what='wall';info.obj=null;return[-e.uz*s,e.ux*s]}}}
+   const lx=x-t.X,lz=z-t.Z,l=t.floors.get(Math.floor(lx/16)*4096+Math.floor(lz/16));if(l)for(const e of l){const dx=lx-e.ax,dz=lz-e.az,a=dx*e.ux+dz*e.uz,b=dz*e.ux-dx*e.uz;if(a<0||a>e.L||Math.abs(b)>e.h+.45)continue;const up=e.ay+(e.by-e.ay)*a/e.L-hg.y(x,z);if(e.kind===0&&up>.35&&!(t.joins&&apron(t.cuts,lx,lz)>up-.2)||e.kind===1&&up>.35&&up<3.2){const s=b<0?-1:1;info.what='wall';info.obj=null;return[-e.uz*s,e.ux*s]}}}
   const k=thing(t,x,z,false);if(k){info.what=KINDS[k-1];info.obj=null;return[HIT[0],HIT[1]]}const m=wall(x,z,.28);if(m){info.what=m;info.obj=null;return true}return false}
  /** does something tall and thick stand here (for the camera) */
  const view=(x,z)=>{if(inC(x,z))return false;const t=get(x,z);return t!==null&&(thing(t,x,z,true)>0||wall(x,z,.3)==='wall')};
