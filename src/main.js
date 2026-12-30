@@ -102,8 +102,18 @@ let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
+// Background models need the same output colour space as the city pass.
+const sceneTarget=()=>lite&&!q.has('post')?null:comp.renderTarget1;
+scene.userData.warmModels=(camera,...meshes)=>{
+ const old=r.getRenderTarget();
+ try{
+  r.setRenderTarget(sceneTarget());
+  const jobs=meshes.map(m=>r.compileAsync(m,camera,scene));
+  return Promise.race([Promise.all(jobs),new Promise(f=>setTimeout(f,6000))]);
+ }finally{r.setRenderTarget(old)} // Restore before waiting, as in warmScene.
+};
 // which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
-ctx.garage=createGarage({ctx,r,scene,cam,target:()=>lite&&!q.has('post')?null:comp.renderTarget1,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
+ctx.garage=createGarage({ctx,r,scene,cam,target:sceneTarget,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
 physics.poses=safe('hero.fallPoses',()=>ctx.hero.fallPoses?.())||null;

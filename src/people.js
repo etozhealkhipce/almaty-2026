@@ -320,6 +320,8 @@ export function createPeople(W,at,traffic,o={}){const sim=createPeopleSim(W,at,t
     const plain=p.ext||p.act||p.kind||p.down||p.pose&&p.pose[3]>.002||!crowd.has(p.look_),want=plain?0:1-ss(36,42,d*lens);p.nk=p.nk===undefined?want:p.nk+Math.max(-dt*2.5,Math.min(dt*2.5,want-p.nk));let nk=p.nk;
     if(nk>.01){let g=null;if((p.id??p.i)*37%100/100<brolly){grip[1]=1.86-.66*Math.cos(tilt(p));g=grip}if(!crowd.put(p,Math.min(nk,p.fade),p.x,Y,p.z,d*lens,g,gy))nk=0}else nk=0;if(nk>.99)continue;
     const s=sets[(p.coat?0:8)+p.vr*2+(d<19?0:1)],i=s.n++;M.makeRotationY(p.a);const e=M.elements,bw=p.ht*(p.bw||1);for(let k=0;k<11;k++)e[k]*=k<3?bw:p.ht;M.setPosition(p.x,Y,p.z);s.m.setMatrixAt(i,M);s.I.setXYZW(i,p.ph,p.S||0,nk>0?-nk:p.fade,p.hl||0);s.T.setXYZ(i,...p.top);s.B.setXYZ(i,...p.bot);let ps=0;if(p.pose&&p.pose[3]>.002&&slot<SLOTS){if(!poseData)poses();poseData.set(p.pose,slot*24);ps=++slot}s.H.setXYZW(i,p.hr[0],p.hr[1],p.hr[2],ps+(p.kind||0)*256+((p.angry?1:0)+2*(p.mouth|0))*1024+(p.ext||p.act?0:p.chat?5:p.style||0)*8192+p.wear*65536);s.F.setXYZW(i,...(p.fo||[0,0,0,0]));s.S.setXYZW(i,p.sk,p.arm,p.sway||0,p.post)}
-   crowd.end();if(slot)poses().needsUpdate=true;for(const s of sets){s.m.count=s.n;s.m.visible=s.n>0;if(s.n){s.m.instanceMatrix.needsUpdate=true;for(const a of[s.I,s.T,s.B,s.H,s.S,s.F])a.needsUpdate=true}}}}}
+   crowd.end();if(slot)poses().needsUpdate=true;
+   // Each build reserves the whole pool, but only its packed prefix is drawn.
+   for(const s of sets){s.m.count=s.n;s.m.visible=s.n>0;if(s.n)for(const a of[s.m.instanceMatrix,s.I,s.T,s.B,s.H,s.S,s.F]){a.clearUpdateRanges();a.addUpdateRange(0,s.n*a.itemSize);a.needsUpdate=true}}}}}
 /** how far an umbrella is tipped into the rain; weather-fx.js draws it round the same handle */
 export const tilt=p=>.06+Math.min(.12,(p.v||0)*.05);
