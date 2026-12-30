@@ -650,7 +650,7 @@ export async function createTrees(list, opts = {}) {
         sph.center.set(it.x, h * .55, it.z); sph.radius = h * .62 + slack;
         const seen = d < 12 || fr.intersectsSphere(sph); let c = 2;
         if (d < reach) { // the crown's shadow may lie in view while the tree does not
-          if (!seen) { sph.center.set(it.x + sx * h * .62, 0, it.z + sz * h * .62); sph.radius = h * .72 + slack; if (!fr.intersectsSphere(sph)) continue; }
+          if (!seen) { sph.center.set(it.x + sx * h * .62, 0, it.z + sz * h * .62); sph.radius = h * .72 + (d < nearCast ? slack : 3 + d * .045); if (!fr.intersectsSphere(sph)) continue; }
           c = d < nearCast ? 0 : 1;
         } else if (!seen) continue;
         for (let L = 0; L < 4; L++) if (d > B[L].x - 1 && d < B[L].w + 1) { const s = p.sets[L]; put(s, it); if (c < 2) { s.ns[1] = s.n; if (!c) s.ns[0] = s.n; } }

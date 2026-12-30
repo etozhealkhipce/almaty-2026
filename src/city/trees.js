@@ -43,7 +43,7 @@ export async function createCityTrees({renderer,base='./tex/'}){
   for(const o of tiles){if(o.off)continue;const dx=Math.max(o.x0-eye.x,0,eye.x-o.x1),dz=Math.max(o.z0-eye.z,0,eye.z-o.z1);if(dx*dx+dz*dz>R*R)continue;const m=o.m;
    for(let i=0;i<o.n;i++){const k=i*16,ex=m[k+12]-eye.x,ez=m[k+14]-eye.z,dd=ex*ex+ez*ez;if(dd>R*R)continue;const d=Math.sqrt(dd),p=protos[o.p[i]];if(d>p.last)continue;const ring=d<nearCast?0:d<shadowFar?1:2;
     const h=o.h[i],slack=.4+d*.03,x=m[k+12],y=m[k+13],z=m[k+14];let r=ring;sph.center.set(x,y+h*.55,z);sph.radius=h*.62+slack;let seen=d<12||fr.intersectsSphere(sph);
-    if(!seen){if(r===2)continue;sph.center.set(x+sx*h*.62,y,z+sz*h*.62);sph.radius=h*.72+slack;if(!fr.intersectsSphere(sph))continue}else if(V&&V.behind(x,z,h*.5+.5,y+h*1.08+.3)){if(r===2)continue;seen=false}if(seen)drawn++;
+    if(!seen){if(r===2)continue;sph.center.set(x+sx*h*.62,y,z+sz*h*.62);sph.radius=h*.72+(ring?3+d*.045:slack);/* the far shadows are kept for a while */if(!fr.intersectsSphere(sph))continue}else if(V&&V.behind(x,z,h*.5+.5,y+h*1.08+.3)){if(r===2)continue;seen=false}if(seen)drawn++;
     // the near cascade is asked only up to its end: deeper in the picture nothing looks at it
     if(!r&&Math.min((x-eye.x)*fx+(y+h*.5-eye.y)*fy+(z-eye.z)*fz,(x+sx*h-eye.x)*fx+(y-eye.y)*fy+(z+sz*h-eye.z)*fz)-h*.72-slack>CASCADES[0][1]+2)r=1;
     for(let L=0;L<4;L++)if(d>p.B[L][0]-1&&d<p.B[L][1]+1){const s=p.sets[L];if(!s){if(seen)seenBy[ring].push(far,o,i);break}if(seen)seenBy[ring].push(s.A,o,i);if(!r&&s.S.src.length)late.push(s.S,o,i)}
