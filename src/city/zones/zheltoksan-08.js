@@ -53,8 +53,8 @@ export const inlay=[
  [0,BOX(391,416,3.9,6),RED],[0,BOX(393,414.5,13.6,15.7),RED],
  // the wide pavement on the east side, from the kerb to the houses
  [2,R([[290.5,-4],[398,-4],[398,-19.6],[351.6,-19.6],[351.6,-15],[290.5,-15]]),null,true],
- // under the shelters of the western stop
- [2,BOX(49,70,24.7,26.8)],
+ // under the kiosks of abaya-04.js at the western stop
+ [2,BOX(47.5,63,24.7,26.8)],
  // the pale walk before the media centre, into its niche, and two links to the pavement
  [2,BOX(329,404,42.2,47)],[2,BOX(373.4,389.6,46.9,52)],[2,BOX(371.4,374.6,35.4,42.4)],[2,BOX(400.5,403.5,35.4,42.4)]];
 
@@ -83,7 +83,7 @@ export const lamps=[...[[76.3,12.5],[258.4,14.8],[129.6,-9.7],[196,-9.4],[245,-9
 export const fronts=[door(at(311,-19.45),0)];
 const shelter=(a,b,h)=>[...at(a,b),h,'stop'];
 export const things=[
- shelter(331,-10.7,WEST),shelter(343,-10.6,WEST),shelter(355,-10.4,WEST),shelter(58.8,25.6,EAST),shelter(67.8,25.7,EAST),bin(at(334.2,-10.9),WEST),bin(at(357.8,-10.6),WEST),
+ shelter(331,-10.7,WEST),shelter(343,-10.6,WEST),shelter(355,-10.4,WEST),bin(at(334.2,-10.9),WEST),bin(at(357.8,-10.6),WEST),
  // the boulevard: benches on the grass between the two walks
  bench(at(89,6),WEST),bench(at(167,6.5),EAST),bench(at(215,7),WEST),bench(at(271.2,6.8),WEST),bench(at(346,7.4),WEST),bench(at(350,7.4),EAST),
  // the square: backs to the flowers
