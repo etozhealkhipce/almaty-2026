@@ -67,7 +67,8 @@ function wing(b, { E, T, Mt, roof, rc, B }) {
     if (e.shut || e.L < 1.8) continue;
     pairs(B, T, e, yb, Math.min(2.7, fh - 2.3), () => e.blind);
     // the dark foot of the wall and pilasters between every second pair
-    B(T, e, e.L / 2, .5, .05, e.L + .1, 1, .1, [.2, .185, .165]); B(T, e, e.L / 2, 1.04, .08, e.L + .16, .1, .16, OLD);
+    B(T, e, e.L / 2, .5, .05, e.L + .1, 1, .1, GRANITE); B(T, e, e.L / 2, 1.04, .08, e.L + .16, .1, .16, OLD);
+    if (e.N[1] > .9) stone(T, e, 0, e.L, .111, .99);
     const xs = [.27, e.L - .27]; for (let i = 2; i < e.n - 1; i += 2) xs.push(.45 + i * e.bw);
     for (const x of xs) { B(T, e, x, (1.09 + y1 - .4) / 2, .08, .44, y1 - 1.49, .16, PALE); B(T, e, x, y1 - .55, .12, .58, .16, .24, PALE); B(T, e, x, 1.2, .11, .56, .22, .22, OLD); }
   }
