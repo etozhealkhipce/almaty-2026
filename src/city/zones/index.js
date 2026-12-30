@@ -36,6 +36,9 @@ export const inQuarter=(x,z,m=0)=>AREAS.some(q=>(x-q[0])**2+(z-q[1])**2<(q[2]+m)
 const BARE=ZONES.flatMap(z=>z.nopark||[]);
 /** a street that has an end of one of its pieces in such a circle has no parked cars along the kerb */
 export const noPark=(x,z)=>BARE.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
+const EMPTY=ZONES.flatMap(z=>z.noslots||[]);
+/** a part of a street without parked cars along the kerb, the rest of the street keeps its row */
+export const noSlot=(x,z)=>EMPTY.some(q=>x>q[0]&&z>q[1]&&x<q[2]&&z<q[3]);
 const SHUT=ZONES.flatMap(z=>z.nocars||[]);
 /** a street with an end in such a circle has no cars at all: it runs out in a walk */
 export const noDrive=(x,z)=>SHUT.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
