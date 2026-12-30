@@ -20,6 +20,7 @@ const chooseGfx=()=>{const want=q.get('gfx');if(want&&GFX[want])return want;
  const n=typeof navigator==='undefined'?{}:navigator;if((n.deviceMemory??99)<=4||(n.hardwareConcurrency??99)<=4)return 'low';
  const gl=r.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),gpu=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';
  return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Intel.*(HD|UHD|Iris)|Radeon (Vega|Graphics)|Mali|Adreno/i.test(gpu)?'low':'auto'};
+const startGfx=chooseGfx();
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,70000);scene.add(cam);
 const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const SZ={world:3.2e6,mount:2.15e5,surf:3.1e5,sky:8.4e4,cars:7.8e5,'height.bin':1.3e6,'far.bin':1.74e5,'graph.bin':1.7e6,'overview.bin':2.5e5},got={};const part=(k,n,all)=>{if(all)SZ[k]=Math.max(all,n);got[k]=n;let a=0,b=0;for(const q in SZ){a+=Math.min(got[q]||0,SZ[q]);b+=SZ[q]}load(.03+.42*a/b)};
@@ -31,9 +32,9 @@ W0.pip=pip;const [sx,sz]=W0.slope,at0=(x,z)=>{const K=W0.rast,i=Math.floor((x-K.
 W0.at=at0;W0.fences=openFences(W0,at0);const W=cropCentre(W0,data.index.centre);cathedralRaster(W.rast,sfb);squareRaster(W.rast,sfb);await tick(.46);const sun=createLight(scene,hdr,W,q);
 const world=new THREE.Group();world.matrixAutoUpdate=false;world.matrix.set(1,0,0,0, sx,1,sz,0, 0,0,1,0, 0,0,0,1);world.matrixWorldNeedsUpdate=true;scene.add(world);
 const M=createMountains(W,mt,sun);scene.add(M);
-await tick(.5);const ground=createGround(W);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);world.add(ground,houses,createFences(W));await tick(.64);
+await tick(.5);const ground=createGround(W,startGfx);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);world.add(ground,houses,createFences(W));await tick(.64);
 const mem=createMemorial(W);world.add(mem.group);const cath=createCathedral();world.add(cath);await tick(.66);
-const P=createProps(),city=await createCity({renderer:r,cull:q.get('cull')!=='0',W,centreAt:at0,ground,houses,mountains:M,props:P,data});scene.add(city.group);Object.assign(city,nav);await tick(.7);
+const P=createProps(),city=await createCity({renderer:r,cull:q.get('cull')!=='0',W,centreAt:at0,ground,houses,mountains:M,props:P,data,profile:startGfx});scene.add(city.group);Object.assign(city,nav);await tick(.7);
 // the known places of the town: own models instead of baked houses (src/landmarks), built in a worker when he comes near
 let land=null;const landReady=part_(import('./landmarks/index.js'),'landmarks').then(m=>{if(!m)return;land=m.createLandmarks({gy:city.gy,renderer:r,scene,cam,level:lite?.6:1});settle(land.group);land.group.userData.still=true;scene.add(land.group);city.landmarks=land;const tv=M.children.find(o=>o.geometry?.type==='LatheGeometry');if(tv)tv.visible=false;/* the real one is a landmark */});
 // what moves stands in `flat`, a group without a matrix, and gets the height of its own place; the fixed things of the centre stay in the sheared `world`
@@ -45,7 +46,8 @@ await city.ready(from.x,from.z,{r:260,onprogress:k=>load(.7+.08*k)});await Promi
 const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from.x,from.z);await tick(.79);
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
 const spots=placeProps(W,at0);put(P.bench,spots.bench,{far:120});const binLod=put(P.bin,spots.bin,{far:90});put(P.trafficLight,spots.light);
-const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source});flat.add(tr.group);const pg=createPigeons(-52,2);world.add(pg.group);
+const LIFE={phone:[24,28,24],low:[40,56,74],desktop:[64,96,74]},[carsN,peopleN,pigeonsN]=LIFE[startGfx]||LIFE.desktop;
+const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source,count:carsN,people:peopleN});flat.add(tr.group);const pg=createPigeons(-52,2,{count:pigeonsN});world.add(pg.group);
 // wet leaves: slippery, so they have to be seen
 const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,COL=['#b8862b','#9c5a1e','#c9a23c','#7d4a1c','#a8761f','#6f5a22'];
  for(let i=0;i<260;i++){const a=R()*6.283,d=Math.sqrt(R())*112,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,l=7+R()*9;g.save();g.translate(x,y);g.rotate(R()*6.283);g.fillStyle=COL[R()*COL.length|0];g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.75,l,0);g.quadraticCurveTo(0,l*.75,-l,0);g.fill();g.restore()}
@@ -84,7 +86,7 @@ const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttl
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
 physics.focus(from.x,from.z);
-const app=ctx.app=createApp(ctx);app.state.set.gfx=chooseGfx();bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
+const app=ctx.app=createApp(ctx);app.state.set.gfx=startGfx;bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
 // ---- the bike and the rider on the screen
