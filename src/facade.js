@@ -3,7 +3,7 @@
 // aF = metres along the wall, metres up, length, height · aK = style (+ 32 x style whose window bays are used, when it is another one), storeys (negative = no windows), seed, storey height · aD = bays with an entrance
 import * as THREE from 'three';import {tex,NOISE,ROWS} from './util.js';import {BAY} from './city/series.js';import {WEAR,WEAR_MAIN,WEAR_NORMAL} from './facade-wear.js';
 const FACADE=`
- int kk=int(vK.x+.5);bool rec=kk>=2048;kk%=1024;int k=kk%32,bk=kk/32-1;if(bk<0)bk=k;float sd=floor(vK.z*4096.+.5)/4096.,fh=vK.w,H=vF.w,L=floor(vF.z*1024.+.5)/1024.,st0=abs(vK.y)+.001;bool blind=vK.y<0.;
+ int kk=int(vK.x+.5);bool rec=kk>=2048;kk%=1024;int k=kk%32,bk=kk/32-1;if(bk<0)bk=k;float sd=floor(vK.z*4096.+.5)/4096.,fh=vK.w<.5?3.:vK.w/* a wall of one metre has no storey: 0 gave no number, a black band */,H=vF.w,L=floor(vF.z*1024.+.5)/1024.,st0=abs(vK.y)+.001;bool blind=vK.y<0.;
  float nb=max(1.,floor((L-.9)/BT[bk])),bw=(L-.9)/nb;
  vec2 g=vec2((vF.x-.45)/bw,(vF.y-.7)/fh);float ix=floor(g.x);
  /* over an entrance of a block of flats: the windows of the staircase, half a storey off */bool stair=(k==0||k==2||k==10)&&st0>2.5&&(abs(ix-vD.x)<.5||abs(ix-vD.y)<.5||abs(ix-vD.z)<.5||abs(ix-vD.w)<.5);
