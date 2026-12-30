@@ -125,7 +125,9 @@ ${WEAR_MAIN}
   float bb=win*LN(b);bb=mix(.22*win,bb,fade);frame=mix(frame,rs<.3?vec3(.55):vec3(.05),bb);fr=max(fr,bb);inner=max(inner,bb);}
  vec3 wcol=mix(wall*(uRel>.5?.76-(.08+.26*shd)*rT:.5),mix(room,frame,fr),inner);if(k!=5)wcol*=1.-inner*((uRel>.5?.3+.15*shd:.45)*smoothstep(.35,0.,hs.y-ci.y)+.2*shd*smoothstep(.14,0.,hs.x-abs(ci.x)));
  vec3 avg=mix(wall,vec3(.085,.095,.105),clamp(ok*rowOf(g.x,min(1.,(k==0?1.55:k==2?1.7:k==10?1.85:k==11?1.8:ww)/bw),px.x/bw)*rowOf(g.y+.5-(sill+wh*.5)/fh,wh/fh,px.y/fh),0.,1.));diffuseColor.rgb=mix(avg,mix(wall,wcol,win),fade);
- vGlass=win*inner*(1.-fr)*fade;vLit=step(1.-max(.018,uWx[2].w),fract(rs*23.))*vGlass;float far1=(1.-fade)*ok*uWx[2].w;if(far1>.002)vLit=max(vLit,far1*farLit(g,px/vec2(bw,fh),sd,uWx[2].w)/max(uWx[2].w,.05)*min(1.,uWx[2].w*2.));if(k>13){vGlass=gx*fade;vLit=gx*uWx[2].w*(k==14?.8:.12)*step(.25,h21(floor(vF.xy/vec2(2.1,3.3))));}
+ vGlass=win*inner*(1.-fr)*fade;vLit=step(1.-max(.018,uWx[2].w),fract(rs*23.))*vGlass;
+ if(uWx[2].w>0.){vLit*=mix(.72,.30+.75*fract(rs*57.),fade);vTone=mix(.5,fract(rs*71.),fade);}
+ float far1=(1.-fade)*ok*uWx[2].w;if(far1>.002)vLit=max(vLit,far1*farLit(g,px/vec2(bw,fh),sd,uWx[2].w)/max(uWx[2].w,.05)*min(1.,uWx[2].w*2.));if(k>13){vGlass=gx*fade;vLit=gx*uWx[2].w*(k==14?.8:.12)*step(.25,h21(floor(vF.xy/vec2(2.1,3.3))));}
 `;
 /** relief and wear of the walls: 1 = on, 0 = off (setting 'low') */
 export const relief={value:1};
@@ -134,9 +136,12 @@ export function facadeMat(){const m=new THREE.MeshStandardMaterial({vertexColors
  attribute vec4 aF;attribute vec4 aK;attribute vec4 aD;varying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT,vWN;flat varying vec3 vC;
  float cor(vec2 p){p=floor(p*2.+.31);return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.85);}`).replace('#include <project_vertex>',`#include <project_vertex>
  vF=aF;vK=aK;vD=aD;{vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;vec3 V=cameraPosition-wp;vec3 N=normal;vec3 TT=vec3(N.z,0.,-N.x);vVT=vec3(-dot(V,TT),-V.y,dot(V,N));vWN=N;/* the two corners of the wall, the same number on both walls that meet there */vec2 tt=normalize(vec2(N.z,-N.x)+1e-6);vC=vec3(cor(position.xz-tt*aF.x),cor(position.xz+tt*(aF.z-aF.x)),fract(sin(floor(aF.z*7.)*3.7+aK.z*91.)*437.5));}`);
- s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT,vWN;flat varying vec3 vC;uniform float uRel;float vGlass=0.,vLit=0.,gx=0.;const float BT[${BAY.length}]=float[${BAY.length}](${BAY.map(v=>v.toFixed(3)).join()});`+NOISE+ROWS+WEAR).replace('#include <color_fragment>','#include <color_fragment>\n{'+FACADE+'}')
+ s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec4 vF;flat varying vec4 vK,vD;varying vec3 vVT,vWN;flat varying vec3 vC;uniform float uRel;float vTone=.5;float vGlass=0.,vLit=0.,gx=0.;const float BT[${BAY.length}]=float[${BAY.length}](${BAY.map(v=>v.toFixed(3)).join()});`+NOISE+ROWS+WEAR).replace('#include <color_fragment>','#include <color_fragment>\n{'+FACADE+'}')
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness-wGl,.06,vGlass);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+WEAR_NORMAL)
  .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('getSunLightInfo( sunLight, directLight );','getSunLightInfo( sunLight, directLight );directLight.color*=rSun;'))
- .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mix(vec3(1.,.62,.28),vec3(.95,.86,.7),step(.7,fract(vK.z*41.+floor(vF.y/3.)*.37)))*vLit*mix(.3,.34,uWx[2].w);')
+ .replace('#include <emissivemap_fragment>',`{
+  vec3 bulb=uWx[2].w>0.?(vTone<.26?vec3(1.,.55,.22):vTone<.72?vec3(1.,.70,.40):vec3(.95,.85,.68))
+   :mix(vec3(1.,.62,.28),vec3(.95,.86,.7),step(.7,fract(vK.z*41.+floor(vF.y/3.)*.37)));
+  totalEmissiveRadiance+=bulb*vLit*mix(.3,.34,uWx[2].w);}`)
  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.16),vGlass);')};return m}
