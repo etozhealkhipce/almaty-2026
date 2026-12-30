@@ -29,8 +29,8 @@ export function instanced(parts,list,slope,o){
 const pair=a=>{const group=new THREE.Group();group.add(...a.map(l=>l.group));return{group,update:c=>{for(const l of a)l.update(c)}}};
 /** is the middle of this piece of fence on one of the lines W.sheets? Those are closed with ribbed sheet on a stone plinth, bars only on top */
 const sheeted=(W,ax,az,bx,bz)=>(W.sheets||[]).some(f=>{const x=(ax+bx)/2,z=(az+bz)/2;for(let i=0;i+3<f.length;i+=2){const dx=f[i+2]-f[i],dz=f[i+3]-f[i+1],t=Math.max(0,Math.min(1,((x-f[i])*dx+(z-f[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-f[i]-dx*t,z-f[i+1]-dz*t)<.2)return true}return false});
-function sheetFence(g,ax,az,bx,bz,L){const tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,ry=Math.atan2(-tz,tx),mx=(ax+bx)/2,mz=(az+bz)/2,c=[.05,.085,.066],q=Math.max(2,2*Math.round(L/.2)),l=Math.hypot(1,.3);
- g.box(mx,.22,mz,L,.5,.28,ry,[.36,.33,.27]);for(const y of[2.02,2.36])g.box(mx,y,mz,L,.05,.05,ry,c);
+function sheetFence(g,ax,az,bx,bz,L){const tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,ry=Math.atan2(-tz,tx),mx=(ax+bx)/2,mz=(az+bz)/2,c=[.026,.042,.036],q=Math.max(2,2*Math.round(L/.2)),l=Math.hypot(1,.3);
+ g.box(mx,.22,mz,L,.5,.28,ry,[.21,.2,.175]);for(const y of[2.02,2.36])g.box(mx,y,mz,L,.05,.05,ry,c);
  for(let k=0;k<q;k++){const e=k&1?1:-1,P=(j,y)=>{const o=((j&1)?-1:1)*.015,s=L*j/q;return[ax+tx*s+nx*o,y,az+tz*s+nz*o]},a=P(k,.47),b=P(k+1,.47),d=P(k+1,2),h=P(k,2),n=[(nx-e*.3*tx)/l,0,(nz-e*.3*tz)/l];g.quad(a,b,d,h,n,[0,0,1,0,1,1,0,1],c);g.quad(b,a,h,d,n.map(v=>-v),[0,0,1,0,1,1,0,1],c)}
  const n=Math.max(1,Math.round(L/2.5));for(let k=0;k<=n;k++)g.box(ax+(bx-ax)*k/n,1.42,az+(bz-az)*k/n,.09,2,.09,ry,c)}
 export function createFences(W){const g=new Geo();for(const f of W.fences){for(let i=0;i+3<f.length;i+=2){const ax=f[i],az=f[i+1],bx=f[i+2],bz=f[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;if(sheeted(W,ax,az,bx,bz)){sheetFence(g,ax,az,bx,bz,L);continue}const ry=Math.atan2(-(bz-az),bx-ax),mx=(ax+bx)/2,mz=(az+bz)/2,c=[.06,.09,.075];for(const y of[.35,1.5])g.box(mx,y,mz,L,.05,.04,ry,c);const n=Math.max(1,Math.round(L/2.4));for(let k=0;k<=n;k++)g.box(ax+(bx-ax)*k/n,.95,az+(bz-az)*k/n,.07,1.7,.07,ry,c);}}

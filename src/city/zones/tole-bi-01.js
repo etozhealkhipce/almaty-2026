@@ -30,10 +30,10 @@ export const fences=[
  {kind:0,h:1.7,P:[[-82,396.5],[-70,395.5],[-55,393.5],[-40,392.5],[-36,392.2]]},
  {kind:0,h:1.7,P:[[-20,390.5],[-10,389.5],[0,388.5],[16,387.5]]}
 ];
-/** old street trees the map leaves out: the north row along the pavement and three gaps on the south row */
+/** old street trees the map leaves out: the north row in the strip between ditch and kerb, never on the paving, and gaps of the south row */
 export const trees=[
- [-76,371.5,17.9,'street'],[-67.5,371,15.6,'street'],[-59,370.4,18.3,'street'],[-42,368.6,16.4,'elm'],[-33.5,368.1,18.4,'street'],[-25,367.1,15.8,'street'],[-16.5,366.5,18.5,'street'],[-8,365.5,16.9,'elm'],[0.5,365,18.2,'street'],[9,364.4,15.9,'street'],[17.5,363.2,18.5,'street'],[26,362,17.1,'elm'],[51.5,360.1,18.2,'street'],[60,359,15.9,'street'],[68.5,358.5,18.0,'street'],[77,357.9,16.6,'elm'],[85.5,356.8,17.8,'street'],[94,356.1,15.7,'street'],[102.5,355.6,17.5,'street'],[111,354.6,16.2,'elm'],[119.5,353.6,17.3,'street'],[136.5,351.9,16.8,'street'],
- [16.6,384,15.8,'street'],[24.2,382.6,14.7,'elm'],[31,381.3,17.3,'street']
+ [-75.2,375.27,17.9,'street'],[-68.6,374.67,15.6,'street'],[-58.7,373.72,18.3,'street'],[-40.6,372.02,16.4,'elm'],[-34.1,371.42,18.4,'street'],[-26.3,370.7,15.8,'street'],[-15.6,369.67,18.5,'street'],[-7.9,368.97,16.9,'elm'],[-0.4,368.27,18.2,'street'],[10.2,367.27,15.9,'street'],[16.8,366.67,18.5,'street'],[27.6,365.65,17.1,'elm'],[51.1,363.45,18.2,'street'],[67.4,361.92,18,'street'],[77.3,361.02,16.6,'elm'],[86.9,360.12,17.8,'street'],[93.4,359.52,15.7,'street'],[101.2,358.82,17.5,'street'],[111.9,357.82,16.2,'elm'],[119.6,357.12,17.3,'street'],[135.6,355.62,16.8,'street'],
+ [17.8,380.83,15.8,'street'],[23.5,380.28,14.7,'elm']
 ];
 /** hedge along the walk before the library: x, z, height, tone */
 export const hedges=[];for(let x=84,i=0;x<=156;x+=1.55,i++)hedges.push([+x.toFixed(2),+(355.6-.11*(x-84)).toFixed(2),+(.95+.14*(.5+.5*Math.sin(i*1.7))).toFixed(2),0]);
