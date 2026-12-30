@@ -108,8 +108,9 @@ scene.userData.warmModels=(camera,...meshes)=>{
  const old=r.getRenderTarget();
  try{
   r.setRenderTarget(sceneTarget());
-  const jobs=meshes.map(m=>r.compileAsync(m,camera,scene));
-  return Promise.race([Promise.all(jobs),new Promise(f=>setTimeout(f,6000))]);
+  const n0=r.info.programs?.length||0,jobs=meshes.map(m=>r.compileAsync(m,camera,scene));
+  // Program count before and after: new programs added by background models (console only).
+  return Promise.race([Promise.all(jobs),new Promise(f=>setTimeout(f,6000))]).then(()=>console.info('[programs] background models: '+n0+' -> '+(r.info.programs?.length||0)));
  }finally{r.setRenderTarget(old)} // Restore before waiting, as in warmScene.
 };
 // which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
@@ -287,7 +288,7 @@ let rang=0;function frame(n){requestAnimationFrame(frame);if(bench){bench.beat(n
  cam.updateMatrixWorld(true);bench?.city();stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */if(bench)bench.draw(real,()=>draw(dt));else if(!pace||watch.busy)watch.run(()=>draw(dt));else{pace.draw(()=>draw(dt));pace.cost(performance.now()-t0)}}
 const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
 /* only the rider, the bicycle, the camera and the sun get new matrices at every picture. Cars, people, birds, rain and dust move all the same: by instances, buffers and uniforms, their meshes stand at zero. A mesh that moves by its own position needs moves() of still.js */settle(scene,false);for(const o of [world,flat,M,city.group,wxFx.group,fx.group])settle(o);
-await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);try{if(!lite)await warmScene()}finally{clearInterval(c)}}
+await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);const n0=r.info.programs?.length||0;try{if(!lite)await warmScene()}finally{clearInterval(c)}console.info('[programs] city warm-up: '+n0+' -> '+(r.info.programs?.length||0))}
 function warmScene(){
  // The city (including hidden night effects) renders into a linear target, not the canvas.
  // Three selects programs synchronously; restore the target before waiting on the driver.
