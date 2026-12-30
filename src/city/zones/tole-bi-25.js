@@ -18,10 +18,10 @@ const [KN,MN,MS,KS]=[1,2,3,4].map(k=>mix(T.map(t=>[t[0],t[k]]))),MID=a=>(MS(a)+M
 
 // ---------------------------------------------------------------- houses
 const gone=(a,b)=>[...at(a,b),{gone:true}],plainHouse=(wall,h,roof,o)=>({lv:1,kind:1,k:15,sd:.2,wall,h,shape:0,roof,...o});
-const TILE='#a98d76',CREAM='#ddd3b2',SHED='#aaa395',BLUE='#2a63a3',PLUS={kind:3,lv:9,h:29.4,k:11,sd:.45,wall:CREAM,balconies:false,shape:0,roof:'#8c8980',plinth:C('#a39a84')},EDEL={kind:3,lv:12,h:39.6,k:11,sd:.6,wall:'#8d7467',balconies:false,shape:0,roof:'#83817a',plinth:C('#5f4a40')};
+const TILE='#a98d76',CREAM='#ddd3b2',SHED='#aaa395',BLUE='#2a63a3',PLUS={kind:3,lv:9,h:29.4,k:11,sd:.2,wall:CREAM,balconies:false,shape:0,roof:'#8c8980',plinth:C('#a39a84')},EDEL={kind:3,lv:12,h:39.6,k:11,sd:.45,wall:'#8d7467',balconies:false,shape:0,roof:'#83817a',plinth:C('#5f4a40')};
 export const houses=[
  // the corner: two rows of small shops before the four houses of City Plus, nine storeys each by the plan of the builder
- [...at(33,59),plainHouse('#a4947c',4.4,'#8f9a9b')],[...at(62,50.5),plainHouse('#7a6350',4.6,'#b3b8b6')],[...at(48,110),{...PLUS,shops:1}],[...at(67,85),{...PLUS,shops:1}],[...at(102,75),{...PLUS,shops:1,sd:.52}],[...at(103,150),PLUS],
+ [...at(33,59),plainHouse('#a4947c',4.4,'#8f9a9b')],[...at(62,50.5),plainHouse('#7a6350',4.6,'#b3b8b6')],[...at(48,110),{...PLUS,shops:1}],[...at(67,85),{...PLUS,shops:1}],[...at(102,75),{...PLUS,shops:1,sd:.14}],[...at(103,150),PLUS],
  // the shopping centre of white sheets, its lower part to the west is built below
  [...at(215,150),HALL(9.8,'#cfccc3',{sd:.7,kind:1,roof:'#c9bfae'})],gone(249,100),
  // car services: 285Б (roof only), the low grey one, the beige one with the orange board, 14 behind it, the shop of lamps and tyres
@@ -172,10 +172,10 @@ function gabled(kit,W,{lv,h,from=1,gables,side}){
 /** a front of City Plus: strips of sea green between windows, orange fields under some of them, a green crown at the ends of the wall */
 function plus(kit,W,h,lv,seed=0){
  if(!W)return;const{S,hash}=kit,n=Math.max(1,Math.floor((W.L-.9)/2.9)),bw=(W.L-.9)/n,f=(h-1)/lv,top=.7+lv*f;
- for(let i=0;i<=n;i++){const r=hash(i*3+seed,W.L*2,41),e=i===0||i===n;if(r<.36||e){const y0=r<.2?.7+4*f:.7+f;W.B(S.trim,Math.min(W.L-.34,Math.max(.34,.45+i*bw)),(y0+top)/2,.05,e?.66:bw-1.75,top-y0,.1,TEAL)}}
+ for(let i=0;i<=n;i++){const r=hash(i*3+seed,W.L*2,41),e=i===0||i===n;if(r<.36||e){const y0=r<.2?.7+4*f:.7+f;W.B(S.trim,Math.min(W.L-.34,Math.max(.34,.45+i*bw)),(y0+top)/2,.05,e?.66:Math.max(.6,bw-2.2),top-y0,.1,TEAL)}}
  for(let i=0;i<n;i++)if(hash(i+seed,W.L,42)<.6)for(let k=2;k<lv;k++)if(hash(i*5+seed,k*3,43)<.82)W.B(S.trim,.45+(i+.5)*bw,.7+k*f+.3,.05,1.5,.5,.1,AMBER.map(v=>v*(.85+.25*hash(i,k,44))));
  W.B(S.trim,W.L/2,h-.3,.14,W.L+.2,.5,.3,TEAL.map(v=>v*.7))}
-const POWER=[[[441,151,32,5],[513,-4.5,32,4.4],[605,-185,32,5]],[[433,104,24,2.7],[500,-67,24,2.7]],[[359,153,24,2.7],[391,67,0],[472,-77,24,2.7]],[[339,146,24,2.7],[446,-78,24,2.7]]];
+const POWER=[[[441,151,32,5],[513,-4.5,32,4.4],[605,-185,32,5]],[[433,104,24,2.7],[500,-67,24,2.7]],[[359,153,24,2.7],[391,67,0],[472,-77,24,2.7]],[[336.4,145,24,2.7],[446,-78,24,2.7]]];
 export function draw(kit){
  const{S,X,Z,here,y,wire,rod}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U),loc=(p,h)=>{const q=at(...p);return[q[0]-X,y(...q)+h,q[1]-Z]};
  const foot=(W,h,c)=>W.B(S.trim,W.L/2,h/2,.06,W.L,h,.14,c),free=(n,u,r=2.6)=>!DOORS.some(d=>d[0]===n&&Math.abs(d[1]-u)<r);
