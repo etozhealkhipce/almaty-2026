@@ -327,3 +327,15 @@ export function fillingStation(q,{length=22,width=9,color=C('#2968a3')}={}){
   for(const d of[-.83,0,.83])q.post(u+d,0,.59);
  }
 }
+
+/** Twin pitched sheets over a shop, with a folded edge and a shaded underside. */
+export function gableAwning(kit,W,u,width,h,depth,rise,color){
+ const {quad}=tools(kit),half=width/2,l=Math.hypot(half,rise),shade=color.map(v=>v*.48);
+ for(const g of[-1,1]){
+  const p=(t,o,y=0)=>W.at(u+g*half*t,h+rise*(1-t)+y,o),n=[g*W.nz*rise/l,half/l,-g*W.nx*rise/l];
+  const face=(a,b,c,d,k,col)=>quad(kit.S.met,p(...a),p(...b),p(...c),p(...d),k,col);
+  for(const y of[0,-.17])face([0,-.06,y],[1,-.06,y],[1,depth,y],[0,depth,y],y?n.map(v=>-v):n,y?shade:color);
+  face([0,depth],[1,depth],[1,depth,-.17],[0,depth,-.17],[W.nx,0,W.nz],color);
+  face([1,depth],[1,-.06],[1,-.06,-.17],[1,depth,-.17],[g*W.nz,0,-g*W.nx],shade);
+ }
+}
