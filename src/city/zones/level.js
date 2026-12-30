@@ -1,8 +1,21 @@
 import earcut from 'earcut';import {TILE} from '../sim.js';
 // Corrections of the ground of the map: `nudge`, `asphalt`, `lawn`, `inlay` (README.md here). Shared by the picture (apply.js) and by the ground under the wheels (src/jolt/layers-worker.js), so that nobody rides over a kerb that is not drawn.
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
+// Free path ends on zebras: x, z, original strip height (guard against a rebake), hg.y at the joint.
+// Both the mesh and the wheel pack add 2 cm of surfacing above the strip.
+const landings=[
+ [-13481.2,6190.2,14.15,14.106],[-10315.55,1323.1,-37.6,-37.65],[-6964,6197.05,135.8,135.778],
+ [4655.4,-9863.1,-130.2,-130.242],[4651.75,-9871.3,-130.25,-130.292],
+ [4676.25,-9793.1,-129.65,-129.704]
+];
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
 export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
+ if(T.strips?.length) for(const [x,z,y,ground] of landings){
+  const a=x-X,b=z-Z;if(a<0||a>TILE||b<0||b>TILE)continue;
+  for(const {kind,cls,P} of T.strips)if(kind===0&&cls===7)for(const k of [0,P.length-3]){
+   if(Math.abs(P[k]-a)<.01&&Math.abs(P[k+1]-b)<.01&&Math.abs(P[k+2]-y)<.01)P[k+2]=ground-.02;
+  }
+ }
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
  turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
@@ -39,10 +52,10 @@ function cutting(T,X,Z,c){const x=c.P.map(p=>p[0]),z=c.P.map(p=>p[1]);if(Math.ma
  // nobody rides or walks over the edge from above: the raster has nothing there (9)
  T.over=[...(T.over||[]),...c.pits.map(r=>({code:9,ring:r.flatMap(p=>[p[0]-X,p[1]-Z])}))];
  const[i,j]=c.over,lay=(a,b,kind)=>({kind,cls:2,flags:33,w:c.w,lanes:6,street:c.street||0,edge:-1,off:0,open:true,P:c.P.slice(a,b+1).flatMap(p=>[p[0]-X,p[1]-Z,p[2]]),T:c.P.slice(a,b+1).map(p=>p[3]||0)});T.strips.push(lay(0,i,2),lay(i,j,3),lay(j,c.P.length-1,2))}
-/** new beds, ponds and tracks in the paving: [code, ring, colour of soft ground?]. Paving, lawns and earlier rings are cut away under the ring, roads, ditches and water cut the ring itself, so nothing lies on anything; code null leaves an open pit */
-function inlay(T,X,Z,L){if(!L.length)return;const memo=new Map(),cutup=p=>{let t=memo.get(p);if(!t)memo.set(p,t=tris(p));return t},box=new Map(),bounds=p=>{let v=box.get(p);if(!v){v=[1e9,-1e9,1e9,-1e9];const f=p[0];for(let i=0;i<f.length;i+=2){v[0]=Math.min(v[0],f[i]);v[1]=Math.max(v[1],f[i]);v[2]=Math.min(v[2],f[i+1]);v[3]=Math.max(v[3],f[i+1])}box.set(p,v)}return v};
+/** new beds, ponds and tracks in the paving: [code, ring, colour of soft ground?]. Paving, lawns and earlier rings are cut away under the ring, roads, ditches and water cut the ring itself, so nothing lies on anything; code null leaves an open pit. whole: this code is not cut either, it cuts the ring */
+export function inlay(T,X,Z,L,whole=null){if(!L.length)return;const memo=new Map(),cutup=p=>{let t=memo.get(p);if(!t)memo.set(p,t=tris(p));return t},box=new Map(),bounds=p=>{let v=box.get(p);if(!v){v=[1e9,-1e9,1e9,-1e9];const f=p[0];for(let i=0;i<f.length;i+=2){v[0]=Math.min(v[0],f[i]);v[1]=Math.max(v[1],f[i]);v[2]=Math.min(v[2],f[i+1]);v[3]=Math.max(v[3],f[i+1])}box.set(p,v)}return v};
  for(const[code,ring,tint]of L){const r=clip(ring.map(p=>[p[0]-X,p[1]-Z]));if(r.length<3||!big(r)&&r.length<4)continue;const x0=Math.min(...r.map(p=>p[0])),x1=Math.max(...r.map(p=>p[0])),z0=Math.min(...r.map(p=>p[1])),z1=Math.max(...r.map(p=>p[1])),B=tris([r.flat()]);
-  const far=p=>{const[a,b,c,d]=bounds(p);return a>=x1||b<=x0||c>=z1||d<=z0},off=t=>Math.min(t[0][0],t[1][0],t[2][0])>=x1||Math.max(t[0][0],t[1][0],t[2][0])<=x0||Math.min(t[0][1],t[1][1],t[2][1])>=z1||Math.max(t[0][1],t[1][1],t[2][1])<=z0,stay=l=>l.code===1||l.code===3||l.code===5;
+  const far=p=>{const[a,b,c,d]=bounds(p);return a>=x1||b<=x0||c>=z1||d<=z0},off=t=>Math.min(t[0][0],t[1][0],t[2][0])>=x1||Math.max(t[0][0],t[1][0],t[2][0])<=x0||Math.min(t[0][1],t[1][1],t[2][1])>=z1||Math.max(t[0][1],t[1][1],t[2][1])<=z0,stay=l=>l.code===1||l.code===3||l.code===5||l.code===whole;
   T.surfaces=T.surfaces.map(l=>stay(l)?l:{...l,polys:l.polys.flatMap(p=>{if(far(p))return[p];if(within(r,p))return[keep(p,[...p,area(r)*area2(p[0])>0?r.slice().reverse().flat():r.flat()])];
    let hit=false;const out=[];for(const t of cutup(p)){if(off(t)){out.push(t);continue}let F=[t];for(const q of B)F=F.flatMap(f=>{const o=outside(f,q);if(!o)return[f];hit=true;return o});out.push(...F)}return hit?out.map(f=>keep(p,[f.flat()])):[p]})});
   if(code===null)continue;let own=B,cut=false;for(const l of T.surfaces)if(stay(l))for(const p of l.polys)if(!far(p))for(const t of cutup(p))if(!off(t))own=own.flatMap(f=>{const o=outside(f,t);if(!o)return[f];cut=true;return o});
