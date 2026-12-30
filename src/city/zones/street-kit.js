@@ -341,3 +341,24 @@ export function stoneRail(q,l,{stone=C('#4c4a47'),foot=.55,h=1.9}={}){
  q.B(S.trim,0,0,foot+.03,l,.08,.5,stone.map(v=>v*1.25));for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2,.07,h-foot+.1,.07,black,false);
  for(const y of[foot+.16,h-.12])q.rod(S.met,[-l/2,0,y],[l/2,0,y],.02,black);for(let u=-l/2+.14;u<l/2;u+=.15)q.rod(S.met,[u,0,foot+.06],[u,0,h],.011,black);
 }
+
+/** Yellow school approach board, children above a 40 limit. Turn the street frame for opposing traffic. */
+export function school40(q,{h=2.7,w=1.05}={}){
+ if(!q)return;
+ const m=q.S.met,red=C('#ba3024'),paper=C('#e4dfce'),ink=C('#272627');
+ q.rod(m,[0,0,-.2],[0,0,h],.044,STEEL);q.post(0,0,.1);
+ q.B(m,-.06,0,h,.07,1.9*w,w,C('#e7a623'));
+ const face=(d,...P)=>q.Q(m,P.map(([x,y])=>[-.1-d*.006,x*w,h+y*w]),[-1,0],d===1?red:d===2?paper:ink);
+ for(const d of [1,2]){
+  const r=d===1?.4:.31;
+  face(d,[-r,.38-r*.57],[r,.38-r*.57],[0,.38+r],[0,.38+r]);
+  const pt=i=>[r*.86*Math.cos(i*Math.PI/8),-.4+r*.86*Math.sin(i*Math.PI/8)];
+  for(let i=0;i<16;i+=2)face(d,[0,-.4],pt(i),pt(i+1),pt(i+2));
+ }
+ const stroke=(x,y,u,v)=>{const a=.019/Math.hypot(u-x,v-y),b=(v-y)*a,c=(x-u)*a;face(3,[x+b,y+c],[u+b,v+c],[u-b,v-c],[x-b,y-c])};
+ for(const x of [-.085,.065]){
+  stroke(x,.48,x,.45);stroke(x,.42,x+.035,.33);stroke(x-.06,.35,x+.08,.39);
+  stroke(x+.035,.33,x-.04,.25);stroke(x+.035,.33,x+.1,.25);
+ }
+ for(const P of [[[-.09,-.28],[-.19,-.43],[-.04,-.43]],[[-.08,-.28],[-.08,-.53]],[[.05,-.3],[.17,-.3],[.17,-.51],[.05,-.51],[.05,-.3]]])for(let i=1;i<P.length;i++)stroke(...P[i-1],...P[i]);
+}
