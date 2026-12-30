@@ -128,6 +128,6 @@ export function draw(kit){const{S,rod}=kit,{wall}=walls(kit,WALL),place=streetOb
  lowWall(place,188.4,216.6,-14.6,{h:1.2,w:.25,step:2.4,color:C('#c6c4bc')});
  // ---- lights, boards over the lanes, signs, posters
  signalArm(place(124.4,24.7),6.5);signalArm(place(170.6,-6.9,180),6.5);signalArm(place(129.8,-14.2,90),5.5);
- cameraArm(place(122.6,-6.7),{reach:8.5,cams:[3.2,6.4],side:1,g:1});laneMast(place(194.4,-6.35),{side:1,g:1,lanes:'ssr',reach:6});
+ cameraArm(place(122.6,-6.7),{reach:8.5,cams:[3.2,6.4],side:1,g:1});laneMast(place(101.4,24.5),{lanes:'ssr',reach:6});laneMast(place(194.4,-6.35),{side:1,g:1,lanes:'ssr',reach:6});
  noStopSign(place(103.2,-6.4),{g:1});roadSign(place(236.4,-6.3),{kind:'bus',g:1});roadSign(place(229.6,25.4),{kind:'bus',g:-1});noStopSign(place(41.6,24.4),{g:-1});roadSign(place(270.6,25.3),{kind:'parking',g:-1});
  lightPoster(place(108.8,24.9),{color:C('#1f7a4d'),word:'КОНЦЕРТ'});lightPoster(place(161.6,25.6),{color:C('#c9a227')})}
