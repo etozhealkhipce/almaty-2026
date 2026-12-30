@@ -19,7 +19,7 @@ export const lamps=[...POSTS.filter(p=>p[4]).map(p=>[p[0],p[1],-Math.PI/2-.09,1]
 
 // ---------------------------------------------------------------- young trees, a dozen steps apart, and the low shrubs on the soil
 const row=(L,x0,x1,step,k)=>Array.from({length:Math.floor((x1-x0)/step)+1},(_,i)=>x0+i*step+1.6*Math.sin(i*2.4+k)).filter(x=>!TW.some(q=>Math.abs(q[0]-x)<4)&&Math.abs(x+653)>6),young=(L,x0,x1,step,k)=>row(L,x0,x1,step,k).map((x,i)=>[...at(x,mid(L,x)[0]+.25*Math.sin(i*1.7+k)),+(3.7+.7*Math.sin(i*2.9+k)).toFixed(1),'birch']);
-export const trees=[...young(WEST,-931,-843,10,1),...young(MID,-778,-424,10,2),...young(EAST,-360,286,15,3),
+export const trees=[/* the western piece: abaya-04.js */...young(MID,-778,-424,10,2),...young(EAST,-360,286,15,3),
  ...[[EAST,-366,289]].flatMap(([L,x0,x1])=>Array.from({length:Math.floor((x1-x0)/2.6)},(_,i)=>{const x=x0+i*2.6+.7*Math.sin(i*1.3),[m,w]=mid(L,x);return[...at(x,m+Math.sin(i*2.1)*(w/2-.75)),+(.62+.22*Math.sin(i*3.7)).toFixed(2),4]}).filter(p=>!TW.some(q=>Math.abs(q[0]-p[0])<1.2)))];
 export const houses=[],build=[],ground=[],fences=[],cars=[],boards=[],masts=[];
 
