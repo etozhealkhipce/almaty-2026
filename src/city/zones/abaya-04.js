@@ -120,7 +120,7 @@ export function draw(kit){const{S,rod}=kit,{wall}=walls(kit,WALL),place=streetOb
    W.B(S.trim,c,9.65,.16,W.L,.7,.32,LIGHT);W.B(S.trim,c,10.05,.24,W.L,.12,.48,LIGHT);
    for(let u=.4;u<W.L-.2;u+=.62){W.B(S.trim,u,14.72,.12,.3,.5,.24,LIGHT);W.B(S.trim,u+.31,14.95,.2,.3,.36,.4,LIGHT)}W.B(S.trim,c,15.3,.32,W.L+.3,.34,.64,LIGHT);W.B(S.trim,c,15.75,.4,W.L+.6,.24,1,LIGHT);W.B(S.trim,c,16.5,.12,W.L,1.3,.3,PANEL);W.B(S.trim,c,17.2,.12,W.L+.2,.14,.44,LIGHT);
    // the platform and five steps of dark stone
-   for(let i=0;i<=FL;i++){const d=PF[1]-PF[0]+i*T;W.B(S.trim,c,-.02-i*.17-.9,d/2+.02,HP*2-(i?0:.01),1.8,d,STONE.map(v=>v*(.82+.1*(i%2))))}}}
+   for(let i=0;i<=FL;i++){const d=PF[1]-PF[0]+i*T;W.B(S.trim,c,-.02-i*.17-.9,d/2+.02,HP*2+i*.03,1.8,d,STONE.map(v=>v*(.82+.1*(i%2))))}}}
  // the wings: a pale band under the eaves and over the foot
  for(const k of['wE','wW']){const W=wall(k);if(W){W.B(S.trim,W.L/2,9.1,.2,W.L,.3,.4,LIGHT);W.B(S.trim,W.L/2,8.3,.06,W.L,.16,.12,LIGHT);W.B(S.trim,W.L/2,4.7,.05,W.L,.2,.1,LIGHT)}}
  // ---- the lawn in the middle lies higher than the northern half: a low wall holds it. A low edge along the northern ditch, the white wall of the playground
