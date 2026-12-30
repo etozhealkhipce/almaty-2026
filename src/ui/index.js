@@ -1,7 +1,7 @@
 /* createUI(ctx) -> {update(dt), blocking, paused}. The round map, speed and street, the big map with the jumps, the menu. Nothing else lies on the picture.
  * Bus in: app:seen, app:note. Bus out: ui:settings{gfx}. */
 import './ui.css';
-import {h,btn,txt,show,cls,clamp,dist,dec,clock,icon} from './dom.js';
+import {h,btn,txt,show,cls,clamp,dist,dec,clock,icon,ICON} from './dom.js';
 import {createMap} from './map.js';
 import {GROUPS,PLACES,nameOf,noteOf} from '../places-list.js';
 import {t,say3,lang,LANGS,streetName} from '../i18n.js';
@@ -21,7 +21,13 @@ function make(ctx,map){
  let open='',T=0,miniT=0,streetT=0,noteT=0,seenN=-1;
  // ---------------- on the picture
  const hud=h('div','hud',root),round=btn('mini',hud,'',()=>setOpen('map'));round.setAttribute('aria-label',t('Открыть карту'));const mc=h('canvas','',round);mc.width=mc.height=360;const mg=mc.getContext('2d');
- const info=h('div','info',hud),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const street=h('div','street',info),way=h('div','way',info);
+ const info=h('div','info',hud),turn=h('div','turn',info),arrow=h('i','ic',turn),turnT=h('span','',turn),spd=h('div','spd',info),sv=h('b','',spd,'0');h('span','',spd,t('км/ч'));const street=h('div','street',info),way=h('div','way',info);show(turn,false);show(way,false);
+ let bent='',said=null,named='';
+ /** the next turn of the way: the arrow, how far, into which street. A name he is already on says nothing: the street bends or the new one has none */
+ function sayTurn(n){show(turn,!!n);if(!n)return;if(bent!==n.side){bent=n.side;arrow.innerHTML=ICON(bent)}cls(turn,'near',n.dist<25);
+  if(said!==n){said=n;const to=map.street(n.x,n.z);named=to&&to!==map.street(n.bx,n.bz)?', '+streetName(to):''}
+  const d=dist(n.dist),to=bent==='left'?say3('налево','солға','turn left'):bent==='right'?say3('направо','оңға','turn right'):say3('разворот','кері бұрылыс','turn around');
+  txt(turnT,(n.dist<10?say3(`Сейчас ${to}`,`Қазір ${to}`,`Now ${to}`):say3(`Через ${d} ${to}`,`${d}-ден кейін ${to}`,`In ${d} ${to}`))+named)}
  const time=h('div','time',hud),hint=h('div','hint',hud);for(const[k,w]of[['W A S D','ехать'],['Shift','быстрее'],['Пробел','прыжок'],['Q','на заднем колесе'],['M','карта'],['Esc','меню']]){const s=h('span','',hint);h('kbd','',s,t(k));s.append(' '+t(w))}
  const note=h('div','note',root);note.setAttribute('role','status');show(note,false);
  const say=(a,b='')=>{note.textContent='';h('b','',note,a);if(b)h('span','',note,b);show(note,true);noteT=b?6:3.2};
@@ -76,6 +82,6 @@ function make(ctx,map){
   if(first){first=false;ctx.audio?.setVolume?.(S.set.volume);if(S.set.gfx!=='auto')bus.emit('ui:settings',{gfx:S.set.gfx})}
   if(noteT>0&&!open&&(noteT-=dt)<=0)show(note,false);if(open==='map'){drawMap(dt);return}if(open)return;
   cls(hint,'off',S.km>.6||T>90);txt(sv,String(Math.round((p.base==='ragdoll'?0:Math.abs(p.v))*3.6)));
-  if((streetT-=dt)<=0){streetT=.5;txt(street,streetName(map.street(p.x,p.z)||ctx.atlas.district?.(p.x,p.z)||''));txt(time,clock(S.clock));const r=app.route;show(way,!!r.pts.length);if(r.pts.length)txt(way,t('По маршруту')+' '+dist(r.dist))}
+  if((streetT-=dt)<=0){streetT=.5;txt(street,streetName(map.street(p.x,p.z)||ctx.atlas.district?.(p.x,p.z)||''));txt(time,clock(S.clock));const r=app.route;sayTurn(r.pts.length?r.turn:null);show(way,!!r.pts.length);if(r.pts.length)txt(way,t('По маршруту')+' '+dist(r.dist))}
   if((miniT-=dt)<=0){miniT=1/20;const m=PLACES.filter(q=>Math.abs(q.look[0]-p.x)<700&&Math.abs(q.look[1]-p.z)<700).map(q=>({x:q.look[0],z:q.look[1],type:'place'}));if(app.route.to)m.push({x:app.route.to.x,z:app.route.to.z,type:'flag',active:true});map.mini(mg,360,p,m,app.route.pts,150+Math.abs(p.v)*7)}}
  return{root,update,say,key,open:setOpen,close(){leave?.();leave=null},get shown(){return open}}}

@@ -20,9 +20,9 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
 /** 0 wet, snow, puddles, rain · 1 time, lamps, gain of everything that glows, ice · 2 tint of the sky light, share of lit windows · 3 map x0, z0, 1/size, on ·
  *  8 what the air throws back towards the sun: colour, how bright the sky stands in mirrors (the painted sky is a clear one, a puddle under clouds must not shine like it) · 9 where the sun or the moon stands, 1/height in which the air thins out
  *  10 is there a mirror for wet ground (grade.js), and the look, 0 = off: how much of the sky matte and hidden places stop mirroring, how much deeper joints are, how much of the sky the shade does not see (setLook)
- *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, -, - · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
+ *  11 light that ground and walls throw back where the sky is missing: colour, and how far the map of the sky counts (0 = off) · 12 the ground dries after a shower, the sun shines in under heavy clouds, how far the fog of a morning counts (0 = none), how thick it still is at the height of the eye · 13 the low haze of the evening: slope of the land in x and z, how thick (0 = none), 1 / its height
  *  4 headlight x y z, strength · 5 its direction, heat · 6 colour of the lamps, light that sunlit walls throw back into the shade · 7 ground plane near the player: x slope, z slope, height at 0, autumn: 0 dusty summer green, 1 the yellow October of the first builds (setSeason) */
-export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=1;wx.set([1,.82,.58,0],24);
+export const wx=new Float32Array(56);wx[6]=wx[8]=wx[9]=wx[10]=wx[35]=wx[51]=1;wx.set([1,.82,.58,0],24);
 /** wind for the plants: x, z its direction (as the drops of weather-fx.js), strength 0..1 smoothed there */export const wind=new THREE.Vector4(.8716,.4902,.15,0);
 /** round the player, filled by weather-fx.js: R how low (kerb, ditch), G lamp light, B road 1, pavement .5, soft ground 0, A how much of the sky the place sees (place.js) */
 export const MAP=512,wxMap=new THREE.DataTexture(new Uint8Array(MAP*MAP*4),MAP,MAP);wxMap.minFilter=wxMap.magFilter=THREE.LinearFilter;wxMap.needsUpdate=true;
@@ -73,6 +73,8 @@ vec3 wxMapAt(vec2 p){vec2 u=(p-uWx[3].xy)*uWx[3].z,e=abs(u-.5);return textureLod
 // wall; bad weather closes faster. No pass and no texture: it replaces the fog lines that every material had, and costs one varying of three numbers instead of one.
 export const AIR_GLSL=`vec3 airCol(vec3 c,vec3 d){float s=dot(d,uWx[9].xyz),q;c*=1.-.47*uWx[6].w*smoothstep(.45,-.35,s);/* a low sun behind the eye: haze throws little of it back, far walls keep their warm colour */s=max(0.,s);q=s*s;q*=q;return c+uWx[8].rgb*(.22*s*s+.33*q+.45*q*q*q);}
 float airK(float dens,vec3 v){float h=clamp(v.y*uWx[9].w,-3.,6.),x=dens*length(v)*(abs(h)<.01?1.:(1.-exp(-h))/h);float bad=x*(.2+mix(.2,1.,smoothstep(.0015,.006,dens))*x);/* clear air: a house at 3 km keeps its own colour, as in photographs; the hills behind it are no hazier than that */float k=mix(x*.27/(1.+.25*x),bad,smoothstep(.0008,.0016,dens));
+ /* a foggy morning: plain exp(-x) with a long tail, trees and houses pale one row after the other instead of standing dark in front of a white wall. It lies on the slope of the land and thins out upwards, to half in 100 m, no further: a house beyond must not float dark over the white */
+ if(uWx[12].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*.0143,-2.,1.5);k=mix(k,.88*dens*length(v)*uWx[12].w/(1.+g*(.5+g*.0833)),uWx[12].z);}
  /* evening haze lies on the ground, a house high: one row of trees after the other pales in it, their crowns less than their feet. It follows the slope of the land, not its bumps */
  if(uWx[13].z>0.){float g=clamp((v.y-dot(uWx[13].xy,v.xz))*uWx[13].w,-2.,8.);k+=uWx[13].z*max(0.,length(v)-9.)/(1.+g*(.5+g*.0833));/* near enough to (1-exp(-g))/g */}return 1.-exp(-k);}`;
 {const S=THREE.ShaderChunk;S.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif\n';S.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
@@ -252,6 +254,7 @@ export function setLight(s){const{scene,L,sun,sky,A0}=light;if(!scene)return;con
 {const q=1-.57*rift;f.r*=q*(1-.06*rift);f.g*=q;f.b*=q*(1+.06*rift)}
  f.r+=.032*after;f.g+=.038*after;f.b+=.055*after;
  scene.fog.color.copy(f);look.sky[0]=f.r;look.sky[1]=f.g;look.sky[2]=f.b;scene.fog.density=.00042+.0015*rift+.0005*(s?.wet??0)*(1-rain)+(AIR-.00042)*day+.0115*fog*fog+.0060*(s?.haze??0)+.0042*dust+.0014*rain+.0016*storm+.0042*snow*(.5+.5*(s?.wind??0));
+ wx[50]=ss(.2,.8,fog)*(1-night);
  // ---- the sky and the mountains
  const w=hazeW,K=.018+.982*dim;w[0]=K*st.r*(1-.35*cloud);w[1]=K*st.g*(1-.33*cloud);w[2]=K*st.b*(1-.3*cloud);w[3]=Math.min(1,fog*1.4+smog*1.15+rain*.75+snow*1.1+storm*.3);w[4]=night*power;w[5]=cloud;w[6]=(ro-light.ro0)/(2*Math.PI);
  U.uRo.value.set(c,n);{const v=.95*(1+.3*low*(1-thick));U.uTint.value.setRGB(w[0]/(1-.35*cloud)*v,w[1]/(1-.33*cloud)*v,w[2]/(1-.3*cloud)*v)}U.uSun.value.copy(T.dir);U.uK.value.set(cloud,night,low*(1-.8*cloud*(1-rift)),s?1-ss(9,17,Math.abs(el-31)):1);
