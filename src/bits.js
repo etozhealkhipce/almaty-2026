@@ -26,8 +26,10 @@ const BITS=`
   if(side)back=vec3(.1,.1,.095);
   /* glazing */
   float pw=k==7?.95:gk==0?.72:gk==1?1.05:.44;pw=sw/max(1.,floor(sw/pw+.5));bool wood=gk==2;vec3 fc=k==7?vec3(.09,.09,.095):gk==0||gk==3?vec3(.72,.72,.7):gk==1?vec3(.36,.37,.38):r3<.6?vec3(.18,.105,.065):vec3(.3,.36,.38);
+  /* every balcony was glazed at its own time: the frames and the panes differ from its neighbour */
+  fc*=vec3(.8+.32*fract(r*5.3),.82+.27*fract(r*9.1),.82+.3*fract(r*17.7));
   float fr=min(abs(fract(sx/pw+.5)-.5)*pw,se)-max(wood?.03:gk==1&&k!=7?.02:.035,min(aa,.035));float y1=y-ph-wob;fr=min(fr,min(abs(y1-.02),wood?abs(y1-.95):abs(y1-1.7))-.035);
-  float cu=step(.45,h21(vec2(floor(sx/pw),r*31.)));vec3 gla=mix(vec3(.025,.03,.035),vec3(.3,.28,.24)*(.6+.5*fract(r*7.))*(.85+.15*sin(sx*37.)),cu*.55);gla=mix(gla,vec3(.12,.09,.07)*(.6+.8*vn(b*vec2(3.,2.))),step(y1,.6)*.6);
+  float cu=step(.45,h21(vec2(floor(sx/pw),r*31.)));vec3 gla=mix(vec3(.024,.029,.036),mix(vec3(.3,.28,.24),vec3(.13,.2,.26),step(.5,fract(r*11.3)))*(.6+.5*fract(r*7.))*(.85+.15*sin(sx*37.)),cu*.55);gla=mix(gla,vec3(.12,.09,.07)*(.6+.8*vn(b*vec2(3.,2.))),step(y1,.6)*.6);gla=mix(gla,vec3(.3,.36,.4),.16*fract(r*13.9)*smoothstep(.15,1.,y/max(ph,1.)));
   vec3 up=open?back:mix(gla,fc,LB(fr));float gg=open?0.:(1.-LB(fr))*fade;
   if(gk==3&&!open){/* siding or sheet over the whole front */float v=(y+wob)/.115,u=fract(v);vec3 sc=r3<.45?vec3(.62,.6,.54):r3<.7?mix(col,vec3(.6),.35):vec3(.42,.41,.38);sc*=(.86+.2*st)*(.95+.1*h21(vec2(floor(v),r))*ff)*(1.-.35*mix(.12,smoothstep(.87-aa*9.,.87+aa*9.,u),ff));float wi=side?9.:max(abs(sx-sw*(.4+.2*r))-.46,abs(y1-.82)-.5),in0=LB(wi);bH+=.007*(1.-u)*nb*(1.-in0);up=mix(sc,mix(gla,fc,LB(min(-wi-.05,abs(sx-sw*(.4+.2*r))-.025))),in0);up*=1.-.35*LB(abs(wi)-.02)*(1.-in0);gg=in0*(1.-LB(-wi-.05))*fade;}
   if(open){float pole=LB(se-.03);up=mix(up,vec3(.2),pole);/* a grille */if(k==6&&r3<.4){vec2 u=vec2(sx+y,sx-y)/.22;up=mix(up,vec3(.5),LB(min(abs(fract(u.x)-.5),abs(fract(u.y)-.5))*.16-.008)*.9);}}
