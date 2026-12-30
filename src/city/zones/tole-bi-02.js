@@ -6,7 +6,7 @@ import { layPath } from '../../square/streets.js';
 
 const looks=new Map([
  // The pink house and the two-storey university dormitory (university report for 2023).
- [37227,O('#e2b299',{lv:1,h:4.5,k:1,sd:.96,roof:'#984a3d',windowTrim:shutters('#3985a1')})],
+ [37227,O('#e2b299',{lv:1,h:4.5,k:1,sd:.96,roof:'#754c45',windowTrim:shutters('#476a79')})],
  [98953,O('#d8bfa9',{h:8.1,k:1,sd:.96,roof:'#93999a'})],
  // The newer flats at 42 (KN, Korter) and the narrow block across the drive.
  [98956,modern({lv:8,h:26.6,wall:'#b4aaa0',roof:'#64666a',sd:.8})],
