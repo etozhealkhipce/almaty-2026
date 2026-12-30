@@ -445,6 +445,46 @@ export function kerbBlocks(place,A,{w=.58,h=.45,color=[.27,.205,.185],seed=0}={}
   q.B(q.S.trim,0,0,hh+.02,size*.78,.07,size*.78,color.map(v=>Math.min(1,v*k*1.08)));
  }
 }
+/** the frame of a wall moved out by o metres: for what stands before it */
+export const outer=(W,o)=>({...W,at:(u,h,d)=>W.at(u,h,d+o),B:(m,u,h,d,...r)=>W.B(m,u,h,d+o,...r)});
+/** a window with a round head on a wall: u its middle, foot and spring over the floor, r half its width; a band of stone round it, dark panes, bars */
+export function archWindow({S},W,u,foot,spring,r,{glass=[.06,.075,.085],stone=C('#e2d3b2'),band=.28,bars=2,sill=true}={}){
+ const N=[W.nx,0,W.nz],n=8,p=(t,k,o)=>W.at(u-Math.cos(t*Math.PI/n)*k,spring+Math.sin(t*Math.PI/n)*k,o),pane=[.3,.25,.7,.25,.7,.75,.3,.75];
+ for(let i=0;i<bars;i++){const a=u-r+2*r*i/bars,b=a+2*r/bars;S.gl.quad(W.at(a,foot,.05),W.at(b,foot,.05),W.at(b,spring,.05),W.at(a,spring,.05),N,pane,glass.map(v=>v*(i%2?1.12:.94)))}
+ for(let t=0;t<n;t++){const a=p(t,r,.05),b=p(t+1,r,.05),x=u-Math.cos(t*Math.PI/n)*r,y=u-Math.cos((t+1)*Math.PI/n)*r;S.gl.quad(W.at(x,spring,.05),W.at(y,spring,.05),b,a,N,pane,glass);S.trim.quad(p(t,r,.12),p(t+1,r,.12),p(t+1,r+band,.12),p(t,r+band,.12),N,null,stone)}
+ for(const g of[-1,1])W.B(S.trim,u+g*(r+band/2),(foot+spring)/2,.06,band,spring-foot,.12,stone);W.B(S.trim,u,spring+r+band*.7,.1,.34,.5,.2,stone);
+ for(let i=1;i<bars;i++){const x=-r+2*r*i/bars;W.B(S.met,u+x,(foot+spring+Math.sqrt(r*r-x*x))/2,.07,.07,spring+Math.sqrt(r*r-x*x)-foot,.05,DARK)}W.B(S.met,u,spring,.07,2*r,.08,.05,DARK);if(r>2)W.B(S.met,u,(foot+spring)/2,.07,2*r,.08,.05,DARK);
+ if(sill)W.B(S.trim,u,foot-.1,.12,2*r+band*2.4,.18,.24,stone);
+}
+/** a gable with a round back that stands on a wall: from height h, w wide, rise high in the middle, o before the wall, d thick; a rim in stone; posts = [distance from the middle, height] of the two pedestals with spikes */
+export function archGable({S},W,u,h,w,rise,{o=.1,d=.5,color,stone=C('#e2d3b2'),posts=null,rim=.32}={}){
+ const N=[W.nx,0,W.nz],n=10,x=i=>u-w/2+w*i/n,y=i=>h+rise*Math.sqrt(Math.max(0,1-(2*i/n-1)**2));
+ for(let i=0;i<n;i++){const a=x(i),b=x(i+1),p=y(i),q=y(i+1),l=Math.hypot(b-a,q-p),T=[W.nz*(p-q)/l,(b-a)/l,-W.nx*(p-q)/l];
+  S.trim.quad(W.at(a,h,o),W.at(b,h,o),W.at(b,q,o),W.at(a,p,o),N,null,color);S.trim.quad(W.at(b,h,o-d),W.at(a,h,o-d),W.at(a,p,o-d),W.at(b,q,o-d),[-W.nx,0,-W.nz],null,color.map(v=>v*.8));
+  S.trim.quad(W.at(a,p,o+.22),W.at(b,q,o+.22),W.at(b,q,o-d-.1),W.at(a,p,o-d-.1),T,null,stone);S.trim.quad(W.at(a,Math.max(h,p-rim),o+.22),W.at(b,Math.max(h,q-rim),o+.22),W.at(b,q,o+.22),W.at(a,p,o+.22),N,null,stone)}
+ if(posts)for(const g of[-1,1]){const v=u+g*posts[0],t=h+posts[1];W.B(S.trim,v,(h+t)/2,o-.3,.95,posts[1],.95,color);W.B(S.trim,v,t+.08,o-.3,1.25,.18,1.25,stone);for(const[k,z]of[[.7,.35],[.46,.85],[.24,1.35]])W.B(S.trim,v,t+z,o-.3,k,.5,k,stone)}
+}
+/** the steep roof of a mansard over a house with a flat top: P = its corners [[x,z],…] in the city, counted so that walls(…) sees them from left to right; eave and top over the floor, out = overhang, run = how far the slope goes in */
+export function mansard({S},W,{eave,top,out=.55,run=2.6,color,ends=[1,1]}={}){
+ const L=W.L,a=ends[0],b=ends[1],k=Math.hypot(top-eave,run+out),ny=(run+out)/k,nh=(top-eave)/k;
+ S.trim.quad(W.at(-out*a,eave,out),W.at(L+out*b,eave,out),W.at(L-run*b,top,-run),W.at(run*a,top,-run),[W.nx*nh,ny,W.nz*nh],null,color);
+ W.B(S.trim,L/2,eave-.12,out/2,L+out*(a+b),.24,out,C('#d9d4c6'));
+}
+/** a dormer on that slope, u along the wall, h the middle of its window */
+export const dormer=({S},W,u,h,{w=1.4,o=0,color}={})=>{W.B(S.trim,u,h,o-.75,w,1.35,1.5,color);W.B(S.trim,u,h+.72,o-.65,w+.3,.12,1.8,color.map(v=>v*.7));W.B(S.gl,u,h,o+.02,w-.3,1.05,.05,[.06,.075,.09])};
+/** laths of wood before a wall, one over the other */
+export const laths=({S},W,u,w,{bottom=.3,top=3.1,step=.17,o=.1,color=C('#a8733f')}={})=>{W.B(S.trim,u,(bottom+top)/2,o/2-.02,w,top-bottom,o,color.map(v=>v*.25));for(let h=bottom+.06,i=0;h<top;h+=step,i++)W.B(S.trim,u,h,o+.03,w,.1,.06,color.map(v=>v*(.85+.07*(i*5%4))))};
+/** kerb stones round a strip between two carriageways: P = its outline [[along, across],…], stones about 6 m long with a joint */
+export function kerbRing(place,P,color=C('#8d8b85')){
+ for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/6)),t=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+  for(let k=0;k<n;k++){const f=(k+.5)/n,m=place(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,t);if(m)m.B(m.S.trim,0,0,-.06,l/n-.02,.2,.18,color.map(v=>v*(.88+.06*((k*3+i)%4))),true)}}
+}
+/** the sign on the nose of such a strip, seen from u*g: a striped plate under a blue disc with an arrow down to the right */
+export function passSign(q,g=-1){
+ if(!q)return;const S=q.S,f=(P,o,c)=>q.Q(S.met,P.map(([u,h])=>[g*o,u*g,1.95+h]),[g,0],c);q.post(0,0,.15);q.rod(S.met,[0,0,-.1],[0,0,2.3],.035,STEEL);
+ for(let k=0;k<4;k++)q.B(S.met,g*.05,0,.55+k*.22,.03,.22,.42,k%2?DARK:C('#d99a12'),true);
+ for(const r of[0,.7854])f([0,1,2,3].map(k=>[.36*Math.cos(r+k*Math.PI/2),.36*Math.sin(r+k*Math.PI/2)]),.06+r*.01,C('#1553a8'));f([[-.2,.13],[-.13,.2],[.2,-.13],[.13,-.2]],.09,ivory);
+}
 // ---- parts met first on Tole bi between Begalin and Ormanov: the flyover with covered walks along it
 /** a wall of rough stone slabs, no two of one size or tone. p(u, v, o) = the point u metres along, v up and o out of the wall, top(u) its height, n where it looks, on(u) = is this tile in charge there */
 export function stoneWall(kit,u0,u1,p,top,n,{on=()=>true,colors=[C('#75685b'),C('#978775')],joint=C('#4b433b'),w=1.25,h=.95}={}){
