@@ -543,6 +543,7 @@ export function loggiaBlock(L,R,{d=13.3,lv=10,h=31,main='#b5654c',pale='#a3a29e'
   for(const[s,u,l,o]of bays)for(let f=1;f<lv;f++){const p=at(u-A,s*(D+o),.7+f*fh-.17),r=hash(w.c[0]+u*3+f*7,w.c[1]+s*5+f,61),q=hash(w.c[0]+u+f*3,w.c[1]-f*5,62),e={A:[p[0],p[2]],t:w.t.map(v=>v*s),N:w.n.map(v=>v*s)},c=q<.55?[.5,.5,.48]:q<.8?[.33,.33,.325]:[.075,.08,.085];
    r<.6?bit(S.bits,e,0,p[1],l,fh-.14,.95,c,BIT.glazed,q,3):bit(S.bits,e,0,p[1],l,1.12,.95,c,BIT.open,q)}
   ends.forEach((on,i)=>{if(!on)return;const a=(i?1:-1)*(A+.28),Y=[.62,.4,.05];rod(S.met,at(a,-D+.4,3.6),at(a,D-.4,3.6),.04,Y);rod(S.met,at(a,D-1,3.6),at(a,D-1,-.4),.04,Y)})}};
+}
 
 // ---- parts met first on Tole bi between Ormanov and Baglanova: the lamps of the flyover
 /** two round baskets of flowers on curved arms at a lamp in the middle of a road. place = streetObjects(…), a, b = where the lamp stands, base = height of its foot over the ground there, h = height of the arms */
