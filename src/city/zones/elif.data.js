@@ -8,9 +8,11 @@ import * as SA from './elif-satpaev.js';
 import * as AU from './elif-auezov.js';
 import * as ZH from './elif-zhandosov.js';
 import * as ZK from './elif-zharokov.js';
-export const clear=[...RZ.clear,...SO.clear,...TI.clear,...SA.clear,...AU.clear,...ZH.clear,...ZK.clear],trees=[...RZ.trees,...SO.trees,...TI.trees,...SA.trees,...AU.trees,...ZH.trees,...ZK.trees],fences=[...RZ.fences,...SO.fences,...TI.fences,...SA.fences,...AU.fences,...ZH.fences,...ZK.fences],lamps=[...RZ.lamps,...SO.lamps,...TI.lamps],young=SO.young,ground=[...SA.ground,...AU.ground],build=[...SO.build,...TI.build,...AU.build,...ZH.build,...ZK.build];
-export const draw=kit=>{RZ.draw(kit);SO.draw(kit);TI.draw(kit);SA.draw(kit);AU.draw(kit);ZH.draw(kit);ZK.draw(kit)};
-export const houses=[...RZ.houses,...SO.houses,...TI.houses,...SA.houses,...AU.houses,...ZH.houses,...ZK.houses,
+import * as A17 from './abaya-17.js';
+export const clear=[...RZ.clear,...SO.clear,...TI.clear,...SA.clear,...AU.clear,...ZH.clear,...ZK.clear,...A17.clear],trees=[...RZ.trees,...SO.trees,...TI.trees,...SA.trees,...AU.trees,...ZH.trees,...ZK.trees,...A17.trees],fences=[...RZ.fences,...SO.fences,...TI.fences,...SA.fences,...AU.fences,...ZH.fences,...ZK.fences,...A17.fences],lamps=[...RZ.lamps,...SO.lamps,...TI.lamps,...A17.lamps],young=SO.young,ground=[...SA.ground,...AU.ground],build=[...SO.build,...TI.build,...AU.build,...ZH.build,...ZK.build,...A17.build];
+export const draw=kit=>{RZ.draw(kit);SO.draw(kit);TI.draw(kit);SA.draw(kit);AU.draw(kit);ZH.draw(kit);ZK.draw(kit);A17.draw(kit)};
+export const {fronts,wide,marks,things,cars,noRails,moveStops}=A17;
+export const houses=[...RZ.houses,...SO.houses,...TI.houses,...SA.houses,...AU.houses,...ZH.houses,...ZK.houses,...A17.houses,
  // ---- Satpaev, the north side: long slabs of grey-brown brick and panel
  [-5004,2638,F(.8,'#ab8a70',{k:10,sd:.8,shops:2})],[-5055,2633,F(.8,'#ab8a70',{k:10,sd:.8})],[-5075,2533,F(.8,'#a98d76',{k:10,sd:.8,shops:1})],[-4944,2631,F(.8,'#ab8a70',{k:10,sd:.8})],[-4943,2606,F(.8,'#ab8a70',{k:10,sd:.8})],[-5004,2578,B(5,'#9f8a78')],[-5003,2523,{lv:2,kind:8,k:8,sd:.5,wall:'#e0d2ae',h:7.4,shape:1,roof:'#6f7a80'}],[-4901,2595,M(16,'#d9c7ae',.7,{shops:2})],[-4840,2567,{lv:5,kind:4,k:12,sd:.4,wall:'#cfc9bb',h:18}],[-4804,2599,{lv:3,kind:8,k:0,sd:.2,wall:'#a44a35',h:11,shape:1,roof:'#a8322a'}],
  [-4665,2523,F(.35,'#b0a48f')],[-5273,2664,F(.3,'#a9a091',{shops:2})],[-5215,2650,F(.3,'#a9a091')],[-5319,2669,F(.3,'#a9a091')],[-5218,2547,F(.3,'#a59c8c')],[-5323,2636,F(.3,'#a9a091')],[-5281,2609,B(5,'#a08d7b')],[-5294,2544,{lv:2,kind:8,k:8,sd:.5,wall:'#e6ddc6',h:7.6}],[-5436,2630,{lv:3,kind:8,k:12,sd:.6,wall:'#d8cfbb',h:11}],
@@ -26,7 +28,7 @@ export const houses=[...RZ.houses,...SO.houses,...TI.houses,...SA.houses,...AU.h
  [-4902,2472,M(18,'#d8b9a0',.2)],[-4847,2467,M(18,'#d8b9a0',.2)],[-4898,2524,M(18,'#d8b9a0',.2)],[-4822,2517,M(21,'#d9c9b6',.7)],[-4794,2465,M(21,'#b9c0c4',.9)],[-4784,2506,M(17,'#b9c0c4',.9)],[-4884,2428,B(5,'#a08d7b')],[-4643,2725,F(.35,'#b0a48f')],[-4649,2669,F(.35,'#b0a48f')]];
 export const wires=[...RZ.wires,...SO.wires,...TI.wires,...SA.wires,...AU.wires,...ZH.wires,...ZK.wires];
 export const masts=[...RZ.masts,...SO.masts,...TI.masts,...SA.masts,...AU.masts,...ZH.masts,...ZK.masts,[-5118,2695,84,8],[-5081,2671,264,8],[-5087,2700,354,7],[-5112,2666,174,7],[-4762,2659,84,9],[-4664,2630,264,8],[-5348,2717,84,8]];
-export const boards=[...RZ.boards,...SO.boards,...TI.boards,...SA.boards,...AU.boards,...ZH.boards,...ZK.boards,[-5318,2721,84,1,1],[-4783,2671,84,3,1],[-5405,2737,84,0,2],[-5126,2705,84,6,3],[-4700,2652,84,4,1]];
-export const inlay=[...ZH.inlay,...ZK.inlay];
+export const boards=[...RZ.boards,...SO.boards,...TI.boards,...SA.boards,...AU.boards,...ZH.boards,...ZK.boards,...A17.boards,[-5318,2721,84,1,1],[-4783,2671,84,3,1],[-5405,2737,84,0,2],[-5126,2705,84,6,3],[-4700,2652,84,4,1]];
+export const inlay=[...ZH.inlay,...ZK.inlay,...A17.inlay];
 /** the landmark plants its own trees */
 export const noTrees=[[-5090,2684,-4996,2875]];
