@@ -3,6 +3,7 @@
 // Trees have two levels, near and middle; from MID on they are pictures (src/tree-pictures.js), all shapes in one draw. The pictures also throw every shadow of the
 // far cascade. Bushes keep their four levels.
 import * as THREE from 'three';import {createTrees,shrubs} from '../trees.js';import {createPictures} from '../tree-pictures.js';import {CASCADES,sunDir,sunShadow} from '../light.js';import {rng} from '../util.js';import {TREE} from './treelist.js';import {HAND} from './view.js';
+import {treeBatches} from './tree-batches.js';
 const KINDS=['broad','poplar','pine','spruce','shrub'],SEEDS=[4,2,3,2,2];
 const NEAR=34,MID=96,FARL=290,BAND=14,B0=[0,0,NEAR,NEAR+BAND,MID,MID+BAND*2,FARL,FARL+BAND*4,1e6,2e6],B1=[0,0,16,22,48,60,95,110,150,175],bands=B=>[0,1,2,3].map(i=>[B[2*i],B[2*i+3]]);
 export async function createCityTrees({renderer,base='./tex/'}){
@@ -12,11 +13,13 @@ export async function createCityTrees({renderer,base='./tex/'}){
  // meshes come proto by proto, level by level; those of one level share their matrices
  const sets=[];{let last=null;for(const m of src.group.children){if(m.instanceMatrix!==last){last=m.instanceMatrix;sets.push([])}sets.at(-1).push(m)}}
  const want=SEEDS.reduce((a,b)=>a+b)*4;if(sets.length!==want)throw new Error('city trees: '+sets.length+' levels, expected '+want);
- const group=new THREE.Group();group.name='city-trees';const protos=[];let q=0;
+ const group=new THREE.Group();group.name='city-trees';const protos=[],multi=renderer.extensions.has('WEBGL_multi_draw');let q=0;
  KINDS.forEach((kind,k)=>{for(let s=0;s<SEEDS[k];s++){const small=k===4,p={kind:k,small,id:protos.length,B:bands(small?B1:B0),last:small?175:HAND[1]+12,sets:[],near:null,H:1};
-  for(let L=0;L<4;L++){const src=sets[q++];if(!small&&L>1)continue;const set={A:{n:0,cap:0,mat:null,tin:null,src:src.filter(m=>m.renderOrder!==9),out:[]},/* what casts has a list of its own: a tree behind a house is not drawn, its shadow may be */S:{n:0,ns:[0,0],cap:0,mat:null,tin:null,src:small?src.filter(m=>m.renderOrder===9):[],out:[]}};if(!small&&L===1){/* the near cascade: leaves and wood of level 1 for every tree, however near it stands */const c=src.filter(m=>m.renderOrder===9);p.near={n:0,ns:[0,0],cap:0,mat:null,tin:null,src:c.slice(0,c.length>>1),out:[]};grow(p.near,64)}for(const c of[set.A,set.S])if(c.src.length)grow(c,k===4?256:L<2?64:256);p.sets.push(set)}
-  const g=p.sets[0].A.out[0].geometry;g.computeBoundingBox();p.H=g.boundingBox.max.y;protos.push(p)}});
- const pics=createPictures({renderer,...src.pictures()}),far=pics.list(false),dark=pics.list(true);far.m.renderOrder=-2;dark.m.renderOrder=9;group.add(far.m,dark.m);
+  for(let L=0;L<4;L++){const src=sets[q++];if(!small&&L>1)continue;const set={A:{n:0,cap:0,mat:null,tin:null,src:src.filter(m=>m.renderOrder!==9),out:[]},/* what casts has a list of its own: a tree behind a house is not drawn, its shadow may be */S:{n:0,ns:[0,0],cap:0,mat:null,tin:null,src:small?src.filter(m=>m.renderOrder===9):[],out:[]}};if(!small&&L===1){/* the near cascade: leaves and wood of level 1 for every tree, however near it stands */const c=src.filter(m=>m.renderOrder===9);p.near={n:0,ns:[0,0],cap:0,mat:null,tin:null,src:c.slice(0,c.length>>1),out:[]};if(!multi)grow(p.near,64)}if(small||!multi)for(const c of[set.A,set.S])if(c.src.length)grow(c,small?256:64);p.sets.push(set)}
+  const g=p.sets[0].A.src[0].geometry;g.computeBoundingBox();p.H=g.boundingBox.max.y;protos.push(p)}});
+ const pictures=src.pictures(),batch=multi?treeBatches(group,protos,pictures.forms):null;
+ const instances=protos.flatMap(p=>p.near?multi?[]:[p.near,...p.sets.map(c=>c.A)]:p.sets.flatMap(c=>[c.A,c.S]));
+ const pics=createPictures({renderer,...pictures}),far=pics.list(false),dark=pics.list(true);far.m.renderOrder=-2;dark.m.renderOrder=9;group.add(far.m,dark.m);
  // only the far cascade asks for them
  dark.m.onBeforeShadow=(r,_,c,sc)=>{dark.m.geometry.instanceCount=sc===sunShadow.s?._cameras[1]?dark.n:0};dark.m.onAfterShadow=()=>{dark.m.geometry.instanceCount=0};
  const of=KINDS.map((_,k)=>protos.filter(p=>p.kind===k));
@@ -31,7 +34,7 @@ export async function createCityTrees({renderer,base='./tex/'}){
   for(let i=0;i<n;i++){const k=i*TREE,R=rng((t[k]*73+t[k+2]*179|0)+3),L=of[t[k+4]|0]||of[0],p=L[Math.min(L.length-1,t[k+9]*L.length|0)],h=t[k+3],s=h/p.H,w=s*(.9+R()*.22);R();E.set((R()-.5)*.05,R()*6.283,(R()-.5)*.05);const e=M.elements;
    const x=t[k]+X,z=t[k+2]+Z;M.compose(P.set(x,t[k+1],z),Q.setFromEuler(E),S.set(w,s,w));o.m.set(M.elements,i*16);o.c[i*4]=t[k+5];o.c[i*4+1]=t[k+6];o.c[i*4+2]=t[k+7];o.c[i*4+3]=t[k+8];o.h[i]=h;o.p[i]=p.id;o.t.set([x,t[k+1],z,s,t[k+5],t[k+6],t[k+7],p.id+Math.min(.999,Math.max(0,t[k+8])),w,E.y,e[4],e[6]],i*12);o.y0=Math.min(o.y0,t[k+1]);o.y1=Math.max(o.y1,t[k+1]+h);o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x);o.z0=Math.min(o.z0,z);o.z1=Math.max(o.z1,z)}return o}
  const tiles=new Set(),PV=new THREE.Matrix4(),fr=new THREE.Frustum(),sph=new THREE.Sphere(),box=new THREE.Box3(),eye=new THREE.Vector3(),lastE=new Float32Array(16);let half=0,changed=true;const stat={drawn:0,ms:0},late=[],seenBy=[[],[],[]];
- const put=(s,o,i)=>{if(s.n>=s.cap)grow(s,Math.ceil(s.cap*1.6));const a=s.n*16,m=o.m,A=s.mat.array,k=i*16;for(let j=0;j<16;j++)A[a+j]=m[k+j];const b=s.n*4,T=s.tin.array,c=i*4;T[b]=o.c[c];T[b+1]=o.c[c+1];T[b+2]=o.c[c+2];T[b+3]=o.c[c+3];s.n++};
+ const put=(s,o,i)=>{if(s.batch)return batch.put(s,o,i);if(s.n>=s.cap)grow(s,Math.ceil(s.cap*1.6));const a=s.n*16,m=o.m,A=s.mat.array,k=i*16;for(let j=0;j<16;j++)A[a+j]=m[k+j];const b=s.n*4,T=s.tin.array,c=i*4;T[b]=o.c[c];T[b+1]=o.c[c+1];T[b+2]=o.c[c+2];T[b+3]=o.c[c+3];s.n++};
  /** V = horizon of the houses (src/visible.js) or null */
  function update(camera,time,V=null){src.update(camera,time);eye.setFromMatrixPosition(camera.matrixWorld);const e=camera.matrixWorld.elements;let turn=0;for(let i=8;i<11;i++)turn+=Math.abs(e[i]-lastE[i]);
   const move=Math.abs(e[12]-lastE[12])+Math.abs(e[13]-lastE[13])+Math.abs(e[14]-lastE[14]);if(!changed&&(turn<1e-5&&move<1e-3||half++%2&&turn<.03&&move<(V?.004:.8)/* what comes out behind a corner is there in the same picture */))return;half=1;changed=false;lastE.set(e);const t0=performance.now();
@@ -50,7 +53,8 @@ export async function createCityTrees({renderer,base='./tex/'}){
     if(!p.small&&r<2){if(!r)late.push(p.near,o,i);dark.put(o.t,i*12)}}}
   for(const l of seenBy){for(let q=0;q<l.length;q+=3)if(l[q]===far)far.put(l[q+1].t,l[q+2]*12);else put(l[q],l[q+1],l[q+2]);l.length=0}
   for(let q=0;q<late.length;q+=3){const s=late[q];put(s,late[q+1],late[q+2]);s.ns[0]=s.ns[1]=s.n}late.length=0;far.send();dark.send();
-  for(const p of protos)for(const s of p.near?[p.near,...p.sets.map(c=>c.A)]:p.sets.flatMap(c=>[c.A,c.S])){if(!s.mat)continue;for(const a of[s.mat,s.tin]){a.clearUpdateRanges();if(s.n){a.addUpdateRange(0,s.n*a.itemSize);a.needsUpdate=true}}for(const m of s.out){m.count=s.ns?0:s.n;m.visible=s.n>0}}
+  batch?.send();
+  for(const s of instances){if(!s.mat)continue;for(const a of[s.mat,s.tin]){a.clearUpdateRanges();if(s.n){a.addUpdateRange(0,s.n*a.itemSize);a.needsUpdate=true}}for(const m of s.out){m.count=s.ns?0:s.n;m.visible=s.n>0}}
   stat.drawn=drawn;stat.ms=performance.now()-t0}
  /** other bushes (src/plants.js): forms = [[geometry of each level] for each of the two], height 1. Places, distances and shadows stay; the twigs are in the picture, so their meshes go */
  function dress(forms,map){const{mats,depth}=src.leaves(map,'shrub');of[4].forEach((p,i)=>{const F=forms[i%forms.length].map(g=>g.scale(p.H,p.H,p.H));p.sets.forEach((s,L)=>{const m=(g,k,more)=>({geometry:F[k],material:mats[k],customDepthMaterial:depth,...more});s.A.src=[m(0,L,{renderOrder:-4+L,castShadow:false,receiveShadow:true})];if(s.S.src.length)s.S.src=[m(0,Math.max(1,L),{renderOrder:9,castShadow:true,receiveShadow:false})];for(const c of[s.A,s.S])if(c.src.length)grow(c,c.cap)})});changed=true}
