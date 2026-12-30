@@ -2,7 +2,7 @@
 // a gas pipe, poles with wires, bare earth along the lane. Pure numbers, no three: the same plan in `detail` (picture and solids) and in `sim` (the far end of a route).
 //   plan(T,X,Z,a)   T decoded tile, a = its raster of 0.5 m; adds solids to T.fences (kind 5…) and T.posts and returns what draw.js needs
 // The rule above all: a door that could be reached by bike before can be reached after. It is checked for every door with the steps of the route search (atlas.js); a fence in the way goes.
-import {RES,N,TILE,CELL,NC,stroke,fill} from './sim.js';import {hash} from './series.js';import {SITES} from '../landmarks/sites.js';
+import {RES,N,TILE,CELL,NC,stroke,fill} from './sim.js';import {hash} from './series.js';import {SITES} from '../landmarks/sites.js';import {count} from './bays.js';
 /** looks of a fence, numbers of the shader in src/bits.js */
 export const LOOK={sheet:0,brick:1,wood:2,panel:3,slate:4,gate:5,bars:6};
 const area=r=>{let a=0;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)a+=r[j]*r[i+1]-r[i]*r[j+1];return Math.abs(a/2)};
@@ -46,7 +46,7 @@ export function plan(T,X,Z,a){
    const gA=gate<0?-1:u0+gate*.25,gB=gA+G,own=h.i;
    const piece=(s0,s1)=>{// follow the bends of the lane
     const B=[s0,...t.S.filter(s=>s>s0+.6&&s<s1-.6),s1];for(let i=0;i+1<B.length;i++){const m=Math.max(1,Math.ceil((B[i+1]-B[i])/14));for(let j=0;j<m;j++){const p=t.at(B[i]+(B[i+1]-B[i])*j/m,o*sg),q=t.at(B[i]+(B[i+1]-B[i])*(j+1)/m,o*sg);if(Math.hypot(q[0]-p[0],q[1]-p[1])>.4)sg<0?add(p[0],p[1],q[0],q[1],ht,look,col,h.r0*7%1,own):add(q[0],q[1],p[0],p[1],ht,look,col,h.r0*7%1,own)}}};/* the good side looks at the lane */
-   let from=-1;const flush=i=>{if(from<0)return;const s0=u0+from*.25,s1=u0+(i-1)*.25;from=-1;if(s1-s0<1.6)return;if(gate>=0&&gA>=s0-.01&&gB<=s1+.01){piece(s0,gA);piece(gB,s1)}else piece(s0,s1)};for(let i=0;i<=ok.length;i++){if(i<ok.length&&ok[i]){if(from<0)from=i}else flush(i)}
+   let from=-1;const flush=i=>{if(from<0)return;const s0=u0+from*.25,s1=u0+(i-1)*.25;from=-1;if(s1-s0<1.6)return;if(gate>=0&&gA>=s0-.01&&gB<=s1+.01){piece(s0,gA);/* a garden door beside the gate, where the lane does not bend */const dw=1.05,has=hash(h.x+X,h.z+Z,24)<.55&&s1-gB>dw+1.7&&!t.S.some(s=>s>gB-.1&&s<gB+dw+.1);if(has){const A=t.at(gB,o*sg),B=t.at(gB+dw,o*sg),d=add(...(sg<0?[A[0],A[1],B[0],B[1]]:[B[0],B[1],A[0],A[1]]),Math.max(1.9,ht),LOOK.gate,PAINT.gate[h.r2*13%1*PAINT.gate.length|0],h.r1*5%1,own);d.door=true}piece(has?gB+dw:gB,s1)}else piece(s0,s1)};for(let i=0;i<=ok.length;i++){if(i<ok.length&&ok[i]){if(from<0)from=i}else flush(i)}
    if(gate>=0){const A=t.at(gA,o*sg),B=t.at(gB,o*sg),gc=PAINT.gate[h.r2*13%1*PAINT.gate.length|0],hg=Math.max(1.9,ht);h.gate={A,B,h:hg,col:gc,own,seed:h.r1*5%1,brick:look===LOOK.brick||look===LOOK.panel,n:[-A[3]*sg,A[2]*sg],open:false,leaf:[]};h.gate.leaf.push(add(...(sg<0?[A[0],A[1],B[0],B[1]]:[B[0],B[1],A[0],A[1]]),hg,LOOK.gate,gc,h.gate.seed,own))}
    // ---- to the neighbour: from the front line inwards, as far as the ground is free
    for(const[s,seed]of[[u0,0],[u1,1]]){if(seed===0&&p&&Math.abs(mid(p,e)-u0)<.01)continue;const c=t.at(s,o*sg),nx=-c[3]*sg,nz=c[2]*sg,D=9+h.r1*13;let d0=-1,d=0;const nl=h.r2<.45?LOOK.sheet:h.r2<.65?LOOK.slate:h.r2<.85?LOOK.wood:LOOK.bars,nc=nl===LOOK.bars?[.1,.12,.11]:PAINT[['sheet','brick','wood','panel','slate'][nl]][h.r0*3.7%1*4*.49|0];
@@ -74,7 +74,7 @@ export function plan(T,X,Z,a){
  const stale=f=>{const[x0,z0,x1,z1]=f.P;for(let j=Math.max(0,Math.min(z0,z1)-2|0);j<=Math.min(TILE-1,Math.max(z0,z1)+2);j++)for(let i=Math.max(0,Math.min(x0,x1)-2|0);i<=Math.min(TILE-1,Math.max(x0,x1)+2);i++)memo[j*TILE+i]=-1},drop=f=>{if(f.dead)return;f.dead=1;stale(f);out.cut++},
  open=g=>{// one leaf stands open: 2 m to ride through, the leaf swings into the yard
   if(g.open)return;g.open=true;const f=g.leaf[0],[x0,z0,x1,z1]=f.P,L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,k=Math.min(L-1.2,2.05),fl=g.seed<.5;f.dead=1;stale(f);const A=fl?[x0,z0]:[x1,z1],s=fl?1:-1,c=[A[0]+ux*s*k,A[1]+uz*s*k],B=fl?[x1,z1]:[x0,z0];g.hole=[A,c];
-  const a=add(c[0],c[1],B[0],B[1],g.h,LOOK.gate,g.col,g.seed,g.own),i=k*.94,n=g.n;put(a);g.leaf=[a];if(free(A[0]+n[0]*i,A[1]+n[1]*i)&&free(A[0]+n[0]*i*.5,A[1]+n[1]*i*.5)){const b=add(A[0]+n[0]*.15,A[1]+n[1]*.15,A[0]+n[0]*i,A[1]+n[1]*i,g.h,LOOK.gate,g.col,g.seed,g.own);put(b);g.leaf.push(b)}},
+  const a=add(...(fl?[c[0],c[1],B[0],B[1]]:[B[0],B[1],c[0],c[1]]),g.h,LOOK.gate,g.col,g.seed,g.own),i=k*.94,n=g.n;a.hinge1=fl;put(a);g.leaf=[a];if(free(A[0]+n[0]*i,A[1]+n[1]*i)&&free(A[0]+n[0]*i*.5,A[1]+n[1]*i*.5)){const b=add(A[0]+n[0]*.15,A[1]+n[1]*.15,A[0]+n[0]*i,A[1]+n[1]*i,g.h,LOOK.gate,g.col,g.seed,g.own);put(b);g.leaf.push(b)}},
  keep=new Uint8Array(TILE*TILE),walked=P=>{for(const c of P){good[c]=1;const x=c%TILE,z=c/TILE|0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if(x+i>=0&&z+j>=0&&x+i<TILE&&z+j<TILE)keep[(z+j)*TILE+x+i]=1}};
  const near=(f,d,r)=>{const[x0,z0,x1,z1]=f.P,L=f.L||1,t=Math.max(0,Math.min(L,(d.x-x0)*f.ux+(d.z-z0)*f.uz));return Math.hypot(d.x-x0-f.ux*t,d.z-z0-f.uz*t)<r};
  const nearF=(x,z)=>{for(let i=-5;i<6;i++)for(let j=-5;j<6;j++)if(cells.has(key((x/CELL|0)+i,(z/CELL|0)+j)))return true;return false};
@@ -83,10 +83,21 @@ export function plan(T,X,Z,a){
   if(h?.gate&&!h.gate.open){open(h.gate);P=way(d);if(P){walked(P);continue}}
   withNew=false;const m=memo,g=good;[memo,good]=was;const had=way(d);if(had)for(const c of had)good[c]=1;memo=m;good=g;withNew=true;if(!had)continue;// it was shut before, too
   // the gates of the neighbours, his own fences, then everything on the old way
-  for(const f of F)if(!f.dead&&f.own===d.house&&f.look!==LOOK.gate&&near(f,d,30))drop(f);P=way(d);for(let r=8;!P&&r<60;r+=8){for(const f of F)if(!f.dead&&near(f,d,r))drop(f);P=way(d)}if(P)walked(P)}
+  for(const f of F)if(!f.dead&&f.own===d.house&&(f.look!==LOOK.gate||f.door)&&near(f,d,30))drop(f);P=way(d);for(let r=8;!P&&r<60;r+=8){for(const f of F)if(!f.dead&&near(f,d,r))drop(f);P=way(d)}if(P)walked(P)}
  // some gates stand open anyway: that is where somebody is at home
  for(const h of H)if(h.gate&&!h.gate.open&&h.r1*17%1<.16)open(h.gate);
- for(const f of F)if(!f.dead){out.fences.push(f);T.fences.push(f)}out.gates=H.filter(h=>h.gate&&h.gate.leaf.some(f=>!f.dead)).map(h=>h.gate);out.n=H.length;out.keep=keep;
+ // Turn slightly open leaves once, for both the bike and the two levels of drawing.
+ const emit=f=>{out.fences.push(f);T.fences.push(f)};
+ const ajar=(f,at1,a)=>{const[x,z,u,v]=f.P,dx=u-x,dz=v-z,c=Math.cos(a),s=Math.sin(a)*(at1?-1:1),du=dx*c+dz*s,dv=dz*c-dx*s;
+  return {...f,P:at1?[u-du,v-dv,u,v]:[x,z,x+du,z+dv]}};
+ for(const f of F)if(!f.dead){
+  if(f.look!==LOOK.gate){emit(f);continue}
+  const[x,z,u,v]=f.P,r=hash(x+X,z+Z,44);
+  if(f.door){emit(r<.14?ajar(f,true,.16+r*2.4):f);continue}
+  if(r>=.1||count(LOOK.gate,Math.hypot(u-x,v-z))===1){emit(f);continue}
+  const mx=(x+u)/2,mz=(z+v)/2,a={...f,P:[x,z,mx,mz]},b={...f,P:[mx,mz,u,v],hinge1:true},angle=.10+r*2;
+  emit(r<.05?ajar(a,false,angle):a);emit(r<.05?b:ajar(b,true,angle))}
+ out.gates=H.filter(h=>h.gate&&h.gate.leaf.some(f=>!f.dead)).map(h=>h.gate);out.n=H.length;out.keep=keep;
  // ---------------------------------------------------------------- the yellow gas pipe on one side of the lane, poles with wires on the other
  const post=(x,z,r)=>{(T.posts??=[]).push({x,z,r,k:'post'})},clear=(x,z,r=0)=>{const c=code(x,z);return soft(c)&&x>1&&z>1&&x<TILE-1&&z<TILE-1&&!keep[(z|0)*TILE+(x|0)]&&!(r&&[[r,0],[-r,0],[0,r],[0,-r]].some(v=>!soft(code(x+v[0],z+v[1]))))};
  const done=new Set();for(const q of out.lanes){if(done.has(q))continue;done.add(q);const{t,l}=q,r=hash(l.P[0]+X,l.P[1]+Z,33),w2=l.w/2;if(l.cls<4||t.L<30)continue;const g=q.o[0]===undefined?1:q.o[1]===undefined?0:r<.5?0:1,sg=g?1:-1;
