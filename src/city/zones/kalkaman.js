@@ -1,5 +1,5 @@
-// Zone kalkaman: the new part of Tole bi through the private houses of Kalkaman-2. How to fill it: README.md here.
-export default {id:'kalkaman',box:[-11640,2740,-11200,3280],
+// Zone kalkaman: Kalkaman on both sides of the new Tole bi, from Anet baba to Ashimov. How to fill it: README.md here.
+export default {id:'kalkaman',box:[-12330,2740,-11200,3680],
  // plain grey pavers along Tole bi, no pale band (it lies beyond the rectangle)
  paving:[{o:[-11225,2831],u:[-.81345,.58163],a:[-2,484],b:[-170,170],band:[300,301]}],
  // no row of parked cars on the lanes of the new road: metres west and north along the chord of piece 33
