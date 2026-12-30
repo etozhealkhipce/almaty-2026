@@ -13,7 +13,7 @@ export function redrawGraph(G){if(!WAYS.length)return G;const moved=new Map();fo
  if(moved.size){for(const[n,p]of moved){G.nodes[n*2]=p[0];G.nodes[n*2+1]=p[1]}for(const e of G.edges){const a=moved.get(e.a),b=moved.get(e.b);if(!a&&!b)continue;e.P=Array.from(e.P);if(a)[e.P[0],e.P[1]]=a;if(b)[e.P[e.P.length-2],e.P[e.P.length-1]]=b}}return G}
 /** the lines and zebras of a tile with the corner X,Z */
 export function redrawTile(T,X,Z){if(!T.lines||!near(X+TILE/2,Z+TILE/2))return;const old=T.lines.length;T.lines=T.lines.filter(l=>!wayOf(l,X,Z));let any=T.lines.length<old;
- for(const W of WAYS){let run=null,s0=0;const end=()=>{if(run&&run.length>3){T.lines.push({cls:2,flags:33,w:W.w,lanes:W.lanes,street:W.street||0,edge:-1,off:s0,P:run});any=true}run=null};
+ for(const W of WAYS){let run=null,s0=0;const end=()=>{if(run&&run.length>3){T.lines.push({cls:2,flags:33,w:W.w,lanes:W.lanes,street:W.street||0,edge:-1,solid:true,off:s0,P:run});any=true}run=null};
   for(let i=0;i+1<W.P.length;i++){const a=[W.P[i][0]-X,W.P[i][1]-Z],b=[W.P[i+1][0]-X,W.P[i+1][1]-Z],dx=b[0]-a[0],dz=b[1]-a[1];let t0=0,t1=1;for(const[p,q]of[[-dx,a[0]],[dx,TILE-a[0]],[-dz,a[1]],[dz,TILE-a[1]]]){if(p===0){if(q<0)t1=-1}else if(p<0)t0=Math.max(t0,q/p);else t1=Math.min(t1,q/p)}
    if(t1-t0<1e-6){end();continue}if(t0>0)end();if(!run){run=[a[0]+dx*t0,a[1]+dz*t0];s0=W.at[i]+(W.at[i+1]-W.at[i])*t0}run.push(a[0]+dx*t1,a[1]+dz*t1);if(t1<1)end()}end()}
  if(any)T.zebras=T.zebras.map(z=>{let o=null;for(const W of WAYS){const m=spot(W,z[0]+X,z[1]+Z);if(m.d<(o?o.d:NEAR)&&m.s>.5&&m.s<W.S-.5&&Math.abs(m.ux*Math.cos(z[2])+m.uz*Math.sin(z[2]))>.95)o={...m,w:W.w}}return o?[o.x-X,o.z-Z,z[2],o.w,...z.slice(4)]:z})}
