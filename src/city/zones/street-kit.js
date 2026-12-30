@@ -401,6 +401,20 @@ export function turnSign(q,{kind='back',h=2.5,g=-1}={}){
  if(kind==='ahead'){f([[-.05,-.24],[.05,-.24],[.05,.08],[-.05,.08]],white,.01);f([[-.15,.06],[.15,.06],[0,.27],[0,.27]],white,.01);return}
  f([[.09,-.25],[.18,-.25],[.18,.2],[.09,.2]],white,.01);f([[-.18,.13],[.18,.13],[.18,.22],[-.18,.22]],white,.01);f([[-.18,-.06],[-.09,-.06],[-.09,.2],[-.18,.2]],white,.01);f([[-.24,-.05],[-.03,-.05],[-.135,-.24],[-.135,-.24]],white,.01);
 }
+// ---- parts met first on Tole bi west of Yassaui
+/** the round sign that forbids stopping, red ring and cross on blue, with the yellow plate of the tow truck below. Seen from u*g */
+export function noStopSign(q,{h=2.7,g=-1,plate=true}={}){
+ if(!q)return;const S=q.S,red=C('#b3201f'),disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=e=>[g*o,-Math.cos(e*Math.PI/6)*r*g,h+Math.sin(e*Math.PI/6)*r],P=[[g*o,0,h],p(k),p(k+1),p(k+1)];q.Q(S.met,P,[g,0],c);if(o<.05)q.Q(S.met,P.map(([,v,y])=>[g*.03,v,y]),[-g,0],STEEL)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+.36],.035,STEEL);q.post(0,0,.09);disc(.35,red,.045);disc(.28,C('#1553a8'),.055);
+ for(const s of[-1,1]){const a=.2,t=.035;q.Q(S.met,[[g*.065,-a-t,h-s*(a-t)],[g*.065,-a+t,h-s*(a+t)],[g*.065,a+t,h+s*(a-t)],[g*.065,a-t,h+s*(a+t)]],[g,0],red)}
+ if(plate){q.B(S.met,g*.03,0,h-.55,.04,.3,.66,C('#e0a81c'),true);q.B(S.met,g*.055,.06,h-.57,.02,.08,.36,DARK,true);q.B(S.met,g*.055,-.16,h-.53,.02,.14,.12,DARK,true)}
+}
+/** a low frame of bent pipe, yellow with black bands, that keeps cars off a walk: l wide across the way u */
+export function barFrame(q,l=2.2,h=.95){
+ if(!q)return;const S=q.S,Y=C('#d9a51c'),K=[.025,.026,.028],n=Math.round(l/.35);
+ for(const s of[-1,1]){for(const[a,b,c]of[[-.2,.35,Y],[.35,.6,K],[.6,h,Y]])q.rod(S.met,[0,s*l/2,a],[0,s*l/2,b],.045,c);q.post(0,s*l/2,.1)}
+ for(let i=0;i<n;i++)q.rod(S.met,[0,-l/2+l*i/n,h],[0,-l/2+l*(i+1)/n,h],.045,i%2?K:Y);
+}
 /** low granite blocks along a kerb, A = [[along, across], …] from place(along, across); each a little different in size and tone, no two of one mould */
 export function kerbBlocks(place,A,{w=.58,h=.45,color=[.27,.205,.185],seed=0}={}){
  for(let i=0;i<A.length;i++){const[a,c,s=1]=A[i],q=place(a,c);if(!q)continue;
