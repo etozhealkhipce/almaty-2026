@@ -170,7 +170,14 @@ export function shutters(color){
    const x=.45+(i+.5)*e.bw;
    for(const side of [-1,1]){
     const u=x+side*.96;
-    B(T,u,2.29,.055,.56,1.98,.11,blue);
+    const worn=blue.map(v=>v*(.94+.08*((i+side+1)%3))+.013);
+    B(T,u,2.29,.055,.56,1.98,.11,worn);
+    // Two recessed fields with a sun-bleached bevel, front faces only.
+    const panel=(y,w,h,d,c)=>{
+     const p=(a,b)=>[e.A[0]+e.t[0]*(u+a*w)+e.N[0]*d,y+b*h,e.A[1]+e.t[1]*(u+a*w)+e.N[1]*d];
+     T.quad(p(-1,-1),p(1,-1),p(1,1),p(-1,1),[e.N[0],0,e.N[1]],[0,0,1,0,1,1,0,1],c);
+    };
+    for(const y of [1.88,2.7]){panel(y,.211,.35,.119,edge);panel(y-.013,.178,.31,.127,blue)}
     for(const y of [1.46,3.12])B(T,u,y,.125,.55,.09,.04,edge);
    }
    B(T,x,1.29,.09,1.54,.12,.19,edge);
@@ -971,6 +978,15 @@ export function archHall(kit,L,R,d,{wall=1.2,rise=4.6,color=C('#a9b0b1'),step=3}
  const pt=(i,j)=>{const f=Math.PI*j/M,q=w.at(-w.A+w.w*i/k,Math.cos(f)*w.B);return[q[0]-X,Y+wall+Math.sin(f)*rise,q[1]-Z]},low=(i,j)=>{const q=pt(i,j);return[q[0],Y+wall-.1,q[2]]};
  for(let i=0;i<k;i++)for(let j=0;j<M;j++){const f=Math.PI*(j+.5)/M,m=[w.n[0]*Math.cos(f)*rise,Math.sin(f)*w.B,w.n[1]*Math.cos(f)*rise],l=Math.hypot(...m);quad(S.met,pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),m.map(v=>v/l),color.map(v=>v*(.86+.22*((i*7+j*3)%5)/4)))}
  for(const[i,g]of[[0,-1],[k,1]])for(let j=0;j<M;j++){const P=[low(i,j),low(i,j+1),pt(i,j+1),pt(i,j)];quad(S.met,...(g>0?P:[...P].reverse()),[w.t[0]*g,0,w.t[1]*g],color.map(v=>v*.72))}
+}
+// ---- part met first on Abai avenue at Turgut Ozala
+/** a tall lit screen on a dark foot at a corner, both faces along the street: h high, w wide; fields = colours from the top down, word = the notice in the upper field. No trade marks */
+export function screenPillar(q,{h=6.6,w=1.9,word='ЖАРНАМА',fields=[C('#23282d'),C('#b5611c'),C('#c98a2b'),C('#7d2f1c')],frame=C('#c4551d')}={}){
+ if(!q)return;const S=q.S,K=[.03,.032,.036],n=fields.length,b=.85,f=(h-.15-b)/n;
+ q.B(S.met,0,0,.4,.5,.8,w*.7,K,false);q.B(S.met,0,0,(h+.75)/2,.42,h-.75,w,K,true);q.post(0,-w*.3,.3);q.post(0,w*.3,.3);
+ for(const g of[-1,1]){const F=boardFace(q,g,.225);
+  fields.forEach((c,i)=>F.f([[-w/2+.1,h-.12-f*(i+1)],[w/2-.1,h-.12-f*(i+1)],[w/2-.1,h-.12-f*i],[-w/2+.1,h-.12-f*i]],c));
+  F.f([[-.42,b+.35],[.42,b+.35],[.42,b+f*2.1],[-.42,b+f*2.1]],[.55,.52,.44],1);F.f([[-.3,b+.7],[.3,b+.7],[.3,b+f*1.7],[-.3,b+f*1.7]],frame,2);F.text(word,0,h-.12-f*.5,.2,[.8,.78,.7])}
 }
 // ---- parts met first on Kazybek bi between Valikhanov and Tulebaev: an old house with tall windows, a summer terrace of slats, a cash machine
 /** a window in a pale frame with a sill and a ledge, on a wall of centreWall or walls(): u = its middle, y0…y1 over the ground, w wide, bars upright, a cross bar at `cross` of its height */

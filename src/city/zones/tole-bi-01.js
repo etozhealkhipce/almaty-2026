@@ -2,7 +2,7 @@
 // Outlines, addresses, storeys and the crossing places: OpenStreetMap. Looks: KartaView drives 6198057 (October 2022), 6312809 and 6349993 (November 2022), 6543113 (January 2023), 6350153 and 6019513 (September and November 2022), frames face west so the north side is on the right.
 // Seen from above and head-on: Wikimedia Commons, four aerial pictures of March 2023 (consulate, institute from both sides, Tole Bi) and the library in 2008; the library's entrance on the site of the city libraries, 2023.
 // Tole Bi 27 (children's library): a two-storey block with its gable to the street, door and double flight of steps, and a single-storey wing up to Dostyk; weathered cream plaster, round-arched windows in pairs, brown-red iron roof, clipped hedge along the walk (tole-bi-01-library.js). Tole Bi 29 (consulate): single storey, cream, faded red hip roof, dark slate-grey sheet fence on the walk; behind it a two-storey pale house under a dull red roof. Tole Bi 31 (institute): two storeys, pale blue-white, round windows only upstairs in the middle, grey hip roof. Tole Bi 24V/24v: pale plaster fronts over shops, flat roofs; Tole Bi 26/28/30: four-storey beige blocks under flat grey roofs (the map's blue and brown hip roofs are not on the pictures). Tole Bi 40: five-storey grey-beige panel block behind a dark metal fence on a low plinth. Shops are named by kind, never by firm. Not seen on any frame: the backs of the houses and the yards behind them.
-import { layPath } from '../../square/streets.js';
+import { layPath, stopPad } from '../../square/streets.js';
 export const houses=[
  // south side, east to west: 26, 28, 30 (four storeys, beige plaster, flat grey roof, plaster panels)
  [153.9,409.5,{kind:3,lv:4,h:14,k:0,sd:.7,wall:'#bebaa2',shape:0,roof:'#797878'}],
@@ -74,6 +74,7 @@ export function centreFix(W){
  const S=(W.shrubs||[]).filter(s=>!(s[0]>=83&&s[0]<=157&&s[1]>=343&&s[1]<=357)).concat(hedges.map(h=>h.slice()));
  const P=W.shops.slice();for(const s of shops){let bi=-1,bd=5;for(let i=0;i<B.length;i++){const d=segD(s[0],s[1],B[i].P);if(d<bd){bd=d;bi=i}}if(bi>=0&&!P.some(q=>Math.hypot(q[0]-s[0],q[1]-s[1])<2))P.push([s[0],s[1],s[2],s[3],s[4],bi])}
  const LA=(W.lamps||[]).map(l=>{const m=lampMoves.find(m=>Math.hypot(l[0]-m[0],l[1]-m[1])<.5);return m?[m[2],m[3],...l.slice(2)]:l});
+ W=stopPad(W,124.37,124.7,355.05,1.55,3.05);
  if(li>=0)for(const r of PATHS)W=layPath(W,r);
  const near=(l,r)=>(l||[]).filter(p=>!(Math.abs((p[0]-C0[0])*AX[0]+(p[1]-C0[1])*AX[1])<6.6&&Math.abs((p[0]-C0[0])*AN[0]+(p[1]-C0[1])*AN[1]-2)<r));
  return{...W,busSigns:[SIGN],streetPosts:(W.streetPosts||[]).concat([[SIGN[0],SIGN[1],.18]]),walls:(W.walls||[]).concat([{x:pt(0,1.15)[0],z:pt(0,1.15)[1],ry:.0886,hl:5.9,hw:1.25}]),buildings:B,fences:F,trees:near(T,3),shrubs:near(S,3),shops:P,lamps:LA,sheets:fences.filter(f=>f.sheet).map(f=>f.P.flat())};
