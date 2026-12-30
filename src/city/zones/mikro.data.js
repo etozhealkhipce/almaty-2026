@@ -2,6 +2,7 @@
 import * as T29 from './tole-bi-29.js';
 import * as T31 from './tole-bi-31.js';
 import * as T32 from './tole-bi-32.js';
-const PARTS=[T29,T31,T32],all=k=>PARTS.flatMap(p=>p[k]||[]);
+import * as A18 from './abaya-18.js';
+const PARTS=[T29,T31,T32,A18],all=k=>PARTS.flatMap(p=>p[k]||[]);
 export const houses=all('houses'),build=all('build'),fronts=all('fronts'),wide=all('wide'),inlay=all('inlay'),clear=all('clear'),trees=all('trees'),median=all('median'),lamps=all('lamps'),boards=all('boards'),things=all('things'),fences=all('fences'),cars=all('cars'),marks=all('marks');
 export const draw=kit=>PARTS.forEach(p=>p.draw?.(kit));
