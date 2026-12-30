@@ -28,7 +28,7 @@ export function createRelief(q, centre = null) {
     const p = a / 8, r = b / 8, pi = Math.min(63, p | 0), ri = Math.min(63, r | 0), pf = p - pi, rf = r - ri, m = ri * 65 + pi, A = R.amp, amp = ((A[m] * (1 - pf) + A[m + 1] * pf) * (1 - rf) + (A[m + 65] * (1 - pf) + A[m + 66] * pf) * rf) / 255;
     // soil: a mound with roots like spokes in it, outside of it the hollow that the watering has left
     soil = up = 0; const D = t.D, c0 = Math.max(0, (a - 2) / 4 | 0), c1 = Math.min(127, (a + 2) / 4 | 0), d0 = Math.max(0, (b - 2) / 4 | 0), d1 = Math.min(127, (b + 2) / 4 | 0);
-    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) { const c = cj * 128 + ci; for (let y = t.cells[c]; y < t.cells[c + 1]; y++) { const w = t.I[y]; if (w >= t.ntree || !R.tr[w]) continue; collar(a - D[w * 8], b - D[w * 8 + 1], R.tr[w], w); } }
+    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) { const c = cj * 128 + ci; for (let y = t.cells[c]; y < t.cells[c + 1]; y++) { const w = t.I[y]; if (w >= t.ntree || !R.tr[w]) continue; collar(a - D[w * 8], b - D[w * 8 + 1], R.tr[w], R.keys ? R.keys[w] : w); } }
     const kp = R.kept; return shape(x, z, o, e, dip, amp, kp ? ((kp[m] * (1 - pf) + kp[m + 1] * pf) * (1 - rf) + (kp[m + 65] * (1 - pf) + kp[m + 66] * pf) * rf) / 255 : 0); }
   let soil = 0, up = 0; const trunks = { reset: () => { soil = up = 0; }, collar: (dx, dz, T, w) => collar(dx, dz, T, w) };
   /** one trunk, dx, dz from it, T thick: a mound with roots like spokes in it, outside of it the hollow that the watering has left */
@@ -44,6 +44,8 @@ export function createRelief(q, centre = null) {
 
   // -------------------------------------------------------------- one piece of the near ground
   const W = M + 3, E = new Float32Array(W * W), F = new Float32Array(W * W), G = new Float32Array(W * W), Q = new Uint8Array(W * W), K = new Float32Array(W * W), S = [0, 0];
+  /** which ground a corner belongs to: asked up to a third of a metre aside, so that two of them never meet in a line */
+  const stray = (x, z, k) => (lump(x / .9 + k, z / .9 - k) - .5) * 1.3;
   const COL = { 10: [118, 100, 60, 150], 11: [70, 58, 24, 110], 12: [120, 108, 88, 235] };
   /** i, j: the piece begins at i*8, j*8 metres. ox, oz: where the coordinates of the mesh begin. null: no lawn there.
    *  pos: x, height of the terrain with the level lawn, z · nor (Int8) of the terrain · rise: relief and its two slopes · mark (Uint8): bare, 0 at the edge of the lawn … 1, soil round a trunk · mix: as the soft sheet · all: how many indices; drawn: cells that have ground here; cut: those
@@ -56,7 +58,7 @@ export function createRelief(q, centre = null) {
     const V = (M + 1) ** 2, field = new Float32Array(M * M * 4), pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), rise = new Float32Array(V * 3), mark = new Uint8Array(V * 4), mix = new Uint8Array(V * 4), idx = new Uint32Array(M * M * 6), cut = new Uint8Array(M * M), drawn = new Uint8Array(M * M); let n = 0, c = 0;
     const code = (x, z) => C ? 0 : a[clamp((z - t.Z) * 2 | 0, 0, N - 1) * N + clamp((x - t.X) * 2 | 0, 0, N - 1)];
     const vert = (x, z, y, gx, gz, m0, m1, m2, col) => { hg.slope(x, z, S); const sa = S[0], sb = S[1], m = 127 / Math.hypot(sa, 1, sb), o = n * 3, w = n * 4; pos[o] = x - ox; pos[o + 1] = hg.y(x, z) + .13; pos[o + 2] = z - oz; nor[w] = -sa * m; nor[w + 1] = m; nor[w + 2] = -sb * m; rise[o] = y; rise[o + 1] = gx; rise[o + 2] = gz; mark[w] = m0 * 255; mark[w + 1] = m1 * 255; mark[w + 2] = m2 * 255; if (col) mix.set(col, w); return n++; };
-    for (let v = 0; v <= M; v++) for (let u = 0; u <= M; u++) { const k = (v + 1) * W + u + 1, x = x0 + u * STEP, z = z0 + v * STEP; vert(x, z, E[k], (E[k + 1] - E[k - 1]) / (2 * STEP), (E[k + W] - E[k - W]) / (2 * STEP), F[k], ss(.08, .7, G[k]), K[k], COL[code(x, z)]); if (u < M && v < M) { const o = (v * M + u) * 4; field[o] = pos[n * 3 - 2] + E[k]; field[o + 1] = code(x, z) === 12 ? -1 : G[k]; field[o + 2] = F[k]; field[o + 3] = Q[k] ? E[k] - .085 : E[k]; /* the lawns of the square lie a hand higher */ } }
+    for (let v = 0; v <= M; v++) for (let u = 0; u <= M; u++) { const k = (v + 1) * W + u + 1, x = x0 + u * STEP, z = z0 + v * STEP; vert(x, z, E[k], (E[k + 1] - E[k - 1]) / (2 * STEP), (E[k + W] - E[k - W]) / (2 * STEP), F[k], ss(.08, .7, G[k]), K[k], COL[code(x + stray(x, z, 3), z + stray(x, z, 71))]); if (u < M && v < M) { const o = (v * M + u) * 4; field[o] = pos[n * 3 - 2] + E[k]; field[o + 1] = code(x, z) === 12 ? -1 : G[k]; field[o + 2] = F[k]; field[o + 3] = Q[k] ? E[k] - .085 : E[k]; /* the lawns of the square lie a hand higher */ } }
     // the shorter diagonal of the bent quad: ridges stay ridges
     for (let v = 0; v < M; v++) for (let u = 0; u < M; u++) { const w = (v + 1) * (M + 2) + u + 1; if (!ok[w]) continue; drawn[v * M + u] = 1; const p = v * (M + 1) + u, k = (v + 1) * W + u + 1, r = p + M + 1; if (Math.abs(E[k] - E[k + W + 1]) <= Math.abs(E[k + 1] - E[k + W])) idx.set([p, r, r + 1, p, r + 1, p + 1], c); else idx.set([p, r, p + 1, p + 1, r, r + 1], c); c += 6;
       if (ok[w - 1] && ok[w + 1] && ok[w - M - 2] && ok[w + M + 2] && ok[w - M - 3] && ok[w - M - 1] && ok[w + M + 1] && ok[w + M + 3]) cut[v * M + u] = 1; }

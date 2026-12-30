@@ -1,7 +1,7 @@
 // Ready-made street furniture: benches, bins, containers, shelters, park lamps, playgrounds, cabinets. Made by tools/props, authors in public/props/LICENSES.md.
 // Nothing of it is needed at the start: the things built in code (vehicles.js, yards.js) stand there first, and stay if the files do not come. When the models are in, a Lod (lod.js)
 // that has a `kind` stops drawing its own meshes and hands its places over: all kinds and levels of detail together are one BatchedMesh, the panes of the shelters and kiosks a second one.
-import * as THREE from 'three'; import { print } from './print.js'; import { readProps } from './props-read.js'; import { uNear, PAINT, pal, setColours } from './props-paint.js'; import { pieces, ROW } from './city/bays.js'; import { near, NEAR, FINE, LOAD } from './props-near.js';
+import * as THREE from 'three'; import { castAs, castPart } from './depth.js'; import { print } from './print.js'; import { readProps } from './props-read.js'; import { uNear, PAINT, pal, setColours } from './props-paint.js'; import { pieces, ROW } from './city/bays.js'; import { near, NEAR, FINE, LOAD } from './props-near.js';
 const KIND = new WeakMap(), SLEEVE = new WeakMap();
 /** marks the parts of a thing built in code: which models take its place */
 export const wants = (parts, kind) => { KIND.set(parts[0].geometry, kind); return parts; };
@@ -27,8 +27,8 @@ async function go(lod) {
   const r = await fetch(print('./props/props.bin')); if (!r.ok) throw new Error('props.bin ' + r.status); const P = await readProps(await r.arrayBuffer()), map = await new THREE.TextureLoader().loadAsync('./props/' + P.picture);
   setColours(P.colours); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 8; map.needsUpdate = true; build(P, map);
   // the shaders are made beside the game, not in the frame that first needs them
-  if (seen) try { const [r, s, c] = seen; r.initTexture(map); await Promise.race([Promise.all([r.compileAsync(solid, c, s), r.compileAsync(glass, c, s)]), new Promise(f => setTimeout(f, 6000))]); } catch (e) { console.warn('props', e?.message); }
-  let top = lod.group; while (top.parent) top = top.parent; top.add(solid, glass); models.on = true; models.ver++; }
+  if (seen) try { const [r, s, c] = seen; r.initTexture(map); await s.userData.warmModels(c, solid, glass); } catch (e) { console.warn('props', e?.message); }
+  let top = lod.group; while (top.parent) top = top.parent; solid.userData.still = glass.userData.still = true; top.add(solid, glass); models.on = true; models.ver++; }
 
 /** one buffer for every kind and level; exported for the checks in node */
 export function build(P, map = null) {
@@ -37,7 +37,7 @@ export function build(P, map = null) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); g.setAttribute('aM', new THREE.BufferAttribute(a, tint ? 4 : 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; };
   const make = (part, mat) => { const G = P.kinds.map(k => k[part] && [0, 1, 2].map(l => geo(k[part], l, part === 'glass' && k.tint))), all = G.filter(Boolean).flat(), m = new THREE.BatchedMesh(CAP, all.reduce((s, g) => s + g.attributes.position.count, 0), all.reduce((s, g) => s + g.index.count, 0), mat);
     m.perObjectFrustumCulled = m.sortObjects = m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'props'; const id = G.map(L => L && L.map(g => m.addGeometry(g))); all.forEach(g => g.dispose()); m.userData = { slots: 0, free: [] }; return [m, id]; };
-  const [s, si] = make('solid', paint(map)), [g, gi] = make('glass', pane(map)); solid = s; glass = g; solid.castShadow = solid.receiveShadow = glass.receiveShadow = true; glass.renderOrder = 2; models.mesh = [solid, glass];
+  const [s, si] = make('solid', paint(map)), [g, gi] = make('glass', pane(map)); solid = s; glass = g; castPart(castAs(solid)).castShadow = solid.receiveShadow = glass.receiveShadow = true; glass.renderOrder = 2; models.mesh = [solid, glass];
   ids = Object.fromEntries(P.kinds.map((k, i) => [k.name, { s: si[i], g: gi[i], r: Math.hypot(...k.hi.map((v, q) => Math.max(v, -k.lo[q]))), h: k.hi[1], hx: (k.hi[0] - k.lo[0]) / 2 - .06, hz: (k.hi[2] - k.lo[2]) / 2 - .06, tilt: k.tilt || 0, looks: k.looks, dark: k.name.startsWith('tank') ? .62 : k.name.startsWith('bin_') || /^x_[pcts]/.test(k.name) ? .5 : 0 }])); return ids; }
 
 /** the common picture; dust and splashes at the foot, bleached and stained a little differently at every place, so that a row does not look cast from one mould */

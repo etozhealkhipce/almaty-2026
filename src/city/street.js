@@ -1,7 +1,8 @@
+import {nearCuts} from './crossings.js';
 // The second implementation of `source` (src/street/source.js): lanes, pavements, parked cars, bus stops and lights of the whole city, round the player.
 // Lanes come from the baked street graph, so they exist everywhere at once; pavements, zebras and parked cars from the tiles that are loaded.
 // source = createCitySource({city, W, still}); call source.update(x,z) once a frame. source.hit(x,z) answers for the parked cars (they move from place to place).
-import {inQuarter,cycleAt,noPark,rows} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
+import {inQuarter,cycleAt,noPark,noDrive,rows} from './zones/index.js';import {TILE} from './sim.js';import {LEN,HW} from '../street/source.js';import {rng} from '../util.js';import {SITES,noCars} from '../landmarks/sites.js';
 /** places for parked cars in the yards of the landmarks */
 const YARD=SITES.flatMap(s=>(s.cars||[]).map(([x,z,ux,uz])=>({x,z,ux,uz,y:.17})));
 /** narrowest street with parked cars; distance of a parked car's middle from the kerb line; from the kerb line to the lane beside it */
@@ -14,7 +15,7 @@ const KEEP=400,CAP=900;
 const onSheet=(c,x,z,ux,uz)=>{for(const a of[-2.5,-1.25,0,1.25,2.5])for(const b of[-1.05,0,1.05]){const dx=x+ux*a-uz*b-c.x,dz=z+uz*a+ux*b-c.z,u=dx*c.ux+dz*c.uz,v=dz*c.ux-dx*c.uz;if(Math.abs(u)<c.r+.3&&v>c.lo-.3&&v<c.hi+.3)return true}return false};
 const FURN=new Set(['bench','bin','gate','post','stop','place']);
 export function createCitySource({city,W=null,start=null,yard=[],slots=170,window=400}){
- const made=new Set(),G=city.graph,q=city.q,at=q.old,E=G.edges,car=E.map(e=>e.cls<=4&&!(e.flags&(4|64|128))&&e.w>=5),chainOf=new Int32Array(E.length).fill(-1),chains=[];
+ const made=new Set(),G=city.graph,q=city.q,at=q.old,E=G.edges,car=E.map(e=>e.cls<=4&&!(e.flags&(4|64|128))&&e.w>=5&&!noDrive(e.P[0],e.P[1])&&!noDrive(e.P.at(-2),e.P.at(-1))),chainOf=new Int32Array(E.length).fill(-1),chains=[];
  const other=(e,n)=>e.a===n?e.b:e.a,dirAt=(e,n)=>{// unit direction leaving node n along e, over the first metres
   const P=e.P,m=P.length/2,f=e.a===n;let k=1;const x=f?P[0]:P[2*m-2],z=f?P[1]:P[2*m-1];for(;k<m-1;k++){const i=f?k:m-1-k;if(Math.hypot(P[2*i]-x,P[2*i+1]-z)>6)break}const i=f?k:m-1-k,l=Math.hypot(P[2*i]-x,P[2*i+1]-z)||1;return[(P[2*i]-x)/l,(P[2*i+1]-z)/l]};
  const inc=n=>{const o=[];for(let k=G.start[n];k<G.start[n+1];k++)o.push(G.via[k]);return o};
@@ -85,7 +86,16 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
   const E2=new Set(G.around(Math.floor((x0-20)/64),Math.floor((x0+w+20)/64),Math.floor((z0-20)/64),Math.floor((z0+h+20)/64)));let n=0;
   for(const pass of[2,.6])for(const i of E2){const e=E[i];if(!car[i])continue;const P=e.P,r=e.w/2+pass,R=Math.ceil(r);for(let k=0;k+3<P.length;k+=2){const L=Math.hypot(P[k+2]-P[k],P[k+3]-P[k+1]);for(let d=0;d<=L;d+=1){const x=P[k]+(P[k+2]-P[k])*d/(L||1),z=P[k+1]+(P[k+3]-P[k+1])*d/(L||1);if(x<x0-R||z<z0-R||x>x0+w+R||z>z0+h+R)continue;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)if(a*a+b*b<=r*r){const c=cell(x+a,z+b);if(c<0)continue;if(pass===2)yard[c]=0;else if(cost[c]===4)cost[c]=open[c]=yard[c]=0}if(++n%20===0)yield}}}
   const Zb=zebra.filter(s=>s[0]>x0-20&&s[1]>z0-20&&s[0]<x0+w+20&&s[1]<z0+h+20),zebras=Zb.map(s=>({x:s[0],z:s[1],ew:Math.abs(s[2])>Math.abs(s[3]),lit:lit(s[0],s[1]),w:s[4]}));
-  for(let k=0;k<Zb.length;k++){const[x,z,ux,uz,wd]=Zb[k];for(let o=-wd/2-1.6;o<=wd/2+1.6;o+=.5)for(let a=-1.5;a<=1.5;a+=.5){const u=x-uz*o+ux*a,v=z+ux*o+uz*a,c=cell(u,v);if(c<0)continue;const s=at(u,v);if(s===4)continue;if(Math.abs(o)<wd/2+.3){cost[c]=2;zeb[c]=k+1}else if(s===1||s===3)cost[c]=2}yield}
+  // Wait on level pavement, not on the ramp. Include the wings in the light's area,
+  // but do not open new routes across a wall or a road outside the markings.
+  for(let k=0;k<Zb.length;k++){
+   const[x,z,ux,uz,wd]=Zb[k],t=q.inCentre(x,z)?null:q.get(x,z),a=x-(t?.X||0),b=z-(t?.Z||0);
+   const cut=nearCuts(t?t.cuts:W?.cuts,a,b)?.find(p=>p.zebra&&Math.abs(p.x-a)+Math.abs(p.z-b)<.05);
+   for(let o=(cut?.lo??-wd/2)-1.9;o<=(cut?.hi??wd/2)+1.9;o+=.4)for(let s=-3.3;s<=3.3;s+=.4){
+    const u=x-uz*o+ux*s,v=z+ux*o+uz*s,c=cell(u,v);if(c<0)continue;
+    if(Math.abs(s)<1.6&&Math.abs(o)<wd/2+1.6&&at(u,v)!==4)cost[c]=2;
+    if(cost[c]){zeb[c]=k+1;cost[c]=2}
+   }yield}
   const post=(x,z,r)=>{for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const c=cell(x+a,z+b);if(c>=0&&Math.hypot(X(c)-x,Z(c)-z)<r)cost[c]=open[c]=0}};
   const L=q.solidsIn(x0,z0,x0+w,z0+h);for(let i=0;i<L.length;i++){const o=L[i];if(o.r)post(o.x,o.z,o.k==='tree'?.85:.75);else if(o.k==='fence'||o.k==='gate')for(let d=-o.hl;d<=o.hl;d+=.7)post(o.x+o.ux*d,o.z+o.uz*d,.72);else for(const d of[-1.6,-.5,.5,1.6])post(o.x+o.ux*d,o.z+o.uz*d,1.2);if(i%64===63)yield}
   if(W){for(const t of W.trees)if(t[0]>x0&&t[1]>z0&&t[0]<x0+w&&t[1]<z0+h)post(t[0],t[1],.85);for(const l of W.lamps)post(l[0],l[1],.75);yield;if(W.flame&&cell(W.flame[0],W.flame[1])>=0)for(let a=-7;a<=7;a++)for(let b=-7;b<=7;b++){const c=cell(W.flame[0]+a,W.flame[1]+b);if(c>=0)cost[c]=open[c]=0}if(W.glory){const g=W.glory;for(let a=-4;a<=4;a++)for(let b=-11;b<=11;b++){const c=cell((g[0]+g[4])/2+a,(g[1]+g[5])/2+b);if(c>=0)cost[c]=open[c]=0}}}

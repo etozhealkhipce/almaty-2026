@@ -1,5 +1,19 @@
 // Ground of a tile (worker): the baked polygons cut along the triangles of the height grid, kerbs, ditches, lane marks, bridges, fences.
-import {Edges,BAR,SHRINK} from '../kerb.js';import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter,cycleAt} from './zones/index.js';
+import {seams,turned} from './seams.js';import {Edges,BAR,SHRINK,GARDEN} from '../kerb.js';import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter,cycleAt} from './zones/index.js';
+import {beside,facets,under,heightOn,lid,tactile,lowered,zebraCut} from './crossings.js';
+// Split only where the zebra profile changes, keeping long uncut spans intact.
+function profile(C,ax,az,bx,bz,emit){
+ const L=beside(C,ax,az,bx,bz);
+ if(!L?.some(q=>q.zebra))return emit(0,1,0,0);
+ const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)*4)),at=i=>zebraCut(C,ax+(bx-ax)*i/n,az+(bz-az)*i/n);
+ let start=0,a=at(0),b=a;
+ for(let i=1;i<=n;i++){
+  const c=at(i);
+  if(i>1&&Math.abs((b-a)/(i-1-start)-(c-b))>1e-5){emit(start/n,(i-1)/n,a,b);start=i-1;a=b}
+  b=c;
+ }
+ emit(start/n,1,a,b);
+}
 const Q=32;// cell of the height grid
 /** cuts a convex polygon [x,z,…] at the line n·p=c, the part with n·p<=c goes to A, the rest to B */
 function cut(P,nx,nz,c,A,B){A.length=B.length=0;const n=P.length;let ax=P[n-2],az=P[n-1],da=ax*nx+az*nz-c;for(let i=0;i<n;i+=2){const bx=P[i],bz=P[i+1],db=bx*nx+bz*nz-c;
@@ -27,9 +41,15 @@ const CONC=[.42,.41,.385];
 export function buildGround(T,hg,X,Z,ras=null){
  const lane=T.plots?.lane;// lanes of the private sector: no lane marks, no kerb, the asphalt just ends in the earth
  const y=(x,z)=>hg.y(x+X,z+Z),road=new Sheet(),pave=new Sheet(),soft=new Sheet(1),aryk=new Sheet(),water=new Sheet(),conc=new Sheet(),paint=new Sheet(),sl=[0,0];
- const flat=(S,rings,dy,c)=>{const v=[],h=[];rings.forEach((r,i)=>{if(i)h.push(v.length/2);for(const q of r)v.push(q)});const t=earcut(v,h);
+ const face=(S,P,h,c,scale=1)=>{let f=-1,l=-1;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];hg.slope(x+X,z+Z,sl);const a=sl[0]+h[0],b=sl[1]+h[1],m=scale/Math.hypot(a,1,b),q=S.vert(x,y(x,z)+heightOn(h,x,z),z,-a*m,m,-b*m,c);if(f<0)f=q;else{if(l>=0)S.tri(f,l,q);l=q}}};
+ const flat=(S,rings,dy,c)=>{const v=[],h=[],base=[0,0,dy];rings.forEach((r,i)=>{if(i)h.push(v.length/2);for(const q of r)v.push(q)});const t=earcut(v,h);
   for(let i=0;i<t.length;i+=3){const a=t[i]*2,b=t[i+1]*2,d=t[i+2]*2,s=(v[b]-v[a])*(v[d+1]-v[a+1])-(v[d]-v[a])*(v[b+1]-v[a+1]);if(Math.abs(s)<1e-4)continue;
-   pieces(s>0?[v[a],v[a+1],v[d],v[d+1],v[b],v[b+1]]:[v[a],v[a+1],v[b],v[b+1],v[d],v[d+1]],P=>{let f=-1,l=-1;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];hg.slope(x+X,z+Z,sl);const m=1/Math.hypot(sl[0],1,sl[1]),q=S.vert(x,y(x,z)+dy,z,-sl[0]*m,m,-sl[1]*m,c);if(f<0)f=q;else{if(l>=0)S.tri(f,l,q);l=q}}})}};
+   pieces(s>0?[v[a],v[a+1],v[d],v[d+1],v[b],v[b+1]]:[v[a],v[a+1],v[b],v[b+1],v[d],v[d+1]],P=>{
+    const L=T.cuts&&(dy>.02||S===aryk)&&under(T.cuts,P);
+    if(!L||S===aryk)face(S,P,base,c);
+    if(L){if(S===aryk){for(const q of L){const r=lid(q,P);if(r)facets(L,r,.148,(p,h)=>face(conc,p,h))}}
+     else facets(L,P,dy,(p,h)=>face(S,p,h,c))}
+   })}};
  for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.13/* level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,p.tint||SOFT[k])}
  // Two lawns of the map meet in an edge that each of them divides in its own way: now and then a pixel falls between them and shows the sky. A strip lies under such a seam, six millimetres
  // lower and forty centimetres to each side, only where grass lies on both sides, so it looks out nowhere
@@ -38,9 +58,16 @@ export function buildGround(T,hg,X,Z,ras=null){
    for(let k=0;k<=n;k++){let ok=k<n;for(const u of[k,k+.5,k+1]){if(!ok)break;const x=ax+dx*Math.min(1,u/n),z=az+dz*Math.min(1,u/n);for(const s of[-.9,-.45,.45,.9])if(!G2(x+nx*s,z+nz*s)){ok=false;break}}if(ok){if(a<0)a=k}else if(a>=0){put(k);a=-1}}}}
  // ---- slabs over the ditches and the platforms of the bus stops (paths.js)
  for(const c of T.foot?.covers||[]){const r=c.ring;
+  if(c.from!==undefined&&T.cuts&&under(T.cuts,r)){flat(road,[r],c.y);continue}
   if(c.from!==undefined){/* asphalt thrown against the kerb: c.y at the kerb, c.from at the road */const P=[0,1,2,3].map(k=>[r[k*2],y(r[k*2],r[k*2+1])+(k<2?c.y:c.from+.004),r[k*2+1]]),l=Math.hypot(c.hi-c.lo,c.y),n=[-c.uz*c.y/l,(c.hi-c.lo)/l,c.ux*c.y/l],V=(S,q,m)=>S.vert(q[0],q[1],q[2],...m),a=P.map(q=>V(road,q,n));road.tri(a[0],a[2],a[1]);road.tri(a[0],a[3],a[2]);
    for(const[u,v,g]of[[0,3,-1],[1,2,1]]){const m=[c.ux*g,0,c.uz*g],b=[P[u][0],P[u][1]-c.y,P[u][2]],s=[P[u],b,P[v]].map(q=>V(road,q,m));g>0?road.tri(s[0],s[2],s[1]):road.tri(s[0],s[1],s[2])}continue}
-  if(!c.grate)flat(c.pad?pave:conc,[r],c.y);for(let i=0;i<8;i+=2){if(c.grate)break;const ax=r[i],az=r[i+1],bx=r[(i+2)%8],bz=r[(i+3)%8],l=Math.hypot(bx-ax,bz-az)||1,h0=y(ax,az),h1=y(bx,bz),k=c.pad?0:-.02,p=[[ax,h0+k,az],[bx,h1+k,bz],[bx,h1+c.y,bz],[ax,h0+c.y,az]].map(q=>conc.vert(q[0],q[1],q[2],(bz-az)/l,0,-(bx-ax)/l,0));conc.tri(p[0],p[2],p[1]);conc.tri(p[0],p[3],p[2])}}
+  if(c.grate)continue;
+  flat(c.pad?pave:conc,[r],c.y);
+  const cuts=under(T.cuts,r),k=c.pad?0:-.02;
+  for(let i=0;i<8;i+=2){const edge=[r[i],r[i+1],r[(i+2)%8],r[(i+3)%8]];
+   const wall=([ax,az,bx,bz],h)=>{const l=Math.hypot(bx-ax,bz-az)||1,h0=y(ax,az),h1=y(bx,bz),p=[[ax,h0+k,az],[bx,h1+k,bz],[bx,h1+heightOn(h,bx,bz),bz],[ax,h0+heightOn(h,ax,az),az]].map(q=>conc.vert(q[0],q[1],q[2],(bz-az)/l,0,-(bx-ax)/l,0));conc.tri(p[0],p[2],p[1]);conc.tri(p[0],p[3],p[2])};
+   if(cuts)facets(cuts,edge,c.y,wall);else wall(edge,[0,0,c.y]);
+  }}
  // ---- potholes: a patch of rubble whose normals lean like the sides of a bowl, crumbs of it round the edge
  for(const[x,z,ra,rb,an,dp]of T.foot?.holes||[]){const c=Math.cos(an),s=Math.sin(an),n=20,sd=Math.round((x+z)*10),rag=Array.from({length:n},(_,i)=>.86+.2*Math.sin(i/n*12.566+sd)+.34*(hash(i,sd)-.5)),ring=(k,m,up,lean,col)=>Array.from({length:n},(_,i)=>{const t=i/n*6.2832,j=k<2?rag[i]:rag[i]*.5+.42,a=Math.cos(t)*ra*m*j,b=Math.sin(t)*rb*m*j,px=x+a*c-b*s,pz=z+a*s+b*c,l=Math.hypot(a,b)||1,nx=-(a*c-b*s)/l*lean,nz=-(a*s+b*c)/l*lean,q=1/Math.hypot(nx,1,nz),g=.8+.4*hash(i,sd+k+7);return soft.vert(px,y(px,pz)+up,pz,nx*q,q,nz*q,[col[0]*g|0,col[1]*g|0,col[2]*g|0,255])}),
    A=ring(0,1.1,.008,0,[23,21,19]),B=ring(1,1,.01,.5,[7,6,5]),C=ring(2,.8,.011,.25+dp*2,[13,11,9]),D=ring(3,.45,.012,.08,[27,23,18]),m=soft.vert(x,y(x,z)+.012,z,0,1,0,[24,20,16,255]);
@@ -48,9 +75,29 @@ export function buildGround(T,hg,X,Z,ras=null){
   for(let i=0;i<n;i++){const j=(i+1)%n;for(const[U,V]of[[A,B],[B,C],[C,D]]){soft.tri(U[i],V[i],U[j]);soft.tri(U[j],V[i],V[j])}soft.tri(D[i],m,D[j])}}
  // ---- kerbs and lips: a wall that faces (nx,nz) and a flat top behind it
  const quad=(S,a,b,c,d,n)=>{const p=[a,b,c,d].map(q=>S.vert(q[0],q[1],q[2],n[0],n[1],n[2],[0,0,0,0]));S.tri(p[0],p[1],p[2]);S.tri(p[0],p[2],p[3])};
- const edges=new Edges(),lip=(ax,az,bx,bz,y0,y1,w,flip,kind=-1)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.02)return;const q=kind<0?1:BAR;if(kind>=0)edges.add(ax,az,bx,bz,kind,flip);let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz);for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1],h0=y(x0,z0),h1=y(x1,z1),ox=-nx*w,oz=-nz*w;
+ const edges=new Edges(),lip=(ax,az,bx,bz,y0,y1,w,flip,kind=-1)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.02)return;const q=kind<0?1:BAR;if(kind>=0)edges.add(ax,az,bx,bz,kind,flip);let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz);
+  // Spend vertices on ramps instead of nearly straight runs of the distant bar.
+  // Bound the deviation at every grid break; the close stones and collision chain stay intact.
+  if(kind>=0&&T.length>2){
+   const H=T.map(t=>y(ax+(bx-ax)*t,az+(bz-az)*t));let m=1;
+   for(let i=0;i<T.length-1;){let j=i+1;
+    outer:while(j+1<T.length){const slope=(H[j+1]-H[i])/(T[j+1]-T[i]);
+     for(let k=i+1;k<=j;k++)if(Math.abs(H[k]-H[i]-slope*(T[k]-T[i]))>.0025)break outer;
+     j++}
+    T[m++]=T[j];i=j}
+   T.length=m;
+  }
+  for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1],h0=y(x0,z0),h1=y(x1,z1),ox=-nx*w,oz=-nz*w;
+   const L=kind>=0&&Tcuts&&beside(Tcuts,x0,z0,x1,z1);
+   if(L){facets(L,[x0,z0,x1,z1],y1,([a,b,c,d],h)=>{
+     const p=[a,y(a,b)+y0,b],r=[c,y(c,d)+y0,d],u=[c,y(c,d)+heightOn(h,c,d),d],v=[a,y(a,b)+heightOn(h,a,b),b];
+     if(flip)quad(conc,r,p,v,u,[nx*q,0,nz*q]);else quad(conc,p,r,u,v,[nx*q,0,nz*q]);
+    });
+    const cap=flip?[x1,z1,x0,z0,x0+ox,z0+oz,x1+ox,z1+oz]:[x0,z0,x1,z1,x1+ox,z1+oz,x0+ox,z0+oz];
+    facets(L,cap,y1,(p,h)=>face(conc,p,h,null,q));continue}
    const A=[x0,h0+y0,z0],B=[x1,h1+y0,z1],C=[x1,h1+y1,z1],D=[x0,h0+y1,z0],c=[x1+ox,h1+y1,z1+oz],d=[x0+ox,h0+y1,z0+oz];
    if(flip){quad(conc,B,A,D,C,[nx*q,0,nz*q]);quad(conc,C,D,d,c,[0,q,0])}else{quad(conc,A,B,C,D,[nx*q,0,nz*q]);quad(conc,D,C,c,d,[0,q,0])}}};
+ const Tcuts=edges.cuts=T.cuts;
  // unpaved ways lie a hand lower than the grass: a little bank of earth closes the step, or one looks under the lawn
  const HIGH=c=>c===0||c===2||c===7||c===8||c>9,bank=(ax,az,bx,bz,flip)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;let nx=-(bz-az)/L,nz=(bx-ax)/L;if(flip){nx=-nx;nz=-nz}const T=splits(ax,az,bx,bz),c=SOFT[6];for(let i=0;i+1<T.length;i++){const x0=ax+(bx-ax)*T[i],z0=az+(bz-az)*T[i],x1=ax+(bx-ax)*T[i+1],z1=az+(bz-az)*T[i+1];
    let up=false;for(const t of[.2,.5,.8]){const x=x0+(x1-x0)*t-nx*.45,z=z0+(z1-z0)*t-nz*.45;if(x>=0&&z>=0&&x<TILE&&z<TILE&&HIGH(ras[(z*2|0)*TILE*2+(x*2|0)]))up=true}if(!up)continue;
@@ -61,6 +108,7 @@ export function buildGround(T,hg,X,Z,ras=null){
  for(const l of T.surfaces)for(const p of l.polys)p.forEach((r,ri)=>{const n=r.length,ccw=area(r)>0,inner=ri>0;// the surface lies on the side (-dz,dx) of an outer ring with positive area
    for(let i=0;i<n;i+=2){const e=l.code===1?k++:0,j=(i+2)%n,ax=r[i],az=r[i+1],bx=r[j],bz=r[j+1];if(l.code!==1&&l.code!==3&&l.code!==5&&!(l.code===6&&ras))continue;if(onEdge(ax,bx)||onEdge(az,bz))continue;const flip=ccw===inner;if(l.code===6){bank(ax,az,bx,bz,flip);continue}
     if(l.code===1){if(!T.noKerb.has(e)){const mx=(ax+bx)/2,mz=(az+bz)/2;if(lane&&ras&&lane[Math.min(TILE-1,mz|0)*TILE+Math.min(TILE-1,mx|0)]&&!paved(mx,mz,ax,az,bx,bz,flip)){bank(ax,az,bx,bz,flip);continue}lip(ax,az,bx,bz,0,.165,.17,flip,0)}}else if(l.code===3)lip(ax,az,bx,bz,-.42,.17,.13,flip,1);else lip(ax,az,bx,bz,-1.1,.2,.35,flip)}});
+ if(ras){seams(T,ras,X,Z,(ax,az,bx,bz,flip,kind)=>kind<0?lip(ax,az,bx,bz,0,.135,.12,flip):lip(ax,az,bx,bz,GARDEN.foot,GARDEN.top,GARDEN.w,flip,kind));for(const r of T.pits)flat(soft,[r],.142,[84,70,50,255]);/* where lawn, paving, sheets and gravel meet: src/edges.js */turned(T,pave)}
  // ---- lane marks, as tools/build-world.mjs lays them for the centre
  // paint in a cutting lies on its road; over the covered part only what runs along it
  const dips=(T.strips||[]).filter(s=>s.open),yr=(x,z,ux,uz)=>{for(const s of dips){const P=s.P,h=s.w/2;for(let i=0;i+5<P.length;i+=3){const dx=P[i+3]-P[i],dz=P[i+4]-P[i+1],L=Math.hypot(dx,dz)||1,a=((x-P[i])*dx+(z-P[i+1])*dz)/L,b=((z-P[i+1])*dx-(x-P[i])*dz)/L;if(a<-.05||a>L+.05||Math.abs(b)>h||s.kind===3&&Math.abs(ux*dx+uz*dz)/L<.8)continue;const w=a/L,k=i/3;return P[i+2]+(P[i+5]-P[i+2])*w+b*(s.T[k]+(s.T[k+1]-s.T[k])*w)+.02}}return y(x,z)};
@@ -84,17 +132,27 @@ export function buildGround(T,hg,X,Z,ras=null){
   const g=Math.sign((j[0]-x)*ux+(j[1]-z)*uz)||1,hx=ux*g,hz=uz*g,one=s.l.flags&1;if(one&&s.ux*hx+s.uz*hz<0)return;const cy=T.cycle?cycleAt(x+X,z+Z,hx,hz):0,by=cy>0||one&&cy<0?1:0,n=Math.max(1,Math.round(s.l.lanes/(one?1:2))-by),W=(one?s.l.w:s.l.w/2)*n/(n+by),o0=one?s.l.w/2-(cy>0?s.l.w-W:0)-W:0;mark(x-hx*3.5-hz*(o0+W/2),z-hz*3.5+hx*(o0+W/2),-hz,hx,W-.5,.38);
   for(const d of[11,27])for(let k=0;k<n;k++){const o=o0+W*(k+.5)/n;arrow(x-hx*(3.5+d)-hz*o,z-hz*(3.5+d)+hx*o,hx,hz,k===n-1?1:k===0&&n>2?-1:0)}};
  for(const[x,z,a,wd]of T.zebras){const ux=Math.cos(a),uz=Math.sin(a);let k=0;for(let o=-wd/2+.5;o<wd/2-.2;o+=1)mark(x-uz*o,z+ux*o,ux,uz,4,.5,k++%2);/* white and yellow by turns */if(T.quarter&&inQuarter(x+X,z+Z))stops(x,z,ux,uz,wd)}
+ tactile(T.crossings,R=>{const L=under(T.cuts,R),p=[];for(let i=0;i<8;i+=2){const x=R[i],z=R[i+1];p.push([x,y(x,z)+lowered(L,x,z,.148)+.004,z])}quad(paint,...p,[1,0,0])});
  // ---- streets off the ground
  const beam=new Soup();
  const overRoad=(x,z)=>{for(const l of T.lines){if(l.cls>6)continue;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<l.w/2+1)return true}}return false};
  for(const s of T.strips||[]){const P=s.P,n=P.length/3,h=s.w/2,A=[],B=[];for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let ux=P[b*3]-P[a*3],uz=P[b*3+1]-P[a*3+1];const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const x=P[i*3],z=P[i*3+1],yy=P[i*3+2]+.02,q=(s.T?.[i]||0)*h;A.push([x-uz*h,yy+q,z+ux*h]);B.push([x+uz*h,yy-q,z-ux*h])}
   for(let i=0;i+1<n;i++){const a=A[i],b=A[i+1],c=B[i+1],d=B[i],L=Math.hypot(b[0]-a[0],b[2]-a[2]);if(L<.02)continue;quad(road,a,b,c,d,[0,1,0]);if(s.open)continue;/* the zone draws its walls */const m=Math.max(1,Math.ceil(L/4)),tx=(b[0]-a[0])/L,tz=(b[2]-a[2])/L;
    for(const[p,q,g]of[[a,b,1],[d,c,-1]]){const nx=-tz*g,nz=tx*g;for(let k=0;k<m;k++){const[u,v]=[0,1].map(e=>{const t=(k+e)/m;return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t]}),gu=y(u[0]+nx*.2,u[2]+nz*.2),gv=y(v[0]+nx*.2,v[2]+nz*.2);
+     const low=s.kind<2&&u[1]-gu<.25&&v[1]-gv<.25;
+     const draw=(u,v,gu,gv,cu,cv)=>{
      // a wall o metres outside the edge, seen from outside or from the road; `side` keeps the winding right on both edges
      const wall=(o,y0u,y0v,y1u,y1v,out)=>{const U=[u[0]+nx*o,0,u[2]+nz*o],V=[v[0]+nx*o,0,v[2]+nz*o],e=out?1:-1,N=[nx*e,0,nz*e],a0=[U[0],y0u,U[2]],b0=[V[0],y0v,V[2]],b1=[V[0],y1v,V[2]],a1=[U[0],y1u,U[2]];g*e>0?quad(conc,a0,b0,b1,a1,N):quad(conc,b0,a0,a1,b1,N)};
-     const top=(yu,yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*.3,yv,v[2]+nz*.3],[u[0]+nx*.3,yu,u[2]+nz*.3]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
+     const top=(yu,yv,ou=yu,ov=yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*.3,ov,v[2]+nz*.3],[u[0]+nx*.3,ou,u[2]+nz*.3]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
      if(s.kind>=2){const tu=s.kind===3?u[1]+5:Math.max(u[1],gu+.9),tv=s.kind===3?v[1]+5:Math.max(v[1],gv+.9);wall(0,u[1]-.1,v[1]-.1,tu,tv,false);if(s.kind===2){wall(.3,Math.min(gu,tu)-.3,Math.min(gv,tv)-.3,tu,tv,true);top(tu,tv)}}
-     else{const ph=u[1]-gu<.25&&v[1]-gv<.25?.17:.85;wall(0,u[1],v[1],u[1]+ph,v[1]+ph,false);wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),u[1]+ph,v[1]+ph,true);top(u[1]+ph,v[1]+ph)}}}
+     else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=hu+(gu+.02-u[1])*cu,ov=hv+(gv+.02-v[1])*cv;
+      if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
+      wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov)}};
+     if(!low||u[1]-gu<-.25||v[1]-gv<-.25)draw(u,v,gu,gv,0,0);
+     else profile(T.cuts,u[0],u[2],v[0],v[2],(a,b,cu,cv)=>{
+      const at=t=>t===0?u:t===1?v:u.map((x,i)=>x+(v[i]-x)*t);
+      draw(at(a),at(b),gu+(gv-gu)*a,gu+(gv-gu)*b,cu,cv);
+     });}}
    if(s.kind===1||s.kind===3){const o=s.kind===3?5:-1.1;quad(conc,[d[0],d[1]+o,d[2]],[c[0],c[1]+o,c[2]],[b[0],b[1]+o,b[2]],[a[0],a[1]+o,a[2]],[0,-1,0])}
    if(s.kind===1)for(let t=12;t<L-6;t+=24){const x=P[i*3]+tx*t,z=P[i*3+1]+tz*t,f=t/L,yt=P[i*3+2]*(1-f)+P[i*3+5]*f-1.1,g=y(x,z);if(yt-g<2.4||overRoad(x,z))continue;for(const o of h>6?[-h*.55,h*.55]:[0])boxAt(beam,x-tz*o,(yt+g)/2,z+tx*o,tx,tz,1.2,yt-g+.6,1.2,CONC)}}}
  return{sheets:[road.pack('road'),pave.pack('pave'),soft.pack('soft'),aryk.pack('aryk'),water.pack('water'),conc.pack('conc'),paint.pack('paint')].filter(Boolean),beam,edges}}
@@ -102,7 +160,7 @@ export function buildGround(T,hg,X,Z,ras=null){
 const SHEET=[[.17,.055,.04],[.08,.17,.11],[.12,.13,.14],[.28,.2,.12],[.1,.14,.22],[.33,.3,.24]],MESH=[.06,.09,.075],WALL=[[.42,.4,.36],[.45,.36,.27],[.36,.35,.33]];
 export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)+.13,bars=new Soup();
  // a slab between two points that follows the ground: front, back, top
- const slab=(S,ax,az,bx,bz,y0,y1,w,c)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const ex=-(bz-az)/L,ez=(bx-ax)/L,nx=ex*w/2,nz=ez*w/2,ha=y(ax,az),hb=y(bx,bz),U=[0,0,L,0,L,y1-y0,0,y1-y0];
+ const slab=(S,ax,az,bx,bz,y0,y1,w,c,da=0,db=0)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const ex=-(bz-az)/L,ez=(bx-ax)/L,nx=ex*w/2,nz=ez*w/2,ha=y(ax,az)-da,hb=y(bx,bz)-db,U=[0,0,L,0,L,y1-y0,0,y1-y0];
   S.quad([ax+nx,ha+y0,az+nz],[bx+nx,hb+y0,bz+nz],[bx+nx,hb+y1,bz+nz],[ax+nx,ha+y1,az+nz],[ex,0,ez],U,c);S.quad([bx-nx,hb+y0,bz-nz],[ax-nx,ha+y0,az-nz],[ax-nx,ha+y1,az-nz],[bx-nx,hb+y1,bz-nz],[-ex,0,-ez],U,c);S.quad([ax+nx,ha+y1,az+nz],[bx+nx,hb+y1,bz+nz],[bx-nx,hb+y1,bz-nz],[ax-nx,ha+y1,az-nz],[0,1,0],U,c)};
  const post=(x,z,h,w,c,tx=1,tz=0,S=met)=>boxAt(S,x,y(x,z)+h/2-.05,z,tx,tz,w,h+.1,w,c);
  for(const f of T.fences){if(f.kind>4)continue;/* plots-draw.js */const P=f.P,h=f.h||1.7,seed=Math.abs(P[0]*7.3+P[1]*3.1+X+Z*3)|0,c=f.kind===4?SHEET[seed%6]:f.kind===1?WALL[seed%3]:MESH;
@@ -119,7 +177,10 @@ export function buildFences(T,hg,X,Z,trim,met,roof){const y=(x,z)=>hg.y(x+X,z+Z)
   const leaf=(x,z,dx,dz,l)=>slab(roof,x,z,x+dx*l,z+dz*l,.08,h,.05,c);
   if(!g.open)leaf(g.x-ux*w/2,g.z-uz*w/2,ux,uz,w);else if(g.kind===3)leaf(g.x-ux*w/2,g.z-uz*w/2,-uz,ux,w);else{leaf(g.x-ux*w/2,g.z-uz*w/2,-uz*.96-ux*.28,ux*.96-uz*.28,w/2);leaf(g.x+ux*w/2,g.z+uz*w/2,-uz*.96+ux*.28,ux*.96+uz*.28,w/2)}}
  // railways: two rails; cable cars and metro lines are left out
- for(const r of T.rails||[])if(r.kind<2)for(let i=0;i+3<r.P.length;i+=2){const ax=r.P[i],az=r.P[i+1],bx=r.P[i+2],bz=r.P[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.1)continue;const ox=-(bz-az)/L*.76,oz=(bx-ax)/L*.76,m=Math.ceil(L/16);for(const s of[-1,1])for(let k=0;k<m;k++)slab(met,ax+(bx-ax)*k/m+ox*s,az+(bz-az)*k/m+oz*s,ax+(bx-ax)*(k+1)/m+ox*s,az+(bz-az)*(k+1)/m+oz*s,0,.12,.07,[.24,.2,.17])}
+ for(const r of T.rails||[])if(r.kind<2)for(let i=0;i+3<r.P.length;i+=2){const ax=r.P[i],az=r.P[i+1],bx=r.P[i+2],bz=r.P[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.1)continue;const ox=-(bz-az)/L*.76,oz=(bx-ax)/L*.76,m=Math.ceil(L/16);for(const s of[-1,1])for(let k=0;k<m;k++){
+   const x=ax+(bx-ax)*k/m+ox*s,z=az+(bz-az)*k/m+oz*s,dx=(bx-ax)/m,dz=(bz-az)/m;
+   profile(T.cuts,x,z,x+dx,z+dz,(a,b,ca,cb)=>slab(met,x+dx*a,z+dz*a,x+dx*b,z+dz*b,0,.12,.07,[.24,.2,.17],.23*ca,.23*cb));
+  }}
  return bars}
 // ---------------------------------------------------------------- the picture of the ground from afar: one colour per metre
 const FAR={0:[.155,.146,.075],1:[.172,.165,.148],2:[.235,.225,.205],3:[.09,.08,.06],4:[.16,.15,.13],5:[.07,.1,.11],6:[.2,.165,.12],7:[.17,.165,.155],8:[.18,.12,.085],9:[.155,.146,.075],10:[.205,.18,.105],11:[.09,.085,.03],12:[.24,.215,.175]};

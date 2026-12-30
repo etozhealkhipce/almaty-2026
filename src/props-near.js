@@ -9,7 +9,7 @@ let asked = false; const pause = () => new Promise(f => setTimeout(f, 0));
 function want(seen, top) { if (asked) return; asked = true; go(seen, top).catch(e => console.warn('street furniture stays plain near by:', e?.message || e)); }
 async function go(seen, top) {
   const r = await fetch(print('./props/near.bin')); if (!r.ok) throw new Error('near.bin ' + r.status); const P = await readNear(await r.arrayBuffer()), [c, d] = await Promise.all(P.pictures.map((p, i) => layers('./props/' + p)));
-  build(P, c, d); await pause(); if (seen) try { const [g, s, cam] = seen; g.initTexture(c); await pause(); g.initTexture(d); await pause(); await Promise.race([g.compileAsync(near.mesh, cam, s), new Promise(f => setTimeout(f, 6000))]); } catch (e) { console.warn('props-near', e?.message); }
+  build(P, c, d); await pause(); if (seen) try { const [g, s, cam] = seen; g.initTexture(c); await pause(); g.initTexture(d); await pause(); await s.userData.warmModels(cam, near.mesh); } catch (e) { console.warn('props-near', e?.message); }
   top.add(near.mesh); near.on = true; }
 
 /** squares, one below the other → layers of an array, a square a frame */

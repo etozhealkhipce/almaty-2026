@@ -650,7 +650,7 @@ export async function createTrees(list, opts = {}) {
         sph.center.set(it.x, h * .55, it.z); sph.radius = h * .62 + slack;
         const seen = d < 12 || fr.intersectsSphere(sph); let c = 2;
         if (d < reach) { // the crown's shadow may lie in view while the tree does not
-          if (!seen) { sph.center.set(it.x + sx * h * .62, 0, it.z + sz * h * .62); sph.radius = h * .72 + slack; if (!fr.intersectsSphere(sph)) continue; }
+          if (!seen) { sph.center.set(it.x + sx * h * .62, 0, it.z + sz * h * .62); sph.radius = h * .72 + (d < nearCast ? slack : 3 + d * .045); if (!fr.intersectsSphere(sph)) continue; }
           c = d < nearCast ? 0 : 1;
         } else if (!seen) continue;
         for (let L = 0; L < 4; L++) if (d > B[L].x - 1 && d < B[L].w + 1) { const s = p.sets[L]; put(s, it); if (c < 2) { s.ns[1] = s.n; if (!c) s.ns[0] = s.n; } }
@@ -664,5 +664,8 @@ export async function createTrees(list, opts = {}) {
   }
   /** leaves out of another picture in the light and the wind of these trees: a material for each level, one for the shadow, one for a BatchedMesh */
   const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => edgeless(leafMaterial(map, u, v))), depth: depthMaterial(map, { uTime }), batch: batched(leafMaterial(map, u, null)) }; };
-  return { group, update, stats, atlas, leaves };
+  /** what src/tree-pictures.js photographs: every shape except the bushes, all its leaves and the wood of level 1, and the material the pictures are lit with */
+  const pictures = () => ({ atlas, uTime, light: leafMaterial(null, { uTime, uEye, uTurn: { value: 0 }, uThin: { value: 0 } }, new THREE.Vector4(mid, mid + band * 2, 1e6, 2e6)),
+    forms: protos.filter(p => p.kind !== 'shrub').map(p => { const K = KINDS[p.kind]; return { leaf: p.lods[0].leaf, bark: p.lods[1].bark, map: barks[K.bark].map, thin: K.thin, turn: K.turn, wash: K.bark ? 0 : 1 }; }) });
+  return { group, update, stats, atlas, leaves, pictures };
 }

@@ -53,6 +53,6 @@ export function bakeRelief(T, a, S, soups, sheets, planes, hg, X, Z) {
   // the closed yards of the new houses are looked after
   let kept = null; for (const H of T.houses) if (!H.gone && H.lv > 12 && H.rings[0]) { kept ??= new Uint8Array(65 * 65); const r = H.rings[0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); z0 = Math.min(z0, r[k + 1]); z1 = Math.max(z1, r[k + 1]); }
     for (let j = Math.max(0, (z0 - 50) / 8 | 0); j <= Math.min(64, (z1 + 50) / 8); j++) for (let i = Math.max(0, (x0 - 50) / 8 | 0); i <= Math.min(64, (x1 + 50) / 8); i++) { const dx = Math.max(x0 - i * 8, 0, i * 8 - x1), dz = Math.max(z0 - j * 8, 0, j * 8 - z1), v = 255 * (1 - ss(32, 48, Math.sqrt(dx * dx + dz * dz))), o = j * 65 + i; if (v > kept[o]) kept[o] = v; } }
-  return { d, h, tr, amp, kept };
+  return { d, h, tr, amp, kept, keys: T.treeKeys };
 }
 

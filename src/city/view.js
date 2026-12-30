@@ -1,7 +1,7 @@
 // Everything of the city that touches the GPU: materials taken over from the hand-made centre, pooled buffers, meshes of a tile.
 import {barMaterial} from '../kerb.js';import * as THREE from 'three';import {NOISE,rng} from '../util.js';import {TREE} from './treelist.js';import {slabMaterial} from './slab.js';import {sprayMaterial} from '../landmarks/spray.js';import {TILE} from './sim.js';import {cells,cellAt,createHorizon,createCuller,reach} from '../visible.js';import {sunShadow,sunDir,CASCADES} from '../light.js';import {reliefMaterial} from '../relief-view.js';
 const DEN=4;// the density picture of the near ground covers 4 x 4 tiles and wraps round
-export const HAND=[330,390];// metres: real trees give way to simple crowns here
+export const HAND=[600,660];// metres: real trees give way to simple crowns here
 const NIL={};for(const C of[Int8Array,Uint8Array,Uint16Array,Uint32Array,Int16Array,Float32Array])NIL[C.name]=new C(0);
 /** materials out of the groups that createGround and createBuildings return */
 export function harvest(ground,houses){const M={};let leaves=null;
@@ -17,13 +17,13 @@ export function createView({renderer,ground,houses,centre=null}){
  const den=new THREE.DataTexture(new Uint8Array(TILE*DEN*TILE*DEN*4).map((v,i)=>i%4===3?255:i%4===2?255:0),TILE*DEN,TILE*DEN);den.wrapS=den.wrapT=THREE.RepeatWrapping;den.minFilter=den.magFilter=THREE.LinearFilter;den.generateMipmaps=false;den.needsUpdate=true;
  const uDen={value:new THREE.Vector4(0,0,1/(TILE*DEN),1/(TILE*DEN))},tDen={value:den};
  // the centre's ground material on a tile: noise by world position, texture by position in the tile plus where the tile starts, own density picture
- const onTile=(src,key,rep,more='')=>{const m=new THREE.MeshStandardMaterial({color:src.color,map:src.map,normalMap:src.normalMap,roughnessMap:src.roughnessMap,roughness:src.roughness,normalScale:src.normalScale,side:src.side}),old=src.onBeforeCompile;
+ const onTile=(src,key,rep,more='',[was,now]=['',''])=>{const m=new THREE.MeshStandardMaterial({color:src.color,map:src.map,normalMap:src.normalMap,roughnessMap:src.roughnessMap,roughness:src.roughness,normalScale:src.normalScale,side:src.side}),old=src.onBeforeCompile;
   m.customProgramCacheKey=()=>'city-'+key;m.onBeforeCompile=(s,r)=>{old.call(src,s,r);if(s.uniforms.tDen){s.uniforms.tDen=tDen;s.uniforms.uDen=uDen}
    const R=rep.toFixed(4),uv=v=>`${v}=fract(vec2(modelMatrix[3].x,-modelMatrix[3].z)/${R})+vec2(position.x,-position.z)/${R};`;
    s.vertexShader=s.vertexShader.replace('vG=position.xz;','vG=position.xz+modelMatrix[3].xz;'+(more?'vS=aS;':'')).replace('#include <uv_vertex>',uv('vMapUv')+(src.normalMap?uv('vNormalMapUv'):'')+(src.roughnessMap?uv('vRoughnessMapUv'):''));
-   if(more){s.vertexShader=s.vertexShader.replace('varying vec2 vG;','varying vec2 vG;attribute vec4 aS;varying vec4 vS;');s.fragmentShader=s.fragmentShader.replace('varying vec2 vG;','varying vec2 vG;varying vec4 vS;').replace('#include <color_fragment>',more+'\n#include <color_fragment>')}};return m};
+   if(more){s.vertexShader=s.vertexShader.replace('varying vec2 vG;','varying vec2 vG;attribute vec4 aS;varying vec4 vS;');s.fragmentShader=s.fragmentShader.replace('varying vec2 vG;','varying vec2 vG;varying vec4 vS;').replace('#include <color_fragment>',more+'\n#include <color_fragment>');if(was)s.fragmentShader=s.fragmentShader.replace(was,'mat2 pvr(vec4 s){float a=floor(dot(s.xy,vec2(65280.,255.))+.5)*4.79369e-5;return mat2(-sin(a),-cos(a),cos(a),-sin(a));}\n'+now)}};return m};
  const horizon=createHorizon(),cull=createCuller({gl:renderer.getContext(),info:renderer.info,horizon});
- const M={...H,road:onTile(H.road,'road',3.1),pave:onTile(H.pave,'pave',2.2),
+ const M={...H,road:onTile(H.road,'road',3.1),pave:onTile(H.pave,'pave',2.2,'/* the courses run with the pavement: src/city/seams.js */',['#define PVR mat2(.9954,.0958,-.0958,.9954)','#define PVR pvr(vS)']),
   // field, wood, scree, dirt road, ballast, sports ground: one sheet, the colour comes with the corner
   soft:onTile(H.soft,'soft',2.4,`if(vS.a>.004){vec3 q=texture2D(tDirt,vG/2.3).rgb;float l=dot(q,vec3(.33));vec3 e=vS.rgb*(.35+2.2*l)*(.7+.6*fbm(vG*.09))*(vS.a>.98?mix(.8+.4*vn(vG*34.),1.,clamp(length(fwidth(vG))*26.,0.,1.)):1.);diffuseColor.rgb=mix(diffuseColor.rgb,e,vS.a*mix(.75+.5*vn(vG*.7),1.,step(.98,vS.a)));}`)};
  const wallUV='{vec2 w=abs(normal.y)>.5?position.xz:vec2((position.z*normal.x-position.x*normal.z)/max(length(normal),.1),position.y);vMapUv=w*.5;';
@@ -82,9 +82,9 @@ export function createView({renderer,ground,houses,centre=null}){
  /** a mesh of the hand-made centre in cells like those of a tile; it lies on the sheared plane a,b */
  function split(m,a,b){const g=m.geometry,P=g.attributes.position;if(!g.index||P.isInterleavedBufferAttribute||m.isInstancedMesh||g.isInstancedBufferGeometry)return;const n=g.index.count;g.boundingSphere||g.computeBoundingSphere();const c=g.boundingSphere.center,X=Math.floor(c.x/64)*64-TILE/2,Z=Math.floor(c.z/64)*64-TILE/2,p=cells({a:{pos:P.array},index:g.index.array,count:n,c:[-X,0,-Z]}),C=p.cells;
   if(p.index!==g.index.array)g.setIndex(new THREE.BufferAttribute(p.index,1));for(let i=0;i<C.length;i+=8){const x=[C[i+2]+X,C[i+5]+X],z=[C[i+4]+Z,C[i+7]+Z],u=x.map(v=>v*a),w=z.map(v=>v*b);C[i+3]+=Math.min(...u)+Math.min(...w);C[i+6]+=Math.max(...u)+Math.max(...w)}m.userData.casts=m.castShadow;cull.add(m,C,X,Z)}
- // what the shadow of the sun asks before it draws a cascade: the far one may be a frame old, so it gets some metres more
+ // what the shadow of the sun asks before it draws a cascade: the far one is kept for a while (light.js), so it gets some metres more
  const F24=new Float64Array(24),S24=new Float64Array(24),C24=new Float64Array(24),fr=new THREE.Frustum(),box3=new THREE.Box3(),pv=new THREE.Matrix4(),pack=(f,A)=>{f.planes.forEach((p,i)=>{A[i*4]=p.normal.x;A[i*4+1]=p.normal.y;A[i*4+2]=p.normal.z;A[i*4+3]=p.constant})};
- const ask=i=>{const c=sunShadow.s?.view;if(!c)return;const e=c.matrixWorld.elements,[a,b]=CASCADES[i],k=reach(F24,S24,uEye.value,-e[8],-e[9],-e[10],i?a:-1e9,b,-sunDir.x,-sunDir.y,-sunDir.z);pack(sunShadow.s._frustums[i],C24);cull.cascade(i,C24,S24,k,i?9:.5)};if(sunShadow.s)sunShadow.s.ask=ask;
+ const ask=i=>{const c=sunShadow.s?.view;if(!c)return;const e=c.matrixWorld.elements,[a,b]=CASCADES[i],k=reach(F24,S24,uEye.value,-e[8],-e[9],-e[10],i?a:-1e9,b,-sunDir.x,-sunDir.y,-sunDir.z);pack(sunShadow.s._frustums[i],C24);cull.cascade(i,C24,S24,k,i?13:.5)};if(sunShadow.s)sunShadow.s.ask=ask;
  // fallen leaves standing up near the eye: the centre's own instances on the tangent plane of the ground under the camera
  let loose=null;if(leaves){const old=leaves.material.onBeforeCompile,m=new THREE.MeshStandardMaterial({roughness:.8,side:2});m.customProgramCacheKey=()=>'city-loose';m.onBeforeCompile=(s,r)=>{old.call(leaves.material,s,r);s.uniforms.tDen=tDen;s.uniforms.uDen=uDen};loose=new THREE.Mesh(leaves.geometry,m);loose.frustumCulled=false;loose.receiveShadow=true;loose.matrixAutoUpdate=false;group.add(loose)}
  const patch=new THREE.DataTexture(NIL.Uint8Array,TILE,TILE),at=new THREE.Vector2(),wrap=v=>((v%DEN)+DEN)%DEN;

@@ -3,7 +3,8 @@
 //  node tools/people/moves.mjs <folder with glb/male-adult-06.glb and fbx/m_*.fbx> <folder with Male1_bvh, Male2_bvh, UAL2.glb>      sources and licences: public/anim/LICENSES.md
 // The rider's body is a man of the Rocketbox set, bent by bend.mjs on to the bones of src/hero.js. The same table turns every recorded bone of that set into the turn of his bone, so nothing is
 // solved anew or guessed from points: spine, shoulders, forearms, feet and toes do what the actor did. The few takes on the floor come from other actors and are carried over from bone to bone.
-// body.bin: u32 length of the JSON, JSON {bones, clips: [{name, n, fps, loop, v …}]}, int16: per frame hips x, y, z (/8000 m) and per bone the turn against its parent x, y, z, w (/32767), last the feet on the ground (1 left, 2 right)
+// body.bin: u32 length of the JSON, JSON {bones, clips: [{name, n, fps, loop, v …}]}, int16: per frame hips x, y, z (/8000 m) and per bone the turn against its parent x, y, z, w (/32767), last the feet on the ground (1 left, 2 right);
+// behind all frames the hands: every fourth frame of a clip (and its last) 30 joints (left, right: thumb, index, middle, ring, little, three each), the turn against the parent x, y, z, w >= 0
 import fs from 'node:fs'; import { readAvatar, THREE } from './glb.mjs'; import { bend, RIG } from './bend.mjs'; import { open } from './fbx.mjs'; import { openBVH } from './bvh.mjs'; import { openUAL } from './ual.mjs';
 const { B, BONES, THIGH, SHIN, HIP, ANKLE } = RIG, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), [, , RB, REST, only] = process.argv, UPV = V(0, 1, 0), yawQ = a => Q().setFromAxisAngle(UPV, a);
 export const NAMES = ['hips', 'spine', 'mid', 'chest', 'neck', 'head', ...['L', 'R'].flatMap(s => ['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].map(n => n + s))];
@@ -15,11 +16,13 @@ const avatar = await readAvatar(`${RB}/glb/male-adult-06.glb`, { pictures: false
 const OF = { hips: 'Pelvis', spine: 'Spine', mid: 'Spine1', chest: 'Spine2', neck: 'Neck', head: 'Head' }; for (const s of 'LR') Object.assign(OF, { ['clav' + s]: s + ' Clavicle', ['arm' + s]: s + ' UpperArm', ['fore' + s]: s + ' Forearm', ['hand' + s]: s + ' Hand', ['thigh' + s]: s + ' Thigh', ['shin' + s]: s + ' Calf', ['foot' + s]: s + ' Foot', ['toe' + s]: s + ' Toe0' });
 avatar.bones.forEach((b, i) => { const p = V(), q = Q(); avatar.world[i].decompose(p, q, V()); rest[b] = { p: p.applyQuaternion(new THREE.Quaternion(0, 1, 0, 0)), q: q.premultiply(new THREE.Quaternion(0, 1, 0, 0)) }; });
 const legK = (THIGH + SHIN) / (rest['L Thigh'].p.distanceTo(rest['L Calf'].p) + rest['L Calf'].p.distanceTo(rest['L Foot'].p));
+const FING = ['L', 'R'].flatMap(s => ['thumb', 'index', 'rest', 'ring', 'pink'].flatMap((f, i) => [1, 2, 3].map(k => ({ n: f + k + s, of: `${s} Finger${i}${k > 1 ? k - 1 : ''}`, up: k > 1 ? null : 'hand' + s })))), FM = FING.map(f => rest[f.of].q.clone().invert().multiply(target(f.of).q.clone().invert()));
+const fingersOf = (a, w) => { let last = null; return FING.map((f, i) => { const q = a.q(f.of).multiply(FM[i]), l = (f.up ? w[f.up] : last).clone().invert().multiply(q); last = q; return l; }); };
 function rocketbox(name) {
   const c = open(`${RB}/fbx/${name}.fbx`), R = {}, M = {}; for (const n of NAMES) { R[n] = rest[OF[n]].q.clone().invert(); M[n] = target(n.startsWith('toe') ? OF['foot' + n.at(-1)] : OF[n]).q.clone().invert(); }
   const pel = rest.Pelvis.p;
   return { dur: c.dur, at(t) { const a = c.at(t), w = {}; for (const n of NAMES) w[n] = a.q(OF[n]).multiply(R[n]).multiply(M[n]); const P = (b, r) => { const v = a.p(b); return V(v.x * legK, (v.y - r.p.y) * legK, v.z * legK); }, h = P('Pelvis', rest.Pelvis); h.y += at0('hips').y;
-    const o = { w, p: h, foot: [], toe: [] }; for (const s of ['L', 'R']) { o.foot.push(P(s + ' Foot', rest[s + ' Foot'])); o.toe.push(P(s + ' Toe0', rest[s + ' Toe0'])); } return o; } };
+    const o = { w, p: h, foot: [], toe: [], fin: fingersOf(a, w) }; for (const s of ['L', 'R']) { o.foot.push(P(s + ' Foot', rest[s + ' Foot'])); o.toe.push(P(s + ' Toe0', rest[s + ' Toe0'])); } return o; } };
 }
 /** another actor: his bones against how he stands (st), laid on our rest pose; arms from the direction in which they hang there */
 function other(src, map, st, dur, place, legs) {
@@ -44,13 +47,15 @@ const OFF = Object.fromEntries(NAMES.map(n => [n, UP[n] ? at0(n).clone().sub(at0
 export function fk(h, w) { const P = { hips: h.clone() }; for (const n of NAMES) if (UP[n]) P[n] = OFF[n].clone().applyQuaternion(w[UP[n]]).add(P[UP[n]]); return P; }
 const locals = w => NAMES.map(n => UP[n] ? w[UP[n]].clone().invert().multiply(w[n]) : w[n].clone());
 /** root: {x, z, a} the place and heading the pose is told from */
-function told(r, root) { const un = yawQ(-root.a), w = {}; for (const n of NAMES) w[n] = un.clone().multiply(r.w[n]); const go = v => V(v.x - root.x, v.y, v.z - root.z).applyQuaternion(un); return { w, h: go(r.p), foot: r.foot.map(go), toe: r.toe.map(go) }; }
+function told(r, root) { const un = yawQ(-root.a), w = {}; for (const n of NAMES) w[n] = un.clone().multiply(r.w[n]); const go = v => V(v.x - root.x, v.y, v.z - root.z).applyQuaternion(un); return { w, h: go(r.p), foot: r.foot.map(go), toe: r.toe.map(go), fin: r.fin }; }
 /** the hips at the height at which the lower foot is as high as the actor's */
 function level(p) { const P = fk(p.h, p.w), d = ['L', 'R'].map((s, i) => { const a = p.foot[i].y + at0('foot' + s).y - P['foot' + s].y, b = p.toe[i].y + at0('toe' + s).y - P['toe' + s].y; return [Math.min(p.foot[i].y, p.toe[i].y + .02), (a + b) / 2]; }), k = clamp(.5 + (d[1][0] - d[0][0]) / .08, 0, 1); return d[0][1] * k + d[1][1] * (1 - k); }
 const gauss = (a, s, end = 'hold') => { const r = Math.ceil(3 * s), n = a.length, get = i => i < 0 ? end === 'loop' ? a[(i + n) % n] : end === 'go' || end === 'in' ? 2 * a[0] - a[Math.min(n - 1, -i)] : a[0] : i >= n ? end === 'loop' ? a[i % n] : end === 'go' || end === 'out' ? 2 * a[n - 1] - a[Math.max(0, 2 * n - 2 - i)] : a[n - 1] : a[i]; return a.map((_, i) => { let v = 0, w = 0; for (let j = -r; j <= r; j++) { const g = Math.exp(-j * j / 2 / s / s); v += g * get(i + j); w += g; } return v / w; }); };
 
-const clips = [], data = [], moves = {}, put = v => data.push(clamp(Math.round(v), -32767, 32767));
-function write(head, poses, bits) { let last = null; clips.push({ ...head, n: poses.length }); poses.forEach((p, i) => { put(p.h.x * 8000); put(p.h.y * 8000); put(p.h.z * 8000); const l = locals(p.w); l.forEach((q, j) => { if (last ? last[j].dot(q) < 0 : q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); put(q.x * 32767); put(q.y * 32767); put(q.z * 32767); put(q.w * 32767); }); last = l; put(bits[i]); }); }
+const clips = [], data = [], hands = [], moves = {}, put = v => data.push(clamp(Math.round(v), -32767, 32767));
+function write(head, poses, bits) { let last = null; const at = hands.length / 120, pick = poses.filter((_, i) => i % 4 === 0 || !head.loop && i === poses.length - 1); clips.push({ ...head, n: poses.length, hand: at });
+  for (const p of pick) { const P = p.fin ? null : fk(p.h, p.w), l = p.fin || FING.map((f, i) => Q().slerp(STANDS.pose.fin[i], ease((P['hand' + (i < 15 ? 'L' : 'R')].y - .1) / .2))); /* another actor's hands were not recorded: open on the ground, loose above it */ for (const q of l) { const s = q.w < 0 ? -32767 : 32767; hands.push(q.x * s, q.y * s, q.z * s, q.w * s); } }
+  poses.forEach((p, i) => { put(p.h.x * 8000); put(p.h.y * 8000); put(p.h.z * 8000); const l = locals(p.w); l.forEach((q, j) => { if (last ? last[j].dot(q) < 0 : q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); put(q.x * 32767); put(q.y * 32767); put(q.z * 32767); put(q.w * 32767); }); last = l; put(bits[i]); }); }
 /** which feet stand: their ball hardly moves over the ground */
 const standing = (c, t, most = .4) => { const e = .02, a = c.at(Math.max(0, t - e)), x = a.toe.map(v => v.clone()), b = c.at(Math.min(c.dur, t + e)), dt = Math.min(c.dur, t + e) - Math.max(0, t - e); let m = 0; for (const i of [0, 1]) if (Math.hypot(x[i].x - b.toe[i].x, x[i].z - b.toe[i].z) / dt < most && b.toe[i].y < .05) m |= 1 << i; return m; };
 
@@ -87,7 +92,7 @@ for (const [name, file, deg, from, to] of MOVES) {
 const STANDS = [['idle', 'rb:m_idle_neutral_01', 0, 99], ['look', 'rb:m_idle_look_around_01', 0, 99], ['shift', 'rb:m_gestic_listen_relaxed_01', 3.5, 15.5], ['look2', 'rb:m_idle_look_around_02', 0, 99]];
 for (const [name, from, t0, t1] of STANDS) {
   const c = source(from), fps = 15, T = Math.min(c.dur, t1) - t0, n = Math.round(T * fps) + 1, m = Math.round(fps * .6), R = Array.from({ length: n }, (_, i) => c.at(t0 + T * i / (n - 1))), x = R.reduce((a, r) => a + r.p.x / n, 0), z = R.reduce((a, r) => a + r.p.z / n, 0), poses = R.map(r => told(r, { x, z, a: 0 })), ys = gauss(poses.map(level), 2); poses.forEach((p, i) => { p.h.y += ys[i]; });
-  for (let i = 0; i < m; i++) { const k = ease((i + 1) / m), p = poses[n - m + i], q = poses[0]; p.h.lerp(q.h, k); for (const b of NAMES) p.w[b].slerp(q.w[b], k); }
+  for (let i = 0; i < m; i++) { const k = ease((i + 1) / m), p = poses[n - m + i], q = poses[0]; p.h.lerp(q.h, k); for (const b of NAMES) p.w[b].slerp(q.w[b], k); p.fin.forEach((f, j) => f.slerp(q.fin[j], k)); }
   write({ name, fps, T: wide(T) }, poses, R.map(() => 3)); if (name === 'idle') STANDS.pose = poses[0]; console.log(name, T.toFixed(1) + ' s');
 }
 
@@ -116,7 +121,7 @@ for (const name in RISE) {
 const POSES = [['dive', 'ual:UAL1:Roll', 4 / 30], ['plank', 'accad:Male1:A8_CrouchToLie', 108 / 30], ['tuck', 'ual:UAL1:Roll', 18 / 30], ['back', 'ual:UAL2:Hit_Knockback', 6 / 30], ['supine', 'ual:UAL2:Hit_Knockback', 21 / 30], ['prone', 'accad:Male1:A8_CrouchToLie', 6.4], ['flat', 'ual:UAL1:Death01', 2.3]];
 write({ name: 'fall', fps: 1, poses: POSES.map(p => p[0]) }, POSES.map(([, from, t]) => { const r = source(from).at(t); return { w: r.w, h: r.p }; }), POSES.map(() => 0));
 
-let head = JSON.stringify({ bones: NAMES, clips }); while ((head.length + 4) % 2) head += ' '; const u = Buffer.alloc(4); u.writeUInt32LE(head.length); const out = Buffer.concat([u, Buffer.from(head), Buffer.from(Int16Array.from(data).buffer)]);
+let head = JSON.stringify({ bones: NAMES, clips }); while ((head.length + 4) % 2) head += ' '; const u = Buffer.alloc(4); u.writeUInt32LE(head.length); const out = Buffer.concat([u, Buffer.from(head), Buffer.from(Int16Array.from([...data, ...hands].map(v => Math.round(v))).buffer)]);
 fs.writeFileSync(process.env.OUT || new URL('../../public/anim/body.bin', import.meta.url), out); console.log('body.bin', (out.length / 1024).toFixed(0) + ' KB', clips.length, 'clips');
 if (!process.env.OUT) fs.writeFileSync(new URL('../../src/body-moves.js', import.meta.url), '// Made by tools/people/moves.mjs: how walking, a start, a stop or a turn carries the rider, from the recordings of the same name in public/anim/body.bin.\n// loops: v metres a second, T seconds of one cycle · the others at 30 frames a second: y turned (radians, left +), f metres ahead, s metres to the right; out: phase of the walk the end joins, ph: phase of the walk each frame is nearest to (0 = left foot down)\nexport const MOVES = ' + JSON.stringify(moves).replace(/"(\w+)":/g, '$1:').replace(/,(\w+):\{/g, ',\n $1:{') + ';\n');
 process.exit(0);

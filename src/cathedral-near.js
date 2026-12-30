@@ -36,10 +36,10 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
  // the ground of the centre is one sheared plane; walls stand upright in it, on the height of the west plinth
  const stand=()=>{const e=(old.parent?old.parent.matrixWorld:new THREE.Matrix4()).elements,sx=e[1],sz=e[9];old.updateMatrix();const local=old.matrix.clone(),un=new THREE.Matrix4().set(1,0,0,0,-sx,1,-sz,.031,0,0,1,0,0,0,0,1);top.matrix.copy(local.clone().invert().multiply(un).multiply(local)).multiply(new THREE.Matrix4().makeScale(H.q,H.q,H.q));top.matrixWorldNeedsUpdate=true;top.updateMatrixWorld(true);inv.copy(top.matrixWorld).invert()};
  const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;top.add(m);return m};
- async function load(){st.state=1;try{kit.load();const[mid,near,lace]=await Promise.all([unpack('mid.bin'),unpack('near.bin'),new THREE.ImageBitmapLoader().setOptions({premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}).loadAsync(print(BASE+'lace.webp'))]);while(kit.state===1)await new Promise(f=>setTimeout(f,60));if(kit.state<0)throw new Error('no sheets');
-   H=mid;H.rgb=H.mat.map(m=>[1,3,5].map(i=>lin(parseInt(m[1].slice(i,i+2),16)/255)));near.rgb=H.rgb;near.mat=H.mat;near.charts=H.charts;near.size=H.size;
+ const t=new THREE.Texture(),trim=materials();
+ function materials(){
    const base=kit.mat.onBeforeCompile;kit.mat.customProgramCacheKey=()=>'baked1-cathedral';for(const[k,a]of[['bC',4],['bN',2],['bH',1]])aniso[k]=a;kit.mat.onBeforeCompile=(s,r)=>{base(s,r);for(const k in aniso){const t=s.uniforms[k].value;if(t.anisotropy!==aniso[k]){t.anisotropy=aniso[k];t.needsUpdate=true}}s.vertexShader=s.vertexShader.replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('bL=aL.xy;','bL=aL.xy;bF=aL.z/255.;');s.fragmentShader=s.fragmentShader.replace(/if\(l<2\.5\)\{vec3 w=[^}]*\}/,'').replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.84)*bF*bF*(.4+.6*bAO)*.42*uWx[1].y;')};
-   const t=new THREE.Texture(lace);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;t.flipY=false;
+   t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.flipY=false;
    // one mesh for everything that glitters or has holes: crosses and chains, gold, panes with a dim sky or a curtain in them, crestings, lamps
    const trim=new THREE.MeshStandardMaterial({map:t,alphaTest:.4,alphaToCoverage:true,side:THREE.DoubleSide,vertexColors:true,metalness:1,roughness:1});trim.customProgramCacheKey=()=>'cathedral-trim';
    trim.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aK;varying vec4 bK;').replace('#include <begin_vertex>','#include <begin_vertex>\nbK=aK;');
@@ -50,6 +50,18 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
     f('#include <emissivemap_fragment>','totalEmissiveRadiance+=(diffuseColor.rgb*vec3(1.,.95,.84)*bK.z*bK.z*.42+vec3(1.,.93,.78)*1.6*bK.w)*uWx[1].y;');
     // gold shines, but stays below the threshold of the glow (grade.js: 3.3 / exposure)
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','if(bK.w<.5){float m=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(m>.8)outgoingLight*=(.8+(m-.8)/(1.+(m-.8)*1.5))/m;}\n#include <opaque_fragment>')};
+   return trim;
+ }
+ // Compile the actual materials without requesting the detailed model or its textures.
+ st.warm=(group,{x,z},sample)=>{
+  if(Math.hypot(x+4,z-1.5)>=LOAD)return;
+  group.add(new THREE.Mesh(sample,kit.mat),new THREE.Mesh(sample,trim));
+  // WebGLShadowMap uses a fixed cutoff for alpha-to-coverage.
+  return new THREE.Mesh(sample,new THREE.MeshDepthMaterial({map:t,side:trim.side,alphaTest:.5}));
+ };
+ async function load(){st.state=1;try{kit.load();const[mid,near,lace]=await Promise.all([unpack('mid.bin'),unpack('near.bin'),new THREE.ImageBitmapLoader().setOptions({premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}).loadAsync(print(BASE+'lace.webp'))]);while(kit.state===1)await new Promise(f=>setTimeout(f,60));if(kit.state<0)throw new Error('no sheets');
+   H=mid;H.rgb=H.mat.map(m=>[1,3,5].map(i=>lin(parseInt(m[1].slice(i,i+2),16)/255)));near.rgb=H.rgb;near.mat=H.mat;near.charts=H.charts;near.size=H.size;
+   t.image=lace;t.needsUpdate=true;
    stand();const by=Object.fromEntries(near.groups.map(g=>[g.name,g]));let tris=0;for(const g of mid.groups){const own=g.name==='trim';await wait();const d=by[g.name];let G=geometry(g,H,own);tris+=g.tris;if(d){await wait();G=both(G,geometry(d,near,false))}const m=add(G,own?trim:kit.mat,g.name);if(!d)continue;const p={min:d.min,max:d.max,more:d.tris-g.tris,on:false},u=G.userData,set=k=>G.setDrawRange(k[0],k[1]);set(u.mid);parts.push(p);
     p.m=m;m.onBeforeRender=()=>set(p.on?u.near:u.mid);m.onBeforeShadow=(r,o,c,s)=>set(p.on&&s.right<100?u.near:u.mid)}
    for(const g of mid.groups.concat(near.groups))for(const k of['len','mat','chart','ao','tone','pos','nor','uv'])delete g[k];st.tris=tris;st.state=2}catch(e){console.warn('cathedral: the simple model stays,',e.message);st.state=-1;top.clear();parts=[]}}

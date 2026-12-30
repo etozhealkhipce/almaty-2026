@@ -1,0 +1,30 @@
+{
+ "cathedral": {
+  "calls": 476,
+  "tris": 2585640
+ },
+ "avenue": {
+  "calls": 342,
+  "tris": 1939790
+ },
+ "yard": {
+  "calls": 389,
+  "tris": 1861855
+ },
+ "park": {
+  "calls": 377,
+  "tris": 2377223
+ },
+ "crossroads": {
+  "calls": 377,
+  "tris": 1979143
+ },
+ "sunset": {
+  "calls": 357,
+  "tris": 1808282
+ },
+ "night": {
+  "calls": 497,
+  "tris": 2696832
+ }
+}
