@@ -124,7 +124,7 @@ export function arcadeWall(q,u0,u1,v,w,top,openings,color){
  for(const[u,s]of[[u0,-1],[u1,1]])q.Q(m,[[u,v-w/2,-.3],[u,v+w/2,-.3],[u,v+w/2,top(u)],[u,v-w/2,top(u)]],[s,0],color);
 }
 /** a bay of wooden pales on a low wall of stone, l long; no pale has the tone or the height of its neighbour */
-export function pickets(q,l,{stone=C('#8d8981'),wood=C('#c79a57'),foot=.45,h=1.25,seed=0}={}){
+export function pickets(q,l,{stone=C('#8d8981'),wood=C('#a98f68'),foot=.45,h=1.25,seed=0}={}){
  if(!q)return;const S=q.S,n=Math.round(l/.17),R=k=>{const s=Math.sin((k+seed*37)*12.9898)*43758.5453;return s-Math.floor(s)};
  q.B(S.trim,0,0,foot/2-.15,l,foot+.3,.3,stone,false);q.B(S.trim,0,0,foot+.03,l,.07,.36,stone.map(c=>c*1.15));for(const b of[foot+.22,h-.2])q.B(S.trim,0,0,b,l,.07,.04,wood.map(c=>c*.7));
  for(let i=0;i<n;i++){const t=h-foot-.1+R(i)*.05;q.B(S.trim,-l/2+(i+.5)*l/n,-.04,foot+.1+t/2,.115,t,.025,wood.map(c=>c*(.78+.4*R(i+91))),false)}
@@ -146,4 +146,12 @@ export function pylon(q,{h=23,base=2.7}={}){
   for(const s of[-1,1]){q.rod(m,[-a,s*a,y],[b,s*b,z],.032,c);q.rod(m,[a,s*a,y],[-b,s*b,z],.032,c);q.rod(m,[s*a,-a,y],[s*b,b,z],.032,c);q.rod(m,[s*a,a,y],[s*b,-b,z],.032,c)}}
  for(const s of[-1,1])for(const t of[-1,1]){q.B(q.S.trim,s*base/2,t*base/2,.1,.5,.5,.5,[.36,.35,.33],true);q.post(s*base/2,t*base/2,.28)}
  return[[1,.62,3.1],[-1,.7,3.1],[1,.8,2.6]].map(([s,t,r])=>{const y=t*h,a=half(t);for(const e of[-1,1]){q.rod(m,[s*a,e*a,y],[s*r,0,y+.1],.04,c);q.rod(m,[s*a,e*a,y+1.1],[s*r,0,y+.15],.03,c)}q.rod(q.S.trim,[s*r,0,y],[s*r,0,y-1.1],.07,[.2,.12,.08]);return q.p(s*r,0,y-1.1)});
+}
+const TRADES=['books','clothes','cafe','food','pharmacy','bank','salon','showcase','clinic','bakery','flowers','office'];
+/** a shop window with goods behind the glass, in panes with frames; trade: a name of TRADES, the cells of the display sheet of src/buildings.js. The wall behind is covered */
+export function displayWindow({S},W,u,w,{trade='food',bottom=.5,top=2.95,frame=[.5,.5,.48],offset=.14}={}){
+ const n=Math.max(1,Math.round(w/1.5)),d=w/n,h=top-bottom,m=Math.max(0,TRADES.indexOf(trade)),a=m%4/4,b=1-((m>>2)+1)/3,at=(x,y)=>(W.at??W.pt)(x,y,offset),N=W.n??[W.nx,0,W.nz];
+ W.B(S.trim,u,(bottom+top)/2,offset/2-.01,w+.1,h+.1,offset,frame.map(v=>v*.35));
+ for(let k=0;k<n;k++){const p=u-w/2+k*d,x0=a+.006+(k%2)*.119,x1=x0+.119;S.pane.quad(at(p,bottom),at(p+d,bottom),at(p+d,top),at(p,top),N,[x0,b+.006,x1,b+.006,x1,b+.31,x0,b+.31],[1,1,1])}
+ for(let k=0;k<=n;k++)W.B(S.trim,u-w/2+k*d,(bottom+top)/2,offset+.02,.07,h+.08,.06,frame);for(const y of[bottom,top])W.B(S.trim,u,y,offset+.02,w+.08,.08,.08,frame);
 }

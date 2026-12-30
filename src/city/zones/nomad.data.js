@@ -3,7 +3,7 @@
 import {F,B,L,M,O,HALL,SHOP} from './kit.js';import * as T14 from './tole-bi-14.js';
 /** pieces of streets in files of their own */
 const PIECES=[T14],more=k=>PIECES.flatMap(p=>p[k]||[]);
-export const fronts=more('fronts'),wide=more('wide'),lawn=more('lawn'),inlay=more('inlay'),clear=more('clear'),things=more('things'),fences=more('fences'),marks=more('marks');
+export const fronts=more('fronts'),wide=more('wide'),lawn=more('lawn'),inlay=more('inlay'),clear=more('clear'),things=more('things'),fences=more('fences'),marks=more('marks'),noRails=more('noRails');
 export const houses=[...more('houses'),
  // ---- Tole bi, the north side: the old carpet factory with its arches, now a mall; its eastern third has a skin of white panels
  [-4420,740,{lv:2,kind:4,k:14,sd:0,wall:'#cbb084',h:13.4,shape:0,roof:'#7c7f80'}],[-4300,735,{lv:2,kind:4,k:14,sd:.6,wall:'#cbb084',h:13.4,shape:0,roof:'#7c7f80'}],[-4362,742,{...{lv:2,kind:4,k:14,sd:0,wall:'#cbb084',h:13.4,shape:0,roof:'#7c7f80'},pass:true}],[-4506,727,{lv:2,kind:4,k:8,sd:.46,wall:'#dcb99d',h:7.4,shape:1,roof:'#8c4239'}],[-4504,759,{lv:1,kind:4,k:8,sd:.62,wall:'#cdb391',h:4.1,shape:0,roof:'#85898a',shops:1}],[-4395,700,HALL(7,'#a9a59c')],[-4222,730,SHOP(2,'#8d9296',{h:8})],[-4281,659,HALL(7.5,'#b9b4a8')],
