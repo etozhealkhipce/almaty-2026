@@ -13,6 +13,13 @@ const modules=Promise.all([import('./hero.js'),import('./rides.js'),part_(import
 // ?lite: tests on a machine without a GPU: a tenth of the trees, no shadows, no post, a tiny picture
 const BENCH=q.has('bench')?await import('./bench.js'):null;let bench=null;// ?bench: he rides a fixed way by himself and shows the milliseconds
 const lite=q.has('lite'),PR=lite&&!q.has('post')?.5:1.25,r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,PR));r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=!lite||q.has('shadow');r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;/* only for ?lite, else src/grade.js */r.domElement.id='gl';r.domElement.style.background='#000';/* leaves with soft edges leave holes in the alpha of the picture: the grey of the page shone through every crown */document.body.prepend(r.domElement);
+// the picture level: phone (no shadows or post), low, auto, high; chosen once at the start, with ?gfx= to override
+const GFX={phone:{max:.85,min:.55,shadow:512,bloom:false,shade:0},low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:.85,shadow:2048,bloom:true,shade:12},high:{max:1.5,min:1,shadow:2048,bloom:true,shade:20}};
+const chooseGfx=()=>{const want=q.get('gfx');if(want&&GFX[want])return want;
+ if(!q.has('pc')&&(document.documentElement.classList.contains('is-phone')||typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches))return 'phone';
+ const n=typeof navigator==='undefined'?{}:navigator;if((n.deviceMemory??99)<=4||(n.hardwareConcurrency??99)<=4)return 'low';
+ const gl=r.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),gpu=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';
+ return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Intel.*(HD|UHD|Iris)|Radeon (Vega|Graphics)|Mali|Adreno/i.test(gpu)?'low':'auto'};
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,70000);scene.add(cam);
 const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const SZ={world:3.2e6,mount:2.15e5,surf:3.1e5,sky:8.4e4,cars:7.8e5,'height.bin':1.3e6,'far.bin':1.74e5,'graph.bin':1.7e6,'overview.bin':2.5e5},got={};const part=(k,n,all)=>{if(all)SZ[k]=Math.max(all,n);got[k]=n;let a=0,b=0;for(const q in SZ){a+=Math.min(got[q]||0,SZ[q]);b+=SZ[q]}load(.03+.42*a/b)};
@@ -77,7 +84,7 @@ const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttl
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
 physics.focus(from.x,from.z);
-const app=ctx.app=createApp(ctx);bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
+const app=ctx.app=createApp(ctx);app.state.set.gfx=chooseGfx();bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
 // ---- the bike and the rider on the screen
@@ -265,10 +272,10 @@ function stream(dt){if(moving_>0)return;const p=player,t0=performance.now(),v=dt
  safe('source',()=>source.update(p.x,p.z));safe('stuff',()=>litter(p.x,p.z));safe('city',()=>{city.update(cam,at_,dt);city.signals(tr.sim.T)});if(land)safe('landmarks',()=>land.update(cam,dt));cityMs+=(performance.now()-t0-cityMs)*.05}
 let man_=q.has('shot');if(man_)document.body.classList.add('go');const cv=q.get('cam')?.split(',').map(Number);
 let qual=createQuality({max:Math.min(devicePixelRatio,PR)}),gfx='auto';
-// the menu's picture setting: low = lower ceiling, half-size shadow maps, no bloom; high = up to 1.5; both still give way when frames drop
-const GFX={low:{max:.9,min:.7,shadow:1024,bloom:false,shade:0},auto:{max:PR,min:.85,shadow:2048,bloom:true,shade:12},high:{max:1.5,min:1,shadow:2048,bloom:true,shade:20}};
-bus.on('ui:settings',e=>{const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;city.near_.few=e.gfx==='low';if(land)land.level=e.gfx==='low'?.6:e.gfx==='high'?1.5:1;
- const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()});
+// the menu's picture setting: phone = no shadows or post and a small ceiling; low = lower ceiling, half-size shadow maps, no bloom; high = up to 1.5; all give way when frames drop
+function applyGfx(e){const g=GFX[e?.gfx];if(!g||e.gfx===gfx)return;gfx=e.gfx;const max=Math.min(devicePixelRatio,g.max);qual=e.gfx==='phone'?createQuality({max,min:g.min,low:26,high:32}):createQuality({max,min:Math.min(g.min,max)});r.setPixelRatio(max);bloom.enabled=g.bloom;grade.shade=g.shade;city.near_.few=e.gfx==='low'||e.gfx==='phone';r.shadowMap.enabled=e.gfx==='phone'?false:!lite||q.has('shadow');if(land)land.level=e.gfx==='low'||e.gfx==='phone'?.6:e.gfx==='high'?1.5:1;
+ const s=sunShadow.s;if(s&&s.mapSize.x!==g.shadow){s.mapSize.set(g.shadow,g.shadow);s.map?.dispose();s.map=null;s.nearOnly=false}size()}
+bus.on('ui:settings',applyGfx);if(app.state.set.gfx!=='auto')applyGfx({gfx:app.state.set.gfx});
 setLook(q.has('look')?+q.get('look'):2);
 const G_={ctx,player,bench,/** 0 … 3, which look (light.js LOOK); also ?look= */look:setLook,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),draw:()=>draw(0),/** milliseconds of the graphics card with and without culling: await __g.gpu() */gpu:n=>watch.start(n),/** what cannot be seen is drawn too: cull(false), and back: cull(true). The same as ?cull=0 */cull:v=>{city.view.cull.on=v;city.trees.redo();return v},cost:0,info:deep=>deep?(o=>{console.table(table(o));return o})(census()):({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
 import {createPace} from './pace.js';
@@ -285,9 +292,9 @@ let rang=0;function frame(n){requestAnimationFrame(frame);if(bench){bench.beat(n
  if(ctx.garage.eye.on||ctx.garage.lamp.value.x)safe('garage',()=>ctx.garage.camera(Math.min(.05,real/1000)));
  if(cv){cam.position.set(cv[0],cv[1]+gy(cv[0],cv[2]),cv[2]);cam.rotation.set(cv[4]*Math.PI/180,-cv[3]*Math.PI/180,0,'YXZ')}
  cam.updateMatrixWorld(true);bench?.city();stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */if(bench)bench.draw(real,()=>draw(dt));else if(!pace||watch.busy)watch.run(()=>draw(dt));else{pace.draw(()=>draw(dt));pace.cost(performance.now()-t0)}}
-const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
+const draw=dt=>{wx[40]=(!lite||q.has('post'))&&gfx!=='phone'&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' or 'phone' */if(!wx[40])r.render(scene,cam);else comp.render(dt)};
 /* only the rider, the bicycle, the camera and the sun get new matrices at every picture. Cars, people, birds, rain and dust move all the same: by instances, buffers and uniforms, their meshes stand at zero. A mesh that moves by its own position needs moves() of still.js */settle(scene,false);for(const o of [world,flat,M,city.group,wxFx.group,fx.group])settle(o);
-await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);const n0=r.info.programs?.length||0;try{if(!lite)await warmScene()}finally{clearInterval(c)}console.info('[programs] city warm-up: '+n0+' -> '+(r.info.programs?.length||0))}
+await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);const n0=r.info.programs?.length||0;try{if(!lite&&gfx!=='phone')await warmScene()}finally{clearInterval(c)}console.info('[programs] city warm-up: '+n0+' -> '+(r.info.programs?.length||0))}
 function warmScene(){
  // The city (including hidden night effects) renders into a linear target, not the canvas.
  // Three selects programs synchronously; restore the target before waiting on the driver.
@@ -306,11 +313,11 @@ function warmScene(){
  }finally{scene.fog=fog;r.setRenderTarget(old)}
 }
 // first frame in parts: otherwise shadow programs, pipelines and textures all land in one long freeze
-{const parts=[];for(const c of scene.children)if(!c.isLight&&c.visible)(c===world?parts.push(...c.children.filter(o=>o.visible)):c.isMesh||c.isGroup)&&c!==world&&parts.push(c);for(const o of parts)o.visible=false;const tm=[];show(0);camera.update(1/60);cam.updateMatrixWorld(true);for(let i=0;i<parts.length;i++){const t0=performance.now();parts[i].visible=true;if(!lite)comp.render(0);tm.push(Math.round(performance.now()-t0));await tick(.9+.09*(i+1)/parts.length)}window.__warm=tm}
+{const parts=[];for(const c of scene.children)if(!c.isLight&&c.visible)(c===world?parts.push(...c.children.filter(o=>o.visible)):c.isMesh||c.isGroup)&&c!==world&&parts.push(c);for(const o of parts)o.visible=false;const tm=[];show(0);camera.update(1/60);cam.updateMatrixWorld(true);for(let i=0;i<parts.length;i++){const t0=performance.now();parts[i].visible=true;if(!lite&&gfx!=='phone')comp.render(0);tm.push(Math.round(performance.now()-t0));await tick(.9+.09*(i+1)/parts.length)}window.__warm=tm}
 camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1);
 const start=()=>{if(on)return;on=true;camera.reset();camera.update(1/60);document.body.classList.add('go');$('go')?.blur();safe('audio',()=>ctx.audio.start())};
 bus.on('ui:start',start);
 safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot')||bench)start();
 window.__g=G_;
-import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'?0:1});// the setting 'low' has no relief on the walls of houses
+import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'||e.gfx==='phone'?0:1});// the settings 'low' and 'phone' have no relief on the walls of houses

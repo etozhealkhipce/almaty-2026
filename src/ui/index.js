@@ -9,7 +9,7 @@ import {SKIES} from '../app.js';
 import {CREDITS} from '../credits.js';
 import {buildGarage} from './garage.js';
 const KEYS=[['W A S D','ехать и рулить'],['Shift','ехать стоя, быстрее'],['Пробел','коротко: подпрыгнуть, держать: тормоз'],['Q + W','вилли: ехать на заднем колесе, медленно подкручивая'],['Q','мэнуал: катиться на заднем колесе'],['Q + Пробел','баннихоп, выше обычного прыжка'],['A, D в прыжке','разворот на 180, из дуги баннихопом на 360'],['A, D задом','развернуться вперёд'],['M','карта и быстрый перенос'],['F','слезть и сесть'],['R','вернуться на велосипед, если упал или застрял'],['C','камера дальше или ближе'],['V','вид из глаз'],['H','звонок'],['G','посмотреть назад'],['Esc','меню']];
-const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
+const GFX=[['phone','Телефон'],['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 /** the language changes: the whole interface is built again, the menu stays open */
 export function createUI(ctx){const map=createMap(ctx);let ui=make(ctx,map);const {bus}=ctx;
  bus.on('app:note',e=>ui.say(t(e.text)));bus.on('toast',e=>ui.say(t(e.text)));bus.on('app:seen',e=>ui.say(nameOf(e.place),noteOf(e.place)));bus.on('key',e=>ui.key(e));let back=0;bus.on('drive:fakie',()=>{if(back++<3)ui.say(t('Катишься задом. A или D: развернуться'))});
@@ -59,7 +59,7 @@ function make(ctx,map){
   const acts=h('div','acts big',a);btn('main',acts,t('Ехать дальше'),()=>setOpen(''));btn('',acts,t('Открыть карту'),()=>setOpen('map'));if(ctx.garage)btn('',acts,t('Велосипед и форма'),()=>setOpen('garage'));
   range(a,'Время',0,1435,5,()=>Math.round(S.clock/5)*5%1440,v=>{S.clock=v},clock);
   seg(a,'Время идёт само',[[true,'Да'],[false,'Нет']],()=>S.flow,v=>{S.flow=v});seg(a,'Погода',SKIES,()=>S.sky,v=>app.sky(v));
-  seg(a,'Язык',LANGS,lang,v=>window.setLang(v));seg(a,'Графика',GFX,()=>S.set.gfx,v=>{S.set.gfx=v;bus.emit('ui:settings',{gfx:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
+  seg(a,'Язык',LANGS,lang,v=>window.setLang(v));seg(a,'Графика',GFX.filter(g=>g[0]!=='phone'||document.documentElement.classList.contains('is-phone')),()=>S.set.gfx,v=>{S.set.gfx=v;bus.emit('ui:settings',{gfx:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
   h('h3','',c,t('Управление'));const dl=h('dl','keys',c);for(const[k,w]of KEYS){h('dt','',dl,t(k));h('dd','',dl,t(w))}
   h('p','sum',c,say3(`Проехал ${dec(S.km)} км, нашёл мест: ${S.seen.length} из ${PLACES.length}`,`Жүрген жол: ${dec(S.km)} км, табылған орындар: ${S.seen.length}/${PLACES.length}`,`Ridden ${dec(S.km)} km, places found: ${S.seen.length} of ${PLACES.length}`));
   const d=h('details','',c);h('summary','',d,t('Авторы и источники'));const box=h('div','cred',d);h('p','',box,say3('Карта: участники OpenStreetMap (ODbL). Рельеф: Terrain Tiles. Текстуры и небо: ambientCG, Poly Haven (CC0). Шрифт Golos Text (OFL).','Карта: OpenStreetMap қатысушылары (ODbL). Рельеф: Terrain Tiles. Текстуралар мен аспан: ambientCG, Poly Haven (CC0). Golos Text қарпі (OFL).','Map: OpenStreetMap contributors (ODbL). Relief: Terrain Tiles. Textures and sky: ambientCG, Poly Haven (CC0). Typeface Golos Text (OFL).'));for(const q of CREDITS){const [what,changes]=say3([q.what,q.changes],q.kk,q.en),p=h('p','',box,`${what}: `);const l=h('a','',p,q.title);l.href=q.url;l.target='_blank';l.rel='noopener';p.append(`, ${q.by}, ${q.licence}. ${changes}`)}}
