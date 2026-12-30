@@ -577,3 +577,27 @@ export function cameraMast(q,{base=0,h=8.2,reach=4.4}={}){
  if(!q)return;const S=q.S,Y=base+h;q.rod(S.met,[0,0,base-.1],[0,0,Y+.35],.12,STEEL);q.rod(S.met,[0,-reach,Y],[0,reach,Y],.07,STEEL);
  for(const g of[-1,1])for(const v of[reach-.2,reach-1.5]){q.rod(S.met,[0,g*v,Y],[0,g*v,Y+.4],.03,STEEL);q.B(S.met,0,g*v,Y+.5,.62,.26,.3,[.33,.34,.34],true);q.B(S.met,g*.33,g*v,Y+.5,.04,.2,.24,DARK,true)}
 }
+
+// ---- parts met first on Tole bi beside lake Sayran
+/** a cast iron fence between two points of the world: turned posts with a cap, bars between two rails, a hanging arc in every bay. The solid is a field `fences` of kind 5 along the same line */
+export function castFence(kit,a,b,{h=1.15,step=2.5,color=[.2,.21,.22],cap=color,arc=true}={}){
+ const {S,X,Z,here,y,box,rod,bars}=kit,L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,d=L/n;
+ for(let i=0;i<=n;i++){const x=a[0]+tx*d*i,z=a[1]+tz*d*i;if(!here(x,z))continue;const Y=y(x,z),p=(u,v)=>[x-X+tx*u,Y+v,z-Z+tz*u];
+  box(S.met,...p(0,h/2),tx,tz,.11,h+.1,.11,color);box(S.met,...p(0,.12),tx,tz,.24,.3,.24,color);box(S.met,...p(0,h+.12),tx,tz,.2,.13,.2,cap,true);
+  if(i===n)continue;const e=y(x+tx*d,z+tz*d)-Y,r=(u,v)=>{const q=p(u,v);q[1]+=e*u/d;return q};
+  bars.quad(r(0,.2),r(d,.2),r(d,h-.06),r(0,h-.06),[-tz,0,tx],[0,0,d,0,d,1,0,1],color);for(const v of[.2,h-.08])rod(S.met,r(0,v),r(d,v),.03,color);
+  if(arc)for(let k=0;k<4;k++){const f=t=>r(d*(.08+.84*t),h-.1-.62*(1-(2*t-1)**2));rod(S.met,f(k/4),f((k+1)/4),.035,color)}}
+}
+/** three stakes with laths round the trunk of a young tree; the tree itself is a line of `trees` */
+export function treeStakes(q,{r=.42,h=1.25,wood=C('#9a6236')}={}){
+ if(!q)return;const P=[0,1,2].map(k=>[Math.cos(k*2.094+.5)*r,Math.sin(k*2.094+.5)*r]);
+ P.forEach((p,k)=>{const n=P[(k+1)%3];q.rod(q.S.trim,[...p,-.1],[...p,h],.045,wood);q.rod(q.S.trim,[...p,h-.06],[...n,h-.06],.04,wood)});
+}
+/** the front of a modern tower on an opera-kit wall: round-looking bays of glass from foot to roof and columns of balconies. bays [middle, width], balconies [middle, width], from = storey where they begin, lv and h as in the look of the house (give it balconies:false) */
+export function towerFront(kit,W,{lv,h,from=1,bays=[],balconies=[],glass=[.06,.17,.33],band=[.5,.47,.4],tone=[.5,.46,.38]}){
+ if(!W)return;const {S}=kit,f=(h-1)/lv,at0=W.at(0,0,0),e={A:[at0[0],at0[2]],t:[W.nz,-W.nx],N:[W.nx,W.nz]},foot=.7+from*f;
+ for(const[u,w]of bays){W.B(S.gl,u,(foot+h-.6)/2,.45,w*.62,h-.6-foot,.9,glass);for(const g of[-1,1])W.B(S.gl,u+g*w*.4,(foot+h-.6)/2,.25,w*.2,h-.6-foot,.5,glass.map(v=>v*.8));
+  for(let k=from;k<=lv;k++){const y=.7+k*f-.1;W.B(S.trim,u,y,.48,w*.66,.2,.96,band);for(const g of[-1,1])W.B(S.trim,u+g*w*.42,y,.29,w*.2,.2,.58,band)}}
+ balconies.forEach(([u,w],i)=>{for(let k=from;k<lv;k++){const y=W.at(u,.7+k*f-.15,0)[1],r=kit.hash(at0[0]+kit.X+u*3+k*7,at0[2]+kit.Z+i*5+k,61),s=kit.hash(at0[0]+kit.X+u+k*3,at0[2]+kit.Z-k*5,62),c=tone.map(v=>v*(.92+.14*s));
+  r<.62?bit(S.bits,e,u,y,w,f-.12,1.15,c,BIT.glazed,s,3):bit(S.bits,e,u,y,w,1.12,1.15,c,BIT.open,s)}});
+}

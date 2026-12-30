@@ -3,10 +3,11 @@ import {bare} from './republic-parts.js';
 import * as T20 from './tole-bi-20.js';
 import * as T21 from './tole-bi-21.js';
 import * as T22 from './tole-bi-22.js';
+import * as T23 from './tole-bi-23.js';
 import * as T26 from './tole-bi-26.js';
 /** pieces of streets */
-const PIECES=[T20,T21,T22,T26],more=k=>PIECES.flatMap(p=>p[k]||[]);
+const PIECES=[T20,T21,T22,T23,T26],more=k=>PIECES.flatMap(p=>p[k]||[]);
 export const houses=more('houses'),build=more('build'),fronts=more('fronts'),wide=more('wide'),lawn=more('lawn'),inlay=more('inlay'),clear=more('clear'),things=more('things'),lamps=more('lamps'),
  fences=more('fences'),trees=more('trees'),cars=more('cars'),boards=more('boards'),masts=more('masts'),marks=more('marks'),median=more('median'),moveStops=more('moveStops'),wires=more('wires');
 /** Keep air conditioners off the curtain glass. */
-export function draw(kit){T20.draw(kit);const g0=kit.S.gl.q.n;T21.draw(kit);T22.draw(kit);T26.draw(kit);bare(kit,g0)}
+export function draw(kit){T20.draw(kit);const g0=kit.S.gl.q.n;T21.draw(kit);T22.draw(kit);T23.draw(kit);T26.draw(kit);bare(kit,g0)}
