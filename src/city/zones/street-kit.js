@@ -317,3 +317,17 @@ export function stoneRail(q,l,{stone=C('#4c4a47'),foot=.55,h=1.9}={}){
  q.B(S.trim,0,0,foot+.03,l,.08,.5,stone.map(v=>v*1.25));for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2,.07,h-foot+.1,.07,black,false);
  for(const y of[foot+.16,h-.12])q.rod(S.met,[-l/2,0,y],[l/2,0,y],.02,black);for(let u=-l/2+.14;u<l/2;u+=.15)q.rod(S.met,[u,0,foot+.06],[u,0,h],.011,black);
 }
+// ---- parts met first on Tole bi west of Yassaui
+/** the round sign that forbids stopping, red ring and cross on blue, with the yellow plate of the tow truck below. Seen from u*g */
+export function noStopSign(q,{h=2.7,g=-1,plate=true}={}){
+ if(!q)return;const S=q.S,red=C('#b3201f'),disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=e=>[g*o,-Math.cos(e*Math.PI/6)*r*g,h+Math.sin(e*Math.PI/6)*r],P=[[g*o,0,h],p(k),p(k+1),p(k+1)];q.Q(S.met,P,[g,0],c);if(o<.05)q.Q(S.met,P.map(([,v,y])=>[g*.03,v,y]),[-g,0],STEEL)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+.36],.035,STEEL);q.post(0,0,.09);disc(.35,red,.045);disc(.28,C('#1553a8'),.055);
+ for(const s of[-1,1]){const a=.2,t=.035;q.Q(S.met,[[g*.065,-a-t,h-s*(a-t)],[g*.065,-a+t,h-s*(a+t)],[g*.065,a+t,h+s*(a-t)],[g*.065,a-t,h+s*(a+t)]],[g,0],red)}
+ if(plate){q.B(S.met,g*.03,0,h-.55,.04,.3,.66,C('#e0a81c'),true);q.B(S.met,g*.055,.06,h-.57,.02,.08,.36,DARK,true);q.B(S.met,g*.055,-.16,h-.53,.02,.14,.12,DARK,true)}
+}
+/** a low frame of bent pipe, yellow with black bands, that keeps cars off a walk: l wide across the way u */
+export function barFrame(q,l=2.2,h=.95){
+ if(!q)return;const S=q.S,Y=C('#d9a51c'),K=[.025,.026,.028],n=Math.round(l/.35);
+ for(const s of[-1,1]){for(const[a,b,c]of[[-.2,.35,Y],[.35,.6,K],[.6,h,Y]])q.rod(S.met,[0,s*l/2,a],[0,s*l/2,b],.045,c);q.post(0,s*l/2,.1)}
+ for(let i=0;i<n;i++)q.rod(S.met,[0,-l/2+l*i/n,h],[0,-l/2+l*(i+1)/n,h],.045,i%2?K:Y);
+}
