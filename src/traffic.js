@@ -116,6 +116,8 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
  /** the picture was cut: he was set down elsewhere or the clock was moved. The street is laid out anew in one go, as at the start, near him too; what already drives here stays */
  function relay(){look(centre);scan=1;let live=0;for(const c of cars){if(!c.live||!c.P||c.ctl)continue;const d=Math.hypot(c.x-centre.x,c.z-centre.z);if(d>RING.car[1]||d<CLEAR||live>=want)drop(c);else live++}
   if(rush>.3)live+=queues(want*.5-live);
+  const close=big>.3?Math.round(want*.45):0;/* on a big street at rush hour put almost half of them where he can see the stream */
+  for(const c of cars){if(live>=close)break;if(!c.live&&spawn(c,centre,CLEAR+(BUS[c.ty]?5:0),170,1,40))live++}
   for(const c of cars){if(live>=want)break;if(!c.live&&spawn(c,centre,CLEAR+(BUS[c.ty]?5:0),RING.car[1],1,40))live++}}
  /** a slot for somebody who needs a car here: a free one, else the farthest car, if nobody can see it go */
  const slot=(ty=-1)=>{let b=null,bd=85;for(let i=0;i<count;i++){const c=cars[i];if(ty>=0?c.ty!==ty:c.ty>2)continue;if(!c.live)return c;const d=Math.hypot(c.x-centre.x,c.z-centre.z);if(d>bd&&!c.ctl&&!c.hold){bd=d;b=c}}return b};
