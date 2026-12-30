@@ -77,7 +77,8 @@ export const trees=TREES.map(([a,c,...o])=>[...at(a,c),...o]);
 /** no railings on any picture, neither between the two ways nor along the park */
 export const noRails=[[-4962,776,-4786,902]];
 export const noTrees=[[-5094,792,-4676,882]];
-export const boards=[[...at(1145.6,-9.8),EAST+.6,7,1],[...at(1121.8,26),WEST+.6,4,1]];
+export const boards=[[...at(1145.6,-9.8),EAST+.6,7,1],[...at(1121.8,26),WEST+.6,4,1],[...at(1318.6,25.4),WEST+.6,0,1],[...at(1388.4,-10.8),EAST+.6,3,1]];
+export const wires=[{P:[...at(1026,8),...at(1429,8)],w:11.4}];
 export const things=[bin(at(1330.6,26.4),SOUTH),bin(at(1147.2,-8.4),NORTH),[...at(1224.4,7.4),EAST,'cabinet'],[...at(1204.6,26.6),SOUTH,'cabinet'],bin(at(1184.4,-12.4),NORTH)];
 /** cars in the two bays and before 202A, with places free */
 export const cars=[];{const bay=(a0,a1,c,step,k)=>{for(let a=a0,i=0;a<=a1;a+=step,i++){const q=rnd(i,k);if(q<.24)continue;const w=(q-.5)*.06;cars.push([...at(a+(q-.5)*.7,c+(q-.5)*.3),-U[0]-U[1]*w,-U[1]+U[0]*w])}};bay(1037.4,1100,-7.2,6.3,2);bay(1315,1334,-6.05,6.2,4);
