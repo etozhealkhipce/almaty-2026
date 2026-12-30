@@ -119,7 +119,19 @@ export function buildGround(T,hg,X,Z,ras=null){
  const dips=(T.strips||[]).filter(s=>s.open),yr=(x,z,ux,uz)=>{for(const s of dips){const P=s.P,h=s.w/2;for(let i=0;i+5<P.length;i+=3){const dx=P[i+3]-P[i],dz=P[i+4]-P[i+1],L=Math.hypot(dx,dz)||1,a=((x-P[i])*dx+(z-P[i+1])*dz)/L,b=((z-P[i+1])*dx-(x-P[i])*dz)/L;if(a<-.05||a>L+.05||Math.abs(b)>h||s.kind===3&&Math.abs(ux*dx+uz*dz)/L<.8)continue;const w=a/L,k=i/3;return P[i+2]+(P[i+5]-P[i+2])*w+b*(s.T[k]+(s.T[k+1]-s.T[k])*w)+.02}}return y(x,z)};
  /* yel: 1 the yellow of the crossings, -1 the green of the cycle lanes, told to the material by a leaning normal */const mark=(x,z,ux,uz,l,w,yel=0,up=0)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,q=[[x-a+c,z-b+d],[x-a-c,z-b-d],[x+a-c,z+b-d],[x+a+c,z+b+d]].map(p=>paint.vert(p[0],(dips.length?yr(p[0],p[1],ux,uz):y(p[0],p[1]))+.012+up,p[1],yel*.6,yel?.8:1,0));paint.tri(q[0],q[2],q[1]);paint.tri(q[0],q[3],q[2])};
  /* dark on the asphalt: a patch or a seam of tar (kind 2), the track of wheels, darkest along its middle (kind 3); v 0…1 how dark */const dark=(x,z,ux,uz,l,w,soft,v)=>{const p=(a,b,s)=>{const i=x+ux*a-uz*b,j=z+uz*a+ux*b;return paint.vert(i,(dips.length?yr(i,j,ux,uz):y(i,j))+.012,j,-1,0,s)},row=b=>[p(-l/2,b*w/2,b&&soft?0:v),p(l/2,b*w/2,b&&soft?0:v)],R=soft?[row(-1),row(0),row(1)]:[row(-1),row(1)];for(let i=0;i+1<R.length;i++){paint.tri(R[i][0],R[i+1][1],R[i][1]);paint.tri(R[i][0],R[i+1][0],R[i+1][1])}};
- for(const m of T.marks||[])m[6]>1?dark(...m.slice(0,6),m[6]===3,m[7]??.5):mark(...m);// painted by a zone
+ // A repair is one continuous surface: share the jagged rim between the infill and the tar, fade its outer lip into the road.
+ const repair=(x,z,ux,uz,l,w,kind,v=.4)=>{
+  const point=(a,b,s)=>{const i=x+ux*a-uz*b,j=z+uz*a+ux*b;return paint.vert(i,(dips.length?yr(i,j,ux,uz):y(i,j))+.012,j,-1,0,s)},mid=point(0,0,v*.76),rim=[];
+  for(const g of[-1,1])for(const side of[0,1]){
+   const n=Math.max(2,Math.ceil((side?w:l)/1.6));
+   for(let k=0;k<n;k++){
+    const t=1-2*k/n,d=.06*Math.sin(x*7+z+rim.length*13.7),a=g*(side?-1:t),b=g*(side?t:1);
+    rim.push([[-.09,v*.76],[0,.69],[.085,0]].map(([r,s])=>point(a*(l/2+d+r),b*(w/2+d+r),s)));
+   }
+  }
+  rim.forEach((p,i)=>{const q=rim[(i+1)%rim.length];paint.tri(mid,q[0],p[0]);for(let k=0;k<2;k++){paint.tri(p[k],q[k],q[k+1]);paint.tri(p[k],q[k+1],p[k+1])}});
+ };
+ for(const m of T.marks||[])m[6]===4?repair(...m):m[6]>1?dark(...m.slice(0,6),m[6]===3,m[7]??.5):mark(...m);// painted by a zone
  const nearJ=(x,z,m)=>{for(const j of T.junctions)if((j[0]-x)**2+(j[1]-z)**2<(j[2]+m)**2)return true;return false};
  // the streets in the areas of the zones as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
  const street=(s,lanes,one,cx,cz,ux,uz,run,skip)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
