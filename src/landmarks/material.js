@@ -1,11 +1,11 @@
 // How the landmarks are lit: one MeshStandardMaterial for every solid surface (sixteen CC0 surfaces of ambientcg.com in two texture arrays, chosen by the
 // corner), glass with rooms behind it, bronze, water and lamps by the `kind` in the same draw call; and a transparent one for the spray of fountains.
-import * as THREE from 'three';import {NOISE,CRACK,LAWN,tex} from '../util.js';import {print} from '../print.js';import {uT,sprayMaterial} from './spray.js';
-const S=512,N=16;
+import * as THREE from 'three';import {NOISE,CRACK,LAWN,tex} from '../util.js';import {print} from '../print.js';import {uT,sprayMaterial} from './spray.js';import {small,turn,once} from '../small.js';
+const S0=512,N=16;
 /** two arrays of 16 layers; grey until the pictures have come */
-function arrays(base){const mk=(fill,srgb)=>{const d=new Uint8Array(4*4*N*4);for(let i=0;i<d.length;i++)d[i]=fill[i%4];const t=new THREE.DataArrayTexture(d,4,4,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.generateMipmaps=true;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
- const c=mk([188,188,188,255],true),n=mk([128,128,190,255],false),ready=Promise.all([[c,'surf-c.webp'],[n,'surf-n.webp']].map(async([t,f])=>{const b=await(await fetch(print(base+f))).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),cv=new OffscreenCanvas(S,S),g=cv.getContext('2d',{willReadFrequently:true}),a=new Uint8Array(S*S*4*N);
-  for(let i=0;i<N;i++){g.drawImage(im,0,-i*S);a.set(g.getImageData(0,0,S,S).data,i*S*S*4);await new Promise(r=>setTimeout(r))}im.close();t.dispose();t.image={data:a,width:S,height:S,depth:N};t.needsUpdate=true})).catch(e=>console.error('landmarks: surfaces',e));return{c,n,ready}}
+function arrays(base){const S=small.on?small.sheet:S0,mk=(fill,srgb)=>{const d=new Uint8Array(4*4*N*4);for(let i=0;i<d.length;i++)d[i]=fill[i%4];const t=new THREE.DataArrayTexture(d,4,4,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.generateMipmaps=true;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+ const c=mk([188,188,188,255],true),n=mk([128,128,190,255],false),ready=Promise.all([[c,'surf-c.webp'],[n,'surf-n.webp']].map(([t,f])=>turn(async()=>{const b=await(await fetch(print(base+f))).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),cv=new OffscreenCanvas(S,S),g=cv.getContext('2d',{willReadFrequently:true}),a=new Uint8Array(S*S*4*N);
+  for(let i=0;i<N;i++){g.drawImage(im,0,i*S0,S0,S0,0,0,S,S);a.set(g.getImageData(0,0,S,S).data,i*S*S*4);await new Promise(r=>setTimeout(r))}im.close();t.dispose();t.image={data:a,width:S,height:S,depth:N};t.needsUpdate=true;once(t)}))).catch(e=>console.error('landmarks: surfaces',e));return{c,n,ready}}
 // metres covered by one picture of each layer
 const SIZE=[3.2,3,2.05,3,3.2,2.2,1.4,2.4,3,1.1,3,1.9,1.9,2.6,2,2.6];
 const JOINT=`/* share of joints (width j, one every p metres) under a pixel w metres wide: exact, so nothing flickers and nothing ends at a distance */float jcomb(float x,float p,float j,float w){w=max(w,.002);float a=x+j*.5-w*.5,b=a+w,A=floor(a/p),B=floor(b/p);return clamp(((B-A)*j+min(b-B*p,j)-min(a-A*p,j))/w,0.,1.);}

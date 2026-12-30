@@ -2,7 +2,7 @@
 // its README). Loaded after the start and only when somebody is near; until then, far away and when a file is missing the model out of code (cathedral.js) stands there.
 //   mid.bin   middle level of all parts, gold, panes, openwork and lamps in full as one mesh (trim); near.bin   full detail of the walls, drawn part by part within a few metres
 //   sheets-c, sheets-n   five surfaces; house   occlusion, dirt and tone of every wall: format and material of the baked houses (landmarks/baked.js); lace   openwork
-import * as THREE from 'three';
+import {small} from './small.js';import * as THREE from 'three';
 import {print} from './print.js';
 import {createBaked} from './landmarks/baked.js';
 const BASE='./models/cathedral/',TILE=[1.6,2.4,3.2,1,1.6],SHOW=230,LOAD=290,SEAM=22,MOST=150000,lin=v=>v<.04045?v/12.92:((v+.055)/1.055)**2.4;
@@ -32,7 +32,7 @@ function geometry(g,H,plain){const V=g.verts,p=new Int16Array(V*4),n=new Int8Arr
 function both(a,b){const G=new THREE.BufferGeometry(),n=a.attributes.position.count;for(const k in a.attributes){const p=a.attributes[k],q=b.attributes[k],t=new p.array.constructor(p.array.length+q.array.length);t.set(p.array);t.set(q.array,p.array.length);G.setAttribute(k,new THREE.BufferAttribute(t,p.itemSize,p.normalized))}
  const i=a.index.array,j=b.index.array,t=new Uint32Array(i.length+j.length);t.set(i);for(let k=0;k<j.length;k++)t[i.length+k]=j[k]+n;G.setIndex(new THREE.BufferAttribute(t,1));G.boundingSphere=a.boundingSphere.clone().union(b.boundingSphere);G.boundingBox=a.boundingBox.clone().union(b.boundingBox);G.userData={mid:[0,i.length],near:[i.length,j.length]};return G}
 /** old: group of the model out of code; mats: its gold and glass */
-export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked(BASE),st={state:0,near:0};top.matrixAutoUpdate=false;top.visible=false;top.name='cathedral-near';let H=null,parts=[],first=0;const eye=new THREE.Vector3(),inv=new THREE.Matrix4();
+export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked(BASE),st={state:small.on?-1:0/* 100 MB: not on a phone */,near:0};top.matrixAutoUpdate=false;top.visible=false;top.name='cathedral-near';let H=null,parts=[],first=0;const eye=new THREE.Vector3(),inv=new THREE.Matrix4();
  // the ground of the centre is one sheared plane; walls stand upright in it, on the height of the west plinth
  const stand=()=>{const e=(old.parent?old.parent.matrixWorld:new THREE.Matrix4()).elements,sx=e[1],sz=e[9];old.updateMatrix();const local=old.matrix.clone(),un=new THREE.Matrix4().set(1,0,0,0,-sx,1,-sz,.031,0,0,1,0,0,0,0,1);top.matrix.copy(local.clone().invert().multiply(un).multiply(local)).multiply(new THREE.Matrix4().makeScale(H.q,H.q,H.q));top.matrixWorldNeedsUpdate=true;top.updateMatrixWorld(true);inv.copy(top.matrixWorld).invert()};
  const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;top.add(m);return m};
@@ -54,7 +54,7 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
  }
  // Compile the actual materials without requesting the detailed model or its textures.
  st.warm=(group,{x,z},sample)=>{
-  if(Math.hypot(x+4,z-1.5)>=LOAD)return;
+  if(st.state<0||Math.hypot(x+4,z-1.5)>=LOAD)return;
   group.add(new THREE.Mesh(sample,kit.mat),new THREE.Mesh(sample,trim));
   // WebGLShadowMap uses a fixed cutoff for alpha-to-coverage.
   return new THREE.Mesh(sample,new THREE.MeshDepthMaterial({map:t,side:trim.side,alphaTest:.5}));

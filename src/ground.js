@@ -1,11 +1,11 @@
 import {PAVING} from './city/zones/index.js';
 import {dipped,centreBar,centreBars} from './city/centre-cuts.js';
-import {barMaterial,BAR,GARDEN} from './kerb.js';import {centreSeams} from './edges-centre.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';
+import {barMaterial,BAR,GARDEN} from './kerb.js';import {centreSeams} from './edges-centre.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';import {small,once} from './small.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
 function noiseTile(){const S=1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
  for(let y=0,o=0;y<S;y++)for(let x=0;x<S;x++){let s=0,g=0;for(let k=0;k<4;k++){const l=L[k],v=smp(l,x/S*l.n,y/S*l.n);if(!k)g=v;s+=v*W[k]}d[o++]=h(s);d[o++]=h(g)}
- const t=new THREE.DataTexture(d,S,S,THREE.RGFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
+ const t=new THREE.DataTexture(d,S,S,THREE.RGFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return once(t)}
 /** the noise picture of the ground, for whoever has to match it */
 /** the scanned leaves strewn over a tile of 2 m, and the threshold of each: also for the edges (edges-view.js) */
 export const GROUND_LEAF={value:null},GROUND_LEAFM={value:null};
@@ -49,7 +49,7 @@ async function bakeLitter(tc,tm){const load=u=>new Promise((ok,no)=>{const i=new
   for(const ox of[-S,0,S])for(const oy of[-S,0,S]){if(x+ox<-70||x+ox>S+70||y+oy<-70||y+oy>S+70)continue;for(const[g,p]of[[gc,im],[gm,sil[q]]]){g.save();g.translate(x+ox,y+oy);g.rotate(a);g.scale(k*sq,k);if(g===gc){g.shadowColor='rgba(20,14,6,.55)';g.shadowBlur=3;g.shadowOffsetX=2;g.shadowOffsetY=2}g.drawImage(p,-im.width/2,-im.height/2);g.restore()}}}
  tc.image=vc;tm.image=vm;tc.needsUpdate=tm.needsUpdate=true}
 // density map over the whole area, 2 px per metre: R leaves, G bare soil, B raised ground (road = 0)
-function densityMap(W){const{x0,x1,z0,z1}=W.bounds,m=W.margin||60,k=1.5,w=(x1-x0+2*m)*k,h=(z1-z0+2*m)*k,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');const X=x=>(x-x0+m)*k,Z=z=>(z-z0+m)*k;g.fillStyle='rgb(18,0,255)';g.fillRect(0,0,w,h);
+function densityMap(W){const{x0,x1,z0,z1}=W.bounds,m=W.margin||60,k=1.5*small.leaf,w=(x1-x0+2*m)*k,h=(z1-z0+2*m)*k,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');const X=x=>(x-x0+m)*k,Z=z=>(z-z0+m)*k;g.fillStyle='rgb(18,0,255)';g.fillRect(0,0,w,h);
  g.globalCompositeOperation='lighter';const blob=(r,g0)=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),e=q.createRadialGradient(32,32,0,32,32,32);e.addColorStop(0,`rgba(${r},${g0},0,1)`);e.addColorStop(.45,`rgba(${r*.6|0},${g0*.25|0},0,1)`);e.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=e;q.fillRect(0,0,64,64);return c};const B=[blob(92,120),blob(70,110),blob(16,150),blob(8,170)];
  for(const t of W.trees){const r=(t[3]===0?t[2]*.5:t[2]*.24)*k;g.drawImage(B[t[3]],X(t[0]+.8)-r,Z(t[1]-.6)-r,2*r,2*r)}
  const path=rs=>{g.beginPath();for(const r of rs){for(let i=0;i<r.length;i+=2)g[i?'lineTo':'moveTo'](X(r[i]),Z(r[i+1]));g.closePath()}};
@@ -147,13 +147,13 @@ export function createGround(W,leaves=5200){shrubs.length=0;(W.shrubs||[]).forEa
  for(const r of W.roadEdge)strip(r,0,.165,.17);for(const r of W.arykEdge)strip(r,-.42,.17,-.13);for(const r of W.square?.kerbs||[])strip(r,0,.165,.17,W.square.up);/* src/square/ground.js */
  if(W.at)for(const r of centreSeams(W,W.at).kerb)strip(r,GARDEN.foot,GARDEN.top,GARDEN.w);
  const mk=new Geo();centreBars(W,e,mk);
- const em=new THREE.Mesh(e.build(),conc);em.receiveShadow=true;G.add(em);
+ const em=new THREE.Mesh(e.build(),conc);e.empty();em.receiveShadow=true;G.add(em);
  // markings
  const paint=new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,transparent:true,depthWrite:false,forceSinglePass:true/* flat */});
  const Q=(x,z,ux,uz,l,w)=>{const a=ux*l/2,b=uz*l/2,c=-uz*w/2,d=ux*w/2,y=.012;mk.quad([x-a+c,y,z-b+d],[x+a+c,y,z+b+d],[x+a-c,y,z+b-d],[x-a-c,y,z-b-d],[0,1,0],[x-a+c,z-b+d,x+a+c,z+b+d,x+a-c,z+b-d,x-a-c,z-b-d])};
  for(let i=0;i<W.marks.length;i+=4)Q(W.marks[i],W.marks[i+1],W.marks[i+2],W.marks[i+3],1.02,.13);
  for(const[x,z,ux,uz,w]of W.zebra)for(let o=-w/2+.5;o<w/2-.2;o+=1)Q(x-uz*o,z+ux*o,ux,uz,4,.5);
  paint.customProgramCacheKey=()=>'paint';paint.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vG;').replace('#include <beginnormal_vertex>','vYe=step(.3,normal.x)-step(.3,-normal.x)+step(.9,normal.x);vTa=vec2(step(.9,-normal.x),normal.z);vDir=normal.yz;/* of a tactile strip: its direction */vec3 objectNormal=vec3(0.,1.,0.);').replace('varying vec2 vG;','varying vec2 vG;varying float vYe;varying vec2 vTa,vDir;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=position.xz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vG;varying float vYe;varying vec2 vTa,vDir;'+NOISE).replace('#include <map_fragment>','{float gr=vn(vG*31.)*.5+vn(vG*67.)*.5;if(vTa.x>.5){/* a patch, a tarred seam, the track of wheels: the road shows through, vTa.y says how little */diffuseColor.rgb=vec3(.036,.035,.034)*(.8+.4*gr);diffuseColor.a*=vTa.y*(.72+.5*fbm(vG*1.7));}else{diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.62,.38,.05),max(vYe,0.)),vec3(.05,.19,.1),max(-vYe,0.))*(.72+.36*gr);if(vYe>1.5){vec2 di=normalize(vDir),al=vec2(dot(vG,di),dot(vG,vec2(-di.y,di.x))),p=fract(al*20.)-.5;float r=length(p);/* concrete tiles of 40 cm, walked a little grey, but whole */float wo=smoothstep(.25,.75,fbm(vG*1.7)+.25*(gr-.5));diffuseColor.rgb=mix(vec3(.50,.33,.06),vec3(.41,.30,.12),wo*.6)*(1.-.35*smoothstep(.484,.492,abs(fract(al.x*2.5)-.5))*(1.-smoothstep(.004,.02,length(fwidth(vG)))))*(.8+.3*gr+1.6*(.16-p.y)*(1.-smoothstep(.20,.29,r))*(1.-smoothstep(.01,.04,length(fwidth(vG))))); }else diffuseColor.a*=.93*smoothstep(.2,.5,fbm(vG*2.3)+.25*vn(vG*.2)+.22*(gr-.5));}}')};
- const mm=new THREE.Mesh(mk.build(),paint);mm.material.side=2;mm.receiveShadow=true;G.add(mm);
+ const mm=new THREE.Mesh(mk.build(),paint);mk.empty();mm.material.side=2;mm.receiveShadow=true;G.add(mm);
  for(const m of[...G.children])if(m.isMesh&&m.geometry.index&&m.geometry.index.count>9000&&!m.geometry.isInstancedBufferGeometry){G.remove(m);G.add(tiles(m))}
  return G}
