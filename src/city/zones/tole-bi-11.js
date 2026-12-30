@@ -4,6 +4,7 @@
 // Widened: the map gives the carriageway east of Kozhamkulov 14.5 m, the photographs show three lanes to the east there. To the north the kerb stays, a footway and a bus stop of the map lie right behind it.
 // On no picture: the east and south side of the tower, the yard behind the yellow wall, the private houses behind their fences. No lettering, no emblems; the steel figures of the little square are left out.
 import {S as SHELL} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,PANE,tools} from './republic-parts.js';import {frame,rect,vol,pen} from './tall-kit.js';
+import {streetObjects,gatePost,raisedBoom,gateway,sign} from './street-kit.js';
 const A=[-2793,642],U=[-.99595,.08995],N=[-.08995,-.99595];
 export const at=(t,c)=>r2([A[0]+U[0]*t+N[0]*c,A[1]+U[1]*t+N[1]*c]);
 const strip=(t0,t1,c0,c1)=>[at(t0,c0),at(t1,c0),at(t1,c1),at(t0,c1)],line=(...P)=>P.map(p=>at(...p)),steps=(a,b,d)=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+(b-a)*i/Math.round((b-a)/d));
@@ -66,11 +67,8 @@ export const marks=[...steps(25,121,8).slice(1).map(t=>paint([t-8,-5.75],[t,-5.7
 
 // ---------------------------------------------------------------- the picture
 const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#1f4f86'),ROYAL=C('#1c3a86'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
-export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,ring,wall,drum,arch}=tools(kit);
- /** a thing by its own frame: u along the street to the west, v to the north, h over the ground at its middle; yaw turns it, in degrees */
- const thing=(t,c,yaw=0)=>{const[x,z]=at(t,c);if(!here(x,z))return null;const a=yaw*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),d=[U[0]*ca+N[0]*sa,U[1]*ca+N[1]*sa],n=[N[0]*ca-U[0]*sa,N[1]*ca-U[1]*sa],Y=y(x,z),p=(u,v,h)=>[x-X+d[0]*u+n[0]*v,Y+h,z-Z+d[1]*u+n[1]*v],dir=(u,v,h=0)=>[d[0]*u+n[0]*v,h,d[1]*u+n[1]*v];
-  return{p,dir,B:(m,u,v,h,l,hh,w,col,bottom=h>.6)=>{const q=p(u,v,h);box(m,q[0],q[1],q[2],d[0],d[1],l,hh,w,col,bottom)},Q:(m,P,k,col)=>quad(m,...P.map(q=>p(...q)),dir(...k),col),rod:(m,a,b,r,col)=>rod(m,p(...a),p(...b),r,col),
-   post:(u,v,r)=>{const q=p(u,v,0);(T.posts??=[]).push({x:q[0],z:q[2],r,k:'post'})}}};
+export function draw(kit){const{S,X,Z,T,here,y,rod,bars}=kit,{house,ring,wall,drum,arch}=tools(kit);
+ const thing=streetObjects(kit,at,U);
  /** panels of cream metal laid in rows, a dark joint between them */
  const clad=(q,u,v,h0,h1,l,w)=>{const n=Math.max(1,Math.round((h1-h0)/.34)),d=(h1-h0)/n;q.B(S.trim,u,v,(h0+h1)/2,l-.06,h1-h0-.02,w-.06,SEAM);for(let i=0;i<n;i++)q.B(S.trim,u,v,h0+(i+.5)*d,l,d-.035,w,CREAM)};
  // ---- the underpass at Muratbaev: a flower shop, a leaning portal of cream panels, a roof over the stairs with walls of red granite
@@ -82,8 +80,8 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,rin
    q.Q(S.met,[[1.6,1.9,.03],[7.2,1.9,.03],[7.2,-1.9,.03],[1.6,-1.9,.03]],[0,0,1],NIGHT);for(let k=0;k<4;k++)q.B(S.trim,7.1-k*.34,0,.045+k*.004,.3,.03,3.7,CONCRETE,false);q.rod(S.met,[7.7,0,.95],[1.8,0,.4],.03,STEEL)}}
  // ---- pillars of red granite and black bars along the yard of the tower, the pillars of its gate, a lifted boom
  for(let t=36;t<54;t+=3.5){const q=thing(t,-19);if(!q)continue;q.B(S.trim,0,0,.85,.5,1.7,.5,GRANITE);q.B(S.trim,0,0,1.75,.62,.1,.62,GRANITE);if(t<53){q.B(S.trim,1.75,0,.2,3.1,.4,.3,GRANITE);const h=.42,k=1.45;bars.quad(q.p(.25,0,h),q.p(3.25,0,h),q.p(3.25,0,k),q.p(.25,0,k),q.dir(0,1),[0,0,3,0,3,1,0,1],DARK);q.rod(S.met,[.25,0,k],[3.25,0,k],.025,DARK)}}
- for(const t of[54.6,60.4,67.4]){const q=thing(t,-18.4);if(q){q.B(S.trim,0,0,1.05,.6,2.1,.6,GRANITE);q.B(S.trim,0,0,2.16,.72,.12,.72,GRANITE);q.post(0,0,.4)}}
- {const q=thing(60.2,-16.8);if(q){q.B(S.met,0,0,.55,.3,1.1,.3,ORANGE);for(let k=0;k<5;k++)q.rod(S.met,[-.1-k*.24,0,1+k*.85],[-.34-k*.24,0,1.85+k*.85],.045,k%2?RED:WHITE);q.post(0,0,.25)}}
+ for(const t of[54.6,60.4,67.4])gatePost(thing(t,-18.4),GRANITE);
+ raisedBoom(thing(60.2,-16.8),ORANGE,RED);
  // ---- the yellow wall: panels of plaster between dark posts, along the street and round the corner of Kozhamkulov
  for(const[a,b]of[[[68.6,-18.6],[126.4,-18.6]],[[126.4,-18.6],[126.4,-58]]]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(L/4.1),d=L/n,side=a[0]===b[0];for(let i=0;i<n;i++){const t=a[0]+(b[0]-a[0])*(i+.5)/n,c=a[1]+(b[1]-a[1])*(i+.5)/n,q=thing(t,c,side?-90:0);if(!q)continue;q.B(S.trim,0,0,1.2,d-.4,2.9,.14,YELLOW,false);q.B(S.trim,0,0,-.05,d,.7,.24,C('#8d8470'),false);q.B(S.met,0,0,2.68,d-.4,.07,.22,UMBER);q.B(S.met,-d/2,0,1.25,.46,3.1,.24,UMBER,false)}}
  // ---- the green fence of the northern pavement: low bays of rods with a lozenge
@@ -101,7 +99,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,rin
  // ---- yellow boards of warning on two legs: a red triangle over a white field
  for(const[t,c,g]of[[43.4,12.6,-1],[102.5,12.4,-1],[155.6,-13.2,1]]){const q=thing(t,c);if(!q)continue;for(const v of[-.42,.42]){q.rod(S.met,[g*-.35,v,-.1],[0,v,2.4],.035,STEEL);q.post(0,v,.07)}q.B(S.met,0,0,3.35,.06,2.1,1.15,ORANGE);const e=g*.045,m=[e,0,3.95],k=[e*1.4,0,3.78];q.Q(S.met,[[e,-.4,3.25],[e,.4,3.25],m,m],[g,0],RED);q.Q(S.met,[[e*1.4,-.25,3.33],[e*1.4,.25,3.33],k,k],[g,0],WHITE);q.B(S.met,e,0,2.85,.02,.24,.62,WHITE)}
  // ---- the arch at the restaurant: two cream pillars, a beam with a red line of light
- {const q=thing(239,-17.4,-40);if(q){for(const u of[-1.9,1.9]){q.B(S.trim,u,0,1.65,.75,3.3,.75,PLASTER,false);for(const h of[.2,3.1])q.B(S.trim,u,0,h,.92,.3,.92,PLASTER);q.post(u,0,.5)}q.B(S.trim,0,0,3.55,5,.55,1,PLASTER);q.B(S.met,0,.52,3.55,3.2,.32,.05,[.55,.03,.015])}}
+ gateway(thing(239,-17.4,-40),PLASTER);
  // ---- the terrace of the restaurant on the bank: a burgundy roof on posts, black railings
  for(let i=0;i<6;i++){const q=thing(215.4,-34-i*4.4);if(!q)continue;const d=4.4;q.Q(S.trim,[[-6,d/2,2.7],[6,d/2,3.3],[6,-d/2,3.3],[-6,-d/2,2.7]],[-.1,0,1],BURG);q.Q(S.trim,[[-6,d/2,2.68],[6,d/2,3.28],[6,-d/2,3.28],[-6,-d/2,2.68]],[.1,0,-1],BURG.map(v=>v*.5));q.B(S.trim,-6,0,2.6,.12,.4,d,BURG);for(const u of[-6,0,6]){q.rod(S.trim,[u,d/2,-.1],[u,d/2,2.9],.08,UMBER);q.post(u,d/2,.12)}bars.quad(q.p(-6,-d/2,.1),q.p(-6,d/2,.1),q.p(-6,d/2,1),q.p(-6,-d/2,1),q.dir(-1,0),[0,0,d,0,d,1,0,1],DARK);
   if(!i){q.B(S.trim,0,d/2,2.95,12,.45,.12,BURG);bars.quad(q.p(-6,d/2,.1),q.p(6,d/2,.1),q.p(6,d/2,1),q.p(-6,d/2,1),q.dir(0,1),[0,0,12,0,12,1,0,1],DARK)}}
@@ -114,7 +112,7 @@ export function draw(kit){const{S,X,Z,T,here,y,box,rod,bars}=kit,{quad,house,rin
  restaurant(kit,{house,ring,drum,arch,wall});tower(kit);
  // ---- Tole bi 127: the shops of the east end lie behind a row of stone pillars under a pale slab; one stair well has a screen of concrete honeycomb
  {const W=wall(-2850,612,-2888.2,622.3,-2813.2,614.2);if(W){const b=C('#c9b48c');W.B(S.trim,61.5,3.95,1.5,26.5,.95,3,C('#d8ceb6'));for(let u=49.2;u<75;u+=6.1){const q=W.pt(u,0,2.65),g=y(q[0]+X,q[2]+Z)-q[1];W.B(S.trim,u,(3.5+g-.2)/2,2.65,.95,3.7-g,.6,b);(T.posts??=[]).push({x:q[0],z:q[2],r:.5,k:'post'})}
-   for(const[u,l,c]of[[52,4,RED],[58.3,3.4,WHITE],[64.4,4.2,RED],[70.6,3.6,SIGN]])W.B(S.met,u,3.95,3.04,l,.62,.08,c);W.B(S.met,44,2.1,.14,5.4,2.2,.06,C('#5c9fc4'));
+   for(const[u,l,c]of[[52,4,RED],[58.3,3.4,WHITE],[64.4,4.2,RED],[70.6,3.6,SIGN]])sign(kit,W,u,l,3.95,{offset:3.04,height:.62,depth:.08,color:c});W.B(S.met,44,2.1,.14,5.4,2.2,.06,C('#5c9fc4'));
    const u0=26.2,H=1.55,R=.9;W.B(S.met,29,17.4,.5,6.2,2.1,1,C('#6f7d88'));W.B(S.trim,29,10.2,.1,5.8,12.4,.05,C('#6f6a60'));for(let j=0;j<8;j++)for(let i=0;i<6;i++){const u=u0+i*R+(j%2?R/2:0),h=4.4+j*H,P=[[u,h],[u,h+R*.75],[u+R/2,h+H],[u+R,h+R*.75]];if(u+R>32.1)continue;for(let k=0;k<3;k++)rod(S.trim,W.pt(P[k][0],P[k][1],.45),W.pt(P[k+1][0],P[k+1][1],.45),.07,PALE)}}}}
 /** the restaurant: the roof storey, arched windows in two rows, a balcony over the door, turrets with domes, a glass room on the roof */
 function restaurant(kit,{house,ring,drum,arch,wall}){const{S,X,Z,here,bars}=kit;if(!here(...REST))return;const H=house(...REST);if(!H)return;
