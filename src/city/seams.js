@@ -9,11 +9,12 @@ const rim = (a, b) => a <= .011 && b <= .011 || a >= TILE - .011 && b >= TILE - 
 import { nearCuts, lowered } from './crossings.js';
 
 export function seams(T, a, X, Z, bar) {
+  T.flush = []; // stones level with the asphalt: drawn, but no kerb to bump into; tools/city/edges.mjs reads them
   const S = T.soil = new Edges(), code = (x, z) => x < 0 || z < 0 || x >= TILE || z >= TILE ? -1 : a[(z * 2 | 0) * N + (x * 2 | 0)];
   const clear = (x, z) => !T.cuts || lowered(nearCuts(T.cuts, x, z), x, z, .165) >= .165;
   /** one edge of a surface of class `cls`; flip: the surface lies on the right of A → B instead of the left; back: how far behind the line the green ground begins */
   const along = (cls, ax, az, bx, bz, flip, back = 0) => { const dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz); if (L < .04 || rim(ax, bx) || rim(az, bz)) return; const g = (flip ? -1 : 1) * (OFF + back) / L, ox = dz * g, oz = -dx * g, ix = -ox, iz = -oz;
-    runs(ax, az, bx, bz, (x, z) => { let b = code(x + ox, z + oz); if (b < 0) return null; let r = ruleOf(cls, b); if (!r && !back) { b = code(x + ox / 2, z + oz / 2); /* a wedge of lawn narrower than the step */ if (green(b)) r = ruleOf(cls, b); } if (b === 4 && r && wall(x, z) < .1) return null; return r && clear(x, z) && (back || code(x + ix / 3, z + iz / 3) !== 4) ? r : null; }, (x0, z0, x1, z1, r) => { if (r.stone) bar(x0, z0, x1, z1, flip, r.stone); if (r.soil) S.add(x0, z0, x1, z1, soilBits(r.soil), flip); }); };
+    runs(ax, az, bx, bz, (x, z) => { let b = code(x + ox, z + oz); if (b < 0) return null; let r = ruleOf(cls, b); if (!r && !back) { b = code(x + ox / 2, z + oz / 2); /* a wedge of lawn narrower than the step */ if (green(b) || b === 8) r = ruleOf(cls, b); } if (b === 4 && r && wall(x, z) < .1) return null; return r && clear(x, z) && (back || code(x + ix / 3, z + iz / 3) !== 4) ? r : null; }, (x0, z0, x1, z1, r) => { if (r.stone) bar(x0, z0, x1, z1, flip, r.stone); if (r.stone < 0) T.flush.push(x0, z0, x1, z1); if (r.soil) S.add(x0, z0, x1, z1, soilBits(r.soil), flip); }); };
   // Only paving against buildings needs the wall test. Index their sides once, including the 10 cm margin across cell boundaries.
   let sides;
   const wall = (x, z) => {
