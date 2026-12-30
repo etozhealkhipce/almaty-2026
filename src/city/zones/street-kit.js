@@ -825,6 +825,30 @@ export function framePlate(q,lanes='ss',{g=1,h=7.55}={}){
   else{f([[x-.06-s*.12,-.45],[x+.06-s*.12,-.45],[x+.06-s*.12,.2],[x-.06-s*.12,.2]],W);f([[x-s*.18,.08],[x+s*.12,.08],[x+s*.12,.2],[x-s*.18,.2]],W);f([[x+s*.1,-.06],[x+s*.36,.14],[x+s*.36,.14],[x+s*.1,.34]],W)}});
 }
 
+/** balconies one over the other on the bays `at` (numbers of window bays from the left) of a panel house whose look says `balconies:false`: colors = paint of the parapets, one after the other by chance, some = how many are glazed.
+ *  lv, h = storeys and height of the house, k = its facade style */
+export function balconyColumns({S},W,at,{lv=5,h=16.9,k=0,colors=['#3f5c3a'],some=.75,from=1,seed=0}={}){
+ const [n,bw]=bays(k,W.L),fh=(h-1)/lv,P=W.at(0,0,0),e={A:[P[0],P[2]],t:[W.nz,-W.nx],N:[W.nx,W.nz]},K=colors.map(C),T=C('#5a5753');
+ for(const i of at){if(i<0||i>=n)continue;const x=.45+(i+.5)*bw,w=Math.min(2.95,bw-.12);
+  for(let l=from;l<lv;l++){const y=W.at(x,.7+l*fh-.17,0)[1],q=hash(P[0]*2+i*3+seed,l*7+i,81),c=K[hash(i*5+seed,P[2]*2+l*3,82)*K.length|0];if(q<some)bit(S.bits,e,x,y,w,fh-.14,1.02,c,BIT.glazed,q,3);else bit(S.bits,e,x,y,w,1.12,1.02,c,BIT.open,q)}
+  W.B(S.met,x,.7+lv*fh-.02,.62,w+.2,.07,1.35,T)}
+}
+
+/** the fence of black iron with gilded scrolls that runs along the lawn in the middle of Abai avenue, from a to b in the city; gold null = plain. Solid with a fence of kind 5 on the same line */
+export function scrollFence(kit,a,b,{h=1.1,step=2.45,iron=[.022,.024,.028],gold=[.36,.25,.075]}={}){
+ const {S,X,Z,here,y,box,rod,bars}=kit,L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,d=L/n;
+ for(let i=0;i<=n;i++){const x=a[0]+tx*d*i,z=a[1]+tz*d*i;if(!here(x,z))continue;const Y=y(x,z);box(S.met,x-X,Y+h/2-.05,z-Z,tx,tz,.09,h+.18,.09,iron);if(i===n)continue;
+  const e=y(x+tx*d,z+tz*d)-Y,p=(u,v,o=0)=>[x-X+tx*u-tz*o,Y+v+e*u/d,z-Z+tz*u+tx*o];
+  bars.quad(p(0,.1),p(d,.1),p(d,h-.03),p(0,h-.03),[-tz,0,tx],[0,0,d*.55,0,d*.55,1,0,1],iron);for(const v of[.1,h*.74,h-.03])rod(S.met,p(0,v),p(d,v),.018,iron);
+  if(gold)for(const g of[-1,1])bars.quad(p(.05,.16,g*.02),p(d-.05,.16,g*.02),p(d-.05,h*.7,g*.02),p(.05,h*.7,g*.02),[-tz*g,0,tx*g],g>0?[0,0,d*.8,0,d*.8+.45,1,.45,1]:[.45,0,d*.8+.45,0,d*.8,1,0,1],gold)}
+}
+
+/** a stand of hired bicycles: the tall teal plate with a pale screen and n white docks beside it, along u */
+export function bikeDock(q,{n=6,color=C('#1c9c99')}={}){
+ if(!q)return;const S=q.S,W=[.62,.63,.61];q.B(S.met,0,0,.95,.72,2.1,.26,color,false);q.B(S.met,0,.14,1.45,.44,.6,.03,W,true);q.B(S.met,0,-.14,1.3,.5,1,.03,W,true);q.post(0,0,.4);
+ for(let i=0;i<n;i++){const u=1.35+i*.72;q.B(S.met,u,0,.03,.34,.1,.9,W,false);q.rod(S.met,[u,-.12,0],[u,-.26,.82],.055,i%3===1?color:W);q.B(S.met,u,-.27,.84,.16,.1,.2,color,true);q.post(u,-.2,.12)}
+}
+
 // ---- parts met first on Abai avenue between Zharokov and Gagarin: long slabs with ribbons of loggias, the exits of the underground, the round canopies of a trading house
 /** the front of a long slab of the seventies whose loggias run through from end to end: a parapet to every floor, glass over most of it, open dark places here and there. from = first floor with loggias, cell = metres of one loggia, open = share of open ones. The house wants `balconies:false` */
 export function ribbonFront(kit,W,{lv=7,h=23.2,from=1,out=.95,cell=6.2,open=.16,seed=0,parapet=C('#75685c'),side=C('#94806a'),glass=[.12,.135,.15],top=1}={}){
@@ -904,6 +928,38 @@ export function railBalcony(kit,W,u,h,{l=2.6,d=.95,slab=C('#ddd6c3'),iron=[.022,
 /** the black basket that hides an air conditioner */
 export function airBasket({S},W,u,h,{iron=[.022,.023,.025]}={}){
  W.B(S.met,u,h,.3,.95,.68,.48,[.16,.16,.155]);for(let i=0;i<5;i++)W.B(S.met,u,h-.28+i*.14,.56,1,.035,.03,iron);
+}
+// ---- parts met first on Kazybek bi between Valikhanov and Tulebaev: an old house with tall windows, a summer terrace of slats, a cash machine
+/** a window in a pale frame with a sill and a ledge, on a wall of centreWall or walls(): u = its middle, y0…y1 over the ground, w wide, bars upright, a cross bar at `cross` of its height */
+export function framedWindow({S},W,u,y0,y1,w,{frame=WHITE,glass=[.05,.065,.08],bars=2,cross=.7}={}){
+ const h=y1-y0,m=(y0+y1)/2;W.B(S.trim,u,m,.05,w+.34,h+.3,.1,frame);W.B(S.gl,u,m,.075,w,h,.09,glass);
+ for(let i=1;i<=bars;i++)W.B(S.met,u-w/2+w*i/(bars+1),m,.135,.07,h,.04,frame);W.B(S.met,u,y0+h*cross,.135,w,.07,.04,frame);
+ W.B(S.trim,u,y0-.17,.13,w+.5,.12,.26,frame);W.B(S.trim,u,y1+.2,.13,w+.5,.14,.26,frame);
+}
+/** a thin mast with an arm that bends over the lanes, nothing on it: side*v is where the arm goes */
+export function curvedArm(q,{side=-1,reach=5.6,h=5.2,color=[.5,.52,.52]}={}){
+ if(!q)return;const S=q.S,K=[[-.5,h-.45],[0,h-.15],[reach*.3,h+.5],[reach*.65,h+.95],[reach,h+1.1]];q.rod(S.met,[0,0,-.2],[0,0,h+.25],.09,color);
+ for(let i=0;i+1<K.length;i++)q.rod(S.met,[0,K[i][0]*side,K[i][1]],[0,K[i+1][0]*side,K[i+1][1]],.05,color);
+}
+/** a cash machine in its booth, l along u and w along v, open to v*face: walls and a roof in one colour, the machine in another, a lit screen. Solid only if the piece says so */
+export function cashBooth(q,{l=2,w=1.7,h=2.6,color=C('#1f7a4c'),machine=C('#d99a1c'),face=-1}={}){
+ if(!q)return;const S=q.S,dark=color.map(v=>v*.45),f=face;
+ q.B(S.met,0,-f*(w/2-.05),h/2,l,h,.1,color,false);for(const e of[-1,1])q.B(S.met,e*(l/2-.05),0,h/2,.1,h,w,color,false);q.B(S.met,0,f*.06,h+.14,l+.2,.34,w+.25,color,true);
+ q.B(S.met,0,-f*.15,.8,l-.2,1.6,w*.55,dark,false);q.B(S.met,.2*l,f*w*.14,1.15,.75,1.5,.12,machine,true);q.B(S.met,.2*l,f*(w*.14+.07),1.5,.46,.34,.03,[.1,.3,.42],true);q.B(S.met,.2*l,f*(w*.14+.07),1.08,.46,.14,.03,[.05,.055,.06],true);
+}
+/** a long trough of lying laths with a clipped hedge, l along u */
+export function slatTrough(q,l,{w=.75,h=.95,wood=C('#a48a5c'),green=C('#3f6b2c'),seed=0}={}){
+ if(!q)return;const S=q.S,n=Math.max(2,Math.round((h-.12)/.17));q.B(S.trim,0,0,h/2,l-.06,h,w-.08,wood.map(v=>v*.22),false);
+ for(let i=0;i<n;i++)q.B(S.trim,0,0,.13+i*(h-.12)/n,l,.115,w,wood.map(v=>v*(.82+.36*hash(seed+i*3.5,l,73))),true);
+ const m=Math.max(1,Math.round(l/1.1));for(let i=0;i<m;i++){const t=.16+.16*hash(seed+i,w*9,74);q.B(S.trim,-l/2+l*(i+.5)/m,0,h+t/2-.02,l/m+.01,t+.06,w-.14,green.map(v=>v*(.75+.5*hash(i,seed+3,75))),false)}
+}
+/** a flat roof of slats over a summer terrace: l along u, w along v, h = its lower side; posts [u, v] of dark iron, a string of small lamps along the edge v*g */
+export function slatRoof(q,{l=14,w=5,h=2.9,wood=C('#8a4b2e'),iron=[.03,.032,.035],posts=[],g=-1}={}){
+ if(!q)return;const S=q.S,n=Math.max(2,Math.round(l/.55));
+ for(const e of[-1,1])q.B(S.met,0,e*(w/2-.06),h+.09,l,.18,.12,iron,true);for(const e of[-1,0,1])q.B(S.met,e*(l/2-.06),0,h+.09,.12,.16,w,iron,true);
+ for(let i=0;i<n;i++)q.B(S.trim,-l/2+l*(i+.5)/n,0,h+.23,l/n*.72,.07,w+.1,wood.map(v=>v*(.8+.4*hash(i,l,76))),true);
+ for(const[u,v]of posts){q.B(S.met,u,v,h/2,.12,h+.05,.12,iron,false);q.post(u,v,.12)}
+ for(let i=0;i<l/1.3;i++)q.B(S.trim,-l/2+.6+i*1.3,g*(w/2+.02),h-.07-.05*(i%2),.09,.11,.09,[.8,.68,.42],true);
 }
 // ---- parts met first on Abai avenue between Yassaui and Taitory batyr: the footbridge over a wide street
 /** the steel of a footbridge over its deck (the deck itself is a strip of the map): two trusses with leaning struts, a railing of bars inside, plates along the edge, cross beams below, globes on the upper chord.
