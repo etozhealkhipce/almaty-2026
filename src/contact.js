@@ -17,9 +17,9 @@ export function createContact(ctx,ground){
  const put=(x,z,ux,uz,l,w,k,h=0)=>{if(n>=N)return;const e=ctx.cam.position,dx=x-e.x,dz=z-e.z,d=dx*dx+dz*dz;if(d>FAR*FAR)return;const s=ctx.at?ctx.at(x,z):1;k*=Math.min(1,(FAR-Math.sqrt(d))/20)*(h>0?Math.max(0,1-h/.32):1);if(s===1)k=Math.min(1,k*1.15);else if(s===2)k=Math.min(1,k*1.06);if(k<.02)return;const i=n++*4,a=A.array,b=B.array;a[i]=x;a[i+1]=ground(x,z);a[i+2]=z;a[i+3]=k;b[i]=ux;b[i+1]=uz;b[i+2]=l;b[i+3]=w;D.array[i>>2]=s===1||s===2||s===3?.015:.36};
  const player=()=>{const me=ctx.player;if(!me)return;const air=me.air||0;
   if(me.base==='ride'&&air<.45){const a=me.a,ux=-Math.sin(a),uz=-Math.cos(a),wb=SPEC[me.kind]?.wb||1.08,wl=Math.max(0,Math.sin(me.wheelie||0))*wb,sl=Math.max(0,Math.sin(me.stoppie||0))*wb;
-   put(me.x,me.z,ux,uz,.21,.075,.8,air+sl);put(me.x+ux*wb,me.z+uz*wb,ux,uz,.21,.075,.8,air+wl)}
+   put(me.x,me.z,ux,uz,.24,.12,.95,air+sl);put(me.x+ux*wb,me.z+uz*wb,ux,uz,.24,.12,.95,air+wl)}
   else if(me.base==='foot'&&air<=.05){const feet=ctx.hero?.feet;let drew=0;
-   if(feet)for(let j=0;j<2;j++){const f=feet[j];if(!f||!f.has||!f.lock||f.up>.025)continue;put(f.at.x,f.at.z,-Math.sin(f.yaw),-Math.cos(f.yaw),.15,.085,.82,f.up);drew++}
+   if(feet)for(let j=0;j<2;j++){const f=feet[j];if(!f||!f.has||!f.lock||f.up>.025)continue;put(f.at.x,f.at.z,-Math.sin(f.yaw),-Math.cos(f.yaw),.16,.1,.9,f.up);drew++}
    if(!drew)put(me.x,me.z,-Math.sin(me.a),-Math.cos(me.a),.18,.08,.7,0)}};
  const cars=L=>{if(L)for(let i=0;i<L.length;i++){const c=L[i];if(c.live===false||c.ux===undefined)continue;put(c.x,c.z,c.ux,c.uz,LEN[c.ty]/2-.12,HW[c.ty]-.1,.62*(c.fade??1))}};
  return{mesh:m,get count(){return n},update(){n=0;player();/* his own marks first: they always fit */const t=ctx.tr;cars(t.moving);cars(t.parked);
