@@ -12,9 +12,9 @@ const strip=(P,lo,hi)=>ring([...P.map(([a,b])=>[a,b+lo]),...P.slice().reverse().
 const south=[[0,60.35],[10.2,59.1],[36.6,54.2],[68.2,49.6],[84.8,48.3],[236.8,28.8]];
 const north=[[0,112],[69.2,104.4],[113.4,95.6],[163.7,85.9],[193.2,89.3],[248,82.1],[386.5,63.2]];
 // The 7 m bus access bends at the walk. Keep the cycle surface off the
-// asphalt; the crossing on this arm isn't in the tile's zebra list.
-export const marks=Array.from({length:11},(_,i)=>[
- ...at(8.05+i*.5,59.15),-v,u,3.5,.44,i%2
+// asphalt; the crossing on this arm isn't in the tile's zebra list, so it is painted here right across the whole 7.5 m: white and yellow by turns, as the tile zebras do.
+export const marks=Array.from({length:7},(_,i)=>[
+ ...at(8+i,59.15),-v,u,4,.5,i%2
 ]);
 export function draw(kit){
  const place=streetObjects(kit,at,[-v,u]);
