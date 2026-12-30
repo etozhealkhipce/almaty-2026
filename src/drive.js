@@ -9,7 +9,7 @@
 //
 // step(dt, inp): throttle, brake 0..1, steer -1..1 (left +), boost (out of the saddle, as long as his strength lasts), space held (tap = hop, hold = the back brake locks the wheel), wheelie held,
 // skip / hop: one-frame presses, hand: handbrake directly; on foot mx, mz, run, hop.
-import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCranks} from './gait.js';import {createBike} from './bike.js';import {PUSH,FINISH,REACH,LEFT,SWING,landIn,plan,whirl,balance,poise,swing} from './tricks.js';import {tricksOf,BIKES,GROUND,G,CURB,bikeOf} from './bikes.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
+import {LEN,HW} from './traffic.js';import {createFoot} from './foot.js';import {PACE} from './motion.js';import {turnCranks} from './gait.js';import {createBike} from './bike.js';import {PUSH,FINISH,REACH,LEFT,SWING,landIn,plan,whirl,balance,poise,swing} from './tricks.js';import {tricksOf,BIKES,GROUND,G,CURB,bikeOf} from './bikes.js';import {seedPose} from './ragdoll.js';import {rotate} from './physics-shared.js';import {level} from './solids.js';import {createWheels,WHEEL} from './jolt/wheels.js';
 export {G};export const SPEC=BIKES;
 const GETUP=2.5;// seconds of getting up when nobody tells (rise.go)
 const TAP=.15;// a shorter press of Space is a hop, a longer one the handbrake
