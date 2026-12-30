@@ -2,6 +2,7 @@
 import {seams,turned} from './seams.js';import {Edges,BAR,SHRINK,GARDEN} from '../kerb.js';import earcut from 'earcut';import {TILE} from './sim.js';import {Buf,Soup,boxAt} from './soup.js';import {klass,sphere} from './houses.js';import {inQuarter,cycleAt} from './zones/index.js';
 import {beside,facets,under,heightOn,lid,tactile,lowered,zebraCut} from './crossings.js';
 import {apron,drawJoins,joinAt,joinHeight} from './deck-joins.js';
+import {deckForks,spans} from './deck-forks.js';
 // Split only where the zebra profile changes, keeping long uncut spans intact.
 function profile(C,ax,az,bx,bz,emit,cut=zebraCut){
  const L=beside(C,ax,az,bx,bz);
@@ -142,9 +143,10 @@ export function buildGround(T,hg,X,Z,ras=null){
  // ---- streets off the ground
  const beam=new Soup();
  const overRoad=(x,z)=>{for(const l of T.lines){if(l.cls>6)continue;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<l.w/2+1)return true}}return false};
- for(const s of T.strips||[]){const P=s.P,n=P.length/3,h=s.w/2,A=[],B=[];for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let ux=P[b*3]-P[a*3],uz=P[b*3+1]-P[a*3+1];const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const x=P[i*3],z=P[i*3+1],yy=P[i*3+2]+.02,q=(s.T?.[i]||0)*h;A.push([x-uz*h,yy+q,z+ux*h]);B.push([x+uz*h,yy-q,z-ux*h])}
-  for(let i=0;i+1<n;i++){const a=A[i],b=A[i+1],c=B[i+1],d=B[i],L=Math.hypot(b[0]-a[0],b[2]-a[2]);if(L<.02)continue;quad(road,a,b,c,d,[0,1,0]);if(s.open)continue;/* the zone draws its walls */const m=Math.max(1,Math.ceil(L/4)),tx=(b[0]-a[0])/L,tz=(b[2]-a[2])/L;
-   for(const[p,q,g]of[[a,b,1],[d,c,-1]]){const nx=-tz*g,nz=tx*g;for(let k=0;k<m;k++){const[u,v]=[0,1].map(e=>{const t=(k+e)/m;return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t]}),gu=y(u[0]+nx*.2,u[2]+nz*.2),gv=y(v[0]+nx*.2,v[2]+nz*.2);
+ const forks=deckForks(T.strips||[]);
+ for(const[si,s]of(T.strips||[]).entries()){const P=s.P,n=P.length/3,h=s.w/2,A=[],B=[];for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let ux=P[b*3]-P[a*3],uz=P[b*3+1]-P[a*3+1];const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const x=P[i*3],z=P[i*3+1],yy=P[i*3+2]+.02,q=(s.T?.[i]||0)*h;A.push([x-uz*h,yy+q,z+ux*h]);B.push([x+uz*h,yy-q,z-ux*h])}
+  for(let i=0;i+1<n;i++){const a=A[i],b=A[i+1],c=B[i+1],d=B[i],L=Math.hypot(b[0]-a[0],b[2]-a[2]);if(L<.02)continue;quad(road,a,b,c,d,[0,1,0]);if(s.open)continue;/* the zone draws its walls */const tx=(b[0]-a[0])/L,tz=(b[2]-a[2])/L;
+   for(const[p,q,g]of[[a,b,1],[d,c,-1]]){const nx=-tz*g,nz=tx*g,parts=spans(forks[si][i]?.[g>0?0:1]);for(const[t0,t1,open]of parts)for(let k=0,m=Math.max(1,Math.ceil(L*(t1-t0)/4));k<m;k++){const[u,v]=[0,1].map(e=>{const t=t0+(t1-t0)*(k+e)/m;return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t]}),gu=y(u[0]+nx*.2,u[2]+nz*.2),gv=y(v[0]+nx*.2,v[2]+nz*.2);
      const low=s.kind<2&&u[1]-gu<.25&&v[1]-gv<.25;
      const draw=(u,v,gu,gv,cu,cv)=>{
      // a wall o metres outside the edge, seen from outside or from the road; `side` keeps the winding right on both edges
@@ -152,20 +154,30 @@ export function buildGround(T,hg,X,Z,ras=null){
      const wu=join?.3*(1-cu):.3,wv=join?.3*(1-cv):.3;
      const wall=(o,y0u,y0v,y1u,y1v,out)=>{const U=[u[0]+nx*(o?wu:0),0,u[2]+nz*(o?wu:0)],V=[v[0]+nx*(o?wv:0),0,v[2]+nz*(o?wv:0)],e=out?1:-1,N=[nx*e,0,nz*e],a0=[U[0],y0u,U[2]],b0=[V[0],y0v,V[2]],b1=[V[0],y1v,V[2]],a1=[U[0],y1u,U[2]];g*e>0?quad(conc,a0,b0,b1,a1,N):quad(conc,b0,a0,a1,b1,N)};
      const top=(yu,yv,ou=yu,ov=yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*wv,ov,v[2]+nz*wv],[u[0]+nx*wu,ou,u[2]+nz*wu]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
+     // The mouth of a fork: only the fill under the road edge, the other deck goes on here.
+     if(open){wall(0,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),u[1],v[1],true);return}
+     // The cut end of a parapet, seen along the way (e: 1 its far end, -1 its near end).
+     const end=(p,w,h,e)=>{
+      const o=[p[0]+nx*w,0,p[2]+nz*w],[a,b]=g*e>0?[o,p]:[p,o],y0=p[1]-.1;
+      quad(conc,[a[0],y0,a[2]],[b[0],y0,b[2]],[b[0],h,b[2]],[a[0],h,a[2]],[tx*e,0,tz*e]);
+     };
      if(s.kind>=2){const tu=s.kind===3?u[1]+5:Math.max(u[1],gu+.9),tv=s.kind===3?v[1]+5:Math.max(v[1],gv+.9);wall(0,u[1]-.1,v[1]-.1,tu,tv,false);if(s.kind===2){wall(.3,Math.min(gu,tu)-.3,Math.min(gv,tv)-.3,tu,tv,true);top(tu,tv)}}
      else if(join&&cu===1&&cv===1){
       // Retain the fill directly under the road edge, without a concrete lip across the opening.
       wall(0,Math.min(gu-.4,u[1]-.1),Math.min(gv-.4,v[1]-.1),u[1],v[1],true);
      }else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
       if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
-      wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov)}};
+      wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov);
+      if(u===first&&k===0&&(t0>0||s.landing===i-1))end(u,wu,hu,-1);
+      if(v===last&&k===m-1&&(t1<1||s.landing===i+1))end(v,wv,hv,1)}};
+     const first=u,last=v;
      const join=!low&&s.kind===0&&T.joins&&beside(T.cuts,u[0],u[2],v[0],v[2])?.some(q=>q.join);
      // Only open a high parapet where the apron reaches the embankment.
      const cut=join?(C,x,z,t)=>{
       const h=apron(C,x,z),d=(u[1]-gu)*(1-t)+(v[1]-gv)*t;
       return Math.max(0,Math.min(1,h*10,1+8*(h-d+.22)));
      }:zebraCut;
-     if(!join&&(!low||u[1]-gu<-.25||v[1]-gv<-.25))draw(u,v,gu,gv,0,0);
+     if(open||!join&&(!low||u[1]-gu<-.25||v[1]-gv<-.25))draw(u,v,gu,gv,0,0);
      else profile(T.cuts,u[0],u[2],v[0],v[2],(a,b,cu,cv)=>{
       const at=t=>t===0?u:t===1?v:u.map((x,i)=>x+(v[i]-x)*t);
       draw(at(a),at(b),gu+(gv-gu)*a,gu+(gv-gu)*b,cu,cv);

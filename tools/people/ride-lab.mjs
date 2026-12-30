@@ -1,16 +1,27 @@
 // How the bicycle rides, in numbers, beside published ones. The real player (src/drive.js, src/bike.js) on the real engine, without a picture.
 //   node tools/people/ride-lab.mjs table [kind]     start, sprint, coasting, slopes, bends, stops, slalom, kerbs, lawn, leaves
+//   node tools/people/ride-lab.mjs turn [kind]      only the equations: how soon and how tight he turns at a steady speed, a tap, wet, brakes, a locked wheel
 //   node tools/people/ride-lab.mjs trace <scene>    one scene, step by step: bend, slalom, stop, kerb
-const { createPlayer } = await import('../../src/drive.js'), { createRig } = await import('../../src/jolt/rig.js'), { bikeOf, CURB } = await import('../../src/bikes.js'), { powerAt } = await import('../../src/bike.js');
-const DRIVE = process.env.DRIVE || 'real', [cmd = 'table', arg = ''] = process.argv.slice(2), kind = cmd === 'table' && arg || 'bike', H = 1 / 60, G = 9.81, engine = await createRig(), D = 57.2958, f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : String(x));
+const { createPlayer } = await import('../../src/drive.js'), { createRig } = await import('../../src/jolt/rig.js'), { bikeOf, CURB } = await import('../../src/bikes.js'), { powerAt, createBike } = await import('../../src/bike.js');
+const [cmd = 'table', arg = ''] = process.argv.slice(2), kind = (cmd === 'table' || cmd === 'turn') && arg || 'bike', H = 1 / 60, G = 9.81, engine = await createRig(), D = 57.2958, f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : String(x));
 /** a player on a made-up ground. kerb: z at which the pavement begins (.14 up), slanted by `skew`; at: surface code; mu: what the weather leaves of the grip */
 export function make({ at = () => 1, gy = () => 0, lay = () => 0, leaves = () => false, mu = 1, kmh = 0, rigged = true } = {}) {
-  const log = [], p = createPlayer({ drive: DRIVE, at, hit: () => false, gy, leaves, weather: () => mu, bus: { emit(n, e) { log.push([n, e]); } }, rnd: () => .4 }); p.setKind(kind, {}); p.place(0, 0, 0); if (rigged) p.setRig(engine, lay);
+  const log = [], p = createPlayer({ at, hit: () => false, gy, leaves, weather: () => mu, bus: { emit(n, e) { log.push([n, e]); } }, rnd: () => .4 }); p.setKind(kind, {}); p.place(0, 0, 0); if (rigged) p.setRig(engine, lay);
   p.log = log; p.fell = () => log.some(l => l[0] === 'thrown' || l[0] === 'crash'); p.ride = (t, inp, each) => { for (let i = 0; i < Math.round(t / H); i++) { p.step(H, typeof inp === 'function' ? inp(i * H) : inp); if (each?.(i * H + H) || !Number.isFinite(p.x + p.y + p.z + p.lean)) break; } return p; };
   if (kmh) { const sprint = kmh > 27; let n = 0; while (p.v * 3.6 < kmh && n++ < 3000) p.step(H, { throttle: 1, boost: sprint }); p.v = kmh / 3.6; } log.length = 0; return p; }
 const rows = [], row = (scene, what, here, real) => rows.push([scene, what, here, real]);
 const K = bikeOf(kind);
-if (cmd === 'table') {
+if (cmd === 'turn') {
+  const h = 1 / 1000, c = o => ({ thr: 0, brk: 0, steer: 0, mu: 1, crr: 0, grade: 0, wheels: 3, pedal: true, ...o });
+  for (const k of [15, 25, 36, 45]) {
+    const v = k / 3.6, start = () => { const s = createBike(); s.S = v; return s; }, go = (s, t, o, hold, each) => { for (let i = 1; i <= t / h && !s.fell; i++) { if (hold) s.S = v; s.step(h, K, c(o)); each?.(i * h); } return s; };
+    const s = start(), L = []; let head = 0, back = 0, flip = 0, out = 0; go(s, 3, { steer: 1 }, true, t => { back = Math.min(back, head += s.yr * h); L.push([t, s.yr]); });
+    const full = s.yr, lean = s.lean, t90 = L.find(l => l[1] >= .9 * full)[0]; go(s, 3, { steer: -1 }, true, t => { if (!flip && s.yr <= -.9 * full) flip = t; }); go(s, 3, {}, true, t => { if (Math.abs(s.yr) > .1 * full) out = t; });
+    let tap = 0; { const q = start(), a = () => { tap += q.yr * h; }; go(q, .1, { steer: 1 }, true, a); go(q, 2, {}, true, a); }
+    const hard = [['wet', { mu: .76 }], ['lawn', { mu: .6 }], ['S', { brk: 1 }], ['S wet', { brk: 1, mu: .76 }], ['Space', { skid: true }], ['Space wet', { skid: true, mu: .76 }]].map(([n, o]) => { const q = start(); let w = 0, b = 0, t0 = 0; go(q, 1.2, { steer: 1, mu: o.mu ?? 1 }, true); go(q, 3, { steer: 1, ...o }, !o.brk && !o.skid, t => { w = Math.max(w, q.warn); b = Math.max(b, Math.abs(q.b)); t0 = t; }); return `${n} ${q.fell ? 'FALLS after ' + f(t0) + ' s' : 'holds'}, warns ${f(w)}, slips ${f(b * D, 0)}°`; });
+    console.log(`${kind} ${k} km/h: 90 % after ${f(t90, 2)} s, side to side ${f(flip, 2)}, out of it ${f(out, 2)}, radius ${f(v / full)} m, lean ${f(lean * D, 0)}°, the wrong way first ${f(-back * D)}°, a tap of .1 s turns ${f(tap * D)}°${s.fell ? ' FELL' : ''}\n   full lock and: ${hard.join(' | ')}`);
+  }
+} else if (cmd === 'table') {
   { const p = make(), T = {}; let w = 0; p.ride(60, { throttle: 1 }, t => { w = Math.max(w, p.watts); for (const k of [15, 20, 25]) if (p.v * 3.6 > k) T[k] ??= t; }); row('start', '0-15 / 0-20 / 0-25 km/h, W', `${f(T[15])} / ${f(T[20])} / ${f(T[25])} s, at most ${f(w, 0)} W`, 'a strong man: 700-1100 W for 5 s'); row('flat', 'steady speed with W', f(p.v * 3.6) + ' km/h at ' + f(p.watts, 0) + ' W', f(powerAt(K, p.v), 0) + ' W by the formula'); }
   { const p = make(), T = {}; let top = 0, out = 0; p.ride(40, { throttle: 1, boost: true }, t => { if (p.v > top) top = p.v; if (!out && p.reserve < .02) out = t; for (const k of [20, 30, 40]) if (p.v * 3.6 > k) T[k] ??= t; }); row('sprint', '0-20 / 0-30 / 0-40 km/h, Shift', `${f(T[20])} / ${f(T[30])} / ${f(T[40])} s`, ''); { const p = make(); let n = 0, o = []; for (; n < 5; n++) { let t = 0; p.ride(20, { throttle: 1 }, q => { t = q; return p.v > 25 / 3.6; }); o.push(f(t)); p.ride(6, { brake: 1 }, () => p.v < .05); } row('stop and go', '0-25 km/h five times running', o.join(' / ') + ' s, reserve ' + f(p.reserve, 2), ''); }
     row('sprint', 'top speed, reserve gone after', f(top * 3.6) + ' km/h, ' + f(out) + ' s', '45-55 km/h on a city bike'); }
