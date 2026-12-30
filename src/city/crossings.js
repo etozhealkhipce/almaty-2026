@@ -147,11 +147,12 @@ export function strip(q, g, paved) {
   }
   return best;
 }
-/** paved(x, z) by the raster of a tile, cells of half a metre: the cells at the kerb belong to the road by half, ask a little further back there */
-export const pavedOn = a => (x, z) => {
-  const code = (x, z) => x < 0 || z < 0 || x >= 512 || z >= 512 ? 2 : a[(z * 2 | 0) * 1024 + (x * 2 | 0)];
-  if (!a) return true; const c = code(x, z); if (c === 2) return true;
-  return c === 1 && (code(x + .5, z) === 2 || code(x - .5, z) === 2 || code(x, z + .5) === 2 || code(x, z - .5) === 2);
+/** paved(x, z) by the raster of a tile, cells of half a metre. turf: its cells of lawn, keep a hand off them; the cells at the kerb belong to the road by half, ask a little further back there */
+export const pavedOn = (a, turf) => (x, z) => {
+  if (!a) return true;
+  const cell = (x, z) => x < 0 || z < 0 || x >= 512 || z >= 512 ? -1 : (z * 2 | 0) * 1024 + (x * 2 | 0), code = (x, z) => { const k = cell(x, z); return k < 0 ? 2 : a[k]; }, c = code(x, z);
+  if (turf?.size) for (const u of [-.2, .2]) if (turf.has(cell(x + u, z - .2)) || turf.has(cell(x + u, z + .2))) return false;
+  return c === 2 || c === 1 && (code(x + .5, z) === 2 || code(x - .5, z) === 2 || code(x, z + .5) === 2 || code(x, z - .5) === 2);
 };
 /** half of a convex outline: where p . n <= c */
 function half(P, nx, nz, c) {

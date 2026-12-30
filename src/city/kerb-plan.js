@@ -59,6 +59,12 @@ export function kerbPlan(T, X, Z) {
   T.lamps = T.lamps.filter(free);
 }
 export function paveCuts(T, a) {
+  // The lowered pavement takes its height over lawn too, but the lawn is still drawn there: the tactile strips keep off it.
+  const turf = T.turf = new Set();
+  for (const q of T.crossings) if (q.main && !q.guest) {
+    const l = Math.max(q.r + 1, q.hi + 2.4, 2.4 - q.lo) + 3, m = v => Math.max(0, Math.min(N, Math.round(v / RES)));
+    for (let j = m(q.z - l); j < m(q.z + l); j++) for (let i = m(q.x - l); i < m(q.x + l); i++) { const c = a[j * N + i]; if (c === 0 || c > 9) turf.add(j * N + i); }
+  }
   for (const q of T.crossings) {
     if (q.zebra) fill(a, N, RES, [rectangle(q, q.r, -q.l, q.l)], 2, 3);
     const p = [rectangle(q, q.r + 1, q.lo - 2.4, q.hi + 2.4)];

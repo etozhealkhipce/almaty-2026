@@ -46,7 +46,7 @@ await planned((Q, X, Z, i, j) => { for (const q of Q) if (!q.zebra) {
 Object.assign(seams.drives, drives);
 await planned(note);
 const have = new Set(tiles.map(([i, j]) => i + '_' + j));
-const raster = async (i, j) => { const k = i + '_' + j; if (!ground.has(k)) ground.set(k, have.has(k) ? pavedOn(sim(await load(i, j), { hg: city.hg, tab: city.index }, i * 512, j * 512).raster) : () => false); };
+const raster = async (i, j) => { const k = i + '_' + j; if (ground.has(k)) return; if (!have.has(k)) { ground.set(k, () => false); return; } const T = await load(i, j), a = sim(T, { hg: city.hg, tab: city.index }, i * 512, j * 512).raster; ground.set(k, pavedOn(a, T.turf)); };
 const inside = (x, z) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1;
 for (const [k, L] of [...found].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
   const own = L.find(o => !o.q.guest); if (!own || L.length < 2) continue;

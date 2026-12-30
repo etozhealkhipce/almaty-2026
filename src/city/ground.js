@@ -139,7 +139,7 @@ export function buildGround(T,hg,X,Z,ras=null){
   const at=(s,t)=>{const a=x+ux*s-uz*t,b=z+uz*s+ux*t;return[a,y(a,b)+joinHeight(rows,s,t)+.012,b]},n=k++%2?[.6,.8,0]:[0,1,0];
   for(let s=-2;s<2;s+=2)quad(paint,at(s,o-.25),at(s,o+.25),at(s+2,o+.25),at(s+2,o-.25),n);
  }/* white and yellow by turns */if(T.quarter&&inQuarter(x+X,z+Z))stops(x,z,ux,uz,wd)}
- tactile(T.crossings,(R,u,v)=>{const L=under(T.cuts,R),p=[];for(let i=0;i<R.length;i+=2){const x=R[i],z=R[i+1];p.push(paint.vert(x,y(x,z)+lowered(L,x,z,.148)+.004,z,1,u,v));if(i>=4)paint.tri(p[0],p[i/2-1],p[i/2])}},pavedOn(ras));
+ tactile(T.crossings,(R,u,v)=>{const L=under(T.cuts,R),p=[];for(let i=0;i<R.length;i+=2){const x=R[i],z=R[i+1];p.push(paint.vert(x,y(x,z)+lowered(L,x,z,.148)+.004,z,1,u,v));if(i>=4)paint.tri(p[0],p[i/2-1],p[i/2])}},pavedOn(ras,T.turf));
  // ---- streets off the ground
  const beam=new Soup();
  const overRoad=(x,z)=>{for(const l of T.lines){if(l.cls>6)continue;const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-P[i]-dx*t,z-P[i+1]-dz*t)<l.w/2+1)return true}}return false};
