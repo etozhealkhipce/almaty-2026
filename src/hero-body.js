@@ -1,9 +1,9 @@
 // The rider's ready-made body (Microsoft Rocketbox, MIT, see public/people/LICENSES.md), baked on to the bones of hero.js by tools/people/hero.mjs.
 // Gives {geo, map, bump}, or null when a file is missing, broken or too late: then hero.js sculpts the old body itself.
-import { lit } from './garage/lamp.js'; import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
+import { lit } from './garage/lamp.js'; import * as THREE from 'three'; import { print } from './print.js'; import { fit } from './small.js'; import { MeshoptDecoder } from 'meshoptimizer';
 async function read(base, bones, name = 'hero') {
   const file = async f => { const r = await fetch(print(base + f)); if (!r.ok) throw new Error(f + ' ' + r.status); return r; };
-  const picture = async (f, srgb) => { const t = new THREE.Texture(await createImageBitmap(await (await file(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  const picture = async (f, srgb) => { const t = new THREE.Texture(await fit(await createImageBitmap(await (await file(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
   const [buf, map, bump] = await Promise.all([file(name + '.bin').then(r => r.arrayBuffer()), picture(name + '.avif', true), picture(name + '-n.avif', false), MeshoptDecoder.ready]);
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); if (h.bones !== bones) throw new Error(name + '.bin was made for other bones');
   const v = new Uint8Array(h.n * 24), raw = new Uint8Array(h.ix * 4), at = 4 + n; MeshoptDecoder.decodeVertexBuffer(v, h.n, 24, new Uint8Array(buf, at, h.vb)); MeshoptDecoder.decodeIndexBuffer(raw, h.ix, 4, new Uint8Array(buf, at + Math.ceil(h.vb / 4) * 4, h.ib));
