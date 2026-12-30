@@ -242,7 +242,7 @@ export function createPlayer({at,hit,info={},slope=[0,0],gy=null,ramps=null,boun
   const px=me.x,pz=me.z,n=Math.max(1,Math.ceil(S*h/.13));
   for(let i=0;i<n&&base==='ride';i++){const nfx=-Math.sin(me.a),nfz=-Math.cos(me.a),lx=-Math.cos(me.a),lz=Math.sin(me.a);move(h/n,nfx*me.v+lx*me.vl,nfz*me.v+lz*me.vl,i?me.a:a0)}
   if(base!=='ride')return;
-  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);cranks.back=!!fakie;me.crank=turnCranks(cranks,moved/h,h,thr>0&&!hand&&!air&&!wind,me.grade,bk.lean,1-.24*me.tired);// gait.js: gears, level pedals when he coasts, the inner one up in a bend
+  const moved=Math.hypot(me.x-px,me.z-pz)*Math.sign(me.v||0);cranks.back=!!fakie||back>.2&&me.v<-.3&&!air;/* the hub takes them along */me.crank=turnCranks(cranks,moved/h,h,thr>0&&!hand&&!air&&!wind,me.grade,bk.lean,1-.24*me.tired);// gait.js: gears, level pedals when he coasts, the inner one up in a bend
   // out of the saddle the bicycle goes away from the foot that pushes. Only the picture
   rockK+=((thr&&v>1&&!air&&!cranks.still?(me.boost||me.grade>.055?.05:.01):0)-rockK)*ease(4,h);me.rock=-rockK*Math.sin(me.crank);me.wish=str;me.rough=air?0:rough*K.bump*Math.min(1,v/5);
   // how long nothing has asked for his hands or eyes: riding straight or standing, no brake, no car or walker close by
