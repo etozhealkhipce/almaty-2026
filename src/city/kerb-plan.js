@@ -59,7 +59,7 @@ export function kerbPlan(T, X, Z) {
 export function paveCuts(T, a) {
   for (const q of T.crossings) {
     if (q.zebra) fill(a, N, RES, [rectangle(q, q.r, -q.l, q.l)], 2, 3);
-    const p = [rectangle(q, q.r + 1, q.lo - 1.6, q.hi + 1.6)];
+    const p = [rectangle(q, q.r + 1, q.lo - 2.4, q.hi + 2.4)];
     for (const c of [0, 10, 11, 12]) fill(a, N, RES, p, 2, c);
   }
 }
