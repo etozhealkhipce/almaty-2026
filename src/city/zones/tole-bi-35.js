@@ -53,6 +53,9 @@ export const inlay=[
  // the strip between the kerb and the northern pavement, the lawn between the halves, where the map draws paths and ditches of its own
  [0,R([[168.8,3],[274.6,4.2],[274.6,6.8],[168.8,5.7]]),null,true],[0,R([[.6,-5.8],[170,-7.2],[272.4,-6],[272.4,-25],...[100,80,70,60,50,40,.6].map(a=>[a,SM(a)-.4])]),null,true],[0,R([[275.4,-23.6],[278.2,-23.6],[278.2,-7.2],[275.4,-7.2]]),null,true],
  [2,R(WALK),null,true],
+ // the yard between the towers: pavements along the doors, one across, the red ball court beside the car park, a round playground
+ ...[[[223.6,79.4],[219.4,79.4],[217.6,145.2],[221.4,145.2]],[[190.2,79.4],[195,79.4],[192.8,132.2],[188.6,132.2]],box4(211.6,219,142.2,145.6),box4(191,202,129.4,132.6),[[219.4,107],[219.2,109.4],[193,108],[193,105.6]],box4(171,197.6,64.6,69.6)].map(P=>[2,R(P),null,true]),
+ [8,R(box4(200.6,213.4,82,90)),[112,54,44,255],true],[8,R(Array.from({length:12},(_,i)=>[205.6+5.4*Math.cos(i*Math.PI/6),119+6.6*Math.sin(i*Math.PI/6)])),[96,78,62,255],true],
  // south: what was dug up for the road
  [10,R([[208,-41],[276,-41],[276,-90],[214,-90],[206,-62]]),null,true],soil([[240,-42.4],[274,-42.4],[274,-84],[256,-88],[236,-80],[230,-56]]),soil(along(84,204,15,a=>SK(a)-10-h(a,4)*3,()=>-41)),soil(along(14,76,10,a=>SK(a)-10-h(a,4)*2.4,a=>SK(a)-5.6))];
 
