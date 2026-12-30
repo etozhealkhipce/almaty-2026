@@ -1,10 +1,10 @@
 // The choice of bicycle, kit and helmet: remembers it (S.set.look), fetches what it needs, gets it ready for the graphics card and changes everything in one frame; and the camera that goes round him in the menu.
 //   const g = createGarage({ ctx, r, scene, cam, target, use, hero, bones, view, redraw })   g.look, g.pick({ bike: 'road' }) → promise, g.busy, g.eye { on, side } , g.turn(dx, dy), g.zoom(k), g.camera()
-import * as THREE from 'three'; import { BIKES, KITS, sane } from './catalog.js'; import { lamp } from './lamp.js'; import { look as air, wx } from '../light.js';
+import * as THREE from 'three'; import { BASE, BIKES, KITS, sane } from './catalog.js'; import { lamp } from './lamp.js'; import { look as air, wx } from '../light.js';
 const wait = () => new Promise(f => { let done = false; const go = () => { if (!done) { done = true; f(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); });
 /** use(kind, upgrades, pack): shows a bicycle and tells the player · target(): what the picture is drawn into, the shaders depend on it · view(x, z): something tall stands there, solid(x, z): anything at all, a post, a hedge, a bench */
 export function createGarage({ ctx, r, scene, cam, target, use, bones, view, solid = () => false }) {
-  const set = ctx.app.state.set, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), eye = { on: false, side: 0, yaw: 2.1, pitch: .12, dist: 3.4, want: 3.4 }; let look = set.look = sane(set.look), shown = sane(null), n = 0, busy = 0, failed = false; const ready = new WeakSet();
+  const set = ctx.app.state.set, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), eye = { on: false, side: 0, yaw: 2.1, pitch: .12, dist: 3.4, want: 3.4 }; let look = set.look = sane(set.look), shown = sane(BASE), n = 0, busy = 0, failed = false; const ready = new WeakSet();
   /** Shaders, pictures and shapes before the first frame that needs them, while the old bicycle is still seen: first the programs, where the driver can do it beside the game; then one new thing a frame is really
    *  drawn, one triangle of it, so that no frame has to take all of them. things: [mesh, holder] */
   async function warm(things, stop) {

@@ -1,5 +1,5 @@
 // Streets that are wider in life than on the map: `redraw` in the small file of a zone (README.md here) gives the middle lines of their carriageways anew.
-// The same lines go into the graph (cars, routes) and into the tiles (lane marks, zebras, parked cars, trees and lamps by rule), so all of them agree. The asphalt itself is the field `roads` of the data file.
+// The same lines go into the graph (cars, routes) and into the tiles (lane marks, zebras, parked cars, trees and lamps by rule), so all of them agree. The asphalt itself is the field `wide` of the data file.
 import {ZONES} from './index.js';import {TILE} from '../sim.js';
 const NEAR=7,WAYS=ZONES.flatMap(z=>z.redraw||[]).flatMap(({w,lanes,street,L})=>L.map(P=>{const at=[0];for(let i=1;i<P.length;i++)at.push(at[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{w,lanes,street,P,at,S:at.at(-1)}}));
 /** the nearest place on the line: s metres along it, d metres off, its direction there */

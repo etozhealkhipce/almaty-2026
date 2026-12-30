@@ -61,5 +61,5 @@ export function square(K) {
   // ---- what stands there
   for (const l of PL.LAMPS) lantern(K, W(l[0], l[1], R.h(l[0], l[1])), l[2], floor(hash(l[0] * 9, l[1] * 9, 90) * 999));
   for (const p of PL.POLES) pole(K, W(p[0], p[1], R.h(p[0], p[1])), p[2]); for (const e of PL.EYES) eye(K, W(e[0], e[1], R.h(e[0], e[1])), ...e.slice(2));
-  for (const s of PL.STANDS) stand(K, W(s[0], s[1], R.h(s[0], s[1])), s[2], s[3]); for (const b of PL.BOOTHS) booth(K, W(b[0], b[1], R.h(b[0], b[1])), ...b.slice(2)); for (const p of PL.PLANKS) plank(K, W(p[0], p[1], R.h(p[0], p[1])), p[2], p[3]); shop(K, W, 1);
+  for (let i = 0; i < PL.STANDS.length; i++) { const s = PL.STANDS[i]; stand(K, W(s[0], s[1], R.h(s[0], s[1])), s[2], s[3], i); } for (const b of PL.BOOTHS) booth(K, W(b[0], b[1], R.h(b[0], b[1])), ...b.slice(2)); for (const p of PL.PLANKS) plank(K, W(p[0], p[1], R.h(p[0], p[1])), p[2], p[3]); shop(K, W, 1);
 }

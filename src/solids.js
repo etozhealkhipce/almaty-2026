@@ -27,7 +27,7 @@ export function openFences(W,at,gates=GATES){
   for(const g of gates)for(let i=0;i<N;i++)if(Math.hypot(P[i].x-g[0],P[i].z-g[1])<1.5)cut[i]=1;
   let q=[];const flush=()=>{if(q.length>1){const o=[];q.forEach((p,k)=>{if(k===0||k===q.length-1||p.v)o.push(p.x,p.z)});out.push(o)}q=[]};for(let i=0;i<N;i++)cut[i]?flush():q.push(P[i]);flush()}
  return out}
-// ---- kickers: home-made plywood ramps. One list for the picture (ramps.js), the ride (drive.js) and the bodies (physics.js)
+// ---- kickers: none stand in the city; the list stays empty in the game, the ride (drive.js) and the bodies (physics.js) know them for tests
 /** height of a ramp's deck u metres from its foot: flat at the foot, 1.25 times the average slope at the lip */
 export const deck=(r,u)=>r.h*Math.pow(Math.max(0,Math.min(1,u/r.len)),1.25);
 /** Ramps on a grid. h(x,z) → height of the deck there or 0; wall(x,z) → outward normal of its nearest side or back, for whoever hits it. add([{x,z,a,len,w,h}]):
@@ -41,21 +41,6 @@ export function createRamps(){
  return{list,add,remove,at,
   h(x,z){const r=at(x,z);return r?deck(r,(x-r.x)*r.fx+(z-r.z)*r.fz):0},
   wall(x,z){const r=at(x,z);if(!r)return[0,1];const dx=x-r.x,dz=z-r.z,u=dx*r.fx+dz*r.fz,v=dx*r.fz-dz*r.fx,b=r.len-u,s=r.w/2-Math.abs(v);if(b<s)return[r.fx,r.fz];const k=v<0?-1:1;return[r.fz*k,-r.fx*k]}}}
-/** Where ramps stand: a clear run-up of 20 m that is mostly paved, a clear flight and landing, never on a street and not near the memorial. */
-export function placeRamps(W,at,still,{max=46,seed=77,tries=24000}={}){
- let s=seed;const R=()=>(s=s*16807%2147483647)/2147483647,B=W.bounds,out=[];
- const far=(p,x,z,d)=>!p||Math.hypot((p[0]??p.x)-x,(p[1]??p.z)-z)>d;
- const segs=[];for(const t of W.streets||[])for(let i=2;i<t.P.length;i+=2)segs.push([t.P[i-2],t.P[i-1],t.P[i],t.P[i+1],t.w/2+1.5]);
- const street=(x,z)=>{for(const q of segs){const dx=q[2]-q[0],dz=q[3]-q[1],l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-q[0])*dx+(z-q[1])*dz)/l));if(Math.hypot(x-q[0]-dx*t,z-q[1]-dz*t)<q[4])return true}return false};
- for(let n=0;n<tries&&out.length<max;n++){const x=B.x0+70+R()*(B.x1-B.x0-140),z=B.z0+70+R()*(B.z1-B.z0-140),c=at(x,z);if(c!==1&&c!==2&&c!==0)continue;
-  const a0=R()*6.283;let best=null;
-  for(let k=0;k<12&&!best;k++){const a=a0+k*Math.PI/6,fx=-Math.sin(a),fz=-Math.cos(a);let ok=true,pave=0,m=0;
-   for(let u=-20;u<27&&ok;u+=.8)for(const v of[-1.5,-.5,.5,1.5]){const px=x+fx*u+fz*v,pz=z+fz*u-fx*v,q=at(px,pz);if(q>2||still(px,pz)){ok=false;break}if(u<0){m++;if(q)pave++}}
-   if(ok&&pave>m*.6)best={a,fx,fz}}
-  if(!best||!far(W.flame,x,z,90)||!far(W.glory,x,z,90)||Math.hypot(x,z)<75||out.some(o=>Math.hypot(o.x-x,o.z-z)<62))continue;
-  if(street(x,z)||street(x+best.fx*3,z+best.fz*3))continue;
-  const big=R()<.45;out.push({x,z,a:best.a,len:big?3.8:2.7,w:big?2.4:2,h:big?1.25:.8})}
- return out}
 /** hit(x,z): false, or true for a wall of the raster, or the outward normal [nx,nz] of the thing that was hit.
  *  After a positive answer, info.what says what it was ('wall','tree','lamp','bench','post','stop','fence','memorial','car') and info.obj is the car.
  *  info.top is the height of that thing in metres: whoever flies higher passes over it (a wall has 99).
