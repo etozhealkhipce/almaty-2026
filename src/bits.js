@@ -67,7 +67,10 @@ const BITS=`
   else if(k==12){/* brick with piers, or plastered between the piers */float pr=min(bx,bw-bx),pier=LB(pr-.195);bool pl=fract(sd*7.7)>.62;vec2 q=vec2(x,y)/vec2(.26,.077);q.x+=.5*mod(floor(q.y),2.);vec2 f2=fract(q);float mo=max(step(f2.x,.05),step(f2.y,.15)),b2=smoothstep(.06,.012,aa);
    vec3 br=(pl?vec3(.36,.15,.09):col)*(.84+.3*st);br*=1.-.25*h21(floor(q))*b2;br=mix(br,vec3(.42,.39,.35),mo*.55*b2);vec3 pa=mix(vec3(.6,.57,.5),col,.25)*(.8+.35*st);pa*=1.-.35*smoothstep(.52,.7,fbm(vec2(x*.9+sd*70.,y*1.6)));
    col=pl?mix(pa,br,pier):br;/* shadow beside the piers */col*=1.-.4*smoothstep(.12,.0,pr-.21)*step(.21,pr)*fade;col*=1.+.1*pier;}
-  else if(k==13){/* boards, each weathered in its own way */float bb=bw/18.,i=floor(bx/bb),u=fract(bx/bb),t=fract(i*.618034+bv*.37);col*=.72+.5*t;col=mix(col,vec3(.23,.2,.17),step(.6,fract(t*7.))*.55);col*=.85+.25*vn(vec2(x*33.,y*1.7+t*9.));col*=1.-.75*step(.86,u)*fade;
+  else if(k==13){/* boards, each weathered in its own way */float bb=bw/18.,i=floor(bx/bb),u=fract(bx/bb),t=fract(i*.618034+bv*.37);col*=.8+.36*t;
+   /* a few boards are darker (damp, old stain), but keep their own colour and grain, never a flat brown */
+   col=mix(col,col*vec3(.66,.6,.54),step(.78,fract(t*7.))*.7);
+   col*=.8+.4*vn(vec2(x*33.,y*1.7+t*9.));col*=1.-.75*step(.86,u)*fade;
    if(y>1.38+.1*fract(t*3.)-.7*step(.955,t)&&fade>.2)discard;if(!gl_FrontFacing)col=mix(col*.8,vec3(.16,.12,.08),max(LB(abs(y-.4)-.05),LB(abs(y-1.2)-.05)));}
   else if(k==14){/* the concrete fence of every depot: slabs with rows of pyramids; or bare cinder block */vec2 q=vec2((bx/bw-.5)*2.5,y);vec3 c2=mix(vec3(.4,.385,.35),col,.6)*(.75+.4*st);if(fract(sd*3.7)<.6){vec2 u=fract(vec2(q.x/.42,(q.y-.2)/.42)+.5)-.5;float in1=LB(abs(q.x)-1.05)*LB(abs(q.y-1.)-.72);float top=u.y>abs(u.x)?1.28:u.y<-abs(u.x)?.62:u.x>0.?.86:1.08;c2*=mix(1.,mix(1.,top,fade),in1);c2*=1.-.35*LB(abs(abs(q.x)-1.12)-.03)*fade;c2*=1.-.7*LB(1.235-abs(q.x))*fade;}
    else{vec2 b=vec2(x/.4,y/.2);b.x+=.5*mod(floor(b.y),2.);vec2 f2=fract(b);c2*=.85+.25*h21(floor(b));c2=mix(c2,vec3(.5,.48,.44)*(.7+.4*st),max(step(f2.x,.07),step(f2.y,.13))*.7*fade);}

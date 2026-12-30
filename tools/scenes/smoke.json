@@ -4,6 +4,10 @@
   "eval": "window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));L.run(5);const i=L.info();window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));await L.frames(3);return i"
  },
  {
+  "name": "bell",
+  "eval": "const key=(k,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:k})),p=g.player,cs=c.tr.sim.cars;g.pause=false;await go(-746,-376,90,6);const car=cs.filter(q=>q.live&&!q.hold&&!q.ctl&&q.v>3).sort((m,n)=>Math.hypot(m.x-p.x,m.z-p.z)-Math.hypot(n.x-p.x,n.z-p.z))[0];if(!car)return{cars:0};await go(car.x-car.ux*12,car.z-car.uz*12,Math.atan2(car.ux,-car.uz)*180/Math.PI,.2);key('KeyW',1);run(.6);const gap0=Math.hypot(car.x-p.x,car.z-p.z),v0=car.v;key('KeyH',1);key('KeyH',0);const y=car.yield>0;run(.5);const v1=car.v;key('KeyW',0);const s=Math.sin(p.a),k=Math.cos(p.a),y0=c.gy(p.x,p.z);g.pause=true;const at=(r,u,f)=>[p.x+k*r-s*f,y0+u,p.z-s*r-k*f],set=()=>{c.cam.fov=40;c.cam.updateProjectionMatrix();c.cam.up.set(0,1,0);c.cam.position.set(...at(5,1.5,-3));c.cam.lookAt(...at(0,1,6))};set();await frames(2);set();await frames(3);return{yield:y,gap:+gap0.toFixed(1),carV:[+v0.toFixed(1),+v1.toFixed(1)]}"
+ },
+ {
   "name": "map",
   "eval": "g.ctx.ui.open('map');await L.wait(6000);return document.querySelector('.count').textContent"
  },

@@ -100,7 +100,10 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    {const on=base==='ride'&&!p.fakie&&!p.spun,v=Math.max(4,sp),go=clamp(sp/5,0,1),air=p.air>.3?.3:1;glide(gs,on?clamp((p.wish||0)*.19+9.81*Math.tan(clamp(p.bank||0,-.9,.9))/v*.38,-.5,.5)*go*air:0,RIDE.gaze,dt);
     const sx=-Math.sin(p.a),sz=-Math.cos(p.a);glide(ss,base==='ride'&&!(p.air>.3)?clamp((gy(p.x+sx*9,p.z+sz*9)-gy(p.x-sx*3,p.z-sz*3))/12,-.2,.2)*go:rag||base==='foot'?0:ss[0],RIDE.slope,dt)}fov=glide(fs,wantFov,slow?6:RIDE.fov,dt);
    const ph=rag?clamp(pitch+.1,-.1,1):clamp(pitch+.12+level*.025-.045*fast-.05*fly,-.3,1.25);
-   const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-.16*fast+ss[0]*1.3/* lower down a hill, higher up one */;
+   // On steep descents the boom trails over higher ground. Lift above the parapets
+   // to show the turn at the foot of the ramp, using the already smoothed grade.
+   const ramp=ss[0]<-.05?Math.min((-ss[0]-.05)*6.5,.75)*Math.max(0,Math.cos(ya-yaw)):0;
+   const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-.16*fast+ss[0]*1.3+ramp;
    // ---- where is there room? a wall right behind sends the camera round to his side
    if(!fp&&(think-=dt)<=0){think=.08;const need=Math.min(2.1,max*.8);let best=-1,bd=0;
     for(let i=0;i<DODGE.length&&best<need;i++){const f=room(tx,tz,ya+DODGE[i],max,hidden>.6)+(Math.abs(DODGE[i]-wantD)<.01?.3:0);if(f>best){best=f;bd=DODGE[i]}}
@@ -121,6 +124,8 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
     // room() lets a thin thing pass, and the corner of a car is thin; a car also drives up to the lens by itself. So the place itself is asked: near a driving car the lens goes in towards him in time, and it is never inside of anything
     {const vx=pos.x-tx,vz=pos.z-tz,l=Math.hypot(vx,vz)||1,ux=vx/l,uz=vz/l,shut=(k,m)=>{const x=tx+vx*k,z=tz+vz*k;return m?cars(x+ux*m,z+uz*m)||cars(x-uz*m,z+ux*m)||cars(x+uz*m,z-ux*m)||cars(x,z):view(x,z)},find=(k,m)=>{while(k>.12&&shut(k,m))k-=.15/l;return Math.max(.12,k)};
      const soft=find(1,.6);free_+=(soft-free_)*ease(soft<free_?10:2.2,dt);if(free_>.999)free_=1;free_=find(free_,0);if(free_<1){pos.x=tx+vx*free_;pos.z=tz+vz*free_;pos.y=y+rise*d*free_+high*Math.min(1,d*free_/2)}}
+    // squeezed against a wall or a rail end the lens would sit inside the rider: past 1.3 m it climbs above him instead and looks down over his head
+    {const q=1-Math.min(1,Math.hypot(pos.x-tx,pos.z-tz)/1.3);if(q>0)pos.y+=q*q*1.25}
     ahead+=((rag?0:Math.min(1.5,d*.45))-ahead)*ease(8,dt);look.x=tx+fx*ahead+rx*sh*.8;look.z=tz+fz*ahead+rz*sh*.8;look.y=y+(rag?0:.04)}
    if(fp||shot)path?.reset();else path?.move(pos,rx,rz,dt);
    pos.y=Math.max(pos.y,gy(pos.x,pos.z)+(rag?.55:.45));
