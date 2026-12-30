@@ -40,7 +40,7 @@ export async function createCity({renderer,cull=true,W=null,centreAt=null,ground
  // the detail draws the same decks with openings at the zebras: the plain ones from afar would close them again
  const decks=t=>{for(const m of t.B?.parts||[])if(m.name.endsWith('Far'))m.visible=t.detail!==3};
  const doors=t=>{const f=t.B?.parts.find(m=>m.name==='facade');if(f&&t.D?.doors){view.setDoors(f,t.D.doors);t.D.doors=null}},wood=t=>{if(!t.wood&&t.B?.trees.length){t.wood=trees.prepare(t.B.trees,t.X,t.Z);trees.add(t.wood)}};
- function putDetail(t,r){if(!r){t.detail=0;miss(t);return}t.fail=0;t.detail=2;t.detailV=(t.detailV||0)+1;const D=t.D={parts:[],doors:r.doors};t.sim=q.add(t.i,t.j,{...r.sim,relief:r.relief,kerb:r.kerb,soil:r.soil});if(t.B)t.sim.trees=t.B.trees;furniture=true;simV++;for(const f of onsim)f(t);
+ function putDetail(t,r){if(!r){t.detail=0;miss(t);return}t.fail=0;t.detail=2;t.detailV=(t.detailV||0)+1;const D=t.D={parts:[],doors:r.doors};t.sim=q.add(t.i,t.j,{...r.sim,relief:r.relief,kerb:r.kerb,soil:r.soil,glow:r.glow});if(t.B)t.sim.trees=t.B.trees;furniture=true;simV++;for(const f of onsim)f(t);
   for(const p of r.parts)step(t,'detail',()=>{const m=view.mesh(p,t.X,t.Z);m.visible=false;m.userData.old=!!p.old;D.parts.push(m)});step(t,'detail',()=>view.setDensity(t.i,t.j,r.den));if(t.base===3)step(t,'detail',()=>doors(t));
   step(t,'detail',()=>{t.detail=3;for(const m of D.parts)m.visible=!(m.userData.old&&models.on);if(t.B?.far)t.B.far.visible=false;if(t.base===3){decks(t);doors(t)}})}
  function dropDetail(t){t.detailV=(t.detailV||0)+1;for(const m of t.D?.parts||[])view.drop(m);t.D=null;t.detail=0;q.remove(t.i,t.j);t.sim=null;furniture=true;simV++;if(t.B?.far&&t.base===3){t.B.far.visible=true;decks(t)}for(const f of onsim)f(t,true)}

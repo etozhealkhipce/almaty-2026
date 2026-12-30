@@ -1,7 +1,7 @@
 // What the weather looks like: rain and snow round the lens, splashes, spray, drops on the glass, lamps and headlights at night with their streaks on the wet road,
 // a bolt, water in the ditches, umbrellas. At most 10 draw calls, and only in bad weather or at night; fixed pools, no allocations per frame. Real world heights (gy added).
 // Wet ground, puddles, snow, ice and lamp light are not here: they are in every material through light.js. This module fills its uniforms (wx) and its map (wxMap).
-import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';import {moves} from './still.js';
+import * as THREE from 'three';import {wx,wxMap,wxTex,MAP,WX_PARS,setLight,setSeason,AIR} from './light.js';import {LEN,HW} from './traffic.js';import {createPlace} from './place.js';import {moves} from './still.js';import {centreLights,WIN} from './city/shoplight.js';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
 const DROPS=3400,SPLASH=420,SPRAY=240,FLARE=460,DECAL=460,LAMPS=220,BROLLY=36,SIZE=384;
 const COMMON=WX_PARS+'uniform float uT;uniform vec3 uCol;',OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -110,13 +110,19 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
  function glowOf(n){const lx=raw[n*3],lz=raw[n*3+1],tall=raw[n*3+2]>0,r=(tall?21:13)/CELL,cx=(lx-job.x0)/CELL,cz=(lz-job.z0)/CELL,k=tall?205:170,r2=tall?12:13;/* (reach / height of the head)²: bright under it, a quarter of that between two of them */
   for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(MAP-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(MAP-1,cx+r);i++){const d=((i+.5-cx)**2+(j+.5-cz)**2)/(r*r);if(d<1){const o=(j*MAP+i)*4+1;back[o]=Math.min(255,back[o]+k*(1-d)*(1+d*r2)**-1.5)}}
   if(n<LAMPS){const o=n*4;lb[o]=lx;lb[o+1]=ctx.gy(lx,lz)+.13+(tall?9.12:3.4);lb[o+2]=lz;lb[o+3]=tall?1:0}}
+ /** a lit shop window: a segment along the glass that shines outwards, soft towards the ends and gone after SHOP metres; on the wall itself there is little */
+ const SHOP=6.6,wins=[];let winC=null;
+ function windows(){wins.length=0;winC??=centreLights(ctx.centre);const put=(L,X,Z)=>{for(let o=0;o<L.length;o+=WIN){const x=(L[o]+L[o+2])/2+X-job.x0,z=(L[o+1]+L[o+3])/2+Z-job.z0;if(x>-9&&z>-9&&x<SIZE+9&&z<SIZE+9)wins.push([x,z,Math.hypot(L[o+2]-L[o],L[o+3]-L[o+1])/2,L[o+4],L[o+5]])}};
+  put(winC,0,0);for(const t of ctx.city?.near?.(job.x0+SIZE/2,job.z0+SIZE/2,300)||[])if(t.glow)put(t.glow,t.X,t.Z)}
+ function shopOf([x,z,w,nx,nz]){const R=SHOP+w,i1=Math.min(MAP-1,(x+R)/CELL),j1=Math.min(MAP-1,(z+R)/CELL);
+  for(let j=Math.max(0,Math.floor((z-R)/CELL));j<=j1;j++)for(let i=Math.max(0,Math.floor((x-R)/CELL));i<=i1;i++){const u=(i+.5)*CELL-x,v=(j+.5)*CELL-z,d=u*nx+v*nz;if(d<0)continue;const e=Math.max(0,Math.abs(v*nx-u*nz)-w*.8),q=1-(d*d+e*e)/(SHOP*SHOP);if(q>0){const o=(j*MAP+i)*4+1;back[o]=Math.min(255,back[o]+170*q*q*(.3+.7*ss(0,1.6,d))*(d+.5)/Math.hypot(d+.5,e))}}}
  function mapWork(rows){
   if(job.ph===0){const e=Math.min(MAP,job.row+rows);for(let j=job.row;j<e;j++){const z=job.z0+(j+.5)*CELL;for(let i=0,o=j*MAP;i<MAP;i++,o++)code[o]=ctx.at(job.x0+(i+.5)*CELL,z)}job.row=e;if(e===MAP){job.ph=1;job.row=0}}
   else if(job.ph===1){const e=Math.min(MAP,job.row+Math.ceil(rows*1.2));for(let j=job.row;j<e;j++)for(let i=0;i<MAP;i++){const o=j*MAP+i,c=code[o];let l=0;if(c===1||c===2){// how much of what is round it is higher (road) or a ditch (pavement)
       for(let k=1;k<4;k++){const a=i+k<MAP?code[o+k]:c,b=i>=k?code[o-k]:c,d=j+k<MAP?code[o+k*MAP]:c,f=j>=k?code[o-k*MAP]:c,w=k===1?.5:k===2?.28:.14;if(c===1)l+=w*((a!==1)+(b!==1)+(d!==1)+(f!==1));else l+=w*.7*((a===3)+(b===3)+(d===3)+(f===3))}}
      back[o*4]=Math.min(255,l*270);back[o*4+1]=0;back[o*4+2]=c===1?255:c===2?128:c===3?64:0;back[o*4+3]=255}job.row=e;if(e===MAP)job.ph=2}
-  else if(job.ph===2){lm=0;lamps(job.x0-22,job.z0-22,job.x0+SIZE+22,job.z0+SIZE+22,take);job.ph=3;job.row=0}
-  else if(job.ph===3){const e=Math.min(lm,job.row+(rows>=MAP?1e9:9));for(let i=job.row;i<e;i++)glowOf(i);job.row=e;if(e===lm){job.ph=sky&&wx[40]>0?4:6;job.row=0;if(job.ph===4)sky.begin(job.x0,job.z0)}}
+  else if(job.ph===2){lm=0;lamps(job.x0-22,job.z0-22,job.x0+SIZE+22,job.z0+SIZE+22,take);windows();job.ph=3;job.row=0}
+  else if(job.ph===3){const n=lm+wins.length,e=Math.min(n,job.row+(rows>=MAP?1e9:9));for(let i=job.row;i<e;i++)i<lm?glowOf(i):shopOf(wins[i-lm]);job.row=e;if(e===n){job.ph=sky&&wx[40]>0?4:6;job.row=0;if(job.ph===4)sky.begin(job.x0,job.z0)}}
   else if(job.ph===4){if(sky.work(rows>=MAP?MAP:7)){job.ph=5;job.row=0}}
   else if(job.ph===5){const e=Math.min(MAP,job.row+rows*2);for(let j=job.row;j<e;j++)sky.row(j,MAP,back,j*MAP*4+3);job.row=e;if(e===MAP)job.ph=6}
   else{const d=wxMap.image.data;wxMap.image.data=back;back=d;wxMap.needsUpdate=true;wx[12]=job.x0;wx[13]=job.z0;wx[14]=1/SIZE;wx[15]=1;lp.set(lb);ln=Math.min(lm,LAMPS);has=!!sky&&wx[40]>0;job.on=false}}
@@ -142,6 +148,6 @@ export function createWeatherFx(ctx,weather,{lamps=null}={}){
   const damp=s.wet*(1-ss(0,.3,s.rain));/* after a shower: the air stays moist round the lamps, crowns have kept the ground dry */wx[48]=damp*(1-s.snow);uM.value=clamp(s.fog+s.haze*.6+s.dust*.4+s.rain*.35+s.snowfall*.4+.12*damp);lights(l.el??31);
   bolt.visible=s.flash>.28&&s.storm>.2;uB.value=s.flash*(.6+.4*Math.sin(T*70));
   if(water){water.visible=s.ditch>.05;water.position.y=-.41+.36*s.ditch}umbrellas();cost+=(performance.now()-t0-cost)*.05}
- return{group:G,update,map,lowAt,get cost(){return cost},get calls(){let n=water?.visible?1:0;for(const o of G.children)if(o.visible)n++;return n},counts:()=>({lamps:ln,flares:nf,decals:nd,umbrellas:um.count})}}
+ return{group:G,update,map,lowAt,get cost(){return cost},get calls(){let n=water?.visible?1:0;for(const o of G.children)if(o.visible)n++;return n},counts:()=>({lamps:ln,windows:wins.length,flares:nf,decals:nd,umbrellas:um.count})}}
 /** the same people always carry one; k = share of them */
 export const hasUmbrella=(p,k)=>((p.id??p.i??0)*37%100)/100<k;

@@ -21,7 +21,7 @@ z = −(широта − 43.2588) × 110574
 | плитки города, рельеф, дома, дворы, газоны | `src/city/`, формат данных в `src/city/FORMAT.md` |
 | что видно: клетки плиток, горизонт домов, тени по каскадам | `src/visible.js`, счётчик в `src/census.js`, проверка без браузера `node tools/city/visible.mjs` |
 | дальние дома: коробки с окнами, цвет и стиль ближнего дома | `src/city/far.js`; после новой выпечки города, правки `series.js` или домов в зонах запусти `node tools/city/farlook.mjs` |
-| фонари: угол в плитке смотрит на дорогу | `src/city/index.js`, свет от них в `src/weather-fx.js`, проверка `node tools/city/lamps.mjs` |
+| фонари: угол в плитке смотрит на дорогу | `src/city/index.js`, свет от них и от витрин (`src/city/shoplight.js`) в `src/weather-fx.js`, проверка `node tools/city/lamps.mjs` |
 | какой дом как выглядит | `src/city/series.js`, фасады в `src/facade.js`, балконы и двери в `src/bits.js`, измеренные цвета и размеры в [docs/HOUSES-COLOURS.md](HOUSES-COLOURS.md) |
 | **зоны города**: дома по фотографиям, деревья, ограды, поправки рельефа | `src/city/zones/`, формат в `src/city/zones/README.md` |
 | тропинки, мостики и решётки через арык, съезды с бордюра, площадки остановок | `src/city/paths.js` |
