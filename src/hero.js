@@ -1,7 +1,7 @@
 // The rider: a skeleton of 36 bones, poses written as numbers and solved with IK, so hands really hold the bars. His body is a ready-made one
 // (hero-body.js, baked on to these bones by tools/people/hero.mjs); when its files do not come, the old one is sculpted here instead
 // (signed distance fields, surfaced, folded and weighted), so that there is always a rider.
-import * as THREE from 'three';
+import * as THREE from 'three'; import {castAs} from './depth.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { leg as gaitLeg, cadence, strideAt, ankleAt } from './gait.js';
 import { CLIPS, loadClips, sample } from './clips.js';
@@ -48,7 +48,12 @@ for (const [n, s] of [['L', -1], ['R', 1]]) {
   bone('rest1' + n, 'hand' + n, handPt(s, .09, 0, -.012)); bone('rest2' + n, 'rest1' + n, handPt(s, .128, 0, -.014));
   bone('thigh' + n, 'hips', V(s * .092, HIP, .005)); bone('shin' + n, 'thigh' + n, V(s * .104, HIP - THIGH, 0)); bone('foot' + n, 'shin' + n, V(s * .112, ANKLE, .012));
 }
-for (const [n, s] of [['L', -1], ['R', 1]]) bone('toe' + n, 'foot' + n, V(s * .112, .017, -.126));   // last, so that what was weighted to the 36 before stays right: a cycling shoe does not bend
+for (const [n, s] of [['L', -1], ['R', 1]]) bone('toe' + n, 'foot' + n, V(s * .112, .017, -.126));
+/** the fingers of a hand, each of three joints as they are recorded; 'rest' is the middle one: the grip on the bars tells thumb, index and rest, and the ring and little finger follow it */
+export const FINGERS = ['thumb', 'index', 'rest', 'ring', 'pink'];
+for (const [n, s] of [['L', -1], ['R', 1]]) { bone('tw' + n, 'fore' + n, EL(s)); /* the forearm turns with the palm, all of it at the wrist and nothing at the elbow */ bone('thumb3' + n, 'thumb2' + n, handPt(s, .084, .02, .056)); bone('index3' + n, 'index2' + n, handPt(s, .151, 0, .0265)); bone('rest3' + n, 'rest2' + n, handPt(s, .156, 0, .0038));
+  bone('ring1' + n, 'hand' + n, handPt(s, .09, 0, -.0165)); bone('ring2' + n, 'ring1' + n, handPt(s, .127, 0, -.0173)); bone('ring3' + n, 'ring2' + n, handPt(s, .153, 0, -.0178)); bone('pink1' + n, 'hand' + n, handPt(s, .09, 0, -.0345)); bone('pink2' + n, 'pink1' + n, handPt(s, .12, 0, -.0362)); bone('pink3' + n, 'pink2' + n, handPt(s, .138, 0, -.0373)); }
+// all of these last, so that what was weighted to the 36 before stays right: a cycling shoe does not bend
 
 /* ================= signed distance sculpting ================= */
 // cone: a round segment from a (radius ra) to b (radius rb); ell: ellipsoid. k: blend radius; sub: carve; bone: which bone owns it
@@ -866,7 +871,7 @@ const restHand = [-1, 1].map(s => basisQ(HANDF(s), HANDP(s), new THREE.Quaternio
 // the bones of a leg are not quite plumb at rest: each turn starts from its own direction, or the foot lands 3 cm beside its place
 const [restThigh, restShin] = ['shin', 'foot'].map(b => ['L', 'R'].map(n => basisQ(OFF[B[b + n]], V(0, 0, -1), new THREE.Quaternion()).invert()));
 const hQ = new THREE.Quaternion(), tg = V(), elb = V(), pole = V(), hf = V(), hp = V();
-const curlAxis = [-1, 1].map(s => HANDF(s).cross(HANDP(s)).normalize());        // turning about it moves the fingers towards the palm
+const foreAxis = [-1, 1].map(s => HANDF(s).normalize()), curlAxis = [-1, 1].map(s => HANDF(s).cross(HANDP(s)).normalize());        // turning about it moves the fingers towards the palm
 const thumbAxis = [-1, 1].map(s => handPt(s, .093, .022, .06).sub(handPt(s, .022, .006, .018)).normalize().cross(HANDP(s).multiplyScalar(.6).addScaledVector(HANDW(s), -.8)).normalize());
 /** turn of the upper arm about itself that this elbow needs, degrees, + outwards (same zero as bends()) */
 const eInv = new THREE.Quaternion(), eQ = new THREE.Quaternion(), eUp = V(), eFore = V(), eD = V(), eN = V(), eY = V(), eAxis = V(), eTry = V();
@@ -916,8 +921,13 @@ function fingers(p, n, k) {
     const b1 = B[f + '1' + n], b2 = B[f + '2' + n], a = p[curl + j]; child(b1, ha);
     const ax = j === 0 ? thumbAxis[k] : curlAxis[k];
     WQ[b1].copy(hQ).multiply(_q.setFromAxisAngle(ax, a * (j === 0 ? .7 : 1.25))); child(b2, b1); WQ[b2].copy(WQ[b1]).multiply(_q.setFromAxisAngle(ax, a * (j === 0 ? .9 : 1.45)));
+    const b3 = B[f + '3' + n]; child(b3, b2); WQ[b3].copy(WQ[b2]);
   }
+  for (const f of ['ring', 'pink']) for (const [i, up] of [[1, ha], [2, B[f + '1' + n]], [3, B[f + '2' + n]]]) { const b = B[f + i + n]; child(b, up); WQ[b].copy(WQ[B['rest' + i + n]]); }
+  forearm(n, k);
 }
+/** the skin of the forearm goes round with the hand: turn of the hand about the forearm, out of its whole turn */
+function forearm(n, k) { const fo = B['fore' + n], tw = B['tw' + n], ax = foreAxis[k]; _q.copy(WQ[fo]).invert().multiply(WQ[B['hand' + n]]); let a = 2 * Math.atan2(_q.x * ax.x + _q.y * ax.y + _q.z * ax.z, _q.w); a = Math.atan2(Math.sin(a), Math.cos(a)); WP[tw].copy(WP[fo]); WQ[tw].copy(WQ[fo]).multiply(_q.setFromAxisAngle(ax, clamp(a, -2.2, 2.2) * .92)); }
 function legIK(p, n, s) {
   const th = B['thigh' + n], sn = B['shin' + n], ft = B['foot' + n]; child(th, B.hips);
   get(p, 'foot' + n, tg); get(p, 'knee' + n, pole);
@@ -1079,7 +1089,7 @@ function* build(own) {
   const uFace = { value: new THREE.Vector4() }, uBrow = { value: new THREE.Vector4() }, uFit = { value: new THREE.Vector4(0, 0, 0, 0) }, uCol = { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) }, uDecal = { value: brandAtlas() }, uFem = { value: 0 }, uHair = { value: new THREE.Vector3(1, 1, 1) }, material = makeMaterial(uDecal, detailMap(), uFace, uBrow, uFit, uCol, uFem, uHair);
   const clear = makeMaterial(uDecal, material.userData.detail, uFace, uBrow, uFit, uCol, uFem, uHair); clear.transparent = true;   // helmet and glasses: the same paint, but the lenses let the eyes through
   const skin = own ? new THREE.MeshStandardMaterial({ map: own.map, normalMap: own.bump, roughness: .82 }) : material; if (own) { skin.onBeforeCompile = lit; skin.customProgramCacheKey = () => 'own'; }
-  const mesh = new THREE.SkinnedMesh(geo, skin); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
+  const mesh = new THREE.SkinnedMesh(geo, skin); castAs(mesh).castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'hero';
   const bones = BONES.map(d => { const b = new THREE.Bone(); b.name = d.name; return b; });
   BONES.forEach((d, i) => { if (d.parent) { bones[B[d.parent]].add(bones[i]); bones[i].position.copy(OFF[i]); } });
   mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
@@ -1089,7 +1099,7 @@ function* build(own) {
   function put(slot, key, make) {
     if (!make) { if (extra[slot]) extra[slot].visible = false; return; }
     const g = worn[key] ??= collect(make); if (slot !== 'hair') body(g, dress.body === 'f'); let m = extra[slot];
-    if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g, slot === 'hat' ? clear : material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); }
+    if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g, slot === 'hat' ? clear : material); castAs(m).castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); }
     m.geometry = g; m.visible = true;
   }
   /** set({outfit, helmet, body, hair}): ids from OUTFITS and HELMETS, body 'm' | 'f', hair = [r,g,b] on top of the dark brown; what is left out or unknown stays as it is */
@@ -1110,7 +1120,7 @@ function* build(own) {
   /** other clothes that came as files (src/garage/wardrobe.js): body {geo, material} instead of his own, hat and shoes one mesh each on the same bones; null: what he has here */
   function wear({ body: suit = null, hat = null, shoes = null } = {}) {
     stiff = !own || !!suit || !!shoes; mesh.geometry = suit ? suit.geo : geo; mesh.material = suit ? suit.material : skin; if (extra.hat) extra.hat.visible = !hat;
-    for (const [slot, g] of [['lid', hat], ['shoes', shoes]]) { let m = extra[slot]; if (!g) { if (m) m.visible = false; continue; } if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g.geo, g.material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); } m.geometry = g.geo; m.material = g.material; m.visible = true; }
+    for (const [slot, g] of [['lid', hat], ['shoes', shoes]]) { let m = extra[slot]; if (!g) { if (m) m.visible = false; continue; } if (!m) { m = extra[slot] = new THREE.SkinnedMesh(g.geo, g.material); castAs(m).castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'hero-' + slot; group.add(m); m.updateMatrixWorld(true); m.bind(mesh.skeleton, mesh.bindMatrix); } m.geometry = g.geo; m.material = g.material; m.visible = true; }
   }
 
   /* ---------- state ---------- */
@@ -1681,8 +1691,10 @@ function* build(own) {
   /* ---------- on foot, thrown and getting up: his bones as they were recorded (body.js), or as the engine has them (doll.js) ---------- */
   let man = null, rising = null, stiff = !own; const alone = { vx: 0, vz: 0, ax: 0, az: 0, a: 0, w: 0, aim: null, mv: null, ph: 0, go: false, id: 0 }, cg = { i: 0, u: 0, T: 1, k: 1 }, cycleAt = v => 1 / gait(v, cg).T, opts = { air: 0, stiff: false, view: undefined, look: null, hit: null }, seen_ = [0, 0, 0], soles = [[0, 0, 0], [0, 0, 0]], bq = new THREE.Quaternion(), bp = V();
   /** what no recording has: box, jaw, lids, fingers; then the turns against the parents go to the bones */
-  function wearBones(p) {
-    child(B.pack, B.chest); WQ[B.pack].copy(WQ[B.chest]); for (const [n, a] of [['jaw', -p[F.jaw]], ['lids', -p[F.blink] * .5]]) WQ[B[n]].copy(WQ[B.head]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), a)); fingers(p, 'L', 0); fingers(p, 'R', 1); WQ[0].identity();
+  const OWN = ['L', 'R'].map(n => FINGERS.flatMap(f => [1, 2, 3].map(i => B[f + i + n]))), open_ = [.3, .38, .45];
+  /** own: his fingers as they were recorded, else as p tells them */
+  function wearBones(p, own) {
+    child(B.pack, B.chest); WQ[B.pack].copy(WQ[B.chest]); for (const [n, a] of [['jaw', -p[F.jaw]], ['lids', -p[F.blink] * .5]]) WQ[B[n]].copy(WQ[B.head]).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), a)); for (const [n, k] of [['L', 0], ['R', 1]]) if (own) { for (let i = 0; i < 15; i++) { const b = OWN[k][i], u = B[BONES[b].parent]; child(b, u); WQ[b].copy(WQ[u]).multiply(_q.fromArray(man.fingers, (k * 15 + i) * 4)); } forearm(n, k); } else fingers(p, n, k); WQ[0].identity();
     for (let i = 1; i < BONES.length; i++) bones[i].quaternion.copy(_q.copy(WQ[B[BONES[i].parent]]).invert().multiply(WQ[i])); bones[B.hips].quaternion.copy(WQ[B.hips]); bones[B.hips].position.copy(WP[B.hips]); bones[0].position.set(0, 0, 0); bones[0].quaternion.identity();
   }
   /** the present bones told as pose numbers: what getting on the bicycle and lifting it go on from */
@@ -1722,8 +1734,8 @@ function* build(own) {
       opts.start = null; if (!man.seen && seam.has && (seam.k === 'pose' || seam.k === 'rise')) { opts.start = soles; for (const [i, s] of [[0, 'L'], [1, 'R']]) { const t = bones[B['toe' + s]].matrixWorld.elements, e = bones[B['foot' + s]].matrixWorld.elements; soles[i][0] = t[12]; soles[i][1] = t[14]; soles[i][2] = Math.atan2(e[8], e[10]); } }
       opts.air = state.air || 0; opts.stiff = stiff; opts.view = state.view; opts.look = t ? seen_ : null; opts.hit = hit; man.step(dt, s, Math.abs(state.speed || 0), gPos.x, gPos.y, gPos.z, yaw, mv, state.ground, opts); contacts = man.bits; fromMan();
     }
-    tell(out); out[F.jaw] = d ? .06 : 0; blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5; if (blinkT < 0) out[F.blink] = Math.sin(Math.PI * -blinkT / .14); out[F.blink] = sat(out[F.blink]) + .02; if (d || up && clipT < 1.2) mood(out, 1, .001, .001, .003, -1);
-    if (foot && (state.lift || bent > .003)) { lifting(out, state, dt); solve(out, bones); k = 'lift'; } else { if (!foot) bent = held = 0; wearBones(out); }
+    tell(out); if (d) { const c = d.what === 'reach' || d.what === 'back' || d.what === 'slide' ? .12 : 1, e = 1 - Math.exp(-9 * dt); for (const [i, v] of [.3, .38, .45].entries()) { open_[i] += (v * c - open_[i]) * e; out[F.curlL + i] = out[F.curlR + i] = open_[i]; } } /* hands that go to the ground are open */ out[F.jaw] = d ? .06 : 0; blinkT -= dt; if (blinkT < -.14) blinkT = 1.8 + Math.random() * 3.5; if (blinkT < 0) out[F.blink] = Math.sin(Math.PI * -blinkT / .14); out[F.blink] = sat(out[F.blink]) + .02; if (d || up && clipT < 1.2) mood(out, 1, .001, .001, .003, -1);
+    if (foot && (state.lift || bent > .003)) { lifting(out, state, dt); solve(out, bones); k = 'lift'; } else { if (!foot) bent = held = 0; wearBones(out, !d); }
     fin1.set(fin0); fin0.set(out); inertia.adopt(fin0, fin1); join(k, dt); if (up && state.ground) above(state.ground, yaw, dt); uFace.value.set(sat(out[F.jaw] * 5), clamp(out[F.smile], -1.2, 1.2), 0, 0); uBrow.value.set(out[F.brow], out[F.brow + 1], out[F.frown], 0);
     layers.length = 0; state.ride?.park?.(!d && state.mode !== 'ragdoll'); return true;
   }

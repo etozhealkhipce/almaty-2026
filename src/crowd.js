@@ -1,7 +1,7 @@
 // The people close by: ready-made figures (Microsoft Rocketbox, MIT, see public/people/LICENSES.md) moved by recordings. Drawn in packs: one call for each figure and level of detail.
 // The bones of everybody in sight lie in one small texture, written each frame by src/crowd-pose.js; the mesh is bent in the vertex shader. people.js decides who is drawn here and who as the plain figure.
 // Nothing is fetched before start(): the plain figures of figure.js stand in until a file is there.
-import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
+import { castClose } from './depth.js'; import * as THREE from 'three'; import { print } from './print.js'; import { MeshoptDecoder } from 'meshoptimizer';
 import { CAST } from './crowd-cast.js'; import { NB, readClips, createWalker } from './crowd-pose.js';
 export const NAMES = Object.keys(CAST), SEATS = 56;
 /** how many of those who come may be in a suit at all; with the share of the figure about one man in twenty-five */
@@ -45,7 +45,7 @@ export function createCrowd(group, base = './people/') {
     const A = { position: new THREE.BufferAttribute(P, 4), normal: new THREE.BufferAttribute(N, 4, true), uv: new THREE.BufferAttribute(U, 2, true), aJ: new THREE.BufferAttribute(J, 4), aW: new THREE.BufferAttribute(W, 4, true) };
     const mat = shader(new THREE.MeshStandardMaterial({ map, normalMap: bump, side: THREE.DoubleSide, alphaTest: .5 }), k, false), dep = shader(new THREE.MeshDepthMaterial({ map, alphaTest: .5, side: THREE.DoubleSide }), k, true); mat.normalScale.set(1, 1);
     const lods = h.ib.map((l, q) => { const raw = new Uint8Array(h.ix[q] * 4); MeshoptDecoder.decodeIndexBuffer(raw, h.ix[q], 4, take(l)); const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, A[a]); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(new Uint32Array(raw.buffer)), 1));
-      const I = nm => { const a = new THREE.InstancedBufferAttribute(new Float32Array(SEATS * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nm, a); return a; }, m = new THREE.InstancedMesh(g, mat, SEATS); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.name = 'crowd ' + k.name + ' ' + q; return { m, I: I('aI'), T: I('aT'), U: I('aU'), n: 0 }; });
+      const I = nm => { const a = new THREE.InstancedBufferAttribute(new Float32Array(SEATS * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nm, a); return a; }, m = new THREE.InstancedMesh(g, mat, SEATS); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.name = 'crowd ' + k.name + ' ' + q; if (q < 2) castClose(m, STEPS[q] + 1); return { m, I: I('aI'), T: I('aT'), U: I('aU'), n: 0 }; });
     return { lods };
   }
   /** makes the shaders before the first figure is shown, without a halt in the picture. False: this machine cannot draw them */

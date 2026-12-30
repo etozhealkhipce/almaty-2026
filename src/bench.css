@@ -1,0 +1,15 @@
+/* ?bench only */
+.bench{position:fixed;inset:0;z-index:20;font:400 16px/1.4 var(--font);color:var(--ink)}
+.bench-now{position:absolute;left:22px;top:22px;/* the card with the name of the place is in the middle */margin:0;padding:10px 18px;border-radius:10px;background:var(--paper);box-shadow:var(--shade);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bench.open{display:grid;place-items:center;padding:20px;overflow:auto;background:#101a16a6}
+.bench-box{width:min(1080px,100%);padding:28px 32px;border-radius:18px;background:var(--paper)}
+.bench-box header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}.bench-box h2{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.bench-sum{margin:12px 0 16px;font-size:20px;font-weight:650;color:var(--green)}.bench-sum.bad,.bench td.bad{color:#a83a24}.bench td.bad{font-weight:650}
+.bench-tab{overflow-x:auto}.bench table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.bench th,.bench td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}.bench th:first-child{padding-left:0;text-align:left;font-weight:600;white-space:nowrap}
+.bench thead th{vertical-align:bottom;font-size:14px;line-height:1.25;color:var(--dim)}.bench .all>*{border-bottom:0;font-weight:700}
+.bench-note{margin:8px 0 0;font-size:15px;color:var(--dim)}.bench-tab+.bench-note{margin-top:16px}
+.bench-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}.bench-acts span{margin-left:auto}
+.bench button{padding:10px 16px;border:1px solid var(--line);border-radius:9px;background:var(--white);font:600 16px/1.2 var(--font);color:inherit;cursor:pointer}.bench button:hover{border-color:var(--ink)}.bench button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.bench button.main{border-color:var(--green);background:var(--green);color:var(--white)}
+.bench .seg{display:flex;padding:3px;border-radius:10px;background:var(--soft)}.bench .seg button{padding:7px 14px;border:0;background:none}.bench .seg button.on{background:var(--green);color:var(--white)}
