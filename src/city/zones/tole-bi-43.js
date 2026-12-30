@@ -47,7 +47,7 @@ const dress=(b,l)=>({...b,lv:l.lv,h:l.h,c:l.wall,r:l.roof,s:l.shape?'hipped':'fl
 const area=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2;
 
 // ---- the square before the Philharmonic: paved from the pavement to the walls, where the map still has a drive and lawns
-const SQUARE=[{k:'pave',P:box4(168.3,252.9,14.6,52.8)},{k:'pave',P:box4(165.6,168.4,47.6,52.8)},
+const SQUARE=[{k:'pave',P:box4(168.3,252.9,14.6,53.4)},{k:'pave',P:box4(165.6,168.4,47.6,52.8)},
  {k:'soft',P:R([[169.3,36.7],[169.2,41],[170.7,44.2],[173.4,46.2],[176.4,46.8],[179.4,46.2],[182,44.2],[183.4,41],[183.3,36.7]])},{k:'soft',P:box4(168.9,172.5,15.3,29.4)},{k:'soft',P:box4(178.3,182.6,15.3,29.4)},
  {k:'soft',P:R([[191.2,32.2],[188.2,35],[187.2,39],[188.4,43],[191.4,45.3],[196.2,45.3],[199.3,43],[200.6,39],[199.6,35],[196.6,32.2]])},{k:'soft',P:box4(186.7,211,15.3,29.5)},
  {k:'soft',P:box4(240.4,249.7,23.2,34.6)},{k:'soft',P:box4(238.8,249.7,15.3,20)},{k:'soft',P:box4(187,197.8,47.8,49.6)},
