@@ -120,7 +120,7 @@ export function buildGround(T,hg,X,Z,ras=null){
  const nearJ=(x,z,m)=>{for(const j of T.junctions)if((j[0]-x)**2+(j[1]-z)**2<(j[2]+m)**2)return true;return false};
  // the streets in the areas of the zones as they are painted in Almaty: a bus lane behind a solid line, short dashes along the parked cars, a double line in the middle
  const street=(s,lanes,one,cx,cz,ux,uz,run,skip)=>{const at=(o,l=1.02,w=.13)=>mark(cx-uz*o,cz+ux*o,ux,uz,l,w),e=s.w/lanes;if(s.cls===4){if(s.w>7.2&&run%9<3)at(0);return}
-  for(let l=1;l<lanes;l++){if(l===skip)continue;const o=(l-lanes/2)*e;if(one&&l===lanes-1&&lanes>2&&s.cls===2){at(o,1.02,.16);if(run%64>=24&&run%3<1)at(o-.42,1.02,.3)}
+  for(let l=1;l<lanes;l++){if(l===skip)continue;const o=(l-lanes/2)*e;if(one&&l===lanes-1&&lanes>2&&s.cls===2){at(o,1.02,.16);if(!s.solid&&run%64>=24&&run%3<1)at(o-.42,1.02,.3)}
    else if(!one&&(lanes%2?l===(lanes+1>>1):l*2===lanes)){at(o-.14);at(o+.14)}else if(!one&&(l===1||l===lanes-1)&&lanes>4){if(run%2<1)at(o,.6,.14)}else if(run%12<4)at(o)}
   if(one&&s.cls<4&&skip!==1)at(-s.w/2+.42);if(!one&&lanes===4&&run%2<1)for(const g of[-1,1])at(g*(s.w/2-2.2),.6,.12)};
  const on=(l,x,z)=>{const P=l.P;for(let i=0;i+3<P.length;i+=2){const dx=P[i+2]-P[i],dz=P[i+3]-P[i+1],t=Math.max(0,Math.min(1,((x-P[i])*dx+(z-P[i+1])*dz)/(dx*dx+dz*dz||1)));if((x-P[i]-dx*t)**2+(z-P[i+1]-dz*t)**2<(l.w/2+.3)**2)return true}return false};

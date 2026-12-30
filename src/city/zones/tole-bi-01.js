@@ -1,0 +1,55 @@
+// Zone centre, Tole Bi street, segment 1: Dostyk avenue to Shokan Valikhanov street (x 173 to -104, 278 m), both sides.
+// Outlines, addresses, storeys and the crossing places: OpenStreetMap. Looks: KartaView drives 6198057 (October 2022), 6312809 and 6349993 (November 2022), 6543113 (January 2023), 6350153 and 6019513 (September and November 2022), frames face west so the north side is on the right.
+// Tole Bi 27 (children's library): high single storey, cream plaster, tall round-arched windows with white trim, brown-red iron roof, clipped hedge along the walk. Tole Bi 29 (consulate): single storey, cream, red hip roof, dark green fence on the walk. Tole Bi 31 (institute): two storeys, cream classical, arched windows, cornice, low grey roof. Tole Bi 24V/24v: pale plaster fronts over shops, flat roofs; Tole Bi 26/28/30: four-storey beige blocks under flat grey roofs (the map's blue and brown hip roofs are not on the pictures). Tole Bi 40: five-storey grey-beige panel block behind a dark metal fence on a low plinth. Shops are named by kind, never by firm. Not seen on any frame: the backs of the houses and the yards behind them.
+export const houses=[
+ // south side, east to west: 26, 28, 30 (four storeys, beige plaster, flat grey roof, plaster panels)
+ [153.9,409.5,{kind:3,lv:4,h:14,k:0,sd:.7,wall:'#bebaa2',shape:0,roof:'#797878'}],
+ [109.3,413.7,{kind:3,lv:4,h:14,k:0,sd:.7,wall:'#bebaa2',shape:0,roof:'#767573'}],
+ [63.8,416.2,{kind:3,lv:4,h:14,k:0,sd:.7,wall:'#bebaa2',shape:0,roof:'#7a7c7c'}],
+ // 24 and 24V/24v: two-storey grey-roofed retail, three-storey pale plaster with tall narrow windows, six-storey pale block over shops
+ [129.4,385.2,{kind:1,lv:2,h:7.4,k:3,sd:.35,wall:'#d5c3a1',shape:1,roof:'#a3a3a1'}],
+ [86.3,390.5,{kind:1,lv:3,h:10.55,k:1,sd:.45,wall:'#c9c8c2',shape:0,roof:'#6c6e6f'}],
+ [64.4,390.2,{kind:3,lv:6,h:20,k:0,sd:.7,wall:'#c9c6dc',shape:0,roof:'#bfbfbf',use:'flat'}],
+ // 30 fitness pavilion and 40: low beige pavilion, then the long five-storey grey-beige block behind its fence
+ [19.7,406.6,{kind:4,lv:1,h:4.25,k:8,sd:.3,wall:'#d6c7ab',shape:1,roof:'#6d7278'}],
+ [-27.8,412.5,{kind:3,lv:5,h:16.85,k:0,sd:.5,wall:'#b3b198',shape:0,roof:'#878787'}],
+ // north side, west to east: 31 institute (two storeys, arched windows, cornice, flat grey roof), 29 consulate, 27 library
+ [-44.5,340.6,{kind:4,lv:2,h:7.4,k:1,sd:.8,wall:'#d9ccad',shape:0,roof:'#9a9ea1'}],
+ [40.7,349.6,{kind:4,lv:1,h:4.25,k:1,sd:.45,wall:'#d8c8a6',shape:1,roof:'#93442f'}],
+ [132,300,{kind:4,lv:1,h:4.25,k:1,sd:.8,wall:'#dfd2b4',shape:1,roof:'#7d3e2d'}],
+ // the small exchange pavilion at Dostyk, kept
+ [153.5,382.2,{kind:4,lv:1,h:4.25,k:8,sd:.35,wall:'#d6c3a4',shape:1,roof:'#5f6b62'}]
+];
+/** dark metal fence on the walk before the consulate (gap at the gate) and before Tole Bi 40 (gap at the drive) */
+export const fences=[
+ {kind:0,h:1.7,P:[[27,360.7],[34,359.6],[40,359.5],[42,359.4]]},
+ {kind:0,h:1.7,P:[[47,358.6],[50,358.5],[54,358.5],[58,357.5]]},
+ {kind:0,h:1.7,P:[[-82,396.5],[-70,395.5],[-55,393.5],[-40,392.5],[-36,392.2]]},
+ {kind:0,h:1.7,P:[[-20,390.5],[-10,389.5],[0,388.5],[16,387.5]]}
+];
+/** old street trees the map leaves out: the north row along the pavement and three gaps on the south row */
+export const trees=[
+ [-76,371.5,17.9,'street'],[-67.5,371,15.6,'street'],[-59,370.4,18.3,'street'],[-42,368.6,16.4,'elm'],[-33.5,368.1,18.4,'street'],[-25,367.1,15.8,'street'],[-16.5,366.5,18.5,'street'],[-8,365.5,16.9,'elm'],[0.5,365,18.2,'street'],[9,364.4,15.9,'street'],[17.5,363.2,18.5,'street'],[26,362,17.1,'elm'],[51.5,360.1,18.2,'street'],[60,359,15.9,'street'],[68.5,358.5,18.0,'street'],[77,357.9,16.6,'elm'],[85.5,356.8,17.8,'street'],[94,356.1,15.7,'street'],[102.5,355.6,17.5,'street'],[111,354.6,16.2,'elm'],[119.5,353.6,17.3,'street'],[136.5,351.9,16.8,'street'],
+ [16.6,384,15.8,'street'],[24.2,382.6,14.7,'elm'],[31,381.3,17.3,'street']
+];
+/** hedge along the walk before the library: x, z, height, tone */
+export const hedges=[];for(let x=84,i=0;x<=156;x+=1.55,i++)hedges.push([+x.toFixed(2),+(355.6-.11*(x-84)).toFixed(2),+(.95+.14*(.5+.5*Math.sin(i*1.7))).toFixed(2),0]);
+/** shop fronts of Tole Bi 24v (x, z, along x, along z, kind); kinds only, no names */
+export const shops=[[68.6,386.44,-.08,-1,'convenience'],[64.3,386.79,-.08,-1,'cafe'],[60,387.14,-.08,-1,'pharmacy']];
+const inRing=(x,z,P)=>{let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2)if((P[i+1]>z)!==(P[j+1]>z)&&x<(P[j]-P[i])*(z-P[i+1])/(P[j+1]-P[i+1])+P[i])c=!c;return c};
+const segD=(x,z,P)=>{let b=1e9;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2){const ax=P[j],az=P[j+1],dx=P[i]-ax,dz=P[i+1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));b=Math.min(b,Math.hypot(x-ax-dx*t,z-az-dz*t))}return b};
+const SH=['flat','hipped','gabled','dome','pyramid'];
+/** The hand-made centre (src/city/centre.js) has no tiles: put the street's looks, fences, plants and shop fronts straight onto world.json before it is built. */
+export function centreFix(W){
+ const B=W.buildings.slice();
+ for(const[x,z,L]of houses){const i=B.findIndex(b=>inRing(x,z,b.P));if(i<0)continue;const b={...B[i]};delete b.st;
+  b.sr={k:L.k,wall:L.wall,roof:L.roof||null,sd:L.sd,known:true};
+  if(L.lv!==undefined)b.lv=L.lv;if(L.h!==undefined)b.h=L.h;if(L.wall)b.c=L.wall;if(L.roof)b.r=L.roof;
+  if(L.shape!==undefined)b.s=SH[L.shape]||b.s;if(L.use)b.k=L.use;
+  B[i]=b}
+ const F=W.fences.slice();for(const f of fences)F.push(f.P.flat());
+ const T=W.trees.slice();for(const[x,z,h]of trees)if(!T.some(t=>Math.hypot(t[0]-x,t[1]-z)<1))T.push([x,z,h,0]);
+ const S=(W.shrubs||[]).filter(s=>!(s[0]>=83&&s[0]<=157&&s[1]>=343&&s[1]<=357)).concat(hedges.map(h=>h.slice()));
+ const P=W.shops.slice();for(const s of shops){let bi=-1,bd=5;for(let i=0;i<B.length;i++){const d=segD(s[0],s[1],B[i].P);if(d<bd){bd=d;bi=i}}if(bi>=0&&!P.some(q=>Math.hypot(q[0]-s[0],q[1]-s[1])<2))P.push([s[0],s[1],s[2],s[3],s[4],bi])}
+ return{...W,buildings:B,fences:F,trees:T,shrubs:S,shops:P};
+}

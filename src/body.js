@@ -20,6 +20,9 @@ export function createBody(rest) {
   const O = new Float64Array(NB * 3), swap = names.map(n => id[/[LR]$/.test(n) ? n.slice(0, -1) + (n.at(-1) === 'L' ? 'R' : 'L') : n]); names.forEach((n, i) => { const a = rest(n), b = up[i] < 0 ? { x: 0, y: 0, z: 0 } : rest(names[up[i]]); O[i * 3] = a.x - b.x; O[i * 3 + 1] = a.y - b.y; O[i * 3 + 2] = a.z - b.z; });
   const M = NB * 4, L = new Float64Array(M), H = new Float64Array(3), P = new Float64Array(NB * 3), Q = new Float64Array(M), L1 = new Float64Array(M), H1 = new Float64Array(3), D = new Float64Array(4), V = new Float64Array(3), K = new Float64Array(3), G = { i: 0, u: 0, T: 1, k: 1 }, { by, data, W } = BODY;
   const LEG = ['L', 'R'].map(s => ['thigh', 'shin', 'foot', 'toe'].map(n => id[n + s])), len = i => Math.hypot(O[i * 3], O[i * 3 + 1], O[i * 3 + 2]), THIGH = len(LEG[0][1]), SHIN = len(LEG[0][2]);
+  // the walk recordings hold a calm, true swing and weight over the standing foot; at the walking pace it is read a little fuller, still by the same curves, so the body answers every step
+  const SWAY = 2.2, UP = [['spine', 1.25], ['mid', 1.2], ['chest', 1.35], ['clavL', 1.6], ['clavR', 1.6], ['armL', 1.45], ['armR', 1.45], ['foreL', 1.6], ['foreR', 1.6]].map(([n, g]) => [id[n] * 4, g]);
+  const gain = (k, g) => { const l = Math.sqrt(L[k] * L[k] + L[k + 1] * L[k + 1] + L[k + 2] * L[k + 2] + L[k + 3] * L[k + 3]) || 1, sg = L[k + 3] < 0 ? -1 : 1, x = L[k] * sg / l, y = L[k + 1] * sg / l, z = L[k + 2] * sg / l, a = Math.acos(clamp(L[k + 3] * sg / l, -1, 1)), s = Math.sin(a); if (s < 1e-4) return; const f = Math.sin(g * a) / s; L[k] = x * f; L[k + 1] = y * f; L[k + 2] = z * f; L[k + 3] = Math.cos(g * a); };
   const tip = rest('toeL').z - rest('footL').z - .085, sole = rest('footL').y - .012;                  // the front end of a shoe that does not bend, from the ankle
   let hot = false;
   /** adds frame f of a recording with weight w; m = -1: seen in a mirror */
@@ -76,7 +79,8 @@ export function createBody(rest) {
   /** what the recordings say `back` seconds ago; w: 1 = he walks, 0 = he stands */
   function show(s, v, back) {
     L.fill(0); H.fill(0); if (s.mv) { bits = add(by[s.mv.n], s.mv.f - back * 30 * s.mv.rate, 1, s.mv.m); norm(); return; }
-    bits = 0; const w = walk; if (w > .001) { gait(Math.max(v, .1), G); const A = by[LOOPS[G.i].n], B = by[LOOPS[G.i + 1].n], ph = s.ph - back / G.T, q = (ph % 1 + 1) % 1, f = q * 32; if (G.u < .999) add(A, f, (1 - G.u) * w); if (G.u > .001) add(B, f, G.u * w); const o = A.off[0] * (1 - G.u) + B.off[0] * G.u, r = ((A.off[1] + .5) % 1) * (1 - G.u) + ((B.off[1] + .5) % 1) * G.u; bits = (q < o ? 1 : 0) | ((q + .5) % 1 < r ? 2 : 0); }
+    bits = 0; const w = walk; if (w > .001) { gait(Math.max(v, .1), G); const A = by[LOOPS[G.i].n], B = by[LOOPS[G.i + 1].n], ph = s.ph - back / G.T, q = (ph % 1 + 1) % 1, f = q * 32; if (G.u < .999) add(A, f, (1 - G.u) * w); if (G.u > .001) add(B, f, G.u * w); const o = A.off[0] * (1 - G.u) + B.off[0] * G.u, r = ((A.off[1] + .5) % 1) * (1 - G.u) + ((B.off[1] + .5) % 1) * G.u; bits = (q < o ? 1 : 0) | ((q + .5) % 1 < r ? 2 : 0);
+      if (v < 2.5) { H[0] *= SWAY; for (const [k, g] of UP) gain(k, g); if (w < .999) for (let k = 0; k < M; k++) L[k] *= w; } }
     if (w < .999) { const c = by[src.now]; add(c, clamp((src.t - back) * c.fps, 0, c.n - 1), 1 - w); if (w < .5) bits = 3; } norm();
   }
   /* he waits: mostly quiet, now and then the weight goes over to the other leg or he looks round; each to its end, all begin and end in one stance */

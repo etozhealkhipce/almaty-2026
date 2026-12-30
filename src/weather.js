@@ -106,7 +106,7 @@ export function createWeather(ctx={},{seed,hour=null}={}){
   s.heat=ss(27,34,s.temp)*(1-s.wet)*(1-s.cloud)*(1-s.night);const y=ctx.gy&&ctx.player?ctx.gy(ctx.player.x,ctx.player.z):0,low=clamp(1-y/220,.35,1.35);s.haze=s.smog*low;
   const k=.0007-.00028*s.night+.0115*s.fog*s.fog+.0060*s.haze+.0042*s.dust+.0014*r+.0016*s.storm*r+.0042*s.snowfall*(.5+.5*s.wind);vis=Math.min(20000,1.73/k);
   // traffic and people read these; both default to 1
-  const sim=ctx.tr?.sim;if(sim){sim.wx=mods.carSpeed;sim.wxDensity=mods.density}const L=ctx.tr?.people?.list;if(L)L.wx=mods.run}
+  const sim=ctx.tr?.sim;if(sim){sim.wx=mods.carSpeed;sim.wxDensity=mods.density;sim.hour=s.hour}const L=ctx.tr?.people?.list;if(L)L.wx=mods.run}
  function update(dt){
   if(!(dt>0))return;const g=G(),m=hour!==null?hour*60:g&&g.clock!==undefined?g.clock:s.hour*60+dt*.8;const day=g?.today||g?.day||s.day;if(day!==s.day){s.day=day;if(started&&force&&!force.hold&&force.t===Infinity)force=null}
   s.hour=(m/60)%24;s.night=nightAt(s.hour,s.day);
