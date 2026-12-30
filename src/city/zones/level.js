@@ -1,4 +1,4 @@
-import earcut from 'earcut';import {TILE} from '../sim.js';
+import earcut from 'earcut';import {TILE} from '../sim.js';import {redrawTile} from './redraw.js';
 // Corrections of the ground of the map: `nudge`, `asphalt`, `lawn`, `inlay` (README.md here). Shared by the picture (apply.js) and by the ground under the wheels (src/jolt/layers-worker.js), so that nobody rides over a kerb that is not drawn.
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
 // Free path ends on zebras: x, z, original strip height (guard against a rebake), hg.y at the joint.
@@ -62,7 +62,9 @@ function merge(T,X,Z){const J=joinRoad;
  // guard against a rebake: a street of this width must still run through the points
  const here=(s,q)=>{for(let k=0;k<s.P.length;k+=3)if(Math.abs(s.P[k]+X-q[0])<.5&&Math.abs(s.P[k+1]+Z-q[1])<.5)return true;return false};
  if(!J.tiles.some(t=>t[0]===X&&t[1]===Z)||!T.strips.some(s=>s.cls<6&&s.w===J.w&&J.P.slice(2,5).some(q=>here(s,q))))return;
- const ring=outline(J.P,J.w/2);
+ tarmac(T,X,Z,outline(J.P,J.w/2))}
+/** new asphalt inside the ring, level with the road it touches: no kerb between two pieces of asphalt */
+function tarmac(T,X,Z,ring){if(clip(ring.map(p=>[p[0]-X,p[1]-Z])).length<3)return;
  inlay(T,X,Z,[[1,ring]]);
  // only edges inside the ring can have changed
  const x0=Math.min(...ring.map(p=>p[0]))-X-1,x1=Math.max(...ring.map(p=>p[0]))-X+1,z0=Math.min(...ring.map(p=>p[1]))-Z-1,z1=Math.max(...ring.map(p=>p[1]))-Z+1;
@@ -71,10 +73,11 @@ function merge(T,X,Z){const J=joinRoad;
   if(K.has(k))continue;
   const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12,u=(ax+bx)/2,v=(az+bz)/2;
   if(u<x0||v<z0||u>x1||v>z1)continue;
-  if(on(u+ox,v+oz)&&on(u-ox,v-oz))K.add(k)}
+  // the border of the tile is no edge: the asphalt goes on in the next one
+  if(on(u+ox,v+oz)&&on(u-ox,v-oz)||[ax+bx,az+bz].some(q=>q<.02||q>TILE*2-.02))K.add(k)}
  T.noKerb=K}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
-export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
+export function level(T,X,Z,D){redrawTile(T,X,Z);const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(T.strips?.length) for(const [x,z,y,ground] of landings){
   const a=x-X,b=z-Z;if(a<0||a>TILE||b<0||b>TILE)continue;
   for(const {kind,cls,P} of T.strips)if(kind===0&&cls===7)for(const k of [0,P.length-3]){
@@ -83,7 +86,7 @@ export function level(T,X,Z,D){const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge'
  }
  if(T.strips?.length){regrade(T,X,Z);merge(T,X,Z)}
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
- turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
+ turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);for(const r of all('roads'))tarmac(T,X,Z,r);pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
 export function clip(P){for(const[k,v,s]of[[0,0,1],[0,TILE,-1],[1,0,1],[1,TILE,-1]]){const o=[],d=p=>(p[k]-v)*s;P.forEach((b,i)=>{const a=P.at(i-1),p=d(a),q=d(b);if(p*q<0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}if(q>=0)o.push(b)});P=o;if(!P.length)break}return P}
 /** convex pieces of the convex polygon P outside of the triangle t; null when they do not touch */
