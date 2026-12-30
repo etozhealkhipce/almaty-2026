@@ -26,7 +26,7 @@ export const fronts=[
 ];
 
 // Fill only the sliver between the two road polygons. No divider or lamp on the double white line.
-export const wide=[strip(18,218,-3.15,.5)];
+export const wide=[strip(18,244,-3.15,.5)];
 export const clear=[strip(18,218,-4,1),strip(12,134,8,29),strip(149,265,7,29),strip(13,127,-22,-9),strip(152,266,-21,-10)];
 const pave=(...p)=>[2,strip(...p),null,true],soil=(...p)=>[0,strip(...p),null,true];
 export const inlay=[
