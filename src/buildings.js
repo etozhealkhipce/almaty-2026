@@ -77,6 +77,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    if(k===1&&lv>2&&L>3&&!far){B(T,m,.7+fh,.07,L+.14,.2,.14,tr);const yb=.7+fh+.1,yt=y1-1,h=yt-yb;if(!e.blind){const pw=.42;for(const x of[.28,L-.28])B(T,x,yb+h/2,.05,.5,h,.1,tr);if(e.n>4&&!e.near){const ev=e.n>12?3:2;for(let i=ev;i<e.n;i+=ev){const x=.45+i*e.bw;if(e.n-i<1)continue;B(T,x,yb+h/2,.07,pw,h,.14,tr);B(T,x,yt-.12,.1,pw+.16,.24,.2,WHITE)}}}}
    if(k===7&&!e.blind&&!far){const lo=b.sr||kb===k?.75:2.05;for(let i=0;i<=e.n;i++)B(T,.45+i*e.bw,(lo+y1)/2,.13,.24,y1-lo,.26,tr)}
    if(k===9)for(let i=0;i<=e.n;i++)B(T,.45+i*e.bw,(y1-1.2)/2,.16,.5,y1-1.2,.32,tr);
+   if(!far)b.look?.windowTrim?.(e,B,T);
    if(pitched&&L>8&&lv>1&&!b.m&&!far)for(const x of[.75,L-.75])B(Mt,x,y1/2,.1,.1,y1-.3,.1,[.42,.43,.42]);
    // the centre: as many random numbers as the first version drew, or every later house would get other bays than those measured in W.ask and points.js
    if(!b.sr){if(res&&!e.blind&&L>13&&lv>2&&kb!==5&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const ev=far?6:kb===2?3:4,o=(sd0*ev|0);for(let i=0;i<e.n;i++){if((i+o)%ev||(kb===1&&(i+o)%8)||(i===0&&e.n>4)||(i===e.n-1&&e.n>4)||e.door.includes(i))continue;for(let l=1;l<lv;l++)if(!(kb===1&&(l>2||R()<.25)))R()}}

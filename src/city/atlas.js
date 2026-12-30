@@ -3,7 +3,7 @@
 // The grid is only ever looked at where the search comes by. A far door whose tile is not loaded is fetched (raster and fences, no picture) while the job waits.
 import {gunzip,decodeGraph,decodeOverview} from '../../tools/city/decode.mjs';import {V} from './bake.js';import {redrawGraph} from './zones/redraw.js';
 export const NEAR=6;const TILE=512,DX=[1,0,-1,0,1,-1,-1,1],DZ=[0,1,0,-1,1,1,-1,-1];
-export async function loadAtlas(base='./city/',own=null){const get=typeof own==='function'?own:async n=>{if(own?.file)return gunzip(await(await own.file(base+n+V,n)).arrayBuffer());const r=await fetch(base+n+V);if(!r.ok)throw new Error(n+' '+r.status);return gunzip(await r.arrayBuffer())};const[g,o]=await Promise.all([get('graph.bin'),get('overview.bin').catch(()=>null)]);return{graph:createGraph(redrawGraph(decodeGraph(g))),districts:o?decodeOverview(o).districts:[]}}
+export async function loadAtlas(base='./city/',own=null){const get=typeof own==='function'?own:async n=>{if(own?.file)return gunzip(await(await own.file(base+n+V,n)).arrayBuffer());const r=await fetch(base+n+V);if(!r.ok)throw new Error(n+' '+r.status);return gunzip(await r.arrayBuffer())};const[g,o]=await Promise.all([get('graph.bin'),get('overview.bin').catch(()=>null)]);const v=o?decodeOverview(o):null;return{graph:createGraph(redrawGraph(decodeGraph(g))),districts:v?v.districts:[],roads:v?v.roads:[]}}
 // how much longer than its length a metre of each class feels on a bike: trunk … track
 // the last one, trail: 23 to 100 % steep. A route uses it only when it starts or ends up there (see `wild`)
 const FEEL=[1.25,1.08,1,1,1,1.12,1.1,1.18,1,1.35,3,1.4,25];
