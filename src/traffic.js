@@ -105,11 +105,15 @@ export function createSim(W,at,{count=64,seed=31,yards=110,source=null}={}){
   for(const e of[-1,1]){const w=lat+e*(wo+HW[c.ty]+.5);if(Math.abs(w)>4.2||Math.abs(w-c.off)>4.4||!road(c,w,end)||!strip(c,w,3,end+4,(end+6)/5,o))continue;c.pass={to:c.d+end,off:w};c.wait=0;return}}
 
  // ---------- coming and going ----------
- const crowded=(c,r)=>{for(const o of cars)if(o!==c&&o.live&&Math.hypot(o.x-c.x,o.z-c.z)<r+(BUS[o.ty]?5:0)+(BUS[c.ty]?5:0))return true;return false};
+ const crowded=(c,r)=>{for(const o of cars)if(o!==c&&o.live){
+  const dx=o.x-c.x,dz=o.z-c.z;if(Math.hypot(dx,dz)<r+(BUS[o.ty]?5:0)+(BUS[c.ty]?5:0))return true;
+  // The short queue spacing is for adjacent lanes. At a crossing it can put a van across another bonnet.
+  if(r<5&&Math.abs(dx)<7&&Math.abs(dz)<7&&overlap(c,o,-.25))return true;
+ }return false};
  const fits=(ty,L)=>!BUS[ty]||L.w>12&&L.outer&&!L.s?.park&&(L.to||!!L.next||L.pts.length>160);// the lanes of the city have no `to`
  function fresh(c,L,k,{v=7,fade=0,tp,room=14}={}){if(k<8||!L.next&&L.pts.length-k<40)return false;c.tp=tp||pickTemper(c.ty);onLane(c,L,k);
   Object.assign(c,{v,off:0,ow:0,yaw:0,push:0,want:0,pit:0,pv:0,rol:0,rv:0,st:0,pass:null,lead:null,hold:false,haz:false,rush:0,yield:0,dw:0,stuck:0,wait:0,rt:0,fear:0,stall:0,honk:0,ctl:null,evade:0,red:false,sig:0,sigT:0,sigK:0,flee:0,broken:0,weave:0,think:R(),tx:12+R()*30,fade,gone:false});
-  place(c);if(crowded(c,room)){c.live=false;c.x=c.z=1e6;return false}c.vm=(10.8+R()*3.8)*TEMPER[c.tp].v;c.live=true;c.id=++uid;c.vx=c.ux*v;c.vz=c.uz*v;return true}
+  place(c);if(crowded(c,room)||(!v&&c.ux*L.pts[k][2]+c.uz*L.pts[k][3]<.95)){c.live=false;c.x=c.z=1e6;return false}c.vm=(10.8+R()*3.8)*TEMPER[c.tp].v;c.live=true;c.id=++uid;c.vx=c.ux*v;c.vz=c.uz*v;return true}
  // places on the lanes round the player, one every 12 m: where a car may appear
  const canL=[],canK=[],JUMP=60,CLEAR=12;
  function look(f){const r=RING.car[1];src.lanes(f.x,f.z,r,near);canL.length=canK.length=0;let m=0,wide=0;for(const L of near)for(let k=8;k<L.pts.length-(L.next?8:45);k+=12){const p=L.pts[k];if(Math.abs(p[0]-f.x)<r&&Math.hypot(p[0]-f.x,p[1]-f.z)<r){m+=12;if(L.w>=10)wide++;canL.push(L);canK.push(k)}}const day=sim.hour===null?{share:1,rush:0}:dayOf(sim.hour);rush=day.rush;big=wide>canL.length*.2?rush:0;want=Math.min(count,Math.round(Math.min(count,m/30*sim.density*(sim.wxDensity||1))*day.share))}
