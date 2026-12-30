@@ -25,8 +25,8 @@ export const pave=[R([[141,21.8],[146.6,21.8],[147,31],[152,34.4],[151,38],[141,
 export const clear=[R([[8,7],[8,20.4],[124,22.2],[262,23.8],[262,9]]),R([[39,-6.8],[39,-2],[262,2],[262,-4.4],[200,-5.6],[150,-6.9]]),R([[16,-6],[39,-5],[39,-18],[34.4,-18],[34.4,-34],[23.6,-34],[23.6,-18],[16,-18]]),R([[127,18],[152,18],[152,39],[131,39],[127,36]])];
 const P=(lv,wall,o)=>({lv,kind:4,k:1,sd:.8,wall,...o}),STONE={lv:5,kind:4,k:10,sd:.7,wall:'#b3aea3',h:16.9,shape:0};
 export const houses=[
- // the north side: yellow plaster of the fifties under a brown hipped roof, the cream office house with its gable to the street, five storeys of grey stone slabs in an L round the yard, with a passage
- [...at(70,38),P(4,'#efc56c',{kind:3,h:14.2,shape:1,roof:'#7d5848'})],[...at(140,70),P(4,'#eee0b8',{h:13.6,shape:2,roof:'#c3c8c8'})],[...at(185,58),STONE],[...at(224,58),STONE],[...at(211,58),{...STONE,pass:true}],
+ // the north side: yellow plaster of the fifties under a brown hipped roof, the cream office house with its narrow side to the street, five storeys of grey stone slabs in an L round the yard, with a passage
+ [...at(70,38),P(4,'#e9c67e',{kind:3,h:14.2,shape:1,roof:'#7d5848'})],[...at(140,70),P(4,'#ead9ac',{h:13.6,shape:1,roof:'#c3c8c8'})],[...at(185,58),STONE],[...at(224,58),STONE],[...at(211,58),{...STONE,pass:true}],
  // the south side behind the park: two pink institutes under red tin, the long house of 1966
  [...at(28,-50),P(3,'#e0a19a',{h:12.4,shape:1,roof:'#a8423c'})],[...at(205,-50),P(3,'#d8a3b4',{h:12.4,shape:1,roof:'#a8423c'})],[...at(115,-100),{lv:4,kind:4,k:7,sd:.4,wall:'#cfc8b8',h:13.6,shape:0}]];
 // ---- trees: rows behind the kerbs, an old elm that hangs over the lanes, shrubs before the yellow house, a clipped hedge behind the pavement further west
@@ -52,7 +52,7 @@ const TEAL=[.03,.2,.17],NAVY=[.03,.05,.22],WINE=[.22,.03,.05],ORANGE=[.5,.17,.03
 /** shops, see opera-kit.js: wall, from, to, height, depth of the cover. No names on the signs */
 const strips=[['y73',99.5,107,3.5,0,TEAL],['y73e',.5,6,3.5,1,TEAL],['y73',87,91,3.5,0,ORANGE],['y73',44,49.5,3.5,0,TEAL],['y73',30.5,39.5,3.6,-1.5,DARK,DARK],['y73',23,27,3.5,0,WINE],['y73',13,17,3.5,0,WINE],
  ['a73',.3,18.2,3.95,0,NAVY,NAVY,NAVY],['s472',1.5,45,3.7,0,DARK,WINE,TEAL,DARK,NAVY,WINE,DARK],['s472',12,19,3.2,1.2,WINE],['s472w',1,16.5,3.7,0,DARK,ORANGE]];
-const BLUE=[.03,.17,.42],YELLOW=[.62,.4,.04],CREAM=[.74,.66,.46],LILAC=[.7,.66,.66];
+const BLUE=[.03,.17,.42],YELLOW=[.62,.4,.04],CREAM=[.62,.52,.33],LILAC=[.7,.66,.66];
 export function draw(kit){const{S,X,Z,T,here,y,box,rod}=kit,{wall}=walls(kit,WALL),post=(x,z,r)=>(T.posts??=[]).push({x,z,r,k:'post'});shops(kit,wall,strips);
  /** half a ring over the middle u,h on a wall */
  const arch=(W,u,h,r,w,o,c)=>{const p=(k,q)=>W.at(u+Math.cos(k)*q,h+Math.sin(k)*q,o);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;S.trim.quad(p(a,r),p(a,r+w),p(b,r+w),p(b,r),[W.nx,0,W.nz],null,c)}},
