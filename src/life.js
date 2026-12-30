@@ -8,7 +8,7 @@ const lampsOf=(ew,T)=>{const p=T%36,t=ew?p:(p+18)%36;// t=0: green starts
  const g=t<GO,am=t>=GO&&t<GO+2.4,ra=t>=34.4,m=t<GO-3||(t<GO&&T*2%1<.5);return[!g&&!am?1:0,am||ra?1:0,g?1:0,t<GO?0:1,m?1:0]};
 /** moving and parked cars, buses, pedestrians and bus stops */
 export function createTraffic(W,cars,blocked,at,o={}){at??=(x,z)=>blocked(x,z)?0:1;const G=new THREE.Group(),R=rng(77),M=new THREE.Matrix4(),col=new THREE.Color(),sim=createSim(W,at,{...o,count:o.cars??o.count??64}),mv=sim.cars,pk=sim.parked;
- dentCars(THREE,cars.types);const all=[...mv,...pk],fleet=createFleet(cars,all.length,{slope:W.slope,seat:W.seat,gy:W.gy});G.add(fleet.group);
+ dentCars(THREE,cars.types);const all=[...mv,...pk],fleet=createFleet(cars,all.length,{slope:W.slope,seat:W.seat,gy:W.gy,detail:o.detail});G.add(fleet.group);
  /** another car has taken this place: which model it is, its colour, how dusty. c.kind = the model (src/cars.js) for whoever has to know its size */
  function dress(c){c.seen=c.id;const taxi=c.tp==='taxi'&&c.ty<3;let k=pickLook(cars,c.ty,R());/* a Santa Fe is never a taxi: the first model of the row instead */if(taxi&&cars.kinds[k].name==='santafe')k=pickLook(cars,c.ty,0);const K=cars.kinds[k];c.kind=K;c.look=K.name;fleet.look(c.i,k);
   c.livery=K.info?.livery||(taxi&&R()<.6?1:0);c.dirt=Math.min(15,2+R()*R()*13|0);const h=taxi?TAXI[R()*TAXI.length|0]:coat(K.name,c.ty,R());col.set(h);fleet.color(c.i,col);c.paint=h}
