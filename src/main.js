@@ -155,10 +155,10 @@ addEventListener('keydown',e=>{if(e.metaKey||e.altKey||e.ctrlKey&&(!on||ctx.ui.b
 addEventListener('keyup',e=>press(e.code,false));
 const calm=()=>{for(const k in keys)if(keys[k])press(k,false);drag=null;behind=false};addEventListener('blur',calm);document.addEventListener('visibilitychange',calm);
 // mouse: pointer lock after a click, dragging where the lock is not available
-let drag=null,ownUnlock=false,behind=false,lockAt=-1e9;const canvas=r.domElement,locked=()=>document.pointerLockElement===canvas;
+let drag=null,ownUnlock=false,behind=false,lockAt=-1e9;const canvas=r.domElement,locked=()=>document.pointerLockElement===canvas;const isTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
 // the mouse turns the camera without a button: it is captured at the start and again by the first key or click after a menu
 const pointing=()=>ctx.ui.blocking||ctx.ui.paused||!!bench;
-const wantLock=()=>{const n=performance.now();if(!on||locked()||q.has('nolock')||pointing()||n-lockAt<300)return;lockAt=n;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};
+const wantLock=()=>{if(isTouch)return;const n=performance.now();if(!on||locked()||q.has('nolock')||pointing()||n-lockAt<300)return;lockAt=n;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};
 for(const n of['keydown','click'])addEventListener(n,()=>setTimeout(wantLock,30));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 // the right button looks behind while it is held; with the pointer captured the left one is the horn
@@ -173,10 +173,10 @@ document.addEventListener('pointerlockchange',()=>{if(!locked()){if(!ownUnlock&&
 function controls(){
  const free=on&&!ctx.ui.blocking,k=c=>keys[c]?1:0;
  let x=free?Math.max(-1,Math.min(1,k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'))):0,y=free?Math.max(-1,Math.min(1,k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown'))):0;
- input.throttle=Math.max(0,y);input.brake=Math.max(0,-y);input.steer=-x;
+ if(!isTouch||input.steer===undefined){input.throttle=Math.max(0,y);input.brake=Math.max(0,-y);input.steer=-x}
  input.boost=input.run=free&&!!(keys.ShiftLeft||keys.ShiftRight);input.space=free&&!!keys.Space;input.wheelie=free&&!!keys.KeyQ;
  input.hop&&=free;camera.back=free&&(behind||!!keys.KeyG);
- const ya=camera.yaw,fx=-Math.sin(ya),fz=-Math.cos(ya);let mx=fx*y-fz*x,mz=fz*y+fx*x;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}input.mx=mx;input.mz=mz}
+ const ya=camera.yaw,fx=-Math.sin(ya),fz=-Math.cos(ya);if(!isTouch||input.mx===undefined||input.mz===undefined){let mx=fx*y-fz*x,mz=fz*y+fx*x;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}input.mx=mx;input.mz=mz}}
 
 // ---- picture of the player
 const heroState={mode:'ride',speed:0,steer:0,lean:0,brake:0,ride:null,
