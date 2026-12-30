@@ -8,7 +8,7 @@ body:not(.go) .hud,.ui.busy .hud{visibility:hidden}
 .street{font-size:20px;font-weight:600}.way{margin-top:2px;font-size:17px}
 /* the next turn of the way; the plate of the arrow turns light when the corner is near */
 .turn{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:20px;font-weight:600;line-height:1.2;max-width:min(560px,calc(100vw - 260px))}.turn[hidden]{display:none}
-.turn .ic{flex:none;place-items:center;width:44px;height:44px;border-radius:11px;background:#1c2622b8;transition:background .2s,color .2s}.turn svg{width:30px;height:30px;stroke-width:2.6}.turn.near .ic{background:var(--paper);color:var(--green);box-shadow:var(--shade)}
+.turn .ic{flex:none;place-items:center;width:44px;height:44px;border-radius:11px;background:#1c2622b8;transition:background .2s,color .2s}.turn .ic svg{width:30px;height:30px;stroke-width:2.6}.turn.near .ic{background:var(--paper);color:var(--green);box-shadow:var(--shade)}
 .time{position:absolute;right:30px;top:24px;color:#fff;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000a,0 0 16px #0007}
 .hint{position:absolute;right:30px;bottom:32px;display:flex;gap:20px;color:#fff;font-size:17px;text-shadow:0 1px 3px #000a;transition:opacity .8s}.hint.off{opacity:0}
 kbd{display:inline-block;padding:1px 8px;border-radius:5px;background:var(--paper);color:var(--ink);font:600 15px/1.5 var(--font);text-shadow:none}
