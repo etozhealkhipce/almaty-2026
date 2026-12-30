@@ -3,7 +3,7 @@
 // The frame is that of tole-bi-14.js: a = metres west along the street (730 to 1024 here), c = metres north. Format: README.md here.
 // On no picture: the front of 180 and the piece between it and 182 (elms before them), the yards, all backs; the front of the end bay of 187 is seen from its sides only. Signs carry the general words of the game.
 import {F,SHOP} from './kit.js';import {C,DARK,STEEL} from './republic-parts.js';import {curtain} from './opera-kit.js';
-import {stalin,nine,door,board,bench,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,planter,gatePost,globe,outer,archWindow,archGable,mansard,dormer,laths,kerbRing,noseSign} from './street-kit.js';
+import {stalin,nine,door,board,bench,bin,walls,showcase,displayWindow,sign,streetObjects,roadSign,planter,gatePost,globe,outer,archWindow,archGable,mansard,dormer,laths,kerbRing,passSign} from './street-kit.js';
 import {at,paint,patch,crack,letter} from './tole-bi-14.js';
 const U=[-.99519,.0977],WEST=264.4,EAST=84.4,NORTH=354.4,SOUTH=174.4;
 const strip=(a0,a1,c0,c1)=>[at(a0,c0),at(a1,c0),at(a1,c1),at(a0,c1)],line=P=>P.map(p=>at(...p));
@@ -149,6 +149,6 @@ export function draw(kit){
  // ---- troughs of brick before the shop and the bank, a grey one in the park
  for(const[a,c,l]of[[798.4,31.2,3],[806.4,31.2,7],[837.2,32.6,6.4],[845.6,32.6,4.8]])planter(place(a,c),l,.8,.62,BRICK);planter(place(871.6,26.6),3,.9,.5,C('#8b8983'));
  // ---- between the two ways, and the signs
- kerbRing(place,EAST_ISLE);kerbRing(place,WEST_ISLE);noseSign(place(850.6,5.2),1);noseSign(place(831.6,7.4),-1);noseSign(place(907.6,7.2),-1);
+ kerbRing(place,EAST_ISLE);kerbRing(place,WEST_ISLE);passSign(place(850.6,5.2),1);passSign(place(831.6,7.4),-1);passSign(place(907.6,7.2),-1);
  roadSign(place(903.4,21.6),{kind:'bus',h:2.7});roadSign(place(904.6,-9.2),{kind:'bus',h:2.6,g:1});roadSign(place(928.4,-9.4),{kind:'parking',h:2.8,g:1});roadSign(place(807.4,-9),{kind:'parking',h:2.7,g:1});roadSign(place(743.4,24.2),{kind:'parking',h:2.7});
 }

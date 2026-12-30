@@ -480,8 +480,50 @@ export function kerbRing(place,P,color=C('#8d8b85')){
   for(let k=0;k<n;k++){const f=(k+.5)/n,m=place(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,t);if(m)m.B(m.S.trim,0,0,-.06,l/n-.02,.2,.18,color.map(v=>v*(.88+.06*((k*3+i)%4))),true)}}
 }
 /** the sign on the nose of such a strip, seen from u*g: a striped plate under a blue disc with an arrow down to the right */
-export function noseSign(q,g=-1){
+export function passSign(q,g=-1){
  if(!q)return;const S=q.S,f=(P,o,c)=>q.Q(S.met,P.map(([u,h])=>[g*o,u*g,1.95+h]),[g,0],c);q.post(0,0,.15);q.rod(S.met,[0,0,-.1],[0,0,2.3],.035,STEEL);
  for(let k=0;k<4;k++)q.B(S.met,g*.05,0,.55+k*.22,.03,.22,.42,k%2?DARK:C('#d99a12'),true);
  for(const r of[0,.7854])f([0,1,2,3].map(k=>[.36*Math.cos(r+k*Math.PI/2),.36*Math.sin(r+k*Math.PI/2)]),.06+r*.01,C('#1553a8'));f([[-.2,.13],[-.13,.2],[.2,-.13],[.13,-.2]],.09,ivory);
+}
+// ---- parts met first on Tole bi between Begalin and Ormanov: the flyover with covered walks along it
+/** a wall of rough stone slabs, no two of one size or tone. p(u, v, o) = the point u metres along, v up and o out of the wall, top(u) its height, n where it looks, on(u) = is this tile in charge there */
+export function stoneWall(kit,u0,u1,p,top,n,{on=()=>true,colors=[C('#75685b'),C('#978775')],joint=C('#4b433b'),w=1.25,h=.95}={}){
+ const {S,hash}=kit,{quad}=tools(kit),m=Math.max(1,Math.round((u1-u0)/w)),d=(u1-u0)/m,V=(i,j)=>[i===0||i===m?u0+i*d:u0+(i+(hash(i*3+u0,j*5,91)-.5)*.66)*d,j===0?0:(j+(hash(i*7,j*3+u0,92)-.5)*.66)*h];
+ for(let i=0;i<m;i++){const a=u0+i*d,b=a+d;if(!on(a+d/2))continue;quad(S.trim,p(a,0,0),p(b,0,0),p(b,top(b),0),p(a,top(a),0),n,joint);
+  for(let j=0;j*h<Math.max(top(a),top(b))+.3;j++){const Q=[V(i,j),V(i+1,j),V(i+1,j+1),V(i,j+1)].map(([u,v])=>[u,Math.min(v,top(u)-.01)]);if(Math.max(Q[2][1]-Q[1][1],Q[3][1]-Q[0][1])<.05)continue;
+   const cu=Q.reduce((t,q)=>t+q[0]/4,0),cv=Q.reduce((t,q)=>t+q[1]/4,0),t=hash(i*5+u0,j*11,93),k=.8+.36*hash(i*11,j*7+u0,94);quad(S.trim,...Q.map(([u,v])=>p(cu+(u-cu)*.97,cv+(v-cv)*.965,.02)),n,colors[0].map((c,e)=>(c+(colors[1][e]-c)*t)*k))}}
+}
+/** a railing on both sides of a raised walk and, with roof, a cover of pale plastic on thin posts. P = [[x, z, height over the sea], …] along its middle; arch = how much the roof bulges; sides = [-1, 1] or one of them */
+export function coveredWay(kit,P,{w=2.6,h=2.5,bay=3,arch=0,roof=C('#d3ccb0'),post=C('#c9cac6'),rail=C('#c9cac6'),sides=[-1,1],out=.14}={}){
+ const {S,X,Z,here,box,rod,bars}=kit,{quad}=tools(kit);
+ for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/bay)),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],e=w/2+out,D=L/n;
+  const p=(t,o,v)=>[a[0]+u[0]*L*t-u[1]*o-X,a[2]+(b[2]-a[2])*t+v,a[1]+u[1]*L*t+u[0]*o-Z];
+  for(let k=0;k<n;k++){const s=k/n,t=(k+1)/n;if(!here(a[0]+u[0]*L*(s+t)/2,a[1]+u[1]*L*(s+t)/2))continue;
+   for(const g of sides){bars.quad(p(s,g*e,.14),p(t,g*e,.14),p(t,g*e,1.02),p(s,g*e,1.02),[-u[1]*g,0,u[0]*g],[0,0,D,0,D,1,0,1],rail);for(const v of[.14,1.05])rod(S.met,p(s,g*e,v),p(t,g*e,v),.03,rail);const H=roof?h:1.1;box(S.met,...p(s,g*e,H/2),u[0],u[1],.09,H,.09,post)}
+   if(!roof)continue;const m=arch?4:1,W=e+.3,c=roof.map(v=>v*(.93+.1*((k*7)%3)/2));
+   for(let j=0;j<m;j++){const o=-W+2*W*j/m,q=-W+2*W*(j+1)/m,y=v=>h+arch*(1-(v/W)**2),f=(z,v)=>[p(s,o,y(o)+z),p(t,o,y(o)+z),p(t,q,y(q)+z),p(s,q,y(q)+z)];quad(S.met,...f(.05),[0,1,0],c);quad(S.met,...f(0),[0,-1,0],c.map(v=>v*.72))}
+   for(const g of[-1,1])quad(S.met,p(s,g*W,h-.06),p(t,g*W,h-.06),p(t,g*W,h+.07),p(s,g*W,h+.07),[-u[1]*g,0,u[0]*g],post);
+   rod(S.met,p(s,-e,h),p(s,e,h),.035,post)}}
+}
+/** a fence against the noise of the road: ribbed sheets between posts with a band of dark glass, every tenth bay without it. P = points of the world; solid only with a fence of kind 5 beside it */
+export function noiseFence(kit,P,{h=3,bay=3,color=C('#a5a79f'),glass=[.07,.09,.09]}={}){
+ const {S,X,Z,here,y,box,hash}=kit,{quad}=tools(kit);
+ for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/bay)),u=[(b[0]-a[0])/L,(b[1]-a[1])/L];
+  for(let k=0;k<n;k++){const q=[k/n,(k+1)/n].map(t=>[a[0]+u[0]*L*t,a[1]+u[1]*L*t]),mx=(q[0][0]+q[1][0])/2,mz=(q[0][1]+q[1][1])/2;if(!here(mx,mz))continue;const Y=q.map(v=>y(...v)),tone=.9+.16*hash(mx,mz,71),open=hash(mx*3,mz,72)>.1;
+   box(S.met,q[0][0]-X,Y[0]+h/2,q[0][1]-Z,u[0],u[1],.14,h+.1,.16,color.map(v=>v*.8));
+   for(const g of[-1,1]){const f=(v0,v1,c)=>quad(S.met,...[[0,v0],[1,v0],[1,v1],[0,v1]].map(([e,v])=>[q[e][0]-u[1]*g*.04-X,Y[e]+v,q[e][1]+u[0]*g*.04-Z]),[-u[1]*g,0,u[0]*g],c);
+    for(let j=0;j<8;j++){const v=j*h/8;if(open&&(j===3||j===4)){if(j===3)f(v,v+h/4,glass);continue}f(v-(j?0:.15),v+h/8-.05,color.map(c=>c*tone));f(v+h/8-.05,v+h/8,color.map(c=>c*tone*.55))}}}}
+}
+/** a round pillar with a flared head under a raised walk, h = the underside of the walk over the ground; l = length of the head across */
+export function flaredPillar(q,h,{r=.42,l=2.2,color=C('#b9b8b1'),foot=C('#8a8984')}={}){
+ if(!q)return;turned(q,[[r*1.08,-.3],[r*1.08,.5]],foot,10);turned(q,[[r,.5],[r,h-.7]],color,10);
+ for(const g of[-1,1]){q.Q(q.S.trim,[[-r,g*r,h-.75],[r,g*r,h-.75],[r,g*l/2,h-.3],[-r,g*l/2,h-.3]],[0,g*.7,-.7],color);q.Q(q.S.trim,[[g*r,-r,h-.75],[g*r,r,h-.75],[g*r,l/2,h-.3],[g*r,-l/2,h-.3]],[g,0],color)}
+ q.B(q.S.trim,0,0,h-.15,r*2,.32,l,color,true);q.post(0,0,r);
+}
+/** the post at the nose where a side road leaves a ramp: a round blue sign over a yellow board with black arrows, seen from -u */
+export function noseSign(q,{h=2.45}={}){
+ if(!q)return;const S=q.S,blue=C('#1d57a8'),yellow=C('#dfa21a'),white=[.7,.7,.68];q.rod(S.met,[0,0,-.1],[0,0,h],.04,STEEL);q.B(S.met,-.04,0,1.2,.05,1.5,.5,yellow,true);q.post(0,0,.12);
+ for(let k=0;k<4;k++){const v=.6+k*.36;for(const g of[-1,1])q.Q(S.met,[[-.075,g*.23,v],[-.075,0,v+.16],[-.075,0,v+.3],[-.075,g*.23,v+.14]],[-1,0],DARK)}
+ for(let k=0;k<12;k++){const p=(e,x)=>[x,Math.cos(e*Math.PI/6)*.36,h+Math.sin(e*Math.PI/6)*.36];for(const f of[-1,1])q.Q(S.met,[[f*.03-.03,0,h],p(k,f*.03-.03),p(k+1,f*.03-.03),p(k+1,f*.03-.03)],[f,0],f<0?blue:STEEL)}
+ for(const g of[-1,1])q.Q(S.met,[[-.075,g*.03,h-.2],[-.075,g*.1,h-.2],[-.075,g*.24,h+.18],[-.075,g*.15,h+.2]],[-1,0],white);
 }
