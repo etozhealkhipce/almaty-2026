@@ -2,6 +2,8 @@
 // A vertex carries the number of its colour: 4 x row + column, +64 = just this one, +128 = the same all along a street; else the place of the thing picks one of the four in the row.
 import * as THREE from 'three';
 export const pal = { value: Array.from({ length: 64 }, () => new THREE.Vector3(.2, .2, .2)) };
+/** metres round the eye where pieces of props-near.js stand in the place of the flat fences of src/bits.js; 0 until they are there */
+export const uNear = { value: 0 };
 export const setColours = L => L?.forEach((c, i) => pal.value[i]?.set(...c));
 /** pH, pN: hash and noise; pCol(code, hash of the thing, its place) */
 export const PAINT = `uniform vec3 uPal[64];float pH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float pN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pH(i),pH(i+vec2(1,0)),f.x),mix(pH(i+vec2(0,1)),pH(i+vec2(1,1)),f.x),f.y);}

@@ -1,7 +1,7 @@
 // Ready-made street furniture: benches, bins, containers, shelters, park lamps, playgrounds, cabinets. Made by tools/props, authors in public/props/LICENSES.md.
 // Nothing of it is needed at the start: the things built in code (vehicles.js, yards.js) stand there first, and stay if the files do not come. When the models are in, a Lod (lod.js)
 // that has a `kind` stops drawing its own meshes and hands its places over: all kinds and levels of detail together are one BatchedMesh, the panes of the shelters and kiosks a second one.
-import * as THREE from 'three'; import { castAs, castPart } from './depth.js'; import { print } from './print.js'; import { readProps } from './props-read.js'; import { PAINT, pal, setColours } from './props-paint.js'; import { near, NEAR, FINE, LOAD } from './props-near.js';
+import * as THREE from 'three'; import { castAs, castPart } from './depth.js'; import { print } from './print.js'; import { readProps } from './props-read.js'; import { uNear, PAINT, pal, setColours } from './props-paint.js'; import { pieces, ROW } from './city/bays.js'; import { near, NEAR, FINE, LOAD } from './props-near.js';
 const KIND = new WeakMap(), SLEEVE = new WeakMap();
 /** marks the parts of a thing built in code: which models take its place */
 export const wants = (parts, kind) => { KIND.set(parts[0].geometry, kind); return parts; };
@@ -17,7 +17,7 @@ const LOOKS = { bin: ['bin_cage', 'bin_cage', 'bin_lid'], bin_stone: ['bin_round
 // metres: from here the middle level, from here the far one, from here nothing
 const FAR = { bench: [15, 38, 130], bin: [13, 32, 100], stop: [24, 60, 260], lamp: [18, 45, 230], things: [12, 30, 130] }, CAP = 1400;
 /** at(x, z): code of the ground, bump(x, z): metres of the lawn over its level; set by src/city/index.js */
-export const models = { on: false, ver: 0, load, draw, over, spots, frame, contact, mesh: null, at: null, bump: null };
+export const models = { on: false, ver: 0, load, draw, over, spots, fences, frame, contact, mesh: null, at: null, bump: null };
 let asked = false, seen = null, solid = null, glass = null, ids = null;
 
 function load(lod) { if (!lod.hook) { lod.hook = true; for (const s of lod.sets) for (const m of s.ms) m.onBeforeRender = (r, sc, c) => { seen = [r, sc, c]; }; }
@@ -79,9 +79,14 @@ function over(lod, cam) { const W = lod.group.matrixWorld, flat = W.equals(I4); 
 const POLE = { h: 3, r: .3 };
 /** things that a tile draws itself in a plain way: [{name, v, m: Matrix4}], e.g. the gratings */
 let list = [], stains = [], fresh = true; const hung = []; function spots(L, S = []) { list = L; stains = S; }
-function extra(cam) { let ns = 0; if (list.length && models.on) { cam.getWorldPosition(cp); if (!near.on && seen && solid.parent) for (const p of list) if (Math.abs(p.m.elements[12] - cp.x) < LOAD && Math.abs(p.m.elements[14] - cp.z) < LOAD) { near.want(seen, solid.parent); break; } fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const p of list) { const e = p.m.elements, dx = e[12] - cp.x, dz = e[14] - cp.z, d2 = dx * dx + dz * dz; if (d2 > 3000 || d2 > NEAR * NEAR && !ids[p.name]) continue; M.copy(p.m); if (d2 > 9 && !inside(p.name === 'grate' ? FLAT : HUNG)) continue; if (d2 > NEAR * NEAR || !near.on) { const K = ids[p.name]; if (K?.looks) put(solid, hung, ns++, ids[K.looks[p.v]].s[d2 < 784 ? 1 : 2]); continue; }
+function extra(cam) { let ns = 0; cam.getWorldPosition(cp); if (models.on) yards(cam); uNear.value = near.on && near.kinds.f_sheet ? NEAR - .3 : 0; if (list.length && models.on) { if (!near.on && seen && solid.parent) for (const p of list) if (Math.abs(p.m.elements[12] - cp.x) < LOAD && Math.abs(p.m.elements[14] - cp.z) < LOAD) { near.want(seen, solid.parent); break; } fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const p of list) { const e = p.m.elements, dx = e[12] - cp.x, dz = e[14] - cp.z, d2 = dx * dx + dz * dz; if (d2 > 3000 || d2 > NEAR * NEAR && !ids[p.name]) continue; M.copy(p.m); if (d2 > 9 && !inside(p.name === 'grate' ? FLAT : HUNG)) continue; if (d2 > NEAR * NEAR || !near.on) { const K = ids[p.name]; if (K?.looks) put(solid, hung, ns++, ids[K.looks[p.v]].s[d2 < 784 ? 1 : 2]); continue; }
     if (p.small) { if (p.y === undefined) p.y = models.at?.(e[12], e[14]) === 0 ? models.bump?.(e[12], e[14]) || 0 : 0; M.elements[13] += p.y; const k = Math.min(1, (NEAR - Math.sqrt(d2)) / 2.5); if (k < 1) M.multiply(S.makeScale(k, k, k)); } near.put(p.name, p.v, d2 < FINE * FINE ? 0 : 1, M); } } if (solid) rest(solid, hung, ns); }
-const HUNG = { h: 2.6, r: 1.6 }, FLAT = { h: .2, r: 2.4 };
+/** fences, gates and garden doors of the private houses (src/city/bays.js), in cells of 16 m; the pieces of a length are worked out when he comes near it first */
+let plots = []; const C16 = 16; function fences(T) { plots = T; }
+function yards(cam) { let ready = false; for (const t of plots) { const x = cp.x - t.X, z = cp.z - t.Z; if (x < -LOAD || z < -LOAD || x > 512 + LOAD || z > 512 + LOAD) continue; const R = t.rows, o = t.own; if (!o.cells) { const G = o.cells = new Map(); for (let k = 0; k < R.length; k += ROW) { const g = ((R[k + 1] + R[k + 3]) / 2 / C16 | 0) * 64 + ((R[k] + R[k + 2]) / 2 / C16 | 0), l = G.get(g); l ? l.push(k) : G.set(g, [k]); } o.p = new Map(); }
+  const i0 = Math.floor(x / C16), j0 = Math.floor(z / C16); for (let j = j0 - 2; j < j0 + 3; j++) for (let i = i0 - 2; i < i0 + 3; i++) { if (i < 0 || j < 0) continue; const l = o.cells.get(j * 64 + i); if (!l) continue; if (!near.on) { if (seen && solid.parent) near.want(seen, solid.parent); return; }
+    for (const k of l) { let P = o.p.get(k); if (!P) o.p.set(k, P = pieces(R, k, t.X, t.Z)); for (const p of P) { const dx = p.m[12] - cp.x, dz = p.m[14] - cp.z, d2 = dx * dx + dz * dz; if (d2 > NEAR * NEAR) continue; M.fromArray(p.m); if (d2 > 9) { if (!ready) { ready = true; fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); } if (!inside(BAYS)) continue; } if (p.small) { const s = Math.min(1, (NEAR - Math.sqrt(d2)) / 2.5); if (p.y === undefined) p.y = models.at?.(p.m[12], p.m[14]) === 0 ? models.bump?.(p.m[12], p.m[14]) || 0 : 0; M.elements[13] += p.y; M.multiply(S.makeScale(s, s, s)); near.put(p.name, p.v, d2 < FINE * FINE ? 0 : 1, M); } else near.put(p.name, p.v, d2 < FINE * FINE ? 0 : 1, M, p.c); } } } } }
+const BAYS = { h: 2.4, r: 1.9 }, HUNG = { h: 2.6, r: 1.6 }, FLAT = { h: .2, r: 2.4 };
 /** once a frame, after every Lod */
 function frame(cam) { extra(cam); near.rest(); nsh = fresh ? 0 : nsh; fresh = true; }
 /** the dark patch under a thing (src/contact.js draws it) */
