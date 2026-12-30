@@ -3,12 +3,12 @@
 // "shops and cafes at Abay Avenue 160" (17 August 2026); roofs and yards: Esri World Imagery; complexes: O'NER Towers (Abay 165 blocks 8, 9, 10; BI Group, 2022-2024),
 // Gaukhartas (Abay 150/230, MAG Group, 2009), Kristall (Abay 160 k2, k5, k8, Qazaq Stroy, 2024). 2GIS gave the storeys of 160 (18-21, the map has 20).
 // Written as a = metres west of Karimova along the southern half of Abay, b = metres north of it: at(a, b). South carriageway b -3..9.5, median 10..17.5,
-// north carriageway 18..31 (east of Turgut Ozala) and one carriageway -4..21 west of it, south pavement b -9..-5, north pavement 34..38 (east) and 20..30 (west).
+// north carriageway 18..31 (east of Turgut Ozala); west of it the map draws one carriageway -4..21, with the narrow green strip STRIP between the two ways, south pavement b -9..-5, north pavement 34..38 (east) and 20..30 (west).
 // On no picture: the yard sides of the towers, the houses beyond the second row of the private sector, the garages behind the fence of 177A. They are kept plain.
 // The 2022 drive shows the blue hoarding of the Kristall site; the 2026 photograph shows the finished shops, so the hoarding and its map fence are gone.
 // Format: README.md here.
 import {F,M} from './kit.js';import {C,r2,PALE,DARK,STEEL} from './republic-parts.js';import {trolley} from './opera-kit.js';
-import {door,board,bench,bin,walls,sign,wallText,roadSign,streetObjects} from './street-kit.js';
+import {door,board,bench,bin,fence,walls,sign,wallText,roadSign,streetObjects,roadFrame,framePlate,hungSignal,signalPost,kerbRing,screenPillar} from './street-kit.js';
 const O=[-5531,2294],LEN=Math.hypot(336,49),U=[-336/LEN,49/LEN],N=[-U[1],U[0]];
 export const at=(a,b)=>r2([O[0]+U[0]*a+N[0]*b,O[1]+U[1]*a+N[1]*b]);
 const strip=(a0,a1,b0,b1)=>[at(a0,b0),at(a1,b0),at(a1,b1),at(a0,b1)],line=(...P)=>P.map(p=>at(...p));
@@ -59,6 +59,10 @@ export const fronts=[
  door(at(60,-37.15),5),door(at(82,-35.0),1),door(at(100,-33.25),4)];
 
 // ---------------------------------------------------------------- the ground
+/** the green strip between the two ways west of Turgut Ozala, which the map leaves out; seen on the drive of 2022 and from above. There it is 2 to 3 m wide and as long as the
+ *  piece; here only as wide as the lanes of the map leave room for, and it ends where the ways come together */
+const STRIP=[[186.4,11.9],[187.4,11.35],[197,10.95],[230,9.68],[266.8,8.42],[268,8.72],[267,9.13],[230,10.9],[197,12.4],[187.4,12.9],[186.4,12.4]];
+export const ground=[[0,line(...STRIP)]];
 export const inlay=[
  // paved apron of the Gaukhartas office between its wall and the drive, the bus stop pad, the courts of the three Kristall towers and the ways from the pavement to them
  [2,line([56,-37.9],[104,-33.5],[104,-22.6],[56,-26.4]),null,true],
@@ -89,25 +93,30 @@ const T=[ /* north-east park and its upper lawn */
  [320.1,80.9,14.5,'birch'],[311.9,47.3,13.6,'elm'],[263.1,73.8,11.3,'street'],[314.5,82.3,16.2,'elm'],[189.6,71.6,11.1,'oak'],[286.2,49.5,13,'street'],[203.3,69.5,14.1,'elm'],[291.1,54.2,12.6,'street'],[274.7,78.9,17.7,'oak'],[272.5,72.6,9.1,'birch'],[258.7,50.3,13.2,'elm'],[212.8,75.3,10.4,'street'],
  /* south verge of Gaukhartas and the lawn before the court of Kristall */
  [44.3,-13.6,12,'elm'],[27.4,-14.7,16.2,'oak'],[36.1,-14.9,10.4,'street'],[70.8,-10.5,12.6,'elm'],[77.5,-11.1,13.3,'street'],[93.6,-10.3,14,'oak'],[49.4,-12.5,14.9,'birch'],
- [311.3,-23.4,17.3,'elm'],[220.2,-9.9,14.2,'street'],[310.1,-13.3,12.4,'oak'],[214.7,-18.9,13,'birch'],[240.1,-19.9,13.9,'elm'],[276,-20.7,14.2,'street'],[228.3,-21.2,17.9,'elm'],[267.2,-17.5,16.7,'oak']];
+ [311.3,-23.4,17.3,'elm'],[220.2,-9.9,14.2,'street'],[310.1,-13.3,12.4,'oak'],[214.7,-18.9,13,'birch'],[240.1,-19.9,13.9,'elm'],[276,-20.7,14.2,'street'],[228.3,-21.2,17.9,'elm'],[267.2,-17.5,16.7,'oak'],
+ /* spruces and clipped shrubs on the lawn before the office, no two of one height (2022 drive) */
+ [95.4,-9.4,4.6,3],[99.2,-10.2,6.3,3],[109.6,-9.1,5.4,3],[113.1,-10.3,3.7,3],[117.8,-9.6,7.1,3],[124.9,-9.9,4.9,3],[128.3,-9,1.5,4],[130.6,-9.4,1.2,4],[133.9,-9.1,5.8,3],[138.8,-9,1.6,4],[141.3,-9.1,1.3,4]];
 export const trees=T.map(([a,b,h,k])=>[...at(a,b),h,k]);
 
 // ---------------------------------------------------------------- things, boards, parked cars
-export const things=[[...at(62,-10.7),NORTH,'stop'],bench(at(67.4,-10.6),NORTH),bin(at(57.2,-10.4),NORTH)];
+export const things=[[...at(62,-10.7),NORTH,'stop'],bench(at(67.4,-10.6),NORTH),bin(at(57.2,-10.4),NORTH),bench(at(127,-8.3),NORTH),
+ // the terraces of the cafes before Kristall (2026 photograph)
+ ...[[258.5,-39.4],[266.5,-38.4],[273.5,-39.8],[312,-44],[320.5,-43.2]].map(p=>[...at(...p),NORTH,'terrace'])];
+/** the low railing between the walk and the parking place of the office (2022 drive) */
+export const fences=[fence(line([143.2,-9.4],[160.5,-9.4]),0,1)];
 export const boards=[board(at(52,-12.6),WEST,3,2)];
+/** [a, b, turn from the way west in degrees]: nose to the wall of the office and of the first tower, along the kerb before Kristall and in the northern lane, with the gaps of a real parking place */
 export const cars=[
- // drive of Gaukhartas along its wall, two rows with gaps
- [-5543.9,2316.1,-0.99,0.144],[-5545.3,2324.8,-0.993,0.115],[-5542.8,2307.4,0.992,-0.124],[-5550.3,2316.7,-0.99,0.144],[-5551.7,2325.3,-0.993,0.115],[-5549.2,2308.1,0.992,-0.124],[-5556.1,2321.8,-0.99,0.144],[-5558.1,2325.7,-0.993,0.115],[-5554.2,2317.9,0.992,-0.124],[-5562.5,2322.1,-0.99,0.144],[-5564.6,2325.9,-0.993,0.115],[-5560.6,2318.3,0.992,-0.124],[-5568.9,2322.5,-0.99,0.144],[-5571,2326.3,-0.993,0.115],[-5567,2318.8,0.992,-0.124],[-5575.3,2322.7,-0.99,0.144],[-5577.4,2326.5,-0.993,0.115],[-5573.4,2318.9,0.992,-0.124],[-5581.7,2323.1,-0.99,0.144],[-5583.8,2326.9,-0.993,0.115],[-5579.9,2319.4,0.992,-0.124],[-5588.2,2323.4,-0.99,0.144],[-5590.2,2327.1,-0.993,0.115],[-5586.3,2319.8,0.992,-0.124],[-5601,2324,-0.99,0.144],[-5603.1,2327.7,-0.993,0.115],[-5599.1,2320.4,0.992,-0.124],[-5613.8,2324.8,-0.99,0.144],[-5615.9,2328.6,-0.993,0.115],[-5611.9,2321,0.992,-0.124],[-5620.2,2325.2,-0.99,0.144],[-5622.3,2328.7,-0.993,0.115],[-5618.3,2321.7,0.992,-0.124],[-5633.3,2324.2,-0.99,0.144],[-5635.2,2329.4,-0.993,0.115],[-5631.6,2319.1,0.992,-0.124],[-5639.4,2326.9,-0.99,0.144],[-5641.6,2329.8,-0.993,0.115],[-5637.4,2324,0.992,-0.124],[-5645.8,2327.3,-0.99,0.144],[-5648,2330,-0.993,0.115],[-5643.8,2324.6,0.992,-0.124],[-5652.2,2327.7,-0.99,0.144],[-5654.4,2330.4,-0.993,0.115],[-5650.2,2325.1,0.992,-0.124],[-5658.6,2328.1,-0.99,0.144],[-5660.8,2330.8,-0.993,0.115],[-5656.6,2325.5,0.992,-0.124],[-5677.8,2329.3,-0.99,0.144],[-5680.1,2331.6,-0.993,0.115],[-5675.7,2327,0.992,-0.124],
- // drive before the court of Kristall
- [-5713.4,2359.8,-0.99,0.144],[-5726.6,2361,-0.99,0.144],[-5739.7,2362.2,-0.99,0.144],[-5754.2,2354.8,-0.99,0.144],[-5757.6,2352.6,0.986,-0.164],[-5761.1,2353.2,-0.99,0.144],[-5767.5,2354.5,-0.99,0.144],[-5774,2355.8,-0.99,0.144],[-5780.5,2357.2,-0.99,0.144],[-5793.4,2359.8,-0.99,0.144],[-5806.4,2362.3,-0.99,0.144],[-5819.4,2365,-0.99,0.144],[-5825.9,2366.3,-0.99,0.144],[-5832.3,2367.6,-0.99,0.144],[-5838.8,2369,-0.99,0.144],[-5845.3,2370.3,-0.99,0.144],[-5851.8,2371.6,-0.99,0.144],
- // the lane before the five private houses, the corner of Karimova
- [-5733.6,2283.2,0.99,-0.144],[-5739.8,2283.9,0.99,-0.144],[-5746.1,2284.3,0.99,-0.144],[-5752.4,2285,0.99,-0.144],[-5758.7,2285.4,0.99,-0.144],[-5765,2285.9,0.99,-0.144],[-5771.3,2286.5,0.99,-0.144],[-5777.6,2287,0.99,-0.144],[-5783.9,2287.5,0.99,-0.144],[-5790.2,2288,0.99,-0.144],
- [-5537.2,2323.5,-0.32,0.947],[-5537.7,2320.2,-0.32,0.947],[-5541.6,2323.8,-0.32,0.947],[-5542.1,2320.6,-0.32,0.947]];
+ [13.6,-20.6,89],[16.3,-20.7,91],[19.1,-20.8,89],[21.7,-20.8,271],[27.4,-21.1,90],[32.9,-21.5,92],[9.7,-14.7,0],[16.4,-14.5,-1],[22.7,-14.4,2],[39,-18.6,0],[44.4,-18.7,2],[51.6,-18.6,1],
+ [57,-19.5,269],[62.4,-19.6,272],[65.4,-19.7,268],[68,-19.6,88],[70.9,-19.4,272],[81.7,-19.8,267],[84.4,-19.5,271],[87.2,-19.4,91],[90.1,-19.8,269],[92.9,-19.5,267],[98.2,-19.4,272],[100.9,-19.7,271],
+ [103.9,-15.1,270],[112.3,-15,268],[115.3,-15.4,271],[132.1,-15,269],[134.8,-15,89],[137.6,-15.1,269],[140.4,-15.4,271],[143.3,-15.1,273],
+ [240.1,-25.8,1],[247.3,-26.5,-1],[253.7,-26.5,-3],[276.6,-28.4,0],[283.6,-29,1],[289.5,-28.9,2],[303.3,-29.2,2],[308.9,-29.7,-2],[315.5,-29.5,-3],[322.3,-30,-1],[328.3,-30.2,-1],
+ [201,40.8,183],[219.1,41.6,181],[226.6,41.9,1],[232,42.3,180],[244.6,42.7,181],[251.9,43,178],[257.9,43.2,181]].map(([a,b,t])=>{const c=Math.cos(t*Math.PI/180),d=Math.sin(t*Math.PI/180);return[...at(a,b),+(U[0]*c+N[0]*d).toFixed(3),+(U[1]*c+N[1]*d).toFixed(3)]});
 
 // ---------------------------------------------------------------- the picture
 const onWall=(p,l,r)=>[...at(...p),...at(...l),...at(...r)];
 const WALL={o150:onWall([63.9,-55.8],[47.2,-39.7],[99,-34.17]),show:onWall([205,-24],[202.5,-13.3],[211.8,-13.2])};
-const RED=[.55,.075,.06],SOOT=[.055,.058,.062],SLATE=[.42,.44,.43],IVORY=C('#d6d2c6');
+const FOOT=C('#d9ae22'),RED=[.55,.075,.06],SOOT=[.055,.058,.062],SLATE=[.42,.44,.43],IVORY=C('#d6d2c6');
 export function draw(kit){
  const{S:M}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U);
  // ---- Gaukhartas office: pale bands over the glass, the long red light of the podium
@@ -126,4 +135,9 @@ export function draw(kit){
  // ---- signs of the bus stop and of the parking place of Kristall
  roadSign(place(64.6,-5.95),{kind:'bus',g:1});
  roadSign(place(262,-6.6),{kind:'parking',g:1});
+ // ---- both sides of Turgut Ozala: blue and yellow frames with lanes and lights, the kerb of the strip, the lit pillar at the corner of the showroom
+ kerbRing(place,STRIP);
+ roadFrame(kit,at(198,11.65),at(198,-3.6),{foot:FOOT,bays:12});framePlate(place(198,2.2),'sss');framePlate(place(198,5.2),'');hungSignal(place(198,7),6.3,1);
+ roadFrame(kit,at(136,12.3),at(136,29),{foot:FOOT,bays:13});framePlate(place(136,20.6),'lss',{g:-1});hungSignal(place(136,24),6.3,-1);signalPost(place(136.5,12.3),{arm:3.4,side:-1,g:1});
+ screenPillar(place(208,-8.3));
 }
