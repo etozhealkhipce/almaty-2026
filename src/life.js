@@ -6,9 +6,9 @@ let clock=0;const signals=[];
 /** lamps [red, amber, green, red man, green man] of the heads for one direction */
 const lampsOf=(ew,T)=>{const p=T%36,t=ew?p:(p+18)%36;// t=0: green starts
  const g=t<GO,am=t>=GO&&t<GO+2.4,ra=t>=34.4,m=t<GO-3||(t<GO&&T*2%1<.5);return[!g&&!am?1:0,am||ra?1:0,g?1:0,t<GO?0:1,m?1:0]};
-/** moving and parked cars, buses, pedestrians and bus stops */
+/** moving and parked cars, buses, pedestrians and bus stops. o: source, count = moving cars, people = passers-by, detail = the file with the full level of the cars, null = none */
 export function createTraffic(W,cars,blocked,at,o={}){at??=(x,z)=>blocked(x,z)?0:1;const G=new THREE.Group(),R=rng(77),M=new THREE.Matrix4(),col=new THREE.Color(),sim=createSim(W,at,o),mv=sim.cars,pk=sim.parked;
- dentCars(THREE,cars.types);const all=[...mv,...pk],fleet=createFleet(cars,all.length,{slope:W.slope,seat:W.seat,gy:W.gy});G.add(fleet.group);
+ dentCars(THREE,cars.types);const all=[...mv,...pk],fleet=createFleet(cars,all.length,{slope:W.slope,seat:W.seat,gy:W.gy,detail:o.detail});G.add(fleet.group);
  /** another car has taken this place: which model it is, its colour, how dusty. c.kind = the model (src/cars.js) for whoever has to know its size */
  function dress(c){c.seen=c.id;const taxi=c.tp==='taxi'&&c.ty<3;let k=pickLook(cars,c.ty,R());/* a Santa Fe is never a taxi: the first model of the row instead */if(taxi&&cars.kinds[k].name==='santafe')k=pickLook(cars,c.ty,0);const K=cars.kinds[k];c.kind=K;c.look=K.name;fleet.look(c.i,k);
   c.livery=K.info?.livery||(taxi&&R()<.6?1:0);c.dirt=Math.min(15,2+R()*R()*13|0);const h=taxi?TAXI[R()*TAXI.length|0]:coat(K.name,c.ty,R());col.set(h);fleet.color(c.i,col);c.paint=h}
@@ -16,7 +16,7 @@ export function createTraffic(W,cars,blocked,at,o={}){at??=(x,z)=>blocked(x,z)?0
  const q=(v,n)=>{const h=(n-1)>>1;return(Math.max(-h,Math.min(h,Math.round(v)))+n)%n};
  const set=c=>{if(c.seen!==c.id)dress(c);const own=c.P&&!c.ctl&&c.sig||0,on=(c.haz?clock:own?c.sigT:.5)*1.5%1<.5,left=on&&(c.haz||own<0),right=on&&(c.haz||own>0);c.turn=(left?1:0)+(right?2:0);M.makeRotationY(Math.atan2(-c.ux,-c.uz)).setPosition(c.x,c.y||0,c.z);fleet.set(c.i,M);fleet.extra(c.i,(c.wheel||0)+8*q(c.st/.01,121),(c.fade??1)+2*(c.dmgSlot||0),c.plate+(c.brake?128:0)+(c.P||c.ctl?256:0)+512*(q(c.pit/.0025,64)+64*q(c.rol/.0025,64)),c.livery+(left?8:0)+16*c.dirt+(right?256:0))};
  all.forEach((c,i)=>{c.i=i;c.plate=R()*128|0;c.seen=-1});for(const c of pk){c.wheel=R()*6;c.r=2.1;set(c)}
- const people=createPeople(W,at,sim,{solids:pk});G.add(people.group);
+ const people=createPeople(W,at,sim,{solids:pk,count:o.people});G.add(people.group);
  const props=createProps(),sg=[];for(const p of sim.extra)for(let k=0;k<4;k++){const a=-.088+k*Math.PI/2+Math.PI/4;for(let d=5;d<22;d+=.7){const x=p[0]+Math.cos(a)*d,z=p[1]+Math.sin(a)*d,s=at(x,z);if(s!==1&&s!==4){sg.push([x,z,-.088+k*Math.PI/2]);break}}}
  const lights=sg.length?instanced(props.trafficLight,sg,W.slope,{seat:W.seat,gy:W.gy}):null;if(lights)G.add(lights.group);
  const stops=instanced(props.busStop,(W.busStops||[]).map(b=>[b[0],b[1],Math.atan2(-b[3],b[2])]),W.slope,{far:260,seat:W.seat,gy:W.gy});G.add(stops.group);
@@ -65,7 +65,7 @@ function pigeonParts(){const lathe=(p,n)=>new THREE.LatheGeometry(p.map(q=>new T
  // spread wing: pointed outline, two bars, pale base; root at x=0
  const w=new THREE.PlaneGeometry(1,1,10,4).rotateX(-Math.PI/2),p=w.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getZ(i)+.5,le=-.055-.05*Math.sin(Math.min(1,u*1.9)*1.57)+.16*u**3,te=.075-.02*u-.02*u*u+.035*u**6;p.setXYZ(i,u*.33,.012*Math.sin(v*3.14)*(1-u*.7),le+(Math.max(te,le+.004)-le)*v)}w.computeVertexNormals();
  return{groundB,flyB,hd,wing:tint(w,(x,y,z)=>x>.25?dark:(z>.035&&z<.052)?dark:[.33,.345,.38])}}
-export function createPigeons(cx,cz){const n=74,R=rng(12),G=new THREE.Group(),P=pigeonParts(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),wm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide});
+export function createPigeons(cx,cz,n=74){const R=rng(12),G=new THREE.Group(),P=pigeonParts(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),wm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide});
  const mk=(g,m,k)=>{const i=new THREE.InstancedMesh(g,m,k);i.castShadow=true;i.receiveShadow=true;i.frustumCulled=false;i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(k*3).fill(1),3);G.add(i);return castAs(i)};const gb=mk(P.groundB,mat,n),fb=mk(P.flyB,mat,n),hd=mk(P.hd,mat,n),wg=mk(P.wing,wm,n*2);
  const TI=[[1,1,1],[1,1,1],[.8,.8,.82],[.45,.45,.48],[1.3,1.3,1.28],[1.25,1,.82],[2.3,2.25,2.2]];
  const B=Array.from({length:n},(_,i)=>{const a=R()*6.283,r=Math.sqrt(R())*7.5;return{hx:cx+Math.cos(a)*r,hz:cz+Math.sin(a)*r,x:cx+Math.cos(a)*r,y:0,z:cz+Math.sin(a)*r,a:R()*6.283,ta:0,st:'idle',t:R()*3,ph:R()*6,pk:0,v:0,vy:0,roll:0,orb:9+R()*9,hy:7+R()*6,dir:R()<.86?1:-1,fl:0,c:TI[R()*TI.length|0],s:.94+R()*.14}});
