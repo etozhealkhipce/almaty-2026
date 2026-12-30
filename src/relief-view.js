@@ -59,11 +59,11 @@ ${TNOISE}`)
   const o = new THREE.Mesh(g, m); o.name = 'grass'; o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
 /** relief: createRelief(q); hg: heights; material: reliefMaterial(…) */
-export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS }) {
+export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS, noGrass = false }) {
   const V = rooms * relief.corners, I = rooms * relief.indices, g = new THREE.BufferGeometry(), at = {};
   const put = (n, k, a, s, norm = false) => { at[k] = new THREE.BufferAttribute(a, s, norm).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, at[k]); };
   put('position', 'pos', new Float32Array(V * 3), 3); put('normal', 'nor', new Int8Array(V * 4), 4, true); put('aRise', 'rise', new Float32Array(V * 3), 3); put('aMark', 'mark', new Uint8Array(V * 4), 4, true); put('aS', 'mix', new Uint8Array(V * 4), 4, true); g.setIndex(at.idx = new THREE.BufferAttribute(new Uint32Array(I), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const m = new THREE.Mesh(g, material); m.name = 'relief'; m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; const blades = grass(); group.add(m, blades);
+  const m = new THREE.Mesh(g, material); m.name = 'relief'; m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; const blades = noGrass ? null : grass(); group.add(m); if (blades) group.add(blades);
   const free = []; for (let k = rooms - 1; k >= 0; k--) free.push([k * relief.corners, k * relief.indices]); // rooms: [first corner, first index]
   const map = (n, a, f, t) => { const x = new THREE.DataTexture(a, n, n, f, t); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.unpackAlignment = 1; x.needsUpdate = true; return x; };
   const cut = cutting.tCut.value = map(CUT, new Uint8Array(CUT * CUT), THREE.RedFormat, THREE.UnsignedByteType), field = cutting.tField.value = map(FIELD, new Float32Array(FIELD * FIELD * 4).fill(-1), THREE.RGBAFormat, THREE.FloatType), SIDE = FIELD / M, owner = new Array(SIDE * SIDE).fill(null);
@@ -84,7 +84,7 @@ export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS
   m.onBeforeRender = r => { md ??= r.getContext().getExtension('WEBGL_multi_draw'); };
   m.onAfterRender = r => { if (S.n < 2) return; const gl = r.getContext(); if (md) md.multiDrawElementsWEBGL(gl.TRIANGLES, S.c, 1, gl.UNSIGNED_INT, S.b, 1, S.n - 1); else for (let k = 1; k < S.n; k++) gl.drawElements(gl.TRIANGLES, S.c[k], gl.UNSIGNED_INT, S.b[k]); let t = 0; for (let k = 1; k < S.n; k++) t += S.c[k]; r.info.update(t, gl.TRIANGLES, 1); };
   return { mesh: m, grass: blades, stat, have,
-    /** setting 'low': only the dense small square of grass */ set few(v) { blades.geometry.instanceCount = v ? TUFTS[0] : TUFTS[0] + TUFTS[1]; },
+    /** setting 'low': only the dense small square of grass */ set few(v) { if (blades) blades.geometry.instanceCount = v ? TUFTS[0] : TUFTS[0] + TUFTS[1]; },
     /** once a frame. ms: how long new pieces may take */
     update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = eye.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements; all ||= Math.hypot(e.x - last.x, e.z - last.z) > 12; last.x = e.x; last.z = e.z; Object.assign(cutting.uEye.value, { x: e.x, y: e.y, z: e.z }); if (DEN.city) { const c = q.inCentre(e.x, e.z) && GROUND_DEN.tex; DEN.t.value = c ? GROUND_DEN.tex : DEN.city.t.value; DEN.b.value = c ? GROUND_DEN.box : DEN.city.b.value; } // a jump: all of it at once
       { const l = Math.hypot(E[8], E[10]) || 1, k = Math.min(1, l * 2); cutting.uAhead.value.x = -E[8] / l * k; cutting.uAhead.value.y = -E[10] / l * k; }
@@ -97,6 +97,6 @@ export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS
       const moved = stale.size > 0; for (const [k, own] of stale) { const b = have.get(k); if (b && b.room) hole(b, true, own); } stale.clear();
       { const x = Math.round((e.x + cutting.uAhead.value.x * AHEAD) / BLOCK) - SIDE / 2, z = Math.round((e.z + cutting.uAhead.value.y * AHEAD) / BLOCK) - SIDE / 2; if (!sown || moved || x !== last.u || z !== last.v) { sown = true; last.u = x; last.v = z; for (let j = z; j < z + SIDE; j++) for (let i = x; i < x + SIDE; i++) sow(i, j, have.get(i * 65536 + j) || null); } }
       fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; let tris = 0, close = false; for (const b of have.values()) if (b.field) { if (!close && far(b.i, b.j) < PATCH[1]) close = true; if (b.room && fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; tris += b.all / 3; } }
-      m.visible = S.n > 0; blades.visible = close; g.setDrawRange(S.s[0], S.n ? S.c[0] : 0); stat.blocks = have.size; stat.tris = tris; const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; stat.worst = Math.max(stat.worst * .995, t); } };
+      m.visible = S.n > 0; if (blades) blades.visible = close; g.setDrawRange(S.s[0], S.n ? S.c[0] : 0); stat.blocks = have.size; stat.tris = tris; const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; stat.worst = Math.max(stat.worst * .995, t); } };
 }
 export { createRelief };
