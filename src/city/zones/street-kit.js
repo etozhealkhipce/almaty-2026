@@ -824,6 +824,47 @@ export function framePlate(q,lanes='ss',{g=1,h=7.55}={}){
  [...lanes].forEach((k,i)=>{const x=(i-(n-1)/2)*.95,s=k==='l'?-1:k==='r'?1:0;if(!s){f([[x-.06,-.45],[x+.06,-.45],[x+.06,.18],[x-.06,.18]],W);f([[x-.2,.16],[x+.2,.16],[x,.48],[x,.48]],W)}
   else{f([[x-.06-s*.12,-.45],[x+.06-s*.12,-.45],[x+.06-s*.12,.2],[x-.06-s*.12,.2]],W);f([[x-s*.18,.08],[x+s*.12,.08],[x+s*.12,.2],[x-s*.18,.2]],W);f([[x+s*.1,-.06],[x+s*.36,.14],[x+s*.36,.14],[x+s*.1,.34]],W)}});
 }
+
+// ---- parts met first on Abai avenue between Zharokov and Gagarin: long slabs with ribbons of loggias, the exits of the underground, the round canopies of a trading house
+/** the front of a long slab of the seventies whose loggias run through from end to end: a parapet to every floor, glass over most of it, open dark places here and there. from = first floor with loggias, cell = metres of one loggia, open = share of open ones. The house wants `balconies:false` */
+export function ribbonFront(kit,W,{lv=7,h=23.2,from=1,out=.95,cell=6.2,open=.16,seed=0,parapet=C('#75685c'),side=C('#94806a'),glass=[.12,.135,.15],top=1}={}){
+ if(!W)return;const {S}=kit,f=(h-1)/lv,n=Math.max(1,Math.round((W.L-.5)/cell)),d=(W.L-.5)/n,N=[W.nx,0,W.nz],F=[0,0,1,0,1,1,0,1],R=(i,j)=>hash(seed+i*3.5,j*7.5+seed,71);
+ for(let j=from;j<lv;j++){const y=.7+j*f,a=y+1.02,b=y+f-.2;
+  for(let i=0;i<n;i++){const u=.25+(i+.5)*d,k=.86+.26*R(i,j),shut=R(i+40,j)>=open,m=Math.max(1,Math.round((d-.3)/1.5)),c=(d-.26)/m;
+   W.B(S.trim,u,y+.42,out/2,d-.03,1.2,out,parapet.map(v=>v*k));W.B(S.trim,u-d/2+.06,(a+b)/2,out/2-.06,.12,b-a+.1,out-.12,side.map(v=>v*k));
+   if(shut)for(let e=0;e<m;e++){const x=u-d/2+.13+e*c,g=.6+.8*R(i*5+e,j+20);S.gl.quad(W.at(x,a,out-.1),W.at(x+c,a,out-.1),W.at(x+c,b,out-.1),W.at(x,b,out-.1),N,F,glass.map(v=>v*g))}
+   if(R(i+80,j)<.24)W.B(S.met,u+(R(i,j+50)-.5)*(d-1.4),y+.5,out+.16,.82,.56,.3,[.42,.42,.4])}}
+ W.B(S.trim,W.L/2,.7+lv*f+.12*top,out/2,W.L,.5,out+.1,side);for(const u of[.12,W.L-.12])W.B(S.trim,u,(.7+from*f+h)/2,out/2,.24,h-.7-from*f,out+.06,side);
+}
+/** the way down to an underground station: granite walls, half a dome of glass on green ribs, open at −u and falling to the ground at +u. l and w = length and width, base = height of the walls. Solid only with fences of kind 5 */
+export function metroShell(q,{l=14,w=8.4,base=1.5,rise=3.4,tail=2.6,stone=C('#8d6a55'),rib=C('#4f9a62'),glass=[.13,.19,.17]}={}){
+ if(!q)return;const S=q.S,n=10,m=6,r=w/2-.2,p=(i,j,o=0)=>{const t=Math.min(.985,j/m),s=Math.sqrt(1-t*t),a=i*Math.PI/n;return[t*l,Math.cos(a)*(r+o)*s,base+.05+Math.sin(a)*(rise+o)*s]};
+ for(const e of[-1,1]){q.B(S.trim,(l+tail)/2,e*(w/2-.2),base/2-.15,l+tail,base+.3,.4,stone,false);q.B(S.trim,(l+tail)/2,e*(w/2-.2),base+.04,l+tail+.1,.1,.54,stone.map(v=>v*1.35),true);q.B(S.trim,-.1,e*(w/2+.1),base/2,.9,base+.5,1,stone.map(v=>v*1.12),false);q.post(-.1,e*(w/2+.1),.5)}
+ q.B(S.trim,l+tail-.2,0,base/2-.15,.4,base+.3,w,stone,false);q.B(S.trim,l+tail-.2,0,base+.04,.54,.1,w+.1,stone.map(v=>v*1.35),true);
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const P=[p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],a=(i+.5)*Math.PI/n,k=[.35+j*.09,Math.cos(a),Math.sin(a)],g=.8+.4*hash(i*3+j,j*5,71);q.Q(S.gl,P,k,glass.map(v=>v*g));q.Q(S.gl,P.map(([x,y,z])=>[x,y*.995,z-.03]),k.map(v=>-v),glass.map(v=>v*g*1.25))}
+ for(let j=0;j<=m;j++)for(let i=0;i<n;i++)q.rod(S.met,p(i,j,.03),p(i+1,j,.03),j?.045:.15,j?rib:rib.map(v=>v*1.25));
+ for(let i=1;i<n;i++)for(let j=0;j<m;j++)q.rod(S.met,p(i,j,.03),p(i,j+1,.03),.04,rib);
+ // the stairs sink into the dark behind a low lintel
+ q.Q(S.met,[[1.7,-w/2+.4,0],[1.7,w/2-.4,0],[1.7,w/2-.4,base+.4],[1.7,-w/2+.4,base+.4]],[-1,0,0],[.02,.022,.025]);q.B(S.trim,1.6,0,base+.35,.5,.5,w-.7,stone.map(v=>v*1.1),true);
+ for(let k=0;k<5;k++)q.B(S.trim,.15+k*.32,0,.05-k*.006,.3,.03,w-.9,C('#a5a49e').map(v=>v*(1-k*.18)),false);q.rod(S.met,[-.3,0,.95],[1.6,0,.5],.03,STEEL);
+ q.Q(S.trim,[[1.7,-w/2+.4,.2],[l+tail-.4,-w/2+.4,.2],[l+tail-.4,w/2-.4,.2],[1.7,w/2-.4,.2]],[0,0,1],stone.map(v=>v*.8));
+}
+/** a flat vault of clouded glass over stairs that go down along u: low walls, open and dark at −u, shut at +u */
+export function glassVault(q,{l=14,w=8,base=.95,rise=1.7,stone=C('#b7b0a0'),glass=[.2,.225,.205],rib=[.42,.42,.4]}={}){
+ if(!q)return;const S=q.S,n=8,m=Math.max(2,Math.round(l/2.4)),A=1.15,R=w/2/Math.sin(A),p=(i,u,o=0)=>{const a=-A+2*A*i/n;return[u,Math.sin(a)*(R+o),base+(Math.cos(a)-Math.cos(A))/(1-Math.cos(A))*(rise+o)]};
+ for(const e of[-1,1]){q.B(S.trim,0,e*(w/2-.15),base/2-.15,l,base+.3,.34,stone,false);q.B(S.trim,0,e*(w/2-.15),base+.03,l+.1,.08,.46,stone.map(v=>v*1.2),true)}
+ for(let i=0;i<n;i++){const a=-A+2*A*(i+.5)/n;for(let j=0;j<m;j++){const u=-l/2+j*l/m,g=.8+.4*hash(i*3,j*5+l,71);q.Q(S.gl,[p(i,u),p(i+1,u),p(i+1,u+l/m),p(i,u+l/m)],[0,Math.sin(a),Math.cos(a)],glass.map(v=>v*g))}
+  for(let j=0;j<=m;j++){const u=-l/2+j*l/m;q.rod(S.met,p(i,u,.02),p(i+1,u,.02),j&&j<m?.035:.09,rib)}
+  for(const[u,k]of[[-l/2+1.2,-1],[l/2-.04,1]]){const a=p(i,u,-.05),b=p(i+1,u,-.05);q.Q(S.met,[[u,a[1],0],[u,b[1],0],b,a],[k,0,0],k<0?[.02,.022,.025]:stone.map(v=>v*.7))}}
+ for(let k=0;k<4;k++)q.B(S.trim,-l/2+.15+k*.3,0,.05-k*.006,.28,.03,w-.7,C('#a5a49e').map(v=>v*(1-k*.2)),false);
+}
+/** a round canopy on two columns before the door of a trading house: w wide, d deep, h to the springing. It looks to −v, the wall is at +v; word is written on the arch */
+export function archCanopy(q,{w=10,d=4.6,h=4.5,rise=1.5,face=C('#a98352'),roof=C('#a79c88'),word,ink=C('#a3271f')}={}){
+ if(!q)return;const S=q.S,n=8,p=(i,v)=>{const t=-1+2*i/n;return[t*w/2,v,h+.45+rise*(1-t*t)]};
+ for(let i=0;i<n;i++){const a=p(i,-d/2),b=p(i+1,-d/2),k=[(i+.5)/n*2-1,0,2],A=p(i,d/2),B=p(i+1,d/2);q.Q(S.trim,[[a[0],-d/2,h],[b[0],-d/2,h],b,a],[0,-1,0],face);q.Q(S.met,[a,b,B,A],k,roof);q.rod(S.met,p(i,-d/2-.04),p(i+1,-d/2-.04),.1,face.map(v=>v*.6))}
+ q.Q(S.trim,[[-w/2,-d/2,h],[w/2,-d/2,h],[w/2,d/2,h],[-w/2,d/2,h]],[0,0,-1],face.map(v=>v*.5));for(const g of[-1,1]){q.B(S.trim,g*(w/2-.05),0,h+.22,.1,.46,d,face,true);const u=g*w*.32;turned({...q,Q:(m,P,k,c)=>q.Q(m,P.map(([x,y,z])=>[x+u,y-d/2+.9,z]),k,c)},[[.5,-.2],[.5,.3],[.38,.34],[.34,h-.3],[.52,h]],C('#b9ab90'),10);q.post(u,-d/2+.9,.45)}
+ if(word)letters({q:1,quad:(_,...P)=>{if(P.every(c=>c[2]===P[0][2]&&c[2]>0))q.Q(S.met,P.map(c=>[-c[0],-d/2-c[2],c[1]]),[0,-1,0],ink)}},S.met,word,0,h+.42,.7,{align:.5,d:.05,w:.48});
+}
 /** the priority road sign over the turn of a slip lane: a yellow diamond in a white rim, a blue disc with a white arrow to the right below it, and a white plate with a bent black arrow; seen from u*g */
 export function prioritySign(q,{h=3.5,g=-1,w=.62,plate=true}={}){
  if(!q)return;const S=q.S,ivory=[.72,.72,.7],blue=C('#1553a8'),yel=C('#e8b21c'),e=g*.05;
