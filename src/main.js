@@ -277,7 +277,24 @@ let rang=0;function frame(n){requestAnimationFrame(frame);if(bench){bench.beat(n
  cam.updateMatrixWorld(true);bench?.city();stream(dt);clearView(true);safe('tr.cull',()=>tr.cull(cam));safe('contact',()=>contact.update());clearView(false);dentTick();for(const l of lods)l.update(cam);r.info.autoReset=false;r.info.reset();if(ctx.ui.covers)return;/* the map hides the city */if(bench)bench.draw(real,()=>draw(dt));else watch.run(()=>draw(dt))}
 const draw=dt=>{wx[40]=(!lite||q.has('post'))&&grade.taps?1:0;/* wet ground gets its reflection from grade.js */for(let k=0;k<3;k++)wx[41+k]=wx[40]*air.answer[k];wx[47]=wx[40]*air.place;/* the look of the materials and the light by place; not on 'low' */if(lite&&!q.has('post'))r.render(scene,cam);else comp.render(dt)};
 /* only the rider, the bicycle, the camera and the sun get new matrices at every picture. Cars, people, birds, rain and dust move all the same: by instances, buffers and uniforms, their meshes stand at zero. A mesh that moves by its own position needs moves() of still.js */settle(scene,false);for(const o of [world,flat,M,city.group,wxFx.group,fx.group])settle(o);
-await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);try{if(!lite)await r.compileAsync(scene,cam)}finally{clearInterval(c)}}
+await tick(.84);{const c=setInterval(()=>{const P=r.info.programs||[];let n=0;for(const p of P)if(p.isReady())n++;load(.84+.06*n/(P.length||1))},120);try{if(!lite)await warmScene()}finally{clearInterval(c)}}
+function warmScene(){
+ // The city (including hidden night effects) renders into a linear target, not the canvas.
+ // Three selects programs synchronously; restore the target before waiting on the driver.
+ const old=r.getRenderTarget(),fog=scene.fog,extra=new THREE.Group();
+ // Position, normals and RGBA are part of Three's program key even for undrawn meshes.
+ const sample=new THREE.PlaneGeometry();
+ sample.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(16),4,true));
+ if(land)extra.add(new THREE.Mesh(sample,land.M.spray),new THREE.InstancedMesh(sample,land.M.main,1));
+ const shadow=cath.userData.near?.warm(extra,from,sample);
+ try{
+  r.setRenderTarget(comp.renderTarget1);
+  const jobs=[r.compileAsync(scene,cam),r.compileAsync(extra,cam,scene)];
+  // Shadow casters share the light set but not the scene fog.
+  if(shadow){scene.fog=null;jobs.push(r.compileAsync(shadow,cam,scene))}
+  return Promise.all(jobs);
+ }finally{scene.fog=fog;r.setRenderTarget(old)}
+}
 // first frame in parts: otherwise shadow programs, pipelines and textures all land in one long freeze
 {const parts=[];for(const c of scene.children)if(!c.isLight&&c.visible)(c===world?parts.push(...c.children.filter(o=>o.visible)):c.isMesh||c.isGroup)&&c!==world&&parts.push(c);for(const o of parts)o.visible=false;const tm=[];show(0);camera.update(1/60);cam.updateMatrixWorld(true);for(let i=0;i<parts.length;i++){const t0=performance.now();parts[i].visible=true;if(!lite)comp.render(0);tm.push(Math.round(performance.now()-t0));await tick(.9+.09*(i+1)/parts.length)}window.__warm=tm}
 camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1);
