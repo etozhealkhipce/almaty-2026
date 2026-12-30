@@ -125,7 +125,7 @@ const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
 bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount',e)});bus.on('drive:pickup',()=>{riseP.copy(rig.position);riseQ.copy(rig.quaternion)});bus.on('drive:vault',()=>anim('vault'));
 bus.on('dismount',e=>anim('dismount',e));
 // the people hear the bell, and start when he touches them or shaves past
-bus.on('horn',()=>tr.people?.sim.ring());bus.on('hitPerson',e=>tr.people?.sim.startle(e.p,1));bus.on('nearMiss',e=>{if(e.p&&e.d<.8)tr.people?.sim.startle(e.p,.6)});
+bus.on('horn',()=>{tr.people?.sim.ring();tr.sim?.heed(player.x,player.z,-Math.sin(player.a),-Math.cos(player.a))});bus.on('hitPerson',e=>tr.people?.sim.startle(e.p,1));bus.on('nearMiss',e=>{if(e.p&&e.d<.8)tr.people?.sim.startle(e.p,.6)});
 const gone=new THREE.Matrix4().makeTranslation(0,-1e4,0),mm=new THREE.Matrix4();
 bus.on('hitProp',e=>{if(e.type==='bin'&&binLod&&e.i!==undefined)binLod.set(e.i,gone)});
 bus.on('drive:binBack',e=>{const b=spots.bin[e.i];if(b&&binLod)binLod.set(e.i,mm.makeRotationY(b[2]||0).setPosition(b[0],.13,b[1]))});
