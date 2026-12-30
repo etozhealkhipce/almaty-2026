@@ -112,7 +112,7 @@ export const fences=[...RAIL.map(([a,b,c,d])=>fence(line([a,b],[c,d]),5,1.1)),
 
 // ---------------------------------------------------------------- things
 export const things=[bench(at(44.2,-18.4),NW),bench(at(84.4,-18.3),NW),bin(at(87,-18.4),NW),bench(at(121.6,-18.4),NW,'bench_cast'),bin(at(...H6(27.4,4.6)),NW),bin(at(394.4,-15.4),NW),bench(at(411.4,-14.9),NW),bin(at(413.8,-14.9),NW),[...at(441.6,-15.6),NW,'rack'],[...at(20.4,-23.6),NW,'rack'],
- bench(at(66,40.2),NW,'bench_cast'),bench(at(84.6,40.3),NW,'bench_cast'),bench(at(103.4,40.2),NW,'bench_cast'),bin(at(87.2,40.2),NW),bin(at(136.4,44.8),NW,'bin_stone'),bin(at(236.2,38.4),SE),bench(at(244.6,35.2),NW),bin(at(337.6,31.4),SE),bench(at(443.4,47.6),SW),
+ bench(at(66,40.2),NW,'bench_cast'),bench(at(84.6,40.3),NW,'bench_cast'),bench(at(103.4,40.2),NW,'bench_cast'),bin(at(87.2,40.2),NW),bin(at(136.4,44.8),NW,'bin_stone'),bin(at(236.2,38.4),SE),bench(at(244.6,35.2),NW),bin(at(337.6,31.4),SE),
  [...at(309.4,-25.6),NW,'cabinet_wide'],[...at(378.6,45.2),SE,'cabinet'],[...at(217.2,-63.6),NE,'container']];
 export const boards=[board(at(42.2,-17.6),NE,3,2),board(at(119,-16.4),NE,1,2),board(at(401.2,-15.9),NE,4,2),board(at(406.4,31.2),NE,6,2)];
 const turn=(a,b,u,n)=>[...at(a,b),+(u*U[0]+n*N[0]).toFixed(3),+(u*U[1]+n*N[1]).toFixed(3)],slant=(a,b,u,n)=>{const t=Math.atan2(n,u)+Math.sin(a*7.3)*.05;return turn(a,b,Math.cos(t),Math.sin(t))};
@@ -208,10 +208,10 @@ export function draw(kit){
   const u=wall('pub');if(u){u.B(M.met,u.L/2,3.4,.22,u.L+.2,.95,.44,BLACK);sign(kit,u,u.L/2,5,3.4,{text:'САЛОН КРАСОТЫ',color:BLACK,height:.8,offset:.46,depth:.05});for(const x of[1.7,7.3])showcase(kit,u,x,2.6,{color:SHOPG})}
   const b=wall('big');if(b){b.B(M.met,b.L/2,3.75,.35,b.L+.4,1,.7,BLACK);sign(kit,b,4.8,5,3.75,{text:'Кеңсе тауарлары',color:NAVY,height:.8,offset:.72,depth:.05});sign(kit,b,14.6,5.6,3.75,{text:'Бутик',color:REDSIGN,height:.8,offset:.72,depth:.05});for(const x of[1.8,9.7,17.4])showcase(kit,b,x,3,{bottom:.35,top:3,color:SHOPG})}
   const n=wall('notary');if(n){sign(kit,n,2.6,4.6,3.6,{text:'ГҮЛДЕР • ЦВЕТЫ',color:C('#3f6fb8'),height:.95});sign(kit,n,7.6,3.8,3.6,{text:'КӨШІРМЕ • КОПИЦЕНТР',color:C('#5b1f24'),height:.9});n.B(M.met,9.7,1.9,.3,.5,3,.5,REDSIGN);for(const x of[.9,5])showcase(kit,n,x,1.7,{color:SHOPG})}}
- // ---- the middle: the gilded railing; the metro on both sides with the glass boxes of its lifts
+ // ---- the middle: the gilded railing; the metro on both sides, in the south with the glass box of its lift (the northern one is in abaya-25.js)
  for(const[a,b,c,d]of RAIL)goldFence(kit,at(a,b),at(c,d));
  metroPavilion(place(423.4,-20.5),{l:17.2,w:7.6,g:-1});metroPavilion(place(436,48,90),{l:17.2,w:7.6,g:-1});
- for(const[a,b]of[[443.6,-20.6],[444.6,53]]){const q=place(a,b);if(!q)continue;for(const[u,v,l,w]of[[0,1.3,2.6,.08],[0,-1.3,2.6,.08],[1.3,0,.08,2.6],[-1.3,0,.08,2.6]])q.B(M.gl,u,v,1.6,l,2.9,w,[.05,.22,.25]);for(const u of[-1.3,1.3])for(const v of[-1.3,1.3])q.B(M.met,u,v,1.6,.12,3.2,.12,C('#a9abaa'));q.B(M.met,0,0,3.15,3,.16,3,C('#a9abaa'),true);q.post(0,0,1.4)}
+ for(const[a,b]of[[443.6,-20.6]]){const q=place(a,b);if(!q)continue;for(const[u,v,l,w]of[[0,1.3,2.6,.08],[0,-1.3,2.6,.08],[1.3,0,.08,2.6],[-1.3,0,.08,2.6]])q.B(M.gl,u,v,1.6,l,2.9,w,[.05,.22,.25]);for(const u of[-1.3,1.3])for(const v of[-1.3,1.3])q.B(M.met,u,v,1.6,.12,3.2,.12,C('#a9abaa'));q.B(M.met,0,0,3.15,3,.16,3,C('#a9abaa'),true);q.post(0,0,1.4)}
  // ---- the frame with plates before the avenue, its feet yellow under blue; masts at the crossing, signs
  roadFrame(kit,at(19.5,6.4),at(19.5,-9.8));framePlate(place(19.5,4.2),'ls');framePlate(place(19.5,.4),'');framePlate(place(19.5,-3.4),'sr');hungSignal(place(19.5,-1.2),6.4,1);
  {const q=place(19.5,-7.2);if(q){q.B(M.met,.46,0,7.55,.07,1.1,2.6,WHITEISH,true);for(const h of[7.85,7.5,7.2])q.B(M.met,.51,0,h,.03,.1,1.9,DARK,true)}}
