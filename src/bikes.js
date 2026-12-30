@@ -7,22 +7,21 @@
  *         snap: kJ of that at a time, so that a hill does not get it for long · again: W at which it comes back while he rolls; what the brakes take comes back too, and standing it is all there
  *  push: the most he presses on the road, N (real: the front wheel comes up at about 415)
  *  tyre: {R radius, k tread over it, up with the tyres of the shop, t HALF its width, m} · mu: grip of the tyre on dry clean asphalt · wb: wheelbase · com: [ahead of the rear contact, height] of him and the machine together, m
- *  back: how far he can shift that when he brakes: [back, down], m · trail: m, more = steadier at walking pace · bars: how far they turn, degrees
- *  lean: the lean he comes near to in the tightest bend at full speed, degrees, more = tighter bends · side: how much more the tyres hold sideways than along (FOR THE GAME: really 1 or less; brakes and mu stay true) · quick: how fast he throws it over, 1/s, more = sharper (FOR THE GAME: really about 7)
+ *  back: how far he can shift that when he brakes: [back, down], m · trail: m, more = calmer, slower into a bend · bars: how far they turn, degrees · lean: the most he dares on a dry road, degrees
  *  brake: how much of what the road and the balance allow he uses in an emergency (nobody uses all) · bump: how much of a rough road reaches him, 1 = city tyre · kerb: up to this speed he takes a kerb of the street (CURB, 16.5 cm) straight without a hop, a lower one faster, m/s (FOR THE GAME: really a rim is bent before that)
  *  rub: up to this speed that kerb met at a shallow angle only pushes him along, m/s, dry; a lower one lets him go faster (FOR THE GAME: really many fall at 10 km/h)
  *  hop: take-off speed of a hop, m/s (1.9 = 18 cm) · crash: speed straight into a wall that throws him, m/s · spring: {travel m, freq Hz, z} of tyre, frame and wrists together */
 export const BIKES = {
   bike: { m: 15, rider: 75, cda: [.56, .49], crr: .0077, eff: .95, power: { ride: 240, start: 380, kick: 400, fade: [5.6, 8.2], snap: 3.2, again: 450, sprint: 780, reserve: 13, refill: 220 }, push: 380,
-    tyre: { R: .34, k: .002, up: .002, t: .019 }, mu: .85, wb: 1.08, com: [.48, 1.02], back: [.1, .04], trail: .06, bars: 45, lean: 45.5, side: 1.42, quick: 13.8, brake: .88, bump: 1, kerb: 8.95, rub: 6.1, hop: 1.9, crash: 8.5, spring: { travel: .03, freq: 4.3, z: .6 } },
+    tyre: { R: .34, k: .002, up: .002, t: .019 }, mu: .85, wb: 1.08, com: [.48, 1.02], back: [.1, .04], trail: .06, bars: 45, lean: 40, brake: .88, bump: 1, kerb: 8.95, rub: 6.1, hop: 1.9, crash: 8.5, spring: { travel: .03, freq: 4.3, z: .6 } },
   // the aero road bicycle: drag on the hoods with bent arms and in the drops (Barry et al. 2015: .295; Defraeye et al. 2010: .243 to .32), asphalt .003 to .005 in field tests, frame of the class in size M (tools/bikes/road.mjs).
   // `ride` is what 42 km/h on the flat asks for. Grip, balance, bars and bumps are our own estimates: 5 bar in 28 mm feel more of the road than a city tyre
   // (the speed for a kerb is divided by the root of `bump` in drive.js: 28 km/h are left here, 22 in the row below)
   road: { m: 9, rider: 75, cda: [.32, .275], crr: .0045, eff: .97, power: { ride: 300, start: 420, kick: 480, fade: [6.4, 9.4], snap: 3.4, again: 450, sprint: 900, reserve: 15, refill: 220 }, push: 380,
-    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: .986, com: [.444, 1.0], back: [.1, .04], trail: .055, bars: 60, lean: 47.5, side: 1.42, quick: 14.8, brake: .88, bump: 1.6, kerb: 9.8, rub: 6.1, hop: 1.9, crash: 8.5, spring: { travel: .018, freq: 5.2, z: .5 } },
+    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: .986, com: [.444, 1.0], back: [.1, .04], trail: .055, bars: 60, lean: 40, brake: .88, bump: 1.6, kerb: 9.8, rub: 6.1, hop: 1.9, crash: 8.5, spring: { travel: .018, freq: 5.2, z: .5 } },
   // the time trial bicycle: base bar and extensions (Defraeye et al. 2010: .23 ± .03 on average). `ride` is what 48 km/h asks for. Long, nose-heavy, bars that knees and extensions stop early: wide bends, long way to stop
   tt: { m: 10, rider: 75, cda: [.30, .225], crr: .0045, eff: .97, power: { ride: 365, start: 330, kick: 340, fade: [6.8, 9.8], snap: 3, again: 450, sprint: 700, reserve: 12, refill: 220 }, push: 350,
-    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: 1.01, com: [.505, .98], back: [.06, .02], trail: .06, bars: 35, lean: 37, side: 1.42, quick: 12.4, brake: .72, bump: 2, kerb: 8.7, rub: 5.7, hop: 1.3, crash: 8.5, spring: { travel: .015, freq: 5.6, z: .5 } },
+    tyre: { R: .338, k: 0, up: 0, t: .014 }, mu: .9, wb: 1.01, com: [.505, .98], back: [.06, .02], trail: .06, bars: 35, lean: 30, brake: .72, bump: 2, kerb: 8.7, rub: 5.7, hop: 1.3, crash: 8.5, spring: { travel: .015, freq: 5.6, z: .5 } },
 };
 export const bikeOf = kind => BIKES[kind] || BIKES.bike;
 /** Tricks (src/tricks.js), true numbers.
