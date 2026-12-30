@@ -60,7 +60,7 @@ export const wide=[
 export const inlay=[
  // the canal of the map: bare ground behind the wall, grass before it
  [0,line([268.4,2.4],[255,10.5],[222,9.6],[184,32],[138,48],[118,62],[106,71],[98,62],[112,48],[134,33.6],[172,20.6],[196,3],[222,.8],[254,.8],[262,-4.6],[269.6,-4]),EARTH,true],
- [0,line([196.4,1.8],[262,1.8],[268.6,-7.6],[196.4,-8.6]),null,true],[0,line([256,-10.8],[265.4,-10.4],[265.4,-17.8],[256,-18]),null,true],[0,strip(259,265.6,-19.2,-17.4),null,true],
+ [0,line([196.4,1.8],[262,1.8],[268.6,-7.6],[196.4,-8.6]),null,true],[0,line([256,-10.8],[267.6,-10.4],[267.6,-17.8],[256,-18]),null,true],[0,strip(259,267.6,-19.4,-17.4),null,true],
  // grass from the ditch to the old walk before the wall, no second walk at the kerb
  [0,band(201.4,284,a=>NK(a)+1.4,lvl(-11.6)),null,true],[0,band(304.6,337.4,a=>NK(a)+2.2,a=>-9.5+(a-304)*.012),null,true],
  // the walk goes past the low house of shops; the way to the offices, their paved foot
@@ -134,12 +134,12 @@ export function draw(kit){
  // ---- the crossing: the low railings over the cutting, masts with the rows, lights, the cone of flowers, signs
  for(const[p,q]of RAILS)pipeRail(place((p[0]+q[0])/2,(p[1]+q[1])/2,Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI),Math.hypot(q[0]-p[0],q[1]-p[1]),[CREAM,YELLOW],1.05);
  laneMast(place(8.6,18.4),{side:-1,g:-1,reach:8.6,lanes:'ssss',h:5.8,cross:false});laneMast(place(77.4,-25),{side:1,g:1,reach:8.4,lanes:'ssr',h:5.8,cross:false});
- signalPost(place(9.8,17.6),{arm:3.6,side:-1,g:-1});signalPost(place(76.2,-25.2),{arm:3.6,side:1,g:1});signalPost(place(70.2,14.6,90),{side:1,g:1});signalPost(place(13.4,-23.4,90),{side:-1,g:-1});
+ signalPost(place(9.8,17.6),{arm:3.6,side:-1,g:-1});signalPost(place(76.2,-25.2),{arm:3.6,side:1,g:1});signalPost(place(70.2,14.6,90),{side:1,g:1});signalPost(place(8.9,-25,90),{side:-1,g:-1});
  {const q=place(6.4,19.4);if(q){turned(q,[[1.15,0],[1.25,.5],[.95,.62]],C('#6f5a45'),12);for(const[r,h,c]of[[1.2,.62,'#a8482f'],[.92,1.25,'#5c6b32'],[.66,1.8,'#b0562f'],[.42,2.3,'#53642e']])turned(q,[[r*.7,h-.12],[r,h+.12],[r*.82,h+.4],[r*.3,h+.52]],C(c),11);turned(q,[[.2,.6],[.2,2.5],[.06,3]],C('#4d5c2c'),7);q.post(0,0,1.2)}}
  noStopSign(place(79,-.2));prioritySign(place(84.6,-1.4));roadSign(place(92.4,20.6,60),{g:1});
  // ---- the pumps: a canopy with a blue edge on white posts, the column of prices, the small blue pointer
  {const q=fuelCanopy(place(153.7,10.9,-11.3),{l:16,w:21.6,h:5,deep:1.05,edge:BLUE,line:PALE,posts:[[-5,-6.6],[5,-6.6],[-5,6.6],[5,6.6]],pumps:[-5,0,5]});if(q)q.B(M.met,0,0,4.92,15.6,.1,21.2,C('#c9cbc8'),true)}
- priceStele(place(148.4,-5.4),{h:8,w:1.9,color:BLUE,rows:5});
+ priceStele(place(148.4,-7.2),{h:8,w:1.9,color:BLUE,rows:5});
  {const q=place(161,-12.9);if(q){q.B(M.met,0,0,1.05,.24,2,.8,BLUE);q.B(M.met,0,.44,1.05,.26,2,.1,PALE);for(const g of[-1,1])q.B(M.met,g*.13,0,1.4,.02,.12,.5,C('#c0392f'),true);q.post(0,0,.4)}}
  {const W=wall('kiosk');if(W){W.B(M.met,W.L/2,3.4,.12,W.L+.1,.8,.24,BLUE);sign(kit,W,4.2,4.4,3.4,{text:'Мини-маркет',color:BLUE,height:.7,offset:.26,depth:.05});showcase(kit,W,12,4.4,{color:GLASS})}}
  // ---- the low house of shops: dark glass from side to side, a white cloth on slender posts, boards above it
