@@ -914,3 +914,35 @@ export function screenPillar(q,{h=6.6,w=1.9,word='ЖАРНАМА',fields=[C('#23
   fields.forEach((c,i)=>F.f([[-w/2+.1,h-.12-f*(i+1)],[w/2-.1,h-.12-f*(i+1)],[w/2-.1,h-.12-f*i],[-w/2+.1,h-.12-f*i]],c));
   F.f([[-.42,b+.35],[.42,b+.35],[.42,b+f*2.1],[-.42,b+f*2.1]],[.55,.52,.44],1);F.f([[-.3,b+.7],[.3,b+.7],[.3,b+f*1.7],[-.3,b+f*1.7]],frame,2);F.text(word,0,h-.12-f*.5,.2,[.8,.78,.7])}
 }
+// ---- parts met first on Kazybek bi between Valikhanov and Tulebaev: an old house with tall windows, a summer terrace of slats, a cash machine
+/** a window in a pale frame with a sill and a ledge, on a wall of centreWall or walls(): u = its middle, y0…y1 over the ground, w wide, bars upright, a cross bar at `cross` of its height */
+export function framedWindow({S},W,u,y0,y1,w,{frame=WHITE,glass=[.05,.065,.08],bars=2,cross=.7}={}){
+ const h=y1-y0,m=(y0+y1)/2;W.B(S.trim,u,m,.05,w+.34,h+.3,.1,frame);W.B(S.gl,u,m,.075,w,h,.09,glass);
+ for(let i=1;i<=bars;i++)W.B(S.met,u-w/2+w*i/(bars+1),m,.135,.07,h,.04,frame);W.B(S.met,u,y0+h*cross,.135,w,.07,.04,frame);
+ W.B(S.trim,u,y0-.17,.13,w+.5,.12,.26,frame);W.B(S.trim,u,y1+.2,.13,w+.5,.14,.26,frame);
+}
+/** a thin mast with an arm that bends over the lanes, nothing on it: side*v is where the arm goes */
+export function curvedArm(q,{side=-1,reach=5.6,h=5.2,color=[.5,.52,.52]}={}){
+ if(!q)return;const S=q.S,K=[[-.5,h-.45],[0,h-.15],[reach*.3,h+.5],[reach*.65,h+.95],[reach,h+1.1]];q.rod(S.met,[0,0,-.2],[0,0,h+.25],.09,color);
+ for(let i=0;i+1<K.length;i++)q.rod(S.met,[0,K[i][0]*side,K[i][1]],[0,K[i+1][0]*side,K[i+1][1]],.05,color);
+}
+/** a cash machine in its booth, l along u and w along v, open to v*face: walls and a roof in one colour, the machine in another, a lit screen. Solid only if the piece says so */
+export function cashBooth(q,{l=2,w=1.7,h=2.6,color=C('#1f7a4c'),machine=C('#d99a1c'),face=-1}={}){
+ if(!q)return;const S=q.S,dark=color.map(v=>v*.45),f=face;
+ q.B(S.met,0,-f*(w/2-.05),h/2,l,h,.1,color,false);for(const e of[-1,1])q.B(S.met,e*(l/2-.05),0,h/2,.1,h,w,color,false);q.B(S.met,0,f*.06,h+.14,l+.2,.34,w+.25,color,true);
+ q.B(S.met,0,-f*.15,.8,l-.2,1.6,w*.55,dark,false);q.B(S.met,.2*l,f*w*.14,1.15,.75,1.5,.12,machine,true);q.B(S.met,.2*l,f*(w*.14+.07),1.5,.46,.34,.03,[.1,.3,.42],true);q.B(S.met,.2*l,f*(w*.14+.07),1.08,.46,.14,.03,[.05,.055,.06],true);
+}
+/** a long trough of lying laths with a clipped hedge, l along u */
+export function slatTrough(q,l,{w=.75,h=.95,wood=C('#a48a5c'),green=C('#3f6b2c'),seed=0}={}){
+ if(!q)return;const S=q.S,n=Math.max(2,Math.round((h-.12)/.17));q.B(S.trim,0,0,h/2,l-.06,h,w-.08,wood.map(v=>v*.22),false);
+ for(let i=0;i<n;i++)q.B(S.trim,0,0,.13+i*(h-.12)/n,l,.115,w,wood.map(v=>v*(.82+.36*hash(seed+i*3.5,l,73))),true);
+ const m=Math.max(1,Math.round(l/1.1));for(let i=0;i<m;i++){const t=.16+.16*hash(seed+i,w*9,74);q.B(S.trim,-l/2+l*(i+.5)/m,0,h+t/2-.02,l/m+.01,t+.06,w-.14,green.map(v=>v*(.75+.5*hash(i,seed+3,75))),false)}
+}
+/** a flat roof of slats over a summer terrace: l along u, w along v, h = its lower side; posts [u, v] of dark iron, a string of small lamps along the edge v*g */
+export function slatRoof(q,{l=14,w=5,h=2.9,wood=C('#8a4b2e'),iron=[.03,.032,.035],posts=[],g=-1}={}){
+ if(!q)return;const S=q.S,n=Math.max(2,Math.round(l/.55));
+ for(const e of[-1,1])q.B(S.met,0,e*(w/2-.06),h+.09,l,.18,.12,iron,true);for(const e of[-1,0,1])q.B(S.met,e*(l/2-.06),0,h+.09,.12,.16,w,iron,true);
+ for(let i=0;i<n;i++)q.B(S.trim,-l/2+l*(i+.5)/n,0,h+.23,l/n*.72,.07,w+.1,wood.map(v=>v*(.8+.4*hash(i,l,76))),true);
+ for(const[u,v]of posts){q.B(S.met,u,v,h/2,.12,h+.05,.12,iron,false);q.post(u,v,.12)}
+ for(let i=0;i<l/1.3;i++)q.B(S.trim,-l/2+.6+i*1.3,g*(w/2+.02),h-.07-.05*(i%2),.09,.11,.09,[.8,.68,.42],true);
+}
