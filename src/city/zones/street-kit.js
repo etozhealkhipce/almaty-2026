@@ -14,7 +14,7 @@ import {STEEL,WHITE,DARK,shops} from './opera-kit.js';
 import {NAMES} from '../../buildings.js';
 import {letters} from '../../landmarks/parts.js';
 import {frame,rect,vol,plain} from './tall-kit.js';import {bit,BIT} from '../../bits.js';
-import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash} from '../series.js';
+import {boxAt} from '../soup.js';import {rod} from '../plots-draw.js';import {hash,bays} from '../series.js';
 import {walls} from './opera-kit.js';export {walls};
 export {frame,rect,vol,pen} from './tall-kit.js';
 
@@ -726,6 +726,30 @@ export function archSlab(kit,W,{lv=9,h=29.4,step=6.7,w=2.9,from=1,white=C('#cfca
 export function rollShutter({S},W,u,w,h=2.7,color=[.42,.43,.42],o=.1){
  W.B(S.met,u,h/2,o/2,w,h,o,color);W.B(S.met,u,h+.12,.12,w+.14,.3,.24,color.map(v=>v*.8));for(let y=.25;y<h;y+=.27)W.B(S.met,u,y,o+.008,w-.06,.03,.016,color.map(v=>v*.55));
 }
+
+// ---- parts met first on Abai avenue between Nazarbaev and Abylai Khan
+/** the stairs down to an underpass under a flat cover of milky panels, as at the crossings of Abylai Khan avenue. p = its middle, U = the way from the closed low end to the open high end, l by w the hole in metres.
+ *  Put `pit` into inlay as [null, pit] and into shut, `rim` into fences (parapets on three sides), `apron` into clear, and call draw(kit) */
+export function stairCover(p,U,l=9,w=4,{deep=2.7,stone=C('#7d5a4c'),tile=C('#a39c90')}={}){
+ const at=(u,v)=>r2([p[0]+U[0]*u-U[1]*v,p[1]+U[1]*u+U[0]*v]),box=(d,e=d)=>[at(-l/2-d,-w/2-d),at(l/2+e,-w/2-d),at(l/2+e,w/2+d),at(-l/2-d,w/2+d)],pit=box(0);
+ return{pit,apron:box(1.1,2.5),rim:{kind:5,h:1.1,P:[at(l/2,-w/2-.2),at(-l/2-.2,-w/2-.2),at(-l/2-.2,w/2+.2),at(l/2,w/2+.2)]},draw(kit){
+  if(!kit.here(...p))return;const{S,X,Z,y,rod}=kit,{quad}=tools(kit),Y=y(...p),W=(u,v,h)=>{const q=at(u,v);return[q[0]-X,Y+h,q[1]-Z]},g=(u,v)=>y(...at(u,v))-Y,D=(u,v,h=0)=>[U[0]*u-U[1]*v,h,U[1]*u+U[0]*v],face=(m,P,n,c)=>quad(m,...P.map(q=>W(...q)),D(...n),c),a=l/2,b=w/2,k=v=>c=>c.map(q=>q*v);
+  // the hole: steps of 16 cm down from the open end, a floor, walls of tiles, the dark way under the road
+  const n=Math.round(deep/.16),run=.32,rise=deep/n,top=g(a,0);for(let i=0;i<n;i++){const u=a-i*run,h=top-i*rise,s=.95-.5*i/n;face(S.trim,[[u,-b,h],[u,b,h],[u,b,h-rise],[u,-b,h-rise]],[-1,0],k(s*.8)(tile));face(S.trim,[[u,-b,h-rise],[u,b,h-rise],[u-run,b,h-rise],[u-run,-b,h-rise]],[0,0,1],k(s)(tile))}
+  const e=a-n*run;face(S.trim,[[e,-b,top-deep],[e,b,top-deep],[-a,b,top-deep],[-a,-b,top-deep]],[0,0,1],k(.4)(tile));
+  for(const s of[-1,1])for(let i=0;i<4;i++){const u0=a-l*i/4,u1=a-l*(i+1)/4;for(const[h0,h1,c]of[[-1.2,0,.75],[-deep-.1,-1.2,.45]])face(S.trim,[[u0,s*b,h0?top+h0:0],[u1,s*b,h0?top+h0:0],[u1,s*b,h1?top+h1:g(u1,s*b)+.02],[u0,s*b,h1?top+h1:g(u0,s*b)+.02]],[0,-s],k(c)(tile))}
+  face(S.trim,[[-a,-b,top-deep],[-a,b,top-deep],[-a,b,g(-a,b)+.02],[-a,-b,g(-a,-b)+.02]],[1,0],k(.5)(tile));face(S.trim,[[-a+.03,-b+.35,top-deep],[-a+.03,b-.35,top-deep],[-a+.03,b-.35,top-.45],[-a+.03,-b+.35,top-.45]],[1,0],DARK);
+  // parapets of brown stone with a pale coping and a steel rail, each piece on its own ground
+  const wall=(u0,v0,u1,v1)=>{const L=Math.hypot(u1-u0,v1-v0),m=Math.max(1,Math.round(L/2.4)),t=D((u1-u0)/L,(v1-v0)/L);for(let i=0;i<m;i++){const f=(i+.5)/m,u=u0+(u1-u0)*f,v=v0+(v1-v0)*f,h=g(u,v),s=.92+.16*kit.hash(u*3+p[0],v*3,97);boxAt(S.trim,...W(u,v,h+.35),t[0],t[2],L/m-.015,1.1,.3,stone.map(c=>c*s),true);boxAt(S.trim,...W(u,v,h+.94),t[0],t[2],L/m,.08,.38,[.33,.3,.27],true);rod(S.met,W(u,v,h+.95),W(u,v,h+1.3),.022,STEEL)}
+   rod(S.met,W(u0,v0,g(u0,v0)+1.3),W(u1,v1,g(u1,v1)+1.3),.032,[.5,.51,.52])};
+  for(const s of[-1,1])wall(a,s*(b+.17),-a-.32,s*(b+.17));wall(-a-.17,-b-.32,-a-.17,b+.32);
+  // the cover: low at the closed end, high at the open one; steel ribs, white struts like a V
+  const A=a+.5,B=b+.55,H=u=>2.5+(u+A)/(2*A)*1.6,R=[[-A,-B],[A,-B],[A,B],[-A,B]].map(([u,v])=>[u,v,H(u)]),milk=[.47,.5,.49];face(S.trim,R,[-.18,0,1],milk);face(S.trim,R.map(([u,v,h])=>[u,v,h-.2]),[.18,0,-1],milk.map(c=>c*.6));
+  R.forEach(([u,v,h],i)=>{const[u1,v1,h1]=R[(i+1)%4];face(S.met,[[u,v,h-.2],[u1,v1,h1-.2],[u1,v1,h1],[u,v,h]],[(u+u1)/(2*A),(v+v1)/(2*B)],[.55,.55,.53])});
+  for(let i=0;i<=6;i++){const u=-A+2*A*i/6;rod(S.met,W(u,-B,H(u)+.03),W(u,B,H(u)+.03),.04,[.55,.55,.53])}
+  for(const s of[-1,1])for(let i=0;i<3;i++){const u=(i-1)*l*.33,h=g(u,s*b)+.95;for(const o of[-1,1]){const q=u+o*l*.14;rod(S.met,W(u,s*(b+.17),h),W(q,s*(b+.3),H(q)-.18),.045,WHITE)}}}};
+}
+
 // ---- parts met first on Karasai Batyr between Zenkov and Valikhanov
 /** loggias that go round a corner of a tower: P = points of the wall in the city from left to right as seen from outside, h = a point inside the house. A pale parapet, glass over it and a slab to each of the floors, `out` metres before the wall; h0 = the lowest slab */
 export function bentLoggias(kit,h,P,{floors=11,h0=3.9,fh=3.16,out=.85,rail=1.05,color=C('#d6d3cb'),glass=[.085,.1,.115]}={}){
@@ -754,3 +778,15 @@ export function pillarFence(kit,a,b,{step=3.3,h=1.7,w=.52,foot=.35,iron=1.25,sto
   if(i===n)continue;q.B(m,d/2,0,foot/2-.1,d-w,foot+.2,.34,base,false);const g=q.S.met;for(const y of[foot+.1,iron-.06])q.rod(g,[w/2,0,y],[d-w/2,0,y],.022,K);
   kit.bars.quad(q.p(w/2,0,foot+.1),q.p(d-w/2,0,foot+.1),q.p(d-w/2,0,iron-.06),q.p(w/2,0,iron-.06),q.dir(0,1),[0,0,d-w,0,d-w,1,0,1],K)}
 }
+/** joints between the panels of an old block of flats, mended by hand: no two of one width, some missing, drips under them. They lie where the shader has its floors and the piers between the windows.
+ *  lv, h = storeys and height of the house, c = colour, some 0..1 = how many of them, k = seed */
+export function panelJoints({S},W,lv,h,c,some=.8,k=0){
+ const [n,bw]=bays(0,W.L),fh=(h-1)/lv,top=.7+lv*fh,R=(i,q)=>{const s=Math.sin(i*12.9898+q*78.233)*43758.5453;return s-Math.floor(s)};
+ const band=(u0,u1,h0,h1,g)=>S.trim.quad(W.at(u0,h0,.025),W.at(u1,h0,.025),W.at(u1,h1,.025),W.at(u0,h1,.025),[W.nx,0,W.nz],null,c.map(v=>v*g));
+ for(let l=0;l<lv;l++){const y=.7+l*fh;
+  for(let i=0;i<n;i++){const q=R(i+l*41,k+7),w=.035+q*.05;if(R(i+l*41,k)<some)band(.45+i*bw,.45+(i+1)*bw,y-w,y+w,.82+.3*q)}
+  for(let i=0;i<=n;i++){const q=R(i+l*41,k+17),w=.03+q*.05,u=Math.max(.1,Math.min(W.L-.1,.45+i*bw));if(R(i+l*41,k+13)>=some)continue;
+   band(u-w,u+w,y+w,Math.min(top,y+fh*(q>.8?.55:1)),.8+.3*q);const d=Math.min(W.L-.06-u,.16+.2*R(i,k+l));if(q>.45&&l&&d>.1)band(u+d,u+d+.05,y-.35-q*.6,y-.09,.8+.3*q)}}
+}
+/** a round hole in a wall, such as the vents of the loft under a gable: eight corners in three flat pieces */
+export const roundHole=({S},W,u,h,r,c=[.035,.036,.04])=>{const p=k=>W.at(u+Math.cos((k+.5)*Math.PI/4)*r,h+Math.sin((k+.5)*Math.PI/4)*r,.03);for(const q of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])S.trim.quad(...q.map(p),[W.nx,0,W.nz],null,c)};
