@@ -178,6 +178,30 @@ export function shutters(color){
   }
  };
 }
+// ---- parts met first on Tole bi at Sain
+/** the railing of a bridge or a ramp: painted posts on the kerb and two pipes. a0…a1 along the street, line(a) = metres across, level(a) = height of the kerb over the sea of the game */
+export function deckRail(kit,at,{a0,a1,line,level,post=C('#d99a16'),pipe=C('#8d7c69'),step=2.5}){
+ const {S,X,Z,here,box,rod}=kit,p=(a,h)=>{const q=at(a,line(a));return[q[0]-X,level(a)+h,q[1]-Z]},n=Math.round((a1-a0)/step),d=(a1-a0)/n;
+ for(let i=0;i<=n;i++){const a=a0+i*d;if(!here(...at(a,line(a))))continue;const q=p(a,.33),r=p(a+.1,.33),l=Math.hypot(r[0]-q[0],r[2]-q[2]);box(S.met,...q,(r[0]-q[0])/l,(r[2]-q[2])/l,.16,.74,.24,post);
+  if(i%4===0&&i<n)for(const h of[.26,.58])rod(S.met,p(a,h),p(Math.min(a1,a+4*d),h),.055,pipe)}
+}
+/** one track of the old tram: two rails and, where bed(a) gives a colour, sleepers in dry earth. level(a) = height over the sea or null on the ground; gap = where the rails lie in asphalt */
+export function raisedTrack(kit,at,{a0,a1,step=8,line,level=()=>null,gap=[0,0],rail=C('#6a4a38'),bed=()=>null}){
+ const {S,X,Z,here,y,hash}=kit,{quad}=tools(kit),up=[0,1,0];
+ for(let a=a0;a<a1;a+=step){const m=Math.min(a1,a+step);if(!here(...at(a,line(a))))continue;const flush=a+step/2>gap[0]&&a+step/2<gap[1],Y=(u,o)=>level(u)??y(...at(u,line(u)+o))-(flush?.13:0),p=(u,o,h)=>{const q=at(u,line(u)+o);return[q[0]-X,Y(u,o)+h,q[1]-Z]},c=flush?null:bed(a);
+  if(c){quad(S.trim,p(a,-1.25,.03),p(m,-1.25,.03),p(m,1.25,.03),p(a,1.25,.03),up,c.map(v=>v*(.85+.3*hash(a,line(a)*9,93))));for(let u=a+.5;u<m;u+=1.6){const k=c.map(v=>v*(.55+.4*hash(u*3,a,94)));quad(S.trim,p(u,-1.1,.05),p(u+.24,-1.1,.05),p(u+.24,1.1,.05),p(u,1.1,.05),up,k)}}
+  for(const o of[-.76,.76]){const h=flush?.025:.12;quad(S.met,p(a,o-.04,h),p(m,o-.04,h),p(m,o+.04,h),p(a,o+.04,h),up,rail);if(!flush)for(const g of[-1,1]){const q=at(a,line(a)+g),r=at(a,line(a));quad(S.met,p(a,o+g*.04,0),p(m,o+g*.04,0),p(m,o+g*.04,h),p(a,o+g*.04,h),[q[0]-r[0],0,q[1]-r[1]],rail.map(v=>v*.6))}}}
+}
+/** a flat roof on posts: l along u, w along v, h = height of its lower side, posts [u, v] stand on the ground and are solid. Returns q */
+export function canopy(q,{l=12,w=7,h=4.8,edge=C('#b3211c'),deep=.9,posts=[]}={}){
+ if(!q)return null;const S=q.S,pale=[.6,.6,.57];q.B(S.met,0,0,h+deep/2,l,deep,w,edge,true);q.B(S.met,0,0,h+.02,l-.4,.1,w-.4,pale,true);q.B(S.met,0,0,h+deep+.03,l-.3,.06,w-.3,pale.map(v=>v*.6));
+ for(const[u,v]of posts){q.B(S.trim,u,v,h/2-.1,.5,h+.2,.5,pale,false);q.B(S.trim,u,v,.2,.62,.5,.62,C('#c9a02a'),false);q.post(u,v,.42)}return q;
+}
+/** a tall lamp on a bridge, where the lamps of the game cannot stand: a tapered post and curved arms to the sides given (1 = +b). level = height of its foot over the sea */
+export function streetMast(kit,at,a,b,level,{h=10,arms=[1,-1],color=C('#c4c4bf')}={}){
+ const {S,X,Z,rod}=kit,p=(o,y)=>{const q=at(a,b+o);return[q[0]-X,level+y,q[1]-Z]};rod(S.met,p(0,-.1),p(0,h*.45),.11,color);rod(S.met,p(0,h*.45),p(0,h-.9),.08,color);
+ for(const g of arms){rod(S.met,p(0,h-.9),p(g*.9,h-.15),.05,color);rod(S.met,p(g*.9,h-.15),p(g*2.1,h+.05),.05,color);rod(S.trim,p(g*2,h+.05),p(g*2.75,h+.1),.13,[.5,.5,.47])}
+}
 
 // ---- parts met first on Tole bi between Otarskaya and Sain: the wide street with the tracks of the old tram on its median
 /** paint and wear on the road by the at(along, across) of a street. line: one stripe; letter: the A of the bus lane, read by those who ride along g; patch: a mended place with tar round it; crack: tar along points */
