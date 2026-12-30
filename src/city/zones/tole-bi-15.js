@@ -45,17 +45,17 @@ export const fronts=[[287,39.4,5],[322,39.4,1],[346.6,34.8,11],[374,37.6,0],[383
  [592,-19.8,1],[602,-19.8,4],[626,-20.6,1],[636,-20.6,8],[668,-20.9,0],[662,-20.9,2],[561,-21.3,31],[571,-21.3,4]].map(([a,c,k])=>door(at(a,c),k));
 
 // ---------------------------------------------------------------- the ground
-/** where the asphalt really ends: cars stand square to the kerb before the restaurant, before 185 and before the round shop, along it before the mall */
-export const wide=[[at(382,16),at(431,16),at(429.5,27.3),at(384,27.3)],[at(545.4,16),at(567.4,16),at(567.2,26.6),at(546.6,26.6)],[at(575,16),at(695,16),at(693.5,21),at(577,21)],[at(488,-4),at(541,-4),at(539,-12.6),at(490,-12.6)],[at(584,-4),at(619,-4),at(617,-7.7),at(586,-7.7)]];
+/** where the asphalt really ends (a kerb of the map goes only when the middle of its edge lies inside, so two rings follow a whole edge in a sliver): cars stand square to the kerb before the restaurant, before 185 and before the round shop, along it before the mall */
+export const wide=[[at(382,16),at(431,16),at(429.5,27.3),at(384,27.3)],[at(478.4,16),at(568.3,16),at(568,18.4),at(567.2,26.6),at(546.6,26.6),at(545.2,17.75),at(486,17.6),at(478.4,17.4)],[at(575,16),at(695,16),at(693.5,21),at(577,21)],[at(488,-4),at(541,-4),at(539,-12.6),at(490,-12.6)],[at(588.5,-4),at(677.2,-4),at(677.2,-5.95),at(619,-5.95),at(617,-7.7),at(590.4,-7.7),at(588.5,-5.95)]];
 export const asphalt=[strip(311.5,440.2,5.8,8),strip(553,740,7.2,8.7)];
-/** no ditch on any picture, only soil with trees; lawns with paths between them before the mall */
-export const lawn=[strip(285.4,355.6,17.2,19.35),strip(355.4,384.4,17.2,19.5),strip(430.6,441.2,17.2,19.6),strip(486.2,568.8,17.2,19.4),strip(285.6,314,-7.6,-4),strip(313,440,-6,-3.9),strip(546,556,-7.4,-5.6),strip(555.4,679,-8.2,-5.8),strip(682.6,727,-8.2,-5.8),
- strip(578.5,637.6,24,31),strip(578.5,637.6,33,41.4),strip(642,691,24,31),strip(642,691,33,41.4),strip(704.5,729.5,24.6,40.6),strip(702,741,18.6,19.9)];
+/** lawns with paths between them before the mall */
+export const lawn=[strip(578.5,637.6,24,31),strip(578.5,637.6,33,41.4),strip(642,691,24,31),strip(642,691,33,41.4)];
 const MEDIAN=[[481,6.6],[482.2,6.1],[545,6.1],[562,3.5],[600,3.3],[780,3.3],[819,4.1],[832,6.4],[833,7.4],[832,8.6],[819,10.1],[500,10.1],[482.4,9.3],[481,8.6]];
 /** the raised strip between the two ways, and its blunt nose east of the crossing */
 export const ground=[[2,line(...MEDIAN)],[2,strip(439,452.4,6.5,9)]];
-export const inlay=[[2,strip(281.4,328.6,31.8,39.5)],[2,[at(328.6,28.5),at(341,28.5),at(341,22.5),at(383.4,22.6),at(383.4,37.7),at(364.2,37.7),at(364.2,34.9),at(328.6,34.9)]],[2,strip(383.4,431.4,27.4,37.6)],
- [2,[at(486.8,28.6),at(508,28.6),at(508,22.4),at(545.4,22.6),at(545.4,37.3),at(537,37.3),at(537,32.3),at(486.8,32.3)]],[2,strip(545.4,567.4,26.7,37.5)],[2,strip(343.4,358.4,17.75,22.6)],[2,strip(510.4,527.4,18.3,20.4)],
+/** first the strips of soil with trees: no ditch on any picture */
+export const inlay=[...[[286.6,383.8,16.9,20.2],[430.9,436.2,16.9,20.6],[487,545.6,16.9,20.7],[286.8,314,-8,-3.4],[314,438.6,-6.45,-3.1],[555.6,678.3,-8.6,-5],[683,725.4,-8.6,-5]].map(q=>[0,strip(...q),null,true]),[0,strip(704.5,729.5,24.6,40.6)],[2,strip(281.4,328.6,31.8,39.5)],[2,[at(328.6,28.5),at(341,28.5),at(341,21.4),at(383.4,21.5),at(383.4,37.7),at(364.2,37.7),at(364.2,34.9),at(328.6,34.9)]],[2,strip(383.4,431.4,27.4,37.6)],
+ [2,[at(486.8,28.6),at(508,28.6),at(508,21.4),at(545.4,21.6),at(545.4,37.3),at(537,37.3),at(537,32.3),at(486.8,32.3)]],[2,strip(545.4,567.4,26.7,37.5)],[2,strip(343.4,358.4,16.9,22.6)],[2,strip(510.4,527.4,16.9,21.8)],
  [2,strip(490,545.6,-13.8,-12.7)],[2,strip(505.8,548,-23.5,-13.9)]];
 export const clear=[strip(281,383,20,39),strip(383,432,16.6,37),strip(486,509,29,32),strip(509,546,20.5,37),strip(545.4,568,16.6,37),strip(574,696,17,43),strip(702,737,21,42.6),strip(486,549,-23,-4.6),strip(478,836,3.4,10.4),strip(400,441,5.6,9.4),strip(556,577,-21,-8),strip(584,619,-8.3,-4),strip(327,343,-9.8,-8.4),strip(669,675,-12,-6)];
 /** the rule for young trees keeps off: every tree before the mall is written down here */
@@ -86,7 +86,7 @@ export const things=[bin(at(351,21.6),SOUTH),bin(at(521.6,21.6),SOUTH),bin(at(57
 /** cars on the parking places, square to the kerb with some places free, and in a row along the lawn */
 export const cars=[];{const row=(a0,a1,c,step,k,turn)=>{for(let a=a0,i=0;a<=a1;a+=step,i++){const q=rnd(i,k);if(q<.17)continue;const s=turn?(q>.6?-1:1):1,w=(q-.5)*.07;cars.push([...at(a+(q-.5)*.3,c+(q-.5)*.5),...(turn?[(-.0977+U[0]*w)*s,(-.99519+U[1]*w)*s]:U)])}};row(387.5,427,23.9,2.75,1,true);row(549.5,564.5,23.2,2.8,2,true);row(493.5,536,-9.4,2.8,3,true);row(582,690,19.7,6.1,4,false)}
 /** the low wall of brown brick between the parked cars and the pavement */
-const LOW=[[586.5,594.8],[597.2,606.4],[608.6,617]];
+const LOW=[[590.6,594.8],[597.2,606.4],[608.6,617]];
 export const fences=[...LOW.map(([a,b])=>({kind:5,h:.6,P:line([a,-8.05],[b,-8.05])})),{kind:5,h:1.7,P:line([393,33],[407,33])},{kind:5,h:1.7,P:line([411,33],[423.6,33])}];
 export const marks=[...[[296,14.6,5.2,1.6,.34],[333,1.6,3.4,2.2,.36],[366,12.6,8.2,.9,.42],[404,3.6,2.8,2.4,.32],[425,15.4,4.6,1.4,.38],[497,3.2,6.4,1.1,.4],[528,15.6,3.2,2.3,.34],[566,-1.4,4.4,1.7,.36],[612,13.2,7.8,.9,.42],[644,-3.4,2.6,2.2,.3],[676,16.8,4.8,1.5,.38],[708,.4,3.6,2,.34]].flatMap(p=>patch(...p)),
  ...[[[318,11.6],[322,11.9],[326.4,11.4],[331,11.8]],[[389,16.8],[389.7,13.9],[389.1,10.8]],[[520,13],[520.6,10.6]],[[588,17.4],[592,17.1],[597,17.6]],[[655,1.8],[655.8,-1],[655.2,-4]]].flatMap(crack),...[[300,16.2],[596,17.4],[690,17.4]].flatMap(([a,c])=>letter(a,c,-1)),...[[520,-3.9],[640,-4],[352,-2.1]].flatMap(([a,c])=>letter(a,c,1))];
