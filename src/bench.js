@@ -26,8 +26,8 @@ const worst=a=>a.length?a.slice().sort((p,q)=>p-q)[Math.ceil(a.length*.99)-1]:nu
 const median=a=>a.slice().sort((p,q)=>p-q)[a.length>>1];
 /** pictures that came at least one refresh late */
 export const jerks=a=>{if(!a.length)return 0;const m=median(a);return a.filter(v=>v>22&&v>m*1.6).length};
-/** refreshes a second from the times between two calls of the browser: the quick ones count, the slow ones waited for the game */
-export const hertz=a=>{if(a.length<30)return null;const s=a.slice().sort((p,q)=>p-q),v=1000/s[Math.floor(s.length*.1)];return[50,60,75,90,100,120,144,165,180,200,240,280,300,360,500].find(k=>Math.abs(k-v)<k*.035)??Math.round(v)};
+import {hertz} from './pace.js';
+export {hertz};
 const fresh=()=>({frame:[],cpu:[],gpu:[],game:[],city:[],draw:[],calls:[],tris:[],programs:0,saves:0,by:null});
 export function sum(d){return{frame:mean(d.frame),frame1:worst(d.frame),cpu:mean(d.cpu),cpu1:worst(d.cpu),gpu:mean(d.gpu),gpu1:worst(d.gpu),jerks:jerks(d.frame),calls:mean(d.calls),tris:mean(d.tris),game:mean(d.game),city:mean(d.city),draw:mean(d.draw),frames:d.frame.length,programs:d.programs,saves:d.saves,by:d.by}}
 const together=L=>{const o=fresh();for(const d of L)for(const k in o)if(Array.isArray(o[k]))o[k]=o[k].concat(d[k]);else if(typeof o[k]==='number')o[k]+=d[k];const s=sum(o);s.jerks=L.reduce((n,d)=>n+jerks(d.frame),0);return s};
