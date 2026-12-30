@@ -61,10 +61,10 @@ const BITS=`
  else if(k==21){/* a wall of painted plaster in the open: bleached by the sun, water runs from its top, splashes and dust at the foot, a place mended with another mix, a crack, the grey render where the paint has come off */
   float m=h21(vec2(z0*.37,cs)),b=fbm(vec2(x*.7+sd*60.,y*.8+m*30.)),g=vn(vec2(x,y)*46.)*smoothstep(.02,.004,aa);vec3 c2=col*(.93+.14*m)*(.78+.42*b)*(.95+.1*g);c2=mix(c2,vec3(dot(c2,vec3(.33)))*vec3(1.12,1.05,.92),.55*smoothstep(.45,.68,fbm(vec2(x*.45+m*50.,y*.6))));
   vec2 q=vec2(x-w*(.2+.6*fract(m*7.)),y-.6-1.1*fract(m*19.));float pt=max(abs(q.x)-.25-.6*fract(m*31.),abs(q.y)-.2-.35*fract(m*43.))+.07*(vn(vec2(x,y)*6.)-.5);if(m>.45)c2*=1.-(.13-.24*step(.72,m))*LB(pt);
-  float ru=smoothstep(.5,.8,vn(vec2(x*7.+sd*90.,y*.22+m*9.)))*smoothstep(.2,2.3,y)*(.4+.6*fbm(vec2(x*1.3,m*20.)));c2=mix(c2,vec3(.13,.11,.085),.55*ru);
-  float ft=smoothstep(.75,.0,y+.5*(vn(vec2(x*2.6+sd*31.,y*2.))-.5));c2=mix(c2,vec3(.17,.14,.105),.62*ft);
+  float ru=smoothstep(.5,.8,vn(vec2(x*7.+sd*90.,y*.22+m*9.)))*smoothstep(.2,2.3,y)*(.4+.6*fbm(vec2(x*1.3,m*20.)));c2=mix(c2,vec3(.13,.11,.085),.7*ru);
+  float ft=smoothstep(.75,.0,y+.5*(vn(vec2(x*2.6+sd*31.,y*2.))-.5));c2=mix(c2,vec3(.13,.105,.08),.7*ft);
   float cx=x-w*(.15+.7*fract(m*61.))-.16*sin(y*2.3+m*40.)-.05*sin(y*9.+m*70.)-.015*sin(y*31.),cl=(1.-smoothstep(.0015,.004+px.x,abs(cx)))*min(1.,.006/px.x)*step(.35,m)*smoothstep(.1,.4,y-1.6*fract(m*5.));c2*=1.-.6*cl;
-  float of=smoothstep(.66,.69,fbm(vec2(x*2.1+m*80.,y*2.4))+.16*smoothstep(.6,.0,y));c2=mix(c2,vec3(.34,.32,.285)*(.8+.3*g),of*.85);bP=vec2(x,y);bH=(-.004*of+.0012*g)*uRel;col=c2;}
+  float of=smoothstep(.70,.725,fbm(vec2(x*3.1+m*80.,y*3.4))+.13*smoothstep(.5,.0,y))*step(.6,w);c2=mix(c2,vec3(.34,.32,.285)*(.8+.3*g),of*.85);bP=vec2(x,y);bH=(-.004*of+.0012*g)*uRel;col=c2;}
  else if(k>10&&k!=17){y-=.25;/* fences and sheds have a hand of their height in the ground */
   /* the bays of src/city/bays.js: number, width, metres from its start. Where the pieces of props-near.js stand (side) the flat bay goes */float BW=k==12?3.2:k==15?2.1:k==16?(w>2.4?w*.5:w):2.5,bn=max(1.,floor(w/BW+.5)),bi=min(floor(s*bn),bn-1.),bw=w/bn,bx=x-bi*bw,bv=floor(fract((bi+.5)*.41421+sd*5.17)*3.);if(side&&k<17){float cx=vVB.x+((bi+.5)/bn-s)*w;if(cx*cx+vVB.z*vVB.z<uNear*uNear)discard;}float dirt=smoothstep(.55,.0,y)*(.5+.5*vn(vec2(x*2.1,sd*31.)));
   if(k==11){/* profiled sheet: painted, zinc, sometimes laid flat, with screws, dents and rust */bool lay=fract(sd*9.7)>.88;float p=fract(sd*5.3)<.6?.2:.11,u=fract((lay?y:x)/p),tn=h21(vec2(floor((lay?y/.9:x/1.12)),cs+z0));vec3 c2=col*(.86+.24*tn);
