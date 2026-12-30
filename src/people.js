@@ -53,15 +53,43 @@ export function createPeopleSim(W,at,traffic,{count=96,extra=0,solids=[],seed=5}
 const early=(p,fx,fz)=>p.alert>0?3:Math.sin(p.a)*fx+Math.cos(p.a)*fz>-.2?2.2:1.8;
 const clearOf=(p,fx,fz,s)=>free(p.x-fz*s*.4,p.z+fx*s*.4)&&free(p.x-fz*s*.8,p.z+fx*s*.8)&&free(p.x-fz*s*1.2,p.z+fx*s*1.2);
 /** velocity [vx,vz] of a person who has to leave the way of the bicycle, or null. The bicycle covers 0.15 m behind to 1.35 m ahead of me. */
- const avoid=(p,me)=>{const dx=p.x-me.x,dz=p.z-me.z;if(Math.abs(dx)>30||Math.abs(dz)>30)return null;const d=me.v<-.1?-1:1,fx=-Math.sin(me.a||0),fz=-Math.cos(me.a||0),al=(dx*fx+dz*fz)*d-(d>0?1.3:.1),q0=Math.max(0,Math.min(al,Math.abs(me.v||0)*1.5)),lat=-dx*fz+dz*fx+(d>0&&me.v>2?.5*bend*q0*q0/me.v:0)/* in a bend its way is a bend too */,rung=p.alert>0,mv=Math.max(Math.abs(me.v||0),rung&&al<7?1.6:0),room=rung?1.3:1.05;/* the bell asks for more room, and for room at all when he stands behind somebody */
-  // a quiet e-bike from behind: nobody hears it (only when the street module reacts to the hit that follows)
-  if(sim.late&&mv>3.5&&!(p.alert>0)&&-Math.sin(p.a)*fx-Math.cos(p.a)*fz>.25&&d>0)return null;
-  if(mv<.4||al<-1.7||al>2.5+mv*early(p,fx,fz)||Math.abs(lat)>room){if(Math.abs(lat)>room+.25||al<-2||mv<.2)p.ds=0;return null}
-  // he crosses and is over well before it comes: he walks on
-  if(!p.ds&&p.v>.5){const lv=(Math.sin(p.a)*fz-Math.cos(p.a)*fx)*p.v;if(lat*lv<0&&Math.abs(lv)>.4&&(Math.abs(lat)+room)/Math.abs(lv)<al/mv-.25)return null}
-  if(!p.ds){p.ds=Math.abs(lat)>.15?Math.sign(lat):p.side;const ok=s=>clearOf(p,fx,fz,s);if(!ok(p.ds)&&ok(-p.ds)&&Math.abs(lat)<.7)p.ds=-p.ds}
-  else if(lat*p.ds<-.25&&clearOf(p,fx,fz,-p.ds))p.ds=-p.ds;/* the bicycle has turned to his other side */
-  const need=room-lat*p.ds;if(need<=0)return null;const t=Math.max(.2,al/Math.max(mv,.5)-.25),v=Math.max(t>1.2?.45:.7,Math.min(Math.abs(me.v||0)<1.6?.8:2.7,need/t));return[-fz*p.ds*v,fx*p.ds*v]};
+ /** the bicycle is a quiet e-bike coming from behind: nobody hears it (only when the street module reacts to the hit that follows) */
+const unheard=(p,mv,fx,fz,d)=>sim.late&&mv>3.5&&!(p.alert>0)&&-Math.sin(p.a)*fx-Math.cos(p.a)*fz>.25&&d>0;
+/** he crosses and is over well before it comes: he walks on */
+const crossesFirst=(p,fx,fz,lat,room,al,mv)=>{
+  if(p.ds||!(p.v>.5))return false;
+  const lv=(Math.sin(p.a)*fz-Math.cos(p.a)*fx)*p.v;
+  return lat*lv<0&&Math.abs(lv)>.4&&(Math.abs(lat)+room)/Math.abs(lv)<al/mv-.25;
+};
+/** which side he steps to (p.ds): the side he is on, the other if that one is shut, and back if the bicycle turned */
+const pickSide=(p,fx,fz,lat)=>{
+  if(!p.ds){
+    p.ds=Math.abs(lat)>.15?Math.sign(lat):p.side;
+    const ok=s=>clearOf(p,fx,fz,s);
+    if(!ok(p.ds)&&ok(-p.ds)&&Math.abs(lat)<.7)p.ds=-p.ds;
+  }else if(lat*p.ds<-.25&&clearOf(p,fx,fz,-p.ds))p.ds=-p.ds;/* the bicycle has turned to his other side */
+};
+const avoid=(p,me)=>{
+  const dx=p.x-me.x,dz=p.z-me.z;
+  if(Math.abs(dx)>30||Math.abs(dz)>30)return null;
+  const d=me.v<-.1?-1:1,fx=-Math.sin(me.a||0),fz=-Math.cos(me.a||0);
+  // al = metres until the wheel, lat = metres to the side of its line
+  const al=(dx*fx+dz*fz)*d-(d>0?1.3:.1),q0=Math.max(0,Math.min(al,Math.abs(me.v||0)*1.5));
+  const lat=-dx*fz+dz*fx+(d>0&&me.v>2?.5*bend*q0*q0/me.v:0);/* in a bend its way is a bend too */
+  const rung=p.alert>0,room=rung?1.3:1.05;/* the bell asks for more room, and for room at all when he stands behind somebody */
+  const mv=Math.max(Math.abs(me.v||0),rung&&al<7?1.6:0);
+  if(unheard(p,mv,fx,fz,d))return null;
+  if(mv<.4||al<-1.7||al>2.5+mv*early(p,fx,fz)||Math.abs(lat)>room){
+    if(Math.abs(lat)>room+.25||al<-2||mv<.2)p.ds=0;
+    return null;
+  }
+  if(crossesFirst(p,fx,fz,lat,room,al,mv))return null;
+  pickSide(p,fx,fz,lat);
+  const need=room-lat*p.ds;
+  if(need<=0)return null;
+  const t=Math.max(.2,al/Math.max(mv,.5)-.25),v=Math.max(t>1.2?.45:.7,Math.min(Math.abs(me.v||0)<1.6?.8:2.7,need/t));
+  return[-fz*p.ds*v,fx*p.ds*v];
+};
  let budget=0,beat=0,most=0;/* 0 = the small map: as many tries as it takes */const spawn=(p,f,min,max)=>{const near=busy(f.x,f.z,max);let ways=0,skips=0;for(let k=0;k<(most?30:12)&&(!most||ways<most);k++){const a=R()*6.283,r=min+R()*(max-min),x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r,c=cell(x,z);if(!good(c))continue;
   // At startup spread the extra foot traffic down the street, away from the expensive close-up ring.
   if(skips<4&&(!prefer(c,near)||r<40&&busy(f.x,f.z,20)&&R()<.45)){skips++;continue}
@@ -80,12 +108,57 @@ const keep=(p,me,dir)=>{const mv=Math.abs(me.v||0);if(mv<1.2)return dir;const s=
  /** something is heard or seen after `wait` seconds: he looks there, k > 0 = he starts at it as well (0…1) */
 const stir=(p,wait,k,ask)=>{if(p.hear>0){p.jolt=Math.max(p.jolt,k);p.ask=p.ask||ask;return}p.hear=wait;p.jolt=k;p.ask=ask};
 /** the bell: everybody near looks round, those before the wheel make way early, who did not know of him and is close starts a little */
-const ring=()=>{const me=rider;if(!me)return;for(const p of list){if(!p.live||p.ext||p.act||p.down)continue;const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d>24)continue;const al=-dx*Math.sin(me.a)-dz*Math.cos(me.a),lat=Math.abs(dx*Math.cos(me.a)-dz*Math.sin(me.a));if(al<-3||d>9&&lat>al*.6+1)continue;stir(p,.16+.3*own(p,7)+d*.004,d<5&&al>0&&!(p.see>0)?.55:0,al>-.5&&lat<2.5)}};
+/** one person hears the bell: nobody behind or far to the side of the wheel does; a close one before the wheel who did not know of him starts a little */
+const hearBell=(p,me)=>{
+  const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);
+  if(d>24)return;
+  const al=-dx*Math.sin(me.a)-dz*Math.cos(me.a),lat=Math.abs(dx*Math.cos(me.a)-dz*Math.sin(me.a));
+  if(al<-3||d>9&&lat>al*.6+1)return;
+  const start=d<5&&al>0&&!(p.see>0)?.55:0,before=al>-.5&&lat<2.5;
+  stir(p,.16+.3*own(p,7)+d*.004,start,before);
+};
+/** the bell: everybody near looks round, those before the wheel make way early, who did not know of him and is close starts a little */
+const ring=()=>{
+  const me=rider;
+  if(!me)return;
+  for(const p of list){
+    if(!p.live||p.ext||p.act||p.down)continue;
+    hearBell(p,me);
+  }
+};
 /** the tyre screams or he brakes hard: k = how far it carries. Only somebody right before the wheel starts at it, the others look */
 const fright=(me,loud)=>{for(const p of list){if(!p.live||p.ext||p.act||p.down)continue;const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d>(loud?16:7))continue;const al=-dx*Math.sin(me.a)-dz*Math.cos(me.a),lat=Math.abs(dx*Math.cos(me.a)-dz*Math.sin(me.a)),k=al>-.5&&lat<2.2&&d<(loud?7:5)?1-d*.09:loud&&d<3.5?.5:0;if(k||loud)stir(p,.1+.16*own(p,8),k,false)}};
 /** the senses of one person, every frame: what was heard arrives; a start comes up fast like a spring and goes slowly */
-const feel=(p,me,dt)=>{if(p.hear>0&&(p.hear-=dt)<=0){p.hear=0;p.see=Math.max(p.see||0,1.3+own(p,6));if(p.ask){p.alert=3.2;p.ask=false}if(p.jolt>0&&!(p.fl>.1)){p.fh=.22+.2*p.jolt;p.fk=p.jolt;p.fd=wrap(Math.atan2(p.x-me.x,p.z-me.z)-p.a);p.see=2+1.5*own(p,6);if(p.jolt>.5)p.stun=.7+.9*own(p,9);sim.onFlinch?.(p)}p.jolt=0}
- if(p.stun>0)p.stun-=dt;if(p.fh>0||p.fl>.002||p.fv>.002){const h=Math.min(dt,.05),up=p.fh>0,w=up?13:4.5;p.fh-=dt;p.fv+=((up?p.fk:0)-p.fl)*w*w*h;p.fv/=1+2*w*h;p.fl=Math.max(0,p.fl+p.fv*h)}else p.fl=p.fv=0};
+/** what was heard arrives after its delay: he looks there, the bell makes him alert, a hard start flinches and stuns him */
+const hearArrives=(p,me)=>{
+  p.hear=0;
+  p.see=Math.max(p.see||0,1.3+own(p,6));
+  if(p.ask){p.alert=3.2;p.ask=false}
+  if(p.jolt>0&&!(p.fl>.1)){
+    p.fh=.22+.2*p.jolt;
+    p.fk=p.jolt;
+    p.fd=wrap(Math.atan2(p.x-me.x,p.z-me.z)-p.a);
+    p.see=2+1.5*own(p,6);
+    if(p.jolt>.5)p.stun=.7+.9*own(p,9);
+    sim.onFlinch?.(p);
+  }
+  p.jolt=0;
+};
+/** the start (fl) is a spring: it comes up fast while fh runs, and goes down slowly */
+const flinchSpring=(p,dt)=>{
+  if(!(p.fh>0||p.fl>.002||p.fv>.002)){p.fl=p.fv=0;return}
+  const h=Math.min(dt,.05),up=p.fh>0,w=up?13:4.5;
+  p.fh-=dt;
+  p.fv+=((up?p.fk:0)-p.fl)*w*w*h;
+  p.fv/=1+2*w*h;
+  p.fl=Math.max(0,p.fl+p.fv*h);
+};
+/** the senses of one person, every frame */
+const feel=(p,me,dt)=>{
+  if(p.hear>0&&(p.hear-=dt)<=0)hearArrives(p,me);
+  if(p.stun>0)p.stun-=dt;
+  flinchSpring(p,dt);
+};
 let rider=null,pace=0,shy_=0,bend=0,head=0;/* the bicycle, its speed a moment ago, seconds until the next fright, how fast it turns, where it headed */
 /** he walks across the line of the bicycle and would meet it: he lets it pass */
  const yields=(p,me,a)=>{const mv=Math.abs(me.v||0);if(mv<1.2)return false;const s=me.v<0?-1:1,fx=-Math.sin(me.a||0)*s,fz=-Math.cos(me.a||0)*s,dx=p.x-me.x,dz=p.z-me.z,al=dx*fx+dz*fz,lat=-dx*fz+dz*fx;if(al<-.3||al>mv*2.6+2||Math.abs(lat)>4.5)return false;const px=-Math.sin(a),pz=-Math.cos(a),over=(-px*fz+pz*fx)*-Math.sign(lat);/* how squarely he comes towards the line */if(over<.45||Math.abs(lat)<1.1)return false;const t=(Math.abs(lat)-.9)/Math.max(.5,p.sp*over),far=(Math.abs(lat)+1)/Math.max(.5,p.sp*over),m=al/mv;return m>t-.7&&m<far+(p.v<.12?1.4:.5)/* setting off takes him a second */};
