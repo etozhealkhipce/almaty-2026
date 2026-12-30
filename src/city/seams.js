@@ -6,11 +6,11 @@ import { Edges } from '../kerb.js'; import { ruleOf, runs, soilBits, green, BED 
 const OFF = .4, area = r => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return a; };
 const rim = (a, b) => a <= .011 && b <= .011 || a >= TILE - .011 && b >= TILE - .011;
 /** a crossing keeps its lowered kerb and its paving to itself */
-const crossings = T => T.cuts !== undefined ? null : (T.zebras || []).map(([x, z, a, w]) => [x, z, Math.cos(a), Math.sin(a), w / 2 + 3]);
+import { nearCuts, lowered } from './crossings.js';
 
 export function seams(T, a, X, Z, bar) {
-  const S = T.soil = new Edges(), free = crossings(T), code = (x, z) => x < 0 || z < 0 || x >= TILE || z >= TILE ? -1 : a[(z * 2 | 0) * N + (x * 2 | 0)];
-  const clear = (x, z) => { if (free) for (const c of free) { const dx = x - c[0], dz = z - c[1]; if (Math.abs(dx * c[2] + dz * c[3]) < 3.6 && Math.abs(dz * c[2] - dx * c[3]) < c[4]) return false; } return true; };
+  const S = T.soil = new Edges(), code = (x, z) => x < 0 || z < 0 || x >= TILE || z >= TILE ? -1 : a[(z * 2 | 0) * N + (x * 2 | 0)];
+  const clear = (x, z) => !T.cuts || lowered(nearCuts(T.cuts, x, z), x, z, .165) >= .165;
   /** one edge of a surface of class `cls`; flip: the surface lies on the right of A → B instead of the left; back: how far behind the line the green ground begins */
   const along = (cls, ax, az, bx, bz, flip, back = 0) => { const dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz); if (L < .04 || rim(ax, bx) || rim(az, bz)) return; const g = (flip ? -1 : 1) * (OFF + back) / L, ox = dz * g, oz = -dx * g, ix = -ox, iz = -oz;
     runs(ax, az, bx, bz, (x, z) => { let b = code(x + ox, z + oz); if (b < 0) return null; let r = ruleOf(cls, b); if (!r && !back) { b = code(x + ox / 2, z + oz / 2); /* a wedge of lawn narrower than the step */ if (green(b)) r = ruleOf(cls, b); } if (b === 4 && r && wall(x, z) < .1) return null; return r && clear(x, z) && (back || code(x + ix / 3, z + iz / 3) !== 4) ? r : null; }, (x0, z0, x1, z1, r) => { if (r.stone) bar(x0, z0, x1, z1, flip, r.stone); if (r.soil) S.add(x0, z0, x1, z1, soilBits(r.soil), flip); }); };
