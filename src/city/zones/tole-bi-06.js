@@ -35,7 +35,7 @@ const h=(a,k)=>{const v=Math.sin(a*12.9898+k*78.233)*43758.5453;return v-Math.fl
 const TREES=[...row(19,114,6.6,1,a=>kn(a)+1.15,[...lampN,...BOARD]),[116.5,18.3,18.5,'street'],[121,18.5,17,'elm'],...row(173,210,7.8,11,a=>kn(a)+1.4,lampN),...row(218,250,8.2,21,a=>kn(a)+1.4,lampN),
  ...row(44,92,7.8,31,a=>ks(a)-.8,lampS),[96,-5.9,19.5,'elm'],...row(104,129,7.8,41,a=>ks(a)-.9,lampS),...row(149,222,8,51,a=>ks(a)-.95,lampS),[247,-1.9,14,'elm'],[257,-1.9,13,'street']];
 const LINKS=[38.5,52,83.5,92],DOORS=[20,24,35,57,99,109,122],SHRUBS=[];for(let a=19;a<121;a+=2.1)for(const e of[0,1]){const q=a+h(a,60+e)*1.4;if(h(a,62+e)<.4||!off(q,LINKS,2.3)||e&&!off(q,DOORS,2.6))continue;SHRUBS.push([q,(e?27.9:22.3)+h(a,64+e)*1.5,r2(1.2+h(a,66+e)*1.4),4])}
-const HEDGE=[];for(let a=167;a<260;a+=1.15)if(Math.abs(a-213.6)>3.6&&off(a,[182.5,195],1.9))HEDGE.push([a,wn(a)+WD+.75,.95,4]);
+const HEDGE=[];for(let a=167;a<260;a+=1.15)if(Math.abs(a-213.6)>3.6&&off(a,[182.5,195],1.9)&&/* a tree of the map stands in the hedge */off(a,[236.34],.7))HEDGE.push([a,wn(a)+WD+.75,.95,4]);
 export const trees=[...TREES,...SHRUBS,...HEDGE].map(([a,b,t,k])=>[...at(a,b),t,k]);
 const south=Math.atan2(-N[1],-N[0]);
 export const lamps=[...lampN.map(a=>[...at(a,kn(a)+.7),south,1]),...lampS.map(a=>[...at(a,ks(a)-.75),south+Math.PI,1])];
