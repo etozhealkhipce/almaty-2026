@@ -199,6 +199,10 @@ const off_={x:0,y:0,z:0},sl_=[0,0];let airK=0;
 const ragFloor=(x,z)=>{const l=level(at(x,z));return gy(x,z)+l+(l>.1?city.bumps(x,z):0)+solids.ramps.h(x,z)};
 
 // ---- what he looks at: a car hooting behind
+{/* the traffic's voice: one honk per 1.5 s for the whole street, nothing farther than 60 m */let last=-9,lastS=-9;const near=c=>Math.hypot(c.x-player.x,c.z-player.z)<60,now=()=>performance.now()/1e3;
+ tr.sim.on.honk=(c,why)=>{const t=now();if(!c||t-last<(why==='me'?1.5:6)||!near(c))return;last=t;bus.emit('street:honk',{car:c,x:c.x,z:c.z})};
+ tr.sim.on.screech=c=>{const t=now();if(!c||t-lastS<1||!near(c))return;lastS=t;bus.emit('audio:play',{id:'rub',x:c.x,z:c.z,gain:.9,rate:1.7})};
+ tr.sim.on.bump=c=>{if(c&&near(c))bus.emit('audio:play',{id:'body',x:c.x,z:c.z,gain:.9,rate:.8})}}
 const lookP=[0,0,0],look={o:null,h:0,rank:9,since:-9};let honker=null,honkT=-9;
 bus.on('street:honk',e=>{const c=e?.car;if(!c)return;const dx=c.x-player.x,dz=c.z-player.z;if(dx*-Math.sin(player.a)+dz*-Math.cos(player.a)<-1&&dx*dx+dz*dz<324){honker=c;honkT=ctx.T}});
 const near_=(o,r)=>o&&o.live!==false&&(o.x-player.x)**2+(o.z-player.z)**2<r*r;
