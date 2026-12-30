@@ -1,6 +1,6 @@
 /* createAudio(ctx) -> {start(), update(dt), play(id,{gain,rate,x,z,delay,ref}), setVolume(0..1), pause(bool), ready, ac, master}
  * Everything is synthesised (src/ui/synth.js), no files. Ride, city and voices share a master volume and limiter. */
-import {SOUNDS,render} from './ui/synth.js';
+import {small} from './small.js';import {SOUNDS,render} from './ui/synth.js';
 import {bikeOf} from './bikes.js';
 import {spinAt,cadence} from './gait.js';
 const SR=32000,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
@@ -13,7 +13,7 @@ export function createAudio(ctx){
  const got=(n,a)=>{if(!data[n]){data[n]=a;left--}};
  const slow_=()=>{const q=names.filter(n=>!data[n]),bake=()=>{const n=q.shift();if(!n)return;if(!data[n])got(n,render(n,SR));setTimeout(bake,12)};setTimeout(bake,200)};
  if(typeof Worker==='function'){try{const w=new Worker(new URL('./ui/synth-worker.js',import.meta.url),{type:'module'});w.onmessage=e=>{if(e.data.a)got(e.data.n,e.data.a);else console.error('audio',e.data.n,e.data.error);if(e.data.n===names.at(-1))w.terminate()};w.onerror=()=>{w.terminate();slow_()};w.postMessage({names,sr:SR})}catch{slow_()}}else slow_();
- const buffer=n=>{let b=buffers[n];if(b)return b;const d=data[n];if(!d||!ac)return null;b=ac.createBuffer(1,d.length,SR);b.copyToChannel(d,0);return buffers[n]=b};
+ const buffer=n=>{let b=buffers[n];if(b)return b;const d=data[n];if(!d||!ac)return null;b=ac.createBuffer(1,d.length,SR);b.copyToChannel(d,0);if(small.on)data[n]=new Float32Array(0);/* the sound card has its own copy */return buffers[n]=b};
  // Count delayed shots and fading loops until onended, not just audible gains.
  const live=new Set(),last={},requests={},wanted=[];let looping=0,warp=1;
  function chain(n,loop){const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=buffer(n);s.loop=loop;s.connect(g).connect(p).connect(G[groupOf(n)]);
