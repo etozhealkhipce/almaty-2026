@@ -65,5 +65,5 @@ export async function createPlants({ renderer, scene, cam, group, trees, q, hg }
   const r = await fetch(print('./props/plants.bin')); if (!r.ok) throw new Error('plants.bin ' + r.status); const P = await readPlants(await r.arrayBuffer()), b = await fetch('./props/' + P.picture); if (!b.ok) throw new Error(P.picture + ' ' + b.status);
   // straight into a bitmap: the browser must not multiply the colours with the clear parts
   const map = new THREE.Texture(await createImageBitmap(await b.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true; const p = build(P, map, { trees, q, hg });
-  try { renderer.initTexture(map); await Promise.race([renderer.compileAsync(p.mesh, cam, scene), new Promise(f => setTimeout(f, 6000))]); } catch (e) { console.warn('plants', e?.message); }
+  try { renderer.initTexture(map); await scene.userData.warmModels(cam, p.mesh); } catch (e) { console.warn('plants', e?.message); }
   trees.dress(['privet', 'spirea'].map(n => P.kinds.find(k => k.name === n).lods.map(l => geometry(l))), map); group.add(p.mesh); return p; }
