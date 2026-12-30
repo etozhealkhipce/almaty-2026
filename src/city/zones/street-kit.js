@@ -527,3 +527,17 @@ export function noseSign(q,{h=2.45}={}){
  for(let k=0;k<12;k++){const p=(e,x)=>[x,Math.cos(e*Math.PI/6)*.36,h+Math.sin(e*Math.PI/6)*.36];for(const f of[-1,1])q.Q(S.met,[[f*.03-.03,0,h],p(k,f*.03-.03),p(k+1,f*.03-.03),p(k+1,f*.03-.03)],[f,0],f<0?blue:STEEL)}
  for(const g of[-1,1])q.Q(S.met,[[-.075,g*.03,h-.2],[-.075,g*.1,h-.2],[-.075,g*.24,h+.18],[-.075,g*.15,h+.2]],[-1,0],white);
 }
+
+// ---- parts met first on Tole bi between Ormanov and Baglanova: the lamps of the flyover
+/** two round baskets of flowers on curved arms at a lamp in the middle of a road. place = streetObjects(…), a, b = where the lamp stands, base = height of its foot over the ground there, h = height of the arms */
+export function flowerBaskets(place,a,b,base=0,{h=2.7,out=1,r=.42}={}){
+ const m=place(a,b);if(!m)return;const y=base+h;
+ for(const g of[-1,1]){m.rod(m.S.met,[0,0,y-.75],[0,g*out*.7,y-.35],.028,STEEL);m.rod(m.S.met,[0,g*out*.7,y-.35],[0,g*out,y-.02],.028,STEEL);m.rod(m.S.met,[0,0,y-.05],[0,g*out,y-.05],.022,STEEL);
+  const q=place(a,b+g*out);if(!q)continue;turned(q,[[r*.35,y],[r*.9,y+.28]],[.09,.075,.055],8);turned(q,[[r*.9,y+.28],[r*1.2,y+.4],[r*.8,y+.62],[.02,y+.72]],[.07,.13,.035],8);
+  for(let k=0;k<7;k++){const t=k*.9+g,e=r*(k%2?.95:.6);q.B(q.S.trim,Math.cos(t)*e,Math.sin(t)*e,y+(k%2?.5:.66),.13,.1,.13,k%3?[.5,.035,.05]:[.6,.2,.3],true)}}
+}
+/** a mast with a straight beam over both ways and pairs of cameras at its ends. base = height of its foot over the ground */
+export function cameraMast(q,{base=0,h=8.2,reach=4.4}={}){
+ if(!q)return;const S=q.S,Y=base+h;q.rod(S.met,[0,0,base-.1],[0,0,Y+.35],.12,STEEL);q.rod(S.met,[0,-reach,Y],[0,reach,Y],.07,STEEL);
+ for(const g of[-1,1])for(const v of[reach-.2,reach-1.5]){q.rod(S.met,[0,g*v,Y],[0,g*v,Y+.4],.03,STEEL);q.B(S.met,0,g*v,Y+.5,.62,.26,.3,[.33,.34,.34],true);q.B(S.met,g*.33,g*v,Y+.5,.04,.2,.24,DARK,true)}
+}
