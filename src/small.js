@@ -3,9 +3,9 @@
 import {Texture,DataTexture,BufferAttribute,InterleavedBuffer,InterleavedBufferAttribute,StaticDrawUsage,SRGBColorSpace,RepeatWrapping} from 'three';
 const KEY='almaty2026-start',KEEP=3*864e5;
 /** most = pixels a side of any picture, tex = of a surface, flat = of its normals and gloss, reach = metres [load, drop] of the tiles, cars and people = how many, figures = ready-made people with pictures */
-const STEPS=[{most:512,tex:512,flat:256,sheet:256,den:2,sky:2,leaf:.5,sign:.25,pic:256,reach:{detail:[200,320],base:[700,880]},cars:20,people:24,figures:5,crowns:1},
- {most:512,tex:256,flat:128,sheet:128,den:4,sky:4,leaf:.25,sign:.125,pic:128,reach:{detail:[130,230],base:[480,640]},cars:12,people:12,figures:0,crowns:1},
- {most:256,tex:128,flat:64,sheet:64,den:4,sky:8,leaf:.25,sign:.125,pic:64,reach:{detail:[60,150],base:[300,440]},cars:6,people:6,figures:0,crowns:1}];
+const STEPS=[{most:512,tex:512,flat:256,sheet:256,den:2,sky:2,leaf:.5,sign:.25,pic:256,reach:{detail:[200,320],base:[700,880]},cars:20,people:24,figures:5},
+ {most:512,tex:256,flat:128,sheet:128,den:4,sky:4,leaf:.25,sign:.125,pic:128,reach:{detail:[130,230],base:[480,640]},cars:12,people:12,figures:0},
+ {most:256,tex:128,flat:64,sheet:64,den:4,sky:8,leaf:.25,sign:.125,pic:64,reach:{detail:[60,150],base:[300,440]},cars:6,people:6,figures:0}];
 /** what the other modules ask; 1 = nothing is made smaller */
 export const small={on:false,step:0,leaf:1,sign:1};
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch{return{}}},write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}};
