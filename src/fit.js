@@ -12,7 +12,7 @@
  *  low: only where the bicycle has a second place for the hands (ride.grips.lowL, lowR: the drops, the extensions): the same words for that place, from: speed at which he goes there, m/s, quiet: only straight on and without the brakes,
  *       apart: one arm goes after the other, share of the way · lift: how high the hand goes over it, m · rate: how fast, 1/s; hips, back, over may differ there. A model with ride.grips.padL, padR has the elbows on its pads */
 export const FIT = {
-  bike: { arm: .535, drop: .05, tuck: .115, hips: .12, back: .03, over: .112, stand: 1, rise: .945, ahead: .06, fingers: [-.18, -.42, -.9], palm: [-.1, -.92, .42], elbow: [.85, -.25, .5], tight: [.55, -.75, .5], foot: [.31, -.02], hold: [.02, .07, -.145] },
+  bike: { arm: .535, drop: .05, tuck: .115, hips: .12, back: .03, over: .112, stand: 1, rise: .945, ahead: .06, fingers: [-.18, -.42, -.9], palm: [-.1, -.92, .42], elbow: [.32, -.8, .55], tight: [.55, -.75, .5], foot: [.31, -.02], hold: [.02, .07, -.145] },
   // hands on the hoods, at speed in the drops
   road: { arm: .515, drop: .0, tuck: .02, hips: .30, back: .03, over: .108, stand: 1, rise: .945, ahead: .02, fingers: [.093, -.622, -.777], palm: [-.943, -.306, .132], curl: [.60, .27, .42], elbow: [.82, -.32, .5], tight: [.7, -.55, .5], foot: [.31, -.02], hold: [.02, .07, -.12], astride: .34,
     low: { from: 7.5, quiet: false, arm: .50, fingers: [.243, -.293, -.925], palm: [-.969, -.027, -.246], curl: [.80, .61, .67], elbow: [.82, -.32, .5] } },
