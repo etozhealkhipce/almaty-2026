@@ -1,0 +1,217 @@
+// Zone aksai: Tole bi between Saina and Bauyrzhan Momyshuly, part 1 of 2, 398 m, both sides, with the long bridge.
+// Outlines, addresses, crossings and the viaduct: OpenStreetMap (December 2026). Looks from street photographs that were only looked at:
+// KartaView drives 6142089 of 22 September 2022 (bridge deck, both sides), 7764345 of 16 September 2023 (north frontage road),
+// 5948889 and 5961177 of 21 August 2022 (Saina crossing), 7187977 of 1 May 2023 (until the junction).
+// Written by a = metres west along the street from (-9263, 1951) and b = metres north of its axis: at(a, b).
+// On no picture: the deep yards behind the first row, the east and west ends of the bridge walls, the rear of the shop row.
+import {C, r2} from './republic-parts.js';
+import {five, nine, door, bin, board, walls} from './street-kit.js';
+
+const L0 = Math.hypot(379, 120), U = [-379 / L0, 120 / L0], N = [-U[1], U[0]], A = [-9263, 1951];
+export const at = (a, b) => r2([A[0] + U[0] * a + N[0] * b, A[1] + U[1] * a + N[1] * b]);
+const strip = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
+const flat = P => P.flat();
+const WEST = Math.atan2(U[0], -U[1]) * 180 / Math.PI;
+const raw = o => ({kind: 3, k: 2, sd: .5, shape: 0, roof: '#77756f', ...o, ...(typeof o.plinth === 'string' ? {plinth: C(o.plinth)} : {})});
+
+// ---------------------------------------------------------------- houses
+const lowShop = o => raw({lv: 1, kind: 1, k: 8, sd: .4, h: 4.2, shape: 1, roof: '#77756f', ...o});
+const panel = (lv, h, wall, sd, o) => nine({lv, h, wall, sd, shape: 0, plinth: '#7d7669', ...o});
+export const houses = [
+ // north, from the east: the panel towers of Aksai-1 behind the frontage road
+ [...at(100, 63), panel(13, 42, '#cdc2a8', .44)],
+ [...at(86, 88), panel(13, 42, '#bdaf97', .69)],
+ [...at(120, 80), panel(13, 42, '#c8bca3', .31)],
+ [...at(92, 124), panel(9, 29.4, '#c1b9a7', .58)],
+ // 5: the long slab at the middle of the north side, glazed loggias, no shops
+ [...at(200, 74), panel(9, 29.4, '#c9c4b4', .33, {plinth: '#7b766c'})],
+ // 6: paler, with narrow dark strips
+ [...at(266, 66), panel(9, 29.4, '#cfcdc1', .47, {plinth: '#807a6f'})],
+ // 7: the big stepped block at the west end, weathered grey and brown
+ [...at(335, 100), panel(9, 29.4, '#c2beb0', .52, {plinth: '#7e786c'})],
+ // 15Б: three storeys of offices behind the row of shops, beige ribbed plaster
+ [...at(381, 79), raw({lv: 3, kind: 4, k: 7, sd: .4, h: 10.5, wall: '#c9b99d', plinth: '#7e715f', shape: 0, roof: '#6e6d68'})],
+ // south, from the east: three twelve-storey panel towers in the trees, then the five-storey row
+ [...at(96, -53), panel(12, 38.4, '#c6b8a0', .56, {plinth: '#7d7565'})],
+ [...at(117, -72), panel(12, 38.4, '#bdaf9a', .38, {plinth: '#786f61'})],
+ [...at(80, -78), panel(12, 38.4, '#c9bca4', .67, {plinth: '#7f7768'})],
+ [...at(173, -55), five('panel', {wall: '#d6c8a7', sd: .82, h: 16.9, shape: 0, plinth: '#897b68'})],
+ [...at(170, -45), lowShop({wall: '#d9ccb4', roof: '#6e7375'})],
+ [...at(212, -50), five('panel', {wall: '#cfc2a4', sd: .71, h: 16.9, shape: 0, plinth: '#887b69'})],
+ [...at(274, -52), five('panel', {wall: '#d7bb90', sd: .63, h: 16.9, shape: 0, plinth: '#8a7c66'})],
+ [...at(330, -53), five('panel', {wall: '#cbbd9e', sd: .86, h: 16.9, shape: 0, plinth: '#877a68'})],
+ [...at(314, -52), {...five('panel', {wall: '#cbbd9e', sd: .86, h: 16.9, shape: 0, plinth: '#877a68'}), pass: true}],
+ [...at(328, -43), lowShop({wall: '#dac89d', roof: '#8c4c3b', sd: .35})],
+ [...at(310, -43), lowShop({wall: '#dac89d', roof: '#8c4c3b', sd: .45})],
+ [...at(345, -31), lowShop({wall: '#d9cba7', roof: '#7c7e7d', sd: .3})],
+ [...at(357, -48), raw({lv: 1, kind: 5, k: 8, sd: .4, h: 4.2, wall: '#bb8866', shape: 1, roof: '#8c4e3d'})],
+ // 8А: the low shopping house with the orange ribbed front and the fast-food corner
+ [...at(395, -50), raw({lv: 2, kind: 1, k: 12, sd: .35, h: 9.2, wall: '#d48632', plinth: '#57493d', shape: 0, roof: '#6f6d67', shops: 0})],
+ [...at(396, -85), panel(9, 29.4, '#c8bea8', .5)],
+ [...at(145, -62), raw({lv: 1, kind: 5, k: 8, sd: .45, h: 4.2, wall: '#cfcbc0', shape: 2, roof: '#7a4038'})]
+];
+
+// ---------------------------------------------------------------- ground
+export const inlay = [
+ // walks from the shop doors to the footway of the south side
+ [2, strip(156.9, 158.3, -41.5, -34.4)],
+ [2, strip(175.2, 176.8, -41.5, -34.4)],
+ [2, strip(199.2, 200.8, -44.7, -34.4)],
+ [2, strip(210.2, 211.8, -44.7, -34.4)],
+ [2, strip(249.2, 250.8, -46.3, -34.4)],
+ [2, strip(294.2, 295.8, -46.3, -34.4)],
+ [2, strip(329.6, 331.4, -42.8, -34.4)],
+ // pavement before the shops of 8А
+ [2, strip(369.2, 398, -36.3, -30.8)],
+ // short walks to the row of shops on the north side
+ [2, strip(374.2, 375.8, 51.3, 54.0)],
+ [2, strip(384.2, 385.8, 51.3, 54.0)],
+ [2, strip(392.2, 393.8, 51.3, 54.0)]
+];
+
+// ---------------------------------------------------------------- what stands on it
+export const fronts = [
+ door(at(176, -41.0), 0),
+ door(at(200, -44.0), 1), /* Mouse cafe in 11 */
+ door(at(211, -44.0), 16), /* post office in 11 */
+ door(at(250, -45.7), 0),
+ door(at(295, -45.7), 5),
+ door(at(330.5, -41.0), 5), /* CenterCredit in the annex of 9A */
+ door(at(382, -35.9), 3), /* fast food in 8A */
+ door(at(397, -35.9), 28),
+ door(at(375, 53.4), 8),
+ door(at(385, 53.4), 28),
+ door(at(393, 53.4), 3)
+];
+
+export const build = [
+ // the one-storey row of shops before 15Б: dark maroon fascia, shallow roof
+ {ring: flat(strip(366, 397, 54.0, 61.3)), kind: 1, lv: 1, h: 4.2, k: 8, sd: .4, wall: '#70463a', shape: 0, roof: '#5a4c44', plinth: C('#4e3f37'), shops: 0, one: 'tole-bi-28 shops'}
+];
+
+export const fences = [
+ // the tall galvanised fence between the north frontage road and the under-bridge yard
+ {kind: 0, h: 2.15, P: [at(18, 26.1), at(160, 26.1)]},
+ // the wire fence of the yard round 7 and 15Б, open where the shops stand
+ {kind: 0, h: 1.8, P: [at(331.4, 58.2), at(332.5, 53.6), at(366, 53.6)]},
+ {kind: 0, h: 1.8, P: [at(397, 53.5), at(414.4, 53.3)]}
+];
+
+export const clear = [
+ // remove the map fence across the shop front, put back its two ends above
+ flat([at(331.7, 52.8), at(333.3, 52.8), at(333.3, 54.4), at(331.7, 54.4)])
+];
+
+/** tall twin lamps on the median of the bridge, every 32 m */
+export const median = Array.from({length: 11}, (_, k) => {
+ const p = at(52 + k * 32, 10);
+ return {x0: p[0] - 3, x1: p[0] + 3, a: Math.atan2(-N[1], -N[0]), at: [p]};
+});
+
+const TREES = [
+ // north: mature elms and oaks in the strip before the frontage road and in the yards behind the footway
+ [32, 45.8, 8.2, 'elm'], [39, 60.5, 12.5, 'street'], [47, 44.2, 10, 'elm'], [55, 58.8, 7.8, 'birch'],
+ [63, 46.0, 13.4, 'street'], [71, 62.3, 9.6, 'elm'], [79, 44.4, 14.2, 'oak'], [87, 59.2, 8.8, 'birch'],
+ [95, 45.5, 11.6, 'elm'], [103, 46.8, 9.2, 'street'], [111, 44.8, 12.8, 'elm'], [119, 45.2, 7.6, 'birch'],
+ [127, 46.5, 10.4, 'street'], [132, 45.8, 13.8, 'elm'], [144, 55.6, 9.4, 'elm'], [152, 44.6, 12.2, 'oak'],
+ [160, 56.4, 8.6, 'birch'], [168, 45.0, 13.6, 'elm'], [176, 59.8, 9.2, 'street'], [192, 55.2, 7.4, 'birch'],
+ [200, 46.3, 12.6, 'oak'], [208, 60.2, 9.8, 'elm'], [216, 44.8, 14.4, 'street'], [233, 44.4, 10.8, 'elm'],
+ [241, 45.6, 13.2, 'street'], [249, 46.4, 7.8, 'birch'], [257, 44.5, 11.6, 'elm'], [265, 46.0, 9.2, 'oak'],
+ [273, 45.2, 14.8, 'street'], [281, 45.8, 8.4, 'birch'], [289, 44.6, 12.2, 'elm'], [297, 46.3, 10.2, 'street'],
+ [310, 55.2, 11.5, 'elm'], [318, 45.0, 13.8, 'oak'], [322, 56.4, 8.8, 'birch'], [340, 44.4, 10.4, 'street'],
+ [348, 58.2, 12.8, 'elm'], [356, 45.0, 9.4, 'birch'], [364, 57.2, 13.6, 'elm'], [372, 44.6, 8.8, 'street'],
+ [380, 44.2, 11.2, 'oak'], [388, 44.8, 9.6, 'birch'], [396, 46.0, 12.4, 'elm'],
+ // south: gaps of the roadside belt
+ [60, -40, 13, 'elm'], [138, -42, 11.5, 'elm'], [163, -38, 9.2, 'street'],
+ [176, -38.2, 12.8, 'elm'], [188, -42, 8.6, 'birch'], [202, -39, 10.8, 'oak'], [215, -38, 13.5, 'street'],
+ [228, -40, 9.4, 'elm'], [246, -40, 12.2, 'elm'], [260, -41, 8.2, 'birch'], [276, -40, 11.6, 'oak'],
+ [292, -40, 9.8, 'street'], [306, -42, 13.2, 'elm'], [328, -38.5, 8.8, 'birch']
+].map(([a, b, h, k]) => [...at(a, b), h, k]);
+export const trees = TREES;
+
+export const boards = [board(at(361, 43.6), WEST, 1, 1)];
+
+export const things = [
+ bin(at(168, -34.0), WEST),
+ bin(at(216, -34.0), WEST),
+ bin(at(300, -34.0), WEST),
+ bin(at(388, 47.2), WEST)
+];
+
+const car = (a, b, g = 1) => [...at(a, b), ...(g > 0 ? U : [-U[0], -U[1]])];
+export const cars = [
+ car(188, 40.3), car(256, 40.2), car(318, 40.2), car(360, 40.0),
+ car(205, -10.3), car(262, -10.0)
+];
+
+// ---------------------------------------------------------------- the bridge
+// The map leaves a 9.5 m gap between the two decks of the bridge and another gap between the ramps.
+// A strip of dust fills it: lower than the asphalt by 6 cm, overlapping both decks under their tops, so the inner parapets go.
+const NY = [[0, -14.86], [333.5, -13.4], [340.4, -13.45], [347.4, -13.55], [354.3, -13.8], [361.2, -14.1], [368.1, -14.5], [375.1, -14.95], [382, -15.4], [385.5, -15.65], [388.9, -15.9], [395.9, -16.4], [398, -16.59]];
+const SY = [[0, -14.53], [333.5, -13.05], [339.9, -13.05], [346.3, -13.15], [352.8, -13.35], [359.2, -13.65], [365.7, -13.95], [372.3, -14.35], [379, -14.8], [385.7, -15.25], [392.4, -15.7], [399, -16.2]];
+const mix = (K, a) => {
+ let i = 0;
+ while (i + 2 < K.length && K[i + 1][0] < a) i++;
+ const p = K[i], q = K[i + 1], t = Math.max(0, Math.min(1, (a - p[0]) / (q[0] - p[0])));
+ return p[1] + (q[1] - p[1]) * t;
+};
+const medY = a => (mix(NY, a) + mix(SY, a)) / 2 - .06;
+const medBand = (a0, a1, b, w, take) => {
+ const knots = [...new Set([a0, a1, ...NY.map(p => p[0]), ...SY.map(p => p[0])].filter(a => a >= a0 && a <= a1))].sort((p, q) => p - q);
+ let pts = [];
+ for (let i = 0; i < knots.length - 1; i++) {
+  const a = knots[i], c = knots[i + 1], p = at(a, b), q = at(c, b);
+  const P = [p[0], p[1], medY(a)], Q = [q[0], q[1], medY(c)];
+  let t0 = 0, t1 = 1;
+  for (const [v, d, lo, hi] of [[P[0], Q[0] - P[0], take[0], take[1]], [P[1], Q[1] - P[1], take[2], take[3]]]) {
+   if (Math.abs(d) < 1e-9) { if (v < lo || v > hi) t1 = -1; continue; }
+   const u = (lo - v) / d, w2 = (hi - v) / d;
+   t0 = Math.max(t0, Math.min(u, w2)); t1 = Math.min(t1, Math.max(u, w2));
+  }
+  if (t1 <= t0 + 1e-5) continue;
+  for (const t of [t0, t1]) {
+   const e = [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t, P[2] + (Q[2] - P[2]) * t];
+   const L = pts.at(-1);
+   if (!L || Math.hypot(L[0] - e[0], L[1] - e[1]) > .05) pts.push(e);
+  }
+ }
+ if (pts.length > 1) return {kind: 1, cls: 11, flags: 68, w, lanes: 1, street: 0, edge: -1, off: 0, rail: .25, P: pts.flatMap(e => [e[0] - take[4], e[1] - take[5], e[2]])};
+ return null;
+};
+/** called by level.js for every tile with strips: adds the median deck of the bridge and its ramps */
+export function ways(T, X, Z) {
+ if (!T.strips?.length || T._tb28) return;
+ T._tb28 = true;
+ const take = [X, X + 512, Z, Z + 512, X, Z];
+ for (const s of [medBand(0, 333.5, 10.0, 9.6, take), medBand(333.5, 398, 10.32, 11.4, take)]) if (s) T.strips.push(s);
+}
+
+// ---------------------------------------------------------------- the picture
+const WALL = {mall: [...at(395, -50), ...at(375.35, -36.45), ...at(427.0, -36.4)]};
+export function draw(kit) {
+ const {S, X, Z, here, y, box, hash} = kit;
+ // ---- the north face of the bridge and its ramp: red-brown stone, from the old fence westwards
+ const bEdge = a => a <= 333.5 ? 18.5 + 3.75 : mix([[333.5, 18.4], [385.5, 20.3], [398, 20.83]], a) + 5.25;
+ for (let a = 160; a < 398; a += 2) {
+  const am = a + 1, bm = bEdge(am) + .18, m = at(am, bm);
+  if (!here(m[0], m[1])) continue;
+  const p = at(a, bEdge(a) + .18), p2 = at(a + 2, bEdge(a + 2) + .18);
+  const x0 = (p[0] + p2[0]) / 2, z0 = (p[1] + p2[1]) / 2, l = Math.hypot(p2[0] - p[0], p2[1] - p[1]);
+  const tx = (p2[0] - p[0]) / l, tz = (p2[1] - p[1]) / l;
+  const top = mix(NY, am) + .02, bot = y(x0, z0) - .3;
+  const tone = .86 + .22 * hash(Math.floor(a / 6), 7, 31);
+  box(S.trim, x0 - X, (top + bot) / 2, z0 - Z, tx, tz, l + .015, top - bot, .42, C('#8e4b39').map(v => v * tone), true);
+  // narrow pale cap under the parapet
+  box(S.trim, x0 - X, top - .06, z0 - Z, tx, tz, l + .02, .13, .5, C('#b9a68f').map(v => v * tone), false);
+ }
+ // ---- 8А: orange vertical ribs over the retail house, a pale cornice
+ const {wall} = walls(kit, WALL), W = wall('mall');
+ if (W) {
+  for (let u = .7; u < W.L - .4; u += 1.12) {
+   const t = .88 + .2 * hash(u, 5, 17);
+   W.B(S.trim, u, 6.4, .11, .18, 4.25, .16, C('#e2a04a').map(v => v * t));
+  }
+  W.B(S.trim, W.L / 2, 8.78, .12, W.L + .1, .38, .36, C('#b7ad9a'));
+  W.B(S.trim, W.L / 2, 8.48, .14, W.L + .06, .16, .28, C('#7a6a58'));
+ }
+}
