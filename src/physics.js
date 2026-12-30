@@ -20,8 +20,8 @@
 //   physics.ray([x,y,z], [dx,dy,dz], max)    → {toi,x,y,z,nx,ny,nz,kind:'static'|'prop'|'kinematic'|'ragdoll'} or null
 //   physics.onHit(cb)                        cb({x,y,z, impulse (N·s), kind:'prop'|'ragdoll', body}) ; returns an unsubscribe function
 import R from '@dimforge/rapier3d-simd-compat';
-import {deck,level} from './solids.js';import {buildDoll,PARTS,NAMES as DOLL,REST,qmul,rot,slerp as turnBetween} from './doll.js';import {LEN,HW} from './traffic.js';
-export const H=1/60,MAX_PROPS=80,MAX_DOLLS=6,JOINTS=['head','neck','pelvis','shoulderL','shoulderR','elbowL','elbowR','handL','handR','hipL','hipR','kneeL','kneeR','footL','footR'];
+import {deck,level} from './solids.js';import {buildDoll,PARTS,NAMES as DOLL,REST,qmul,rot,slerp as turnBetween} from './doll.js';import {LEN,HW} from './traffic.js';import {rotate,JOINTS} from './physics-shared.js';export {rotate,JOINTS};
+export const H=1/60,MAX_PROPS=80,MAX_DOLLS=6;
 let ready=null;
 // collision groups: 0 static, 1 props, 2 kinematic, 3…8 one bit per ragdoll (a body does not collide with itself)
 const STATIC=1,PROP=2,KIN=4,BIKE=512,ALL=0xffff,groups=(member,mask)=>((member<<16)|mask)>>>0;
@@ -38,8 +38,6 @@ function basis(X,Y,Z){const m00=X.x,m10=X.y,m20=X.z,m01=Y.x,m11=Y.y,m21=Y.z,m02=
  s=Math.sqrt(1+m22-m00-m11)*2;return{x:(m02+m20)/s,y:(m12+m21)/s,z:s/4,w:(m10-m01)/s}}
 /** frame with Y as given and X as close to `right` as possible */
 function frame(Y,right){Y=norm(Y);let X=sub(right,mul(Y,dot(right,Y)));if(len(X)<.15){const a=Math.abs(Y.y)<.9?V(0,1,0):V(0,0,1);X=cross(Y,a)}X=norm(X);const Z=cross(X,Y);return{q:basis(X,Y,Z),X,Y,Z}}
-/** v rotated by q, into out */
-export function rotate(q,x,y,z,out){const tx=2*(q.y*z-q.z*y),ty=2*(q.z*x-q.x*z),tz=2*(q.x*y-q.y*x);out.x=x+q.w*tx+q.y*tz-q.z*ty;out.y=y+q.w*ty+q.z*tx-q.x*tz;out.z=z+q.w*tz+q.x*ty-q.y*tx;return out}
 /** a car as a body that somebody can roll over: [half width, half height, half length, height of the middle] of the lower part and of the cabin */
 const carParts=ty=>ty>2?[ty===3||ty===5?[HW[ty],1.45,LEN[ty]/2,1.5]:[HW[ty],1.05,LEN[ty]/2,1.3]]:[[HW[ty],.4,LEN[ty]/2,.55],[HW[ty]*.8,.27,LEN[ty]*.24,1.18]];
 const yawQ=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)});

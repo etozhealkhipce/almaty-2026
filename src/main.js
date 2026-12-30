@@ -1,6 +1,6 @@
 import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {Grade} from './grade.js';import {createContact} from './contact.js';
 import {createLight,sunShadow,keepStill,wx,look as air,setLook} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains,readMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {createCensus,createStopwatch,table} from './census.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
-import {createGarage} from './garage/choice.js';import {settle} from './still.js';import {createLeaves} from './drive.js';import {createPhysics,rotate,JOINTS} from './physics.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
+import {createGarage} from './garage/choice.js';import {settle} from './still.js';import {createLeaves} from './drive.js';import {rotate,JOINTS} from './physics-shared.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createRampModel} from './ramps.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
 import {loadCity,createCity,cropCentre,cropHouses,mergeBlocks,seat} from './city/index.js';import {loadAtlas,createAtlas} from './city/atlas.js';import {createCitySource} from './city/street.js';import {joinSolids} from './city/join.js';import {createStuff} from './city/stuff.js';import YARDS from './city/yards.json' with {type:'json'};
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 // ---- loading: real shares of the work, and a pause for the page to paint between the heavy steps
@@ -47,7 +47,7 @@ const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
 const spots=placeProps(W,at0);put(P.bench,spots.bench,{far:120});const binLod=put(P.bin,spots.bin,{far:90});put(P.trafficLight,spots.light);
 const LIFE={phone:[24,28,24],low:[40,56,74],desktop:[64,96,74]},[carsN,peopleN,pigeonsN]=LIFE[startGfx]||LIFE.desktop;
-const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source,count:carsN,people:peopleN});flat.add(tr.group);const pg=createPigeons(-52,2,{count:pigeonsN});world.add(pg.group);
+const tr=createTraffic(W,cars,(x,z)=>at(x,z)!==1,at,{source,count:carsN,people:peopleN,detail:startGfx==='phone'?null:'./cars/near.bin'});flat.add(tr.group);const pg=createPigeons(-52,2,{count:pigeonsN});world.add(pg.group);
 // wet leaves: slippery, so they have to be seen
 const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,COL=['#b8862b','#9c5a1e','#c9a23c','#7d4a1c','#a8761f','#6f5a22'];
  for(let i=0;i<260;i++){const a=R()*6.283,d=Math.sqrt(R())*112,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,l=7+R()*9;g.save();g.translate(x,y);g.rotate(R()*6.283);g.fillStyle=COL[R()*COL.length|0];g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.75,l,0);g.quadraticCurveTo(0,l*.75,-l,0);g.fill();g.restore()}
@@ -72,20 +72,23 @@ let stuffV=-1,rampV=0,lfx=1e9,lfz=0;const lfm=new THREE.Object3D();function litt
  for(let i=0;i<L.length;i++){const p=L[i];lfm.position.set(p[0],p[4]===1?.006:.146,p[1]);lfm.rotation.y=p[3];lfm.scale.setScalar(p[2]);lfm.updateMatrix();W.seat(lfm.matrix.elements,0);m.setMatrixAt(i,lfm.matrix)}m.count=L.length;m.instanceMatrix.needsUpdate=true}
 const logged=new Set(),safe=(n,f)=>{try{return f()}catch(e){if(!logged.has(n)){logged.add(n);console.error('module',n,e)}return null}};
 const lists=[tr.moving,tr.parked];
-// one physics world for everybody (src/physics.js): crashes, things that fly, cars and the bike as things that push
-await tick(.825);const physics=await createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps,rub:(x,z)=>{const s=at(x,z),n=s===1?'road':s===2?'paving':s===3?'ditch':'grass';return(n==='grass'?1.4:n==='ditch'?1.6:1)*(ctx.weather?.grip?.(n)??1)}});
+// one physics world for everybody (src/physics.js): crashes, things that fly, cars and the bike as things that push; not on a phone
+let physics=null;
+if(startGfx!=='phone'){await tick(.825);const {createPhysics}=await import('./physics.js');physics=await createPhysics({W,at,gy,solids,parked:tr.parked,relief:city.bumps,rub:(x,z)=>{const s=at(x,z),n=s===1?'road':s===2?'paving':s===3?'ditch':'grass';return(n==='grass'?1.4:n==='ditch'?1.6:1)*(ctx.weather?.grip?.(n)??1)}})}
 // the joints of the rider as drawn, in the flat world: where a thrown body starts from
 let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}flat_.bones=h.turns?.(flat_.bones);return flat_}
 const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,rise:{gather:(d,free,first)=>ctx.hero?.gather?.(d,free,first)??false,go:d=>ctx.hero?.rise?.(d)},relief:city.bumps});
-const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
+let riding_;
+// the engine under the wheels, src/jolt: comes behind the start screen; not on a phone
+if(startGfx!=='phone'){const {startRiding}=await import('./jolt/index.js');riding_=startRiding({player,W,city})}else riding_={ready:false,update(){}};
 const camera=createCamera({cam,view:solids.view,itemsIn:solids.itemsIn,cars:solids.cars,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
  *  H or the left mouse button = bell, G or the right one = look behind, M = map, Esc = menu. input.press('KeyF') / input.release(code) act as a key. */
 const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,
  press:code=>press(code,true),release:code=>press(code,false),look:(dx,dy)=>camera.look(dx,dy)};
 const ctx={THREE,W,at,gy,hit,still,scene,world:flat,centre:world,city,atlas,source,startAt:q.has('shot')?null:from,cam,keys,q,bus,tr,player,physics,solids,hero:null,app:null,ui:null,audio:null,T:0,input,camera};
-physics.focus(from.x,from.z);
+physics?.focus(from.x,from.z);
 const app=ctx.app=createApp(ctx);app.state.set.gfx=startGfx;bench=BENCH?.createBench({ctx,r,busy:()=>moving_>0,census:()=>census(),pause:v=>{G_.pause=v}});
 ctx.weather=createWeather(ctx,{hour:q.has('hour')?+q.get('hour'):null});if(tr.people)tr.people.weather=ctx.weather.state;if(q.has('weather'))ctx.weather.set(q.get('weather'),Infinity,{snap:true,hold:true});
 player.place(from.x,from.z,from.a);camera.reset();
@@ -106,7 +109,7 @@ function setModel(kind,up,pack=null){if(kind===kindShown&&up===upRef)return;upRe
 setModel('bike',{});ctx.hero.set?.({outfit:'jersey',helmet:'bike'});man.add(ctx.hero.group);
 // he goes on where he stopped; a new game begins on a random street
 // a jump into a part of the city that is not loaded: dark for a moment, the game stands still until the ground is there
-let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z);physics.focus(to.x,to.z);player.place(to.x,to.z,to.a);camera.reset();grade.fresh=true};
+let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z);physics?.focus(to.x,to.z);player.place(to.x,to.z,to.a);camera.reset();grade.fresh=true};
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
@@ -125,7 +128,7 @@ scene.userData.warmModels=(camera,...meshes)=>{
 ctx.garage=createGarage({ctx,r,scene,cam,target:sceneTarget,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
-physics.poses=safe('hero.fallPoses',()=>ctx.hero.fallPoses?.())||null;
+physics&&(physics.poses=safe('hero.fallPoses',()=>ctx.hero.fallPoses?.())||null);
 const hero=ctx.hero,anim=(n,o)=>safe('hero.play',()=>hero.play(n,o));
 let told=false;bus.on('thrown',()=>{safe('hero.stop',()=>hero.stop());anim('fall');if(!told){told=true;bus.emit('toast',{text:'R: сразу на велосипед, F: дойти до него'})}});bus.on('drive:getup',()=>anim('getup'));// a blow he takes in the saddle: the trunk goes on the way he was riding, a mirror turns the shoulder it catches
 bus.on('hitCar',e=>{const p=player;if(p.base!=='ride'||!hero.impulse)return;const c=e.car,rx=Math.cos(p.a),rz=-Math.sin(p.a),side=c?Math.sign((c.x-p.x)*rx+(c.z-p.z)*rz)||1:0,k=Math.min(1.3,(e.speed||0)/9);safe('hero.impulse',()=>e.mirror?hero.impulse(Math.sin(p.a)-rx*side*.5,Math.cos(p.a)-rz*side*.5,.35+k*.5,side):hero.impulse(-Math.sin(p.a),-Math.cos(p.a),.3+k*.7))});bus.on('up',()=>safe('hero.stop',()=>hero.stop('fall')));
@@ -222,16 +225,14 @@ function lookAt_(){
  const t=look.o;if(!t)return null;lookP[0]=t.x;lookP[1]=ragFloor(t.x,t.z)+look.h;lookP[2]=t.z;return lookP}
 // seconds until he meets what is straight ahead, or null (a ray from just past the front wheel)
 const from_=[0,0,0],dir_=[0,0,0];
-function impact(p){
- if(p.base!=='ride'||p.v<2.5)return null;const fx=-Math.sin(p.a),fz=-Math.cos(p.a),s=SPEC[p.kind].wb+.45;
+function impact(p){if(!physics||p.base!=='ride'||p.v<2.5)return null;const fx=-Math.sin(p.a),fz=-Math.cos(p.a),s=SPEC[p.kind].wb+.45;
  from_[0]=p.x+fx*s;from_[1]=p.y+.75;from_[2]=p.z+fz*s;dir_[0]=fx;dir_[2]=fz;
  const h=physics.ray(from_,dir_,p.v*1.2);return h&&h.kind!=='ragdoll'?h.toi/p.v:null}
 
 // ---- what pushes the loose things: cars near him, the bike, his legs
 const boxes=[[],[],[],[]],used=[0,0,0,0];let bikeK=null,legs=null;
 const yq={x:0,y:0,z:0,w:1},yaw=a=>{yq.y=Math.sin(a/2);yq.w=Math.cos(a/2);return yq};
-function movers(){
- const p=player;used.fill(0);
+function movers(){if(!physics)return;const p=player;used.fill(0);
  for(const c of tr.moving){if(c.live===false||Math.abs(c.x-p.x)>30||Math.abs(c.z-p.z)>30)continue;const t=c.ty,l=boxes[t]??=[],k=used[t]=(used[t]||0)+1;
   const b=l[k-1]??=physics.kinematic({shape:'car',size:t});b.move(c.x,0,c.z,yaw(Math.atan2(-c.ux,-c.uz)))}
  for(let t=0;t<boxes.length;t++){const l=boxes[t];if(l)for(let i=used[t]||0;i<l.length;i++)l[i].move(0,-50-t*3,i*8)}
@@ -252,7 +253,7 @@ function step(dt){controls();bench?.ride(dt);dt*=player.timeScale;T+=dt;ctx.T=T;
  const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;me.skid=ride&&!player.air?player.skid||0:0;
  tr.update(dt,me);pg.update(dt,me);mem.update(T);
  // the physics takes one step a frame, in the same (possibly slowed) time as everything else
- physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt));
+ physics?.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics?.step(dt));
  show(dt);safe('fx',()=>fx.update(dt));camera.update(dt);if(dt>0)safe('weather.fx',()=>wxFx.update(dt))}
 const fx=createFx({r,scene,cam,player,bus,floor:ragFloor,spec:SPEC}),wxFx=createWeatherFx(ctx,ctx.weather,{lamps:(x0,z0,x1,z1,put)=>{for(const l of W.lamps)if(l[0]>x0&&l[0]<x1&&l[1]>z0&&l[1]<z1)put(l[0],l[1],l[2]||0,!!l[3]);
  for(const t of city.near((x0+x1)/2,(z0+z1)/2,300))for(const l of t.lamps){const x=l[0]+t.X,z=l[1]+t.Z;if(x>x0&&x<x1&&z>z0&&z<z1)put(x,z,-l[2],!!l[3])}lampsIn(x0,z0,x1,z1,put)}});ctx.weather.fx=wxFx;ctx.weather.onSeason=k=>{leaves.mesh.count=stuff.share(.06+.94*k)};
