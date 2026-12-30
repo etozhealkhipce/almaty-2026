@@ -341,3 +341,107 @@ export function stoneRail(q,l,{stone=C('#4c4a47'),foot=.55,h=1.9}={}){
  q.B(S.trim,0,0,foot+.03,l,.08,.5,stone.map(v=>v*1.25));for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2,.07,h-foot+.1,.07,black,false);
  for(const y of[foot+.16,h-.12])q.rod(S.met,[-l/2,0,y],[l/2,0,y],.02,black);for(let u=-l/2+.14;u<l/2;u+=.15)q.rod(S.met,[u,0,foot+.06],[u,0,h],.011,black);
 }
+
+/** Yellow school approach board, children above a 40 limit. Turn the street frame for opposing traffic. */
+export function school40(q,{h=2.7,w=1.05}={}){
+ if(!q)return;
+ const m=q.S.met,red=C('#ba3024'),paper=C('#e4dfce'),ink=C('#272627');
+ q.rod(m,[0,0,-.2],[0,0,h],.044,STEEL);q.post(0,0,.1);
+ q.B(m,-.06,0,h,.07,1.9*w,w,C('#e7a623'));
+ const face=(d,...P)=>q.Q(m,P.map(([x,y])=>[-.1-d*.006,x*w,h+y*w]),[-1,0],d===1?red:d===2?paper:ink);
+ for(const d of [1,2]){
+  const r=d===1?.4:.31;
+  face(d,[-r,.38-r*.57],[r,.38-r*.57],[0,.38+r],[0,.38+r]);
+  const pt=i=>[r*.86*Math.cos(i*Math.PI/8),-.4+r*.86*Math.sin(i*Math.PI/8)];
+  for(let i=0;i<16;i+=2)face(d,[0,-.4],pt(i),pt(i+1),pt(i+2));
+ }
+ const stroke=(x,y,u,v)=>{const a=.019/Math.hypot(u-x,v-y),b=(v-y)*a,c=(x-u)*a;face(3,[x+b,y+c],[u+b,v+c],[u-b,v-c],[x-b,y-c])};
+ for(const x of [-.085,.065]){
+  stroke(x,.48,x,.45);stroke(x,.42,x+.035,.33);stroke(x-.06,.35,x+.08,.39);
+  stroke(x+.035,.33,x-.04,.25);stroke(x+.035,.33,x+.1,.25);
+ }
+ for(const P of [[[-.09,-.28],[-.19,-.43],[-.04,-.43]],[[-.08,-.28],[-.08,-.53]],[[.05,-.3],[.17,-.3],[.17,-.51],[.05,-.51],[.05,-.3]]])for(let i=1;i<P.length;i++)stroke(...P[i-1],...P[i]);
+}
+
+/** Filling station, as on Zhandosov: a level canopy, two pump islands and four supports. */
+export function fillingStation(q,{length=22,width=9,color=C('#2968a3')}={}){
+ if(!q)return;const m=q.S.met,light=[.56,.57,.55],steel=[.25,.25,.24];
+ q.B(m,0,0,5.08,length,.36,width,light);q.B(m,0,0,5.53,length+.08,.62,width+.08,color);
+ for(const u of[-length*.31,length*.31]){
+  for(const v of[-width*.3,width*.3]){q.B(m,u,v,2.25,.48,5.4,.48,light,false);q.post(u,v,.32)}
+  q.B(m,u,0,-.05,2.6,.68,1.2,steel,false);q.B(m,u,0,1.04,1.2,1.55,.55,light);q.B(m,u,0,1.42,1.26,.5,.61,color);
+  for(const d of[-.83,0,.83])q.post(u+d,0,.59);
+ }
+}
+
+/** Twin pitched sheets over a shop, with a folded edge and a shaded underside. */
+export function gableAwning(kit,W,u,width,h,depth,rise,color){
+ const {quad}=tools(kit),half=width/2,l=Math.hypot(half,rise),shade=color.map(v=>v*.48);
+ for(const g of[-1,1]){
+  const p=(t,o,y=0)=>W.at(u+g*half*t,h+rise*(1-t)+y,o),n=[g*W.nz*rise/l,half/l,-g*W.nx*rise/l];
+  const face=(a,b,c,d,k,col)=>quad(kit.S.met,p(...a),p(...b),p(...c),p(...d),k,col);
+  for(const y of[0,-.17])face([0,-.06,y],[1,-.06,y],[1,depth,y],[0,depth,y],y?n.map(v=>-v):n,y?shade:color);
+  face([0,depth],[1,depth],[1,depth,-.17],[0,depth,-.17],[W.nx,0,W.nz],color);
+  face([1,depth],[1,-.06],[1,-.06,-.17],[1,depth,-.17],[g*W.nz,0,-g*W.nx],shade);
+ }
+}
+
+// ---- parts met first on Tole bi between Momyshuly and Yassaui
+/** the canopy of a fuel station: l along u, w along v, h = height of its lower side; a pale edge with a coloured line, lamps below, posts [u,v] and pumps [u,…] on an island in the middle. Returns q */
+export function fuelCanopy(q,{l=13,w=9,h=4.6,deep=1,edge=[.62,.62,.58],line=C('#4f9a2e'),posts=[],pumps=[]}={}){
+ if(!q)return null;const S=q.S,grey=[.2,.2,.195],kerb=[.33,.32,.3];q.B(S.met,0,0,h+deep/2,l,deep,w,edge,true);q.B(S.met,0,0,h+deep*.42,l+.06,.16,w+.06,line,true);q.B(S.met,0,0,h+deep+.03,l-.3,.06,w-.3,edge.map(v=>v*.6));
+ for(let i=0;i<3;i++)for(const v of[-w/4,w/4])q.B(S.met,(i-1)*l*.3,v,h-.03,.9,.06,.5,[.72,.72,.68],true);
+ for(const[u,v]of posts){q.B(S.met,u,v,h/2-.1,.34,h+.2,.34,grey,false);q.post(u,v,.28)}
+ if(pumps.length){const a=Math.min(...pumps)-1.4,b=Math.max(...pumps)+1.4;q.B(S.trim,(a+b)/2,0,.05,b-a,.3,1.2,kerb)}
+ for(const u of pumps){q.B(S.met,u,0,1.05,.9,1.75,.5,edge);q.B(S.met,u,0,1.5,.7,.4,.54,[.04,.05,.06]);q.B(S.met,u,0,.42,.92,.3,.52,line);for(const e of[-1,1])q.rod(S.met,[u+.5,e*.14,1.7],[u+.54,e*.2,.4],.025,[.03,.03,.03])}
+ return q;
+}
+/** a lying tank for gas, l long, r its radius, on two stands */
+export function gasTank(q,l=5,r=.95,color=[.66,.66,.62]){
+ if(!q)return;const S=q.S,n=14,y=r+.45,p=(k,u,g=r)=>{const a=k*Math.PI*2/n;return[u,Math.cos(a)*g,y+Math.sin(a)*g]},e=l/2;
+ for(let k=0;k<n;k++){const a=(k+.5)*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a);q.Q(S.met,[p(k,-e),p(k+1,-e),p(k+1,e),p(k,e)],[0,c,s],color);
+  for(const g of[-1,1]){q.Q(S.met,[p(k,g*e),p(k+1,g*e),p(k+1,g*(e+.3),r*.62),p(k,g*(e+.3),r*.62)],[g*.7,c*.7,s*.7],color);q.Q(S.met,[p(k,g*(e+.3),r*.62),p(k+1,g*(e+.3),r*.62),p(k+1,g*(e+.36),0),p(k,g*(e+.36),0)],[g,0,0],color)}}
+ for(const u of[-l*.32,l*.32])q.B(S.trim,u,0,.35,.4,1,r*1.5,[.3,.3,.29],false);q.B(S.met,0,0,y+r+.08,.6,.3,.5,[.3,.31,.32]);
+}
+/** a beam with cameras over the lanes between the posts a and b, points of the city. side = 1: it looks to the left of the way from a to b. cams, bus, light = places along it, 0…1: cameras, the blue sign of the bus lane, the lights */
+export function cameraPortal(kit,a,b,{side=1,h=6.6,cams=[],bus,light,posts=[STEEL,STEEL],beam=STEEL}={}){
+ const {S,X,Z,here,y,box,rod}=kit,{post}=tools(kit),l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l,nx=-tz*side,nz=tx*side,K=[.02,.022,.024];
+ [a,b].forEach((p,i)=>{if(!here(...p))return;const x=p[0]-X,z=p[1]-Z,Y=y(...p);rod(S.met,[x,Y-.2,z],[x,Y+h+.7,z],.16,posts[i]);box(S.met,x+nx*.24,Y+1.7,z+nz*.24,tx,tz,.5,.8,.3,[.4,.41,.4],true);post(x,z,.24)});
+ if(!here(...a))return;
+ const Y=Math.max(y(...a),y(...b))+h,p=(t,v,o)=>[a[0]-X+tx*l*t+nx*o,Y+v,a[1]-Z+tz*l*t+nz*o],B=(t,v,o,w,hh,d,c)=>box(S.met,...p(t,v,o),tx,tz,w,hh,d,c,true);
+ rod(S.met,p(0,0,0),p(1,0,0),.09,beam);
+ for(const t of cams){rod(S.met,p(t,0,0),p(t,.3,.1),.03,K);B(t,.36,.24,.22,.2,.5,K)}
+ if(bus!==undefined){const f=(P,o)=>{const Q=P.map(([u,v])=>p(bus+u*side/l,v-.55,o));tools(kit).quad(S.met,...Q,[nx,0,nz],[.7,.7,.68])};B(bus,-.55,.1,.8,.8,.05,C('#1553a8'));f([[-.05,-.02],[.05,-.02],[.05,.16],[-.05,.16]],.14);f([[-.16,.14],[.16,.14],[0,.32],[0,.32]],.14);f([[-.22,-.28],[.22,-.28],[.22,-.1],[-.22,-.1]],.14)}
+ if(light!==undefined){B(light,-.5,.26,.36,1,.26,K);for(let k=0;k<3;k++)B(light,-.2-k*.3,.4,.2,.2,.05,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01])}
+}
+/** a blue sign at a gap of the median: 'back' = turn round (square), 'ahead' = straight on (round). Seen from u*g */
+export function turnSign(q,{kind='back',h=2.5,g=-1}={}){
+ if(!q)return;const S=q.S,white=[.72,.72,.7],blue=C('#1553a8'),e=g*.05,f=(P,c,o=0)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,h+b]),[g,0],c);
+ q.rod(S.met,[0,0,-.2],[0,0,h+.3],.035,STEEL);q.post(0,0,.09);
+ if(kind==='ahead')for(let k=0;k<12;k++){const t=k*Math.PI/6,v=t+Math.PI/6,P=[[0,0],[Math.cos(t)*.36,Math.sin(t)*.36],[Math.cos(v)*.36,Math.sin(v)*.36]];f([...P,P[2]],blue);q.Q(S.met,[...P,P[2]].map(([a,b])=>[g*.03,-a*g,h+b]),[-g,0],STEEL)}
+ else q.B(S.met,g*.025,0,h,.045,.72,.72,blue,true);
+ if(kind==='ahead'){f([[-.05,-.24],[.05,-.24],[.05,.08],[-.05,.08]],white,.01);f([[-.15,.06],[.15,.06],[0,.27],[0,.27]],white,.01);return}
+ f([[.09,-.25],[.18,-.25],[.18,.2],[.09,.2]],white,.01);f([[-.18,.13],[.18,.13],[.18,.22],[-.18,.22]],white,.01);f([[-.18,-.06],[-.09,-.06],[-.09,.2],[-.18,.2]],white,.01);f([[-.24,-.05],[-.03,-.05],[-.135,-.24],[-.135,-.24]],white,.01);
+}
+// ---- parts met first on Tole bi west of Yassaui
+/** the round sign that forbids stopping, red ring and cross on blue, with the yellow plate of the tow truck below. Seen from u*g */
+export function noStopSign(q,{h=2.7,g=-1,plate=true}={}){
+ if(!q)return;const S=q.S,red=C('#b3201f'),disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=e=>[g*o,-Math.cos(e*Math.PI/6)*r*g,h+Math.sin(e*Math.PI/6)*r],P=[[g*o,0,h],p(k),p(k+1),p(k+1)];q.Q(S.met,P,[g,0],c);if(o<.05)q.Q(S.met,P.map(([,v,y])=>[g*.03,v,y]),[-g,0],STEEL)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+.36],.035,STEEL);q.post(0,0,.09);disc(.35,red,.045);disc(.28,C('#1553a8'),.055);
+ for(const s of[-1,1]){const a=.2,t=.035;q.Q(S.met,[[g*.065,-a-t,h-s*(a-t)],[g*.065,-a+t,h-s*(a+t)],[g*.065,a+t,h+s*(a-t)],[g*.065,a-t,h+s*(a+t)]],[g,0],red)}
+ if(plate){q.B(S.met,g*.03,0,h-.55,.04,.3,.66,C('#e0a81c'),true);q.B(S.met,g*.055,.06,h-.57,.02,.08,.36,DARK,true);q.B(S.met,g*.055,-.16,h-.53,.02,.14,.12,DARK,true)}
+}
+/** a low frame of bent pipe, yellow with black bands, that keeps cars off a walk: l wide across the way u */
+export function barFrame(q,l=2.2,h=.95){
+ if(!q)return;const S=q.S,Y=C('#d9a51c'),K=[.025,.026,.028],n=Math.round(l/.35);
+ for(const s of[-1,1]){for(const[a,b,c]of[[-.2,.35,Y],[.35,.6,K],[.6,h,Y]])q.rod(S.met,[0,s*l/2,a],[0,s*l/2,b],.045,c);q.post(0,s*l/2,.1)}
+ for(let i=0;i<n;i++)q.rod(S.met,[0,-l/2+l*i/n,h],[0,-l/2+l*(i+1)/n,h],.045,i%2?K:Y);
+}
+/** low granite blocks along a kerb, A = [[along, across], …] from place(along, across); each a little different in size and tone, no two of one mould */
+export function kerbBlocks(place,A,{w=.58,h=.45,color=[.27,.205,.185],seed=0}={}){
+ for(let i=0;i<A.length;i++){const[a,c,s=1]=A[i],q=place(a,c);if(!q)continue;
+  const k=.86+.24*(.5+.5*Math.sin(a*1.37+seed)),size=w*s,hh=h*s;
+  q.B(q.S.trim,0,0,hh/2-.01,size*.98,hh+.02,size*.98,color.map(v=>Math.min(1,v*k)));
+  q.B(q.S.trim,0,0,hh+.02,size*.78,.07,size*.78,color.map(v=>Math.min(1,v*k*1.08)));
+ }
+}
