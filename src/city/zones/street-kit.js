@@ -660,3 +660,38 @@ export function underpassHall(q,{l=7,w=3.4,h=2.8,g=1,color=C('#cfc4a6'),seam=C('
  for(let k=0;k<5;k++)q.B(S.trim,u(-l/2+.4+k*.34),0,.05-k*.006,.3,.03,w-.24,C('#a5a49e').map(v=>v*(1-k*.17)),false);
  q.rod(S.met,[u(-l/2-.3),0,.95],[u(l/2-1),0,.35],.03,STEEL);q.rod(S.met,[u(-l/2-.3),0,-.1],[u(-l/2-.3),0,.95],.03,STEEL);q.post(u(-l/2-.3),0,.08);
 }
+// ---- parts met first on Tole bi between Kaldayakov and Kairbekov: before a school
+/** what is painted on a board that stands across the street at q and looks to u*g: f(points [to the right for the reader, up], colour, layer), text(words, middle, height of the middle, size, colour, layer) */
+function boardFace(q,g,front=.04){
+ const m=q.S.met,f=(P,c,o=0)=>{const K=P.length<4?[...P,P.at(-1)]:P;q.Q(m,K.map(([a,h])=>[g*(front+.012*o),-a*g,h]),[g,0],c)};
+ const text=(s,x,h,size,c,o=2)=>letters({q:1,quad:(_,...P)=>{if(P.every(p=>p[2]===P[0][2]&&p[2]>0))f(P.map(p=>[p[0],p[1]]),c,o)}},m,s,x,h-size/2,size,{align:.5,d:.02,w:size*.6});
+ /** a child that runs, s high, its feet at (x, h) */
+ const child=(x,h,s,c,o=2)=>{const p=(a,b)=>[x+a*s,h+b*s];f([p(-.02,.8),p(.18,.8),p(.18,1),p(-.02,1)],c,o);f([p(-.16,.4),p(.06,.36),p(.14,.76),p(-.06,.78)],c,o);f([p(.04,.66),p(.34,.5),p(.36,.58),p(.1,.76)],c,o);f([p(-.04,.62),p(-.3,.6),p(-.3,.68),p(-.04,.74)],c,o);f([p(-.06,.38),p(.06,.36),p(.3,.16),p(.22,.1)],c,o);f([p(-.16,.42),p(-.04,.38),p(-.26,0),p(-.36,.04)],c,o)};
+ return{f,text,child};
+}
+/** the tall yellow board before a school on two legs: children in a red triangle, 100 m, two languages; limit: a round 40 below instead of the distance. Seen from u*g */
+export function childrenBoard(q,{g=-1,limit=0,foot=2.15}={}){
+ if(!q)return;const S=q.S,Y=C('#e8ad12'),red=C('#b3201f'),w=1.15,h=1.95,t=foot+h/2,{f,text,child}=boardFace(q,g);
+ for(const s of[-1,1]){q.rod(S.met,[-g*.02,s*w*.36,-.2],[-g*.02,s*w*.36,t],.035,STEEL);q.post(0,s*w*.36,.08)}
+ q.B(S.met,0,0,t,.07,h,w,Y,true);q.B(S.met,-g*.03,0,t,.04,h-.04,w-.04,[.36,.37,.37],true);
+ text('БАЛАЛАР',0,foot+h-.16,.15,DARK);const b=foot+h-1.05;f([[-.42,b],[.42,b],[0,b+.74]],red,1);f([[-.3,b+.07],[.3,b+.07],[0,b+.6]],WHITE,2);child(-.09,b+.1,.27,DARK,3);child(.12,b+.1,.25,DARK,3);
+ if(limit){for(const[r,c,o]of[[.3,red,1],[.23,WHITE,2]])for(let k=0;k<10;k++){const p=a=>[Math.cos(a*Math.PI/5)*r,foot+.46+Math.sin(a*Math.PI/5)*r];f([[0,foot+.46],p(k),p(k+1)],c,o)}text(String(limit),0,foot+.46,.22,DARK,3)}
+ else{f([[-.32,foot+.46],[.32,foot+.46],[.32,foot+.74],[-.32,foot+.74]],WHITE,1);text('100 М',0,foot+.6,.15,DARK)}
+ if(!limit)text('ДЕТИ',0,foot+.24,.18,DARK);
+}
+/** the pale light box that hangs over the lanes before a school: q = its middle on the ground, h = its lower side, w = its width across the street; the beam is a cameraPortal. The same on both faces */
+export function childrenBanner(q,{h=5.55,w=3.7}={}){
+ if(!q)return;const S=q.S;q.B(S.met,0,0,h+.5,.2,1,w,[.42,.43,.43],true);for(const s of[-1,1])q.rod(S.met,[0,s*w*.32,h+.95],[0,s*w*.32,h+1.35],.03,STEEL);
+ for(const g of[-1,1]){const{f,text,child}=boardFace(q,g,.105),e=w/2-.08;f([[-e,h+.07],[e,h+.07],[e,h+.93],[-e,h+.93]],WHITE);for(const x of[-.85,0,.85])child(x,h+.27,.48,C('#c02420'));text('БАЛАЛАР',0,h+.83,.11,DARK);text('ДЕТИ',0,h+.17,.11,DARK);for(const x of[-1.5,1.5])text('!',x,h+.5,.42,C('#c02420'))}
+}
+/** a fence of profiled sheets along b from a0 to a1, h high: no two sheets of one tone, some a hand lower. place = streetObjects(…); ribs: lying ribs on the side of the street (side = 1 when the street lies on the side of +v) */
+export function tinFence(place,a0,a1,b,{h=2.1,color=C('#a9aba8'),side=1,sheet=2.4,seed=0}={}){
+ const n=Math.max(1,Math.round((a1-a0)/sheet)),l=(a1-a0)/n;
+ for(let i=0;i<n;i++){const q=place(a0+(i+.5)*l,b);if(!q)continue;const r=k=>{const s=Math.sin((i+seed*17)*12.99+k*78.2)*43758.5;return s-Math.floor(s)},c=color.map(v=>v*(.8+.32*r(1))),t=h-(r(2)<.25?.18:0);
+  q.B(q.S.trim,0,0,t/2-.1,l+.01,t+.2,.05,c,false);for(let k=0;k<4;k++)q.B(q.S.trim,0,side*.035,.3+k*(t-.45)/3,l,.13,.04,c.map(v=>v*1.16),true);q.B(q.S.met,-l/2,-side*.06,t/2,.07,t+.1,.07,c.map(v=>v*.5),false)}
+}
+/** a lit poster in a dark frame on one leg, two faces along the street: 1.3 by 1.9 m */
+export function lightPoster(q,{color=C('#7c4aa0'),pale=C('#d8d3c6'),word='КОНЦЕРТ'}={}){
+ if(!q)return;const S=q.S,K=[.035,.037,.04];q.B(S.met,0,0,.4,.14,1,.4,K,false);q.B(S.met,0,0,1.8,.2,2.1,1.4,K,true);q.post(0,0,.3);
+ for(const g of[-1,1]){const{f,text}=boardFace(q,g,.105);f([[-.6,.87],[.6,.87],[.6,2.73],[-.6,2.73]],pale);f([[-.46,1.2],[.46,1.2],[.46,2.2],[-.46,2.2]],color,1);f([[-.2,1.2],[.24,1.2],[.12,1.95],[-.06,1.95]],color.map(v=>v*.35),2);text(word,0,2.46,.15,DARK);text('2026',0,1.03,.12,DARK)}
+}
