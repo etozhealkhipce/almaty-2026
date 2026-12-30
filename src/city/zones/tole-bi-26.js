@@ -143,7 +143,7 @@ export function draw(kit){
   for(const u of[20.7,52.1]){W.B(M.met,u,3.25,1.5,8.2,.42,3,[.075,.07,.066]);for(const e of[-3.6,3.6]){W.B(M.trim,u+e,1.35,2.5,.42,3.6,.42,C('#7d7368'));const p=W.at(u+e,0,2.5);solidPost(p[0],p[2],.3)}}
   for(let i=1;i<5;i++)W.B(M.trim,W.L/2,.6+i*3.26,.03,W.L,.1,.07,C('#6d6359'));W.B(M.trim,W.L/2,17.1,.3,W.L+.6,.24,.7,C('#4a413b'));
   W.B(M.trim,32,19.4,-7,8.6,2.6,4.6,C('#5a4e46'));for(const u of[29.4,30.2,34.6])rod(M.met,W.at(u,20.6,-6.4),W.at(u,24.6,-6.4),.05,STEEL)}
-  const g=wall('w');if(g)g.B(M.trim,3.2,5.2,.06,6.2,10.4,.12,C('#d8c13e'))}
+  const g=wall('w');if(g)g.B(M.trim,3.2,5.2,.06,6.2,10.4,.12,C('#b9a456'))}
  // ---- the white wall of slabs with a row of round holes, red and grey doors of the garages
  {for(let k=0;k<5;k++){const q=place(359.4+k*2.7,33.55);if(q){q.B(M.trim,0,-.1,1.05,2.5,1.96,.1,[.6,.6,.57],false);for(let j=-2;j<3;j++){const f=(i,r)=>[j*.46+Math.cos(i*Math.PI/4)*r,-.17,1.78+Math.sin(i*Math.PI/4)*r];for(let i=0;i<8;i+=2)q.Q(M.trim,[[j*.46,-.17,1.78],f(i,.15),f(i+1,.15),f(i+2,.15)],[0,-1],[.13,.13,.125])}}}
   const q=place(347,35.2);if(q){q.B(M.met,0,-.1,1.25,3.6,2.6,.12,[.17,.04,.033],false);q.B(M.met,0,-.18,1.25,.06,2.6,.05,WINE,false)}for(const a of[351.6,355.6]){const p=place(a,35.2);if(p){p.B(M.met,0,-.1,1.25,3,2.5,.12,IRON.map(v=>v*2.6),false);p.B(M.met,0,-.18,1.25,.06,2.5,.05,IRON,false)}}}
