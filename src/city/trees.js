@@ -53,6 +53,7 @@ export async function createCityTrees({renderer,base='./tex/'}){
    for(let i=0;i<o.n;i++){const k=i*16,ex=m[k+12]-eye.x,ez=m[k+14]-eye.z,dd=ex*ex+ez*ez;if(dd>R*R)continue;const d=Math.sqrt(dd),p=protos[o.p[i]];if(d>p.last)continue;const ring=d<nearCast?0:d<shadowFar?1:2;
     const h=o.h[i],slack=.4+d*.03,x=m[k+12],y=m[k+13],z=m[k+14];let r=ring;sph.center.set(x,y+h*.55,z);sph.radius=h*.62+slack;let seen=d<12||fr.intersectsSphere(sph);
     if(!seen){if(r===2)continue;sph.center.set(x+sx*h*.62,y,z+sz*h*.62);sph.radius=h*.72+(ring?3+d*.045:slack);/* the far shadows are kept for a while */if(!fr.intersectsSphere(sph))continue}else if(V&&V.behind(x,z,h*.5+.5,y+h*1.08+.3)){if(r===2)continue;seen=false}if(seen)drawn++;
+    // ring 2 starts at 205 m: big trees have models only up to B0[5]=124 m and small ones stop at 175 m, so the bands below would give the picture here anyway
     if(r===2){seenBy[2].push(far,o,i);continue}
     // the near cascade is asked only up to its end: deeper in the picture nothing looks at it
     if(!r&&Math.min((x-eye.x)*fx+(y+h*.5-eye.y)*fy+(z-eye.z)*fz,(x+sx*h-eye.x)*fx+(y-eye.y)*fy+(z+sz*h-eye.z)*fz)-h*.72-slack>CASCADES[0][1]+2)r=1;
