@@ -21,8 +21,9 @@ import kalkaman from './kalkaman.js';
 import shymbulak from './shymbulak.js';
 import gorge from './gorge.js';
 import aksai from './aksai.js';
+import altyalash from './altyalash.js';
 import yassaui from './yassaui.js';
-export const ZONES=[centre,opera,republic,koktobe,station,almaly,circus,timiryazev,alfarabi,nomad,elif_,sayran,mikro,president,barakholka,airport,medeu,shymbulak,gorge,aksai,yassaui,kalkaman];
+export const ZONES=[centre,opera,republic,koktobe,station,almaly,circus,timiryazev,alfarabi,nomad,elif_,sayran,mikro,president,barakholka,airport,medeu,shymbulak,gorge,aksai,altyalash,yassaui,kalkaman];
 const AREAS=ZONES.flatMap(z=>z.areas||[]),TILE=512,EDGE=100;// data may reach so far out of the box of its zone, metres
 /** inside an area whose streets are finished in detail; m = metres round it */
 export const inQuarter=(x,z,m=0)=>AREAS.some(q=>(x-q[0])**2+(z-q[1])**2<(q[2]+m)**2);

@@ -415,3 +415,11 @@ export function barFrame(q,l=2.2,h=.95){
  for(const s of[-1,1]){for(const[a,b,c]of[[-.2,.35,Y],[.35,.6,K],[.6,h,Y]])q.rod(S.met,[0,s*l/2,a],[0,s*l/2,b],.045,c);q.post(0,s*l/2,.1)}
  for(let i=0;i<n;i++)q.rod(S.met,[0,-l/2+l*i/n,h],[0,-l/2+l*(i+1)/n,h],.045,i%2?K:Y);
 }
+/** low granite blocks along a kerb, A = [[along, across], …] from place(along, across); each a little different in size and tone, no two of one mould */
+export function kerbBlocks(place,A,{w=.58,h=.45,color=[.27,.205,.185],seed=0}={}){
+ for(let i=0;i<A.length;i++){const[a,c,s=1]=A[i],q=place(a,c);if(!q)continue;
+  const k=.86+.24*(.5+.5*Math.sin(a*1.37+seed)),size=w*s,hh=h*s;
+  q.B(q.S.trim,0,0,hh/2-.01,size*.98,hh+.02,size*.98,color.map(v=>Math.min(1,v*k)));
+  q.B(q.S.trim,0,0,hh+.02,size*.78,.07,size*.78,color.map(v=>Math.min(1,v*k*1.08)));
+ }
+}
