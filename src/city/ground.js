@@ -148,10 +148,15 @@ export function buildGround(T,hg,X,Z,ras=null){
      const low=s.kind<2&&u[1]-gu<.25&&v[1]-gv<.25;
      const draw=(u,v,gu,gv,cu,cv)=>{
      // a wall o metres outside the edge, seen from outside or from the road; `side` keeps the winding right on both edges
-     const wall=(o,y0u,y0v,y1u,y1v,out)=>{const U=[u[0]+nx*o,0,u[2]+nz*o],V=[v[0]+nx*o,0,v[2]+nz*o],e=out?1:-1,N=[nx*e,0,nz*e],a0=[U[0],y0u,U[2]],b0=[V[0],y0v,V[2]],b1=[V[0],y1v,V[2]],a1=[U[0],y1u,U[2]];g*e>0?quad(conc,a0,b0,b1,a1,N):quad(conc,b0,a0,a1,b1,N)};
-     const top=(yu,yv,ou=yu,ov=yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*.3,ov,v[2]+nz*.3],[u[0]+nx*.3,ou,u[2]+nz*.3]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
+     // Narrow the cap all the way to the road edge, keeping the retaining face underneath.
+     const wu=join?.3*(1-cu):.3,wv=join?.3*(1-cv):.3;
+     const wall=(o,y0u,y0v,y1u,y1v,out)=>{const U=[u[0]+nx*(o?wu:0),0,u[2]+nz*(o?wu:0)],V=[v[0]+nx*(o?wv:0),0,v[2]+nz*(o?wv:0)],e=out?1:-1,N=[nx*e,0,nz*e],a0=[U[0],y0u,U[2]],b0=[V[0],y0v,V[2]],b1=[V[0],y1v,V[2]],a1=[U[0],y1u,U[2]];g*e>0?quad(conc,a0,b0,b1,a1,N):quad(conc,b0,a0,a1,b1,N)};
+     const top=(yu,yv,ou=yu,ov=yv)=>{const e=[[u[0],yu,u[2]],[v[0],yv,v[2]],[v[0]+nx*wv,ov,v[2]+nz*wv],[u[0]+nx*wu,ou,u[2]+nz*wu]];g>0?quad(conc,e[3],e[2],e[1],e[0],[0,1,0]):quad(conc,...e,[0,1,0])};
      if(s.kind>=2){const tu=s.kind===3?u[1]+5:Math.max(u[1],gu+.9),tv=s.kind===3?v[1]+5:Math.max(v[1],gv+.9);wall(0,u[1]-.1,v[1]-.1,tu,tv,false);if(s.kind===2){wall(.3,Math.min(gu,tu)-.3,Math.min(gv,tv)-.3,tu,tv,true);top(tu,tv)}}
-     else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=hu+(gu+.02-u[1])*cu,ov=hv+(gv+.02-v[1])*cv;
+     else if(join&&cu===1&&cv===1){
+      // Retain the fill directly under the road edge, without a concrete lip across the opening.
+      wall(0,Math.min(gu-.4,u[1]-.1),Math.min(gv-.4,v[1]-.1),u[1],v[1],true);
+     }else{const ph=low?.17:.85,hu=u[1]+ph*(1-cu),hv=v[1]+ph*(1-cv),ou=join?hu:hu+(gu+.02-u[1])*cu,ov=join?hv:hv+(gv+.02-v[1])*cv;
       if(cu<1||cv<1)wall(0,u[1],v[1],hu,hv,false);
       wall(.3,s.kind===1?u[1]-1.1:Math.min(gu-.4,u[1]-.1),s.kind===1?v[1]-1.1:Math.min(gv-.4,v[1]-.1),ou,ov,true);top(hu,hv,ou,ov)}};
      const join=!low&&s.kind===0&&T.joins&&beside(T.cuts,u[0],u[2],v[0],v[2])?.some(q=>q.join);

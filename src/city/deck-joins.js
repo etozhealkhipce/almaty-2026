@@ -37,7 +37,9 @@ export function drawJoins(Q,y,emit) {
   for (const q of Q || []) if (q.join && q.x>=0 && q.z>=0 && q.x<512 && q.z<512) {
     const at=(s,t)=>{
       const x=q.x+q.u*s-q.v*t,z=q.z+q.v*s+q.u*t;
-      return [x,y(x,z)+joinHeight(q.join,s,t),z];
+      // Tuck the unpainted rim into the terrain instead of leaving a coplanar seam.
+      const h=joinHeight(q.join,s,t);
+      return [x,y(x,z)+(h || -.035),z];
     };
     for (let i=1;i<q.join.length;i++) {
       const a=q.join[i-1][0],b=q.join[i][0],n=Math.ceil(b-a);
