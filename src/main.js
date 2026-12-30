@@ -71,7 +71,7 @@ let joints_=null;const flat_=Object.fromEntries(JOINTS.map(n=>[n,[0,0,0]]));
 function riderPose(){const h=ctx.hero;if(!h?.joints)return null;joints_=h.joints(joints_||undefined);for(const n of JOINTS){const v=joints_[n],o=flat_[n];if(!v)return null;o[0]=v.x;o[1]=v.y-gy(v.x,v.z);o[2]=v.z}flat_.bones=h.turns?.(flat_.bones);return flat_}
 const player=createPlayer({at,hit,info:solids.info,gy,ramps:solids.ramps,bounds:city.q.bounds,hold:city.hold,weather:s=>ctx.weather?.grip?.(s),bus,people:()=>tr.people.list,cars:()=>lists,bins:spots.bin,leaves:stuff.on,physics,pose:riderPose,rise:{gather:(d,free,first)=>ctx.hero?.gather?.(d,free,first)??false,go:d=>ctx.hero?.rise?.(d)},relief:city.bumps});
 const riding_=startRiding({player,W,city});// the engine under the wheels, src/jolt: comes behind the start screen
-const camera=createCamera({cam,view:solids.view,cars:solids.cars,canopy:solids.canopy,gy,player,bus});
+const camera=createCamera({cam,view:solids.view,itemsIn:solids.itemsIn,cars:solids.cars,canopy:solids.canopy,gy,player,bus});
 /** W A S D or the arrows, Shift = out of the saddle, Space: a tap = hop, held = back brake, Q held = on the back wheel, F = on and off, C = camera, V = first person,
  *  H or the left mouse button = bell, G or the right one = look behind, M = map, Esc = menu. input.press('KeyF') / input.release(code) act as a key. */
 const keys={},input={keys,hop:false,space:false,wheelie:false,skip:false,throttle:0,brake:0,steer:0,boost:false,run:false,mx:0,mz:0,
