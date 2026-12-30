@@ -26,11 +26,10 @@ export const fronts=[...SHOP73,...SHOP472].map(([a,b,k])=>[...at(a,b),k]);
 const box4=(a0,a1,b0,b1)=>R([[a0,b0],[a1,b0],[a1,b1],[a0,b1]]);
 /** straight edges instead of the wavy ones of the map before the house */
 inlay.push([0,R([[16.9,27.1],[121.8,27.1],[121.8,31.4],[16.9,30.9]])]);
-/** paving from the walk along the house to every door, from the pavement to the walk, and the strip with the cars before 472 */
-for(const[a,b]of SHOP73)inlay.push([2,box4(a-1.9,a+1.9,27.1,b-.05)]);
-for(const[a0,a1]of[[20.3,22.4],[75.2,77.3],[86.9,94.5],[96.4,99],[108.8,111]])inlay.push([2,box4(a0,a1,wn((a0+a1)/2)+WD-.2,23.6)]);
-/** the walk along the house comes last and whole: every ring laid over it would cut it in pieces, and a seam close to the lawn gets a kerb of its own */
-inlay.push([2,box4(13,121.8,23.6,27.1)]);
+/** the walk along the house with its arms to every door and to the pavement is one ring: laid piece by piece the rings cut each other, and a seam close to the lawn gets a kerb of its own */
+const ARMS=[[20.3,22.4],[75.2,77.3],[86.9,94.5],[96.4,99],[108.8,111]];
+inlay.push([2,R([[13,23.6],...ARMS.flatMap(([a0,a1])=>{const b=wn((a0+a1)/2)+WD-.2;return[[a0,23.6],[a0,b],[a1,b],[a1,23.6]]}),[121.8,23.6],[121.8,27.1],...SHOP73.slice().reverse().flatMap(([a,b])=>[[a+1.9,27.1],[a+1.9,b-.05],[a-1.9,b-.05],[a-1.9,27.1]]),[13,27.1]])]);
+/** the strip with the cars before 472 */
 inlay.push([2,box4(162.9,209,44,51.65)],[2,box4(213.9,230.9,44,51.7)]);
 /** the map leads a second drive across the court */
 export const pave=[R([[141,21.8],[146.6,21.8],[147,31],[152,34.4],[151,38],[141,33]])];
