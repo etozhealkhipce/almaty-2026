@@ -102,8 +102,18 @@ let moving_=0;const there=to=>{city.q.focus.y=to.y??null;source.update(to.x,to.z
 const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([a,b])=>city.q.ready(to.x+a,to.z+b))){there(to);moving_=0;return}
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
+// Background models need the same output colour space as the city pass.
+const sceneTarget=()=>lite&&!q.has('post')?null:comp.renderTarget1;
+scene.userData.warmModels=(camera,...meshes)=>{
+ const old=r.getRenderTarget();
+ try{
+  r.setRenderTarget(sceneTarget());
+  const jobs=meshes.map(m=>r.compileAsync(m,camera,scene));
+  return Promise.race([Promise.all(jobs),new Promise(f=>setTimeout(f,6000))]);
+ }finally{r.setRenderTarget(old)} // Restore before waiting, as in warmScene.
+};
 // which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
-ctx.garage=createGarage({ctx,r,scene,cam,target:()=>lite&&!q.has('post')?null:comp.renderTarget1,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
+ctx.garage=createGarage({ctx,r,scene,cam,target:sceneTarget,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);
 ctx.audio=(mAudio&&safe('audio',()=>mAudio.createAudio(ctx)))||{start(){},update(){}};
 physics.poses=safe('hero.fallPoses',()=>ctx.hero.fallPoses?.())||null;
@@ -115,7 +125,7 @@ const riseP=new THREE.Vector3(),riseQ=new THREE.Quaternion();
 bus.on('mount',e=>{if(e.quick){riseP.copy(rig.position);riseQ.copy(rig.quaternion)}else anim('mount',e)});bus.on('drive:pickup',()=>{riseP.copy(rig.position);riseQ.copy(rig.quaternion)});bus.on('drive:vault',()=>anim('vault'));
 bus.on('dismount',e=>anim('dismount',e));
 // the people hear the bell, and start when he touches them or shaves past
-bus.on('horn',()=>tr.people?.sim.ring());bus.on('hitPerson',e=>tr.people?.sim.startle(e.p,1));bus.on('nearMiss',e=>{if(e.p&&e.d<.8)tr.people?.sim.startle(e.p,.6)});
+bus.on('horn',()=>{tr.people?.sim.ring();tr.sim?.heed(player.x,player.z,-Math.sin(player.a),-Math.cos(player.a))});bus.on('hitPerson',e=>tr.people?.sim.startle(e.p,1));bus.on('nearMiss',e=>{if(e.p&&e.d<.8)tr.people?.sim.startle(e.p,.6)});
 const gone=new THREE.Matrix4().makeTranslation(0,-1e4,0),mm=new THREE.Matrix4();
 bus.on('hitProp',e=>{if(e.type==='bin'&&binLod&&e.i!==undefined)binLod.set(e.i,gone)});
 bus.on('drive:binBack',e=>{const b=spots.bin[e.i];if(b&&binLod)binLod.set(e.i,mm.makeRotationY(b[2]||0).setPosition(b[0],.13,b[1]))});

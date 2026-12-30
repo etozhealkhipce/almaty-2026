@@ -50,7 +50,7 @@ export function buildGround(T,hg,X,Z,ras=null){
     if(L){if(S===aryk){for(const q of L){const r=lid(q,P);if(r)facets(L,r,.148,(p,h)=>face(conc,p,h))}}
      else facets(L,P,dy,(p,h)=>face(S,p,h,c))}
    })}};
- for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,.13/* level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,p.tint||SOFT[k])}
+ for(const l of T.surfaces)for(const p of l.polys){const k=l.code;if(k===1)flat(road,p,0);else if(k===2)flat(pave,p,p.thin?.134:.13/* thin: over a slit of lawn, slits.js; level with the lawn, its material is pulled forward: from a centimetre up the sky shone through the seam */);else if(k===3)flat(aryk,p,-.42);else if(k===5)flat(water,p,-.75);else if(SOFT[k])flat(soft,p,k===6?.02:.13,p.tint||SOFT[k])}
  // Two lawns of the map meet in an edge that each of them divides in its own way: now and then a pixel falls between them and shows the sky. A strip lies under such a seam, six millimetres
  // lower and forty centimetres to each side, only where grass lies on both sides, so it looks out nowhere
  if(ras){const G2=(x,z)=>{if(x<0||z<0||x>=TILE||z>=TILE)return false;const c=ras[(z*2|0)*TILE*2+(x*2|0)];return c===0||c>9};
