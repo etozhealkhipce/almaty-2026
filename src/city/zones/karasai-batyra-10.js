@@ -3,7 +3,7 @@
 // the press of the city on 126 (June 2025: an extension pulled down; December 2023: a memorial plate), a clinic in 194. Roofs, kerbs, parked cars: Esri World Imagery of 2026; a roof there leans .22 m to the east and .36 m to the north of its foot for a metre of height.
 // a = metres west of the middle of Mukanov, c = metres north of the chord to the middle of Baizakov: at(a, c). The north kerb runs at 4.8 with a row of parked cars, the south one at -6.2. Format: README.md here.
 // No drive goes along the middle of the piece. On no picture: the street fronts of 126, 128, 151 and 153 between their ends (length and place of the loggias of 151 and 153 are read off the slanting view of the satellite, those of 126 and 128 are the ones of its yard), the ground floors there.
-// 233 Mukanov stands 13 m further north than the map has it: so say the satellite and the drive of 2023.
+// The north end of 233 Mukanov stands 13 m further north than the map has it: so say the satellite and the drive of 2023; its south half stands where the map has it.
 import {C,r2} from './republic-parts.js';
 import {five,bench,bin,streetLamp,fence,door,walls,sign,streetObjects,roadSign,signalPost,laneMast,laneLimit,roadPaint,panelJoints,loggiaStack,cladFront,balconyColumns,conditioner,bikeDock,pillarFence} from './street-kit.js';
 const L=Math.hypot(273,27),A=[-3067,1045],U=[-273/L,27/L],N=[-U[1],U[0]],NORTH=354,SOUTH=174;
@@ -20,6 +20,8 @@ const W151='#b7ae9f',R151='#b3bcbb',W194='#dcdbd6';
 export const houses=[
  [...at(68,24),GONE],[...at(250,24),GONE],[...at(45,-47),GONE],[...at(250,-70),GONE],
  [...at(35.8,92),slabs9('#aa9f97')],
+ // 233, three storeys on the map: the part over the way to the yard and the south half
+ [...at(44,-122.3),slabs9('#ada196',{lv:8,pass:true})],[...at(42,-150),slabs9('#b5aa9f')],
  [...at(248,64),five('panel',{h:H5,wall:'#a89f91',shape:0,roof:'#7b7f7b',sd:.76,plinth:'#6f6a62',blind:end})],
  // 153: brown-grey slabs, as its end on Zhumaliev shows; 126 pale slabs; 128 between the two
  [...at(200,20),flats({wall:'#9b9085',roof:'#98a39f',plinth:'#6a635b',sd:.78,entrances:[172,188,205,225].map(a=>at(a,27.6))})],
@@ -31,14 +33,16 @@ export const houses=[
 const p151=o=>({kind:3,k:0,sd:.8,lv:5,h:H5,wall:W151,shape:0,roof:R151,shops:0,balconies:false,plinth:C('#726c62'),one:'karasai-10 151',entrances:[],...o});
 const p194=o=>({kind:4,k:12,sd:.4,lv:6,h:H6,wall:W194,shape:0,roof:'#6f7673',shops:0,balconies:false,plinth:C('#5d6064'),one:'karasai-10 194',entrances:[],...o});
 const p200=o=>({kind:3,k:0,sd:.74,lv:5,h:H5,wall:'#94897d',shape:2,shops:0,balconies:false,plinth:C('#675f57'),...o});
-const R233=[[45.5,-27],[30.5,-28],[30.5,-33],[23.5,-33],[23.5,-59],[28.5,-59],[29.5,-87],[33.5,-87],[33.5,-106],[28.5,-107],[28.5,-134],[22.5,-134],[23.5,-159],[41.5,-159],[40.5,-112],[46,-111],[45.5,-82],[40.5,-82],[40.5,-55],[35,-55],[35,-40],[45.5,-40]];
+/** the north half of 233 climbs with Mukanov in three parts, each on a floor of its own */
+const P233=[[[45.5,-27],[30.5,-28],[30.5,-33],[23.5,-33],[23.5,-59],[40.5,-59],[40.5,-55],[35,-55],[35,-40],[45.5,-40]],[[40.5,-59],[28.5,-59],[29.5,-87],[33.5,-87],[33.5,-107],[45.9,-107],[45.5,-82],[40.5,-82]],[[46,-107],[33.5,-107],[33.5,-121.7],[46,-120.7]]];
+const E233=[[[35,-47]],[[40.5,-68],[45.8,-96]],[[46,-113.5]]];
 export const build=[
  {ring:box(88.4,126.9,16.6,32.2),...p151({entrances:[at(96,32.2),at(111.2,32.2)]})},{ring:box(48.2,84.6,16.6,32.2),...p151({entrances:[at(54.3,32.2),at(70.7,32.2)]})},
  {ring:box(84.6,88.4,16.6,32.2),...p151({lv:4,min:F5})},
  // the hipped roof of tin lies over all three
  {ring:box(48.1,127,16.5,32.3),...p151({k:15,sd:.2,lv:1,min:H5-.1,h:H5+.45,shape:1})},
  {ring:box(241.3,258.8,12.5,33.5),...p194({entrances:[at(258.8,23)]})},{ring:box(241.3,258.8,36.7,41),...p194()},{ring:box(241.3,258.8,33.5,36.7),...p194({lv:5,min:F6})},
- {ring:ring(...R233).flat(),...slabs9('#b3a79c'),entrances:[[35,-47],[40.5,-68],[45.8,-96],[40.8,-125],[41.2,-147]].map(p=>at(...p))},
+ ...P233.map((P,i)=>({ring:ring(...P).flat(),...slabs9(['#b3a79c','#ada196','#b5aa9f'][i]),entrances:E233[i].map(p=>at(...p))})),
  // the shop in the corner of 233
  {ring:box(22,30.4,-33.1,-27.6),kind:1,k:4,sd:.5,lv:1,h:4.3,wall:'#7a5a4b',shape:0,roof:'#a39c90',shops:0,balconies:false,entrances:[]},
  // 200 Baizakov: a dark roof over its north half, pale tin over the south one
@@ -51,7 +55,7 @@ export const fronts=[door(at(256.2,-36),1),door(at(256.2,-49),11)];
 export const wide=[ring([18.4,-4.6],[21.4,-6.2],[121.4,-6.2],[124.4,-4.6]),ring([161,-4.8],[164,-6.2],[236.4,-6.2],[236.4,-4.8]),
  // the drives through 151 and 194
  strip(84.7,88.3,15,33.6),strip(239.5,260.6,33.7,36.5)];
-const soil=(...P)=>[0,ring(...P),null,true],pave=(...P)=>[2,ring(...P),null,true];
+const soil=(...P)=>[0,ring(...P),null,true],pave=(...P)=>[2,ring(...P),null,true],lane=(...q)=>[2,strip(...q),null,true];
 /** the middle of the south walk, 2.3 m wide, comes nearer to the houses towards the west */
 const w=a=>a<138?-10.4-(a-14)*.0135:-12.1-(a-152)*.0205,walk=(a0,a1)=>pave([a0,w(a0)+1.15],[a1,w(a1)+1.15],[a1,w(a1)-1.15],[a0,w(a0)-1.15]);
 const verge=(a0,a1)=>soil([a0,-5],[a1,-5],[a1,w(a1)+1.15],[a0,w(a0)+1.15]),back=(a0,a1,c)=>soil([a0,w(a0)-1.15],[a1,w(a1)-1.15],[a1,c],[a0,c]);
@@ -63,8 +67,10 @@ export const inlay=[
  pave([227.8,8.7],[231.2,8.7],[231.2,12.5],[227.8,12.5]),pave([241,4.2],[259.4,4.2],[259.4,12.4],[241,12.4]),
  // south: grass with trees, the walk, the thicket before the houses
  verge(17.4,76.4),pave([76.4,-5],[86.6,-5],[86.6,w(86.6)+1.15],[76.4,w(76.4)+1.15]),verge(86.6,124.6),walk(16,134),back(16,134,-14.6),
+ // to the green door of the corner shop
+ lane(13.6,22,-29.8,-28),
  verge(157,236.4),walk(152.4,236.6),back(152.4,236.6,-15.6),verge(241.4,256),pave([241.4,w(241)+1.15],[262,w(256)+1.15],[262,-15.4],[241.4,-15.4]),pave([249,-9.6],[255.4,-9.6],[255.4,-13],[249,-13])];
-export const clear=[strip(16.6,131.5,4.9,16.4),strip(13.4,131.5,-25.4,-4.9),strip(152.6,268.6,4,12.4),strip(152.6,236.4,-26.4,-4.9),strip(241.6,263,-27.4,-5.2),strip(262,268.8,20,30),strip(21.5,29,-60,-27)];
+export const clear=[strip(16.6,131.5,4.9,16.4),strip(13.4,131.5,-25.4,-4.9),strip(152.6,268.6,4,12.4),strip(152.6,236.4,-26.4,-4.9),strip(241.6,263,-27.4,-5.2),strip(262,268.8,20,30),strip(21.5,29,-60,-27),strip(13.6,22,-31.6,-26.8)];
 export const moveStops=[[...at(80.3,-6.8),...at(80.6,-8)]];
 
 // ---------------------------------------------------------------- what stands on it
@@ -101,10 +107,10 @@ export const marks=[...[[27,-1.2,3.8,1.5,.34],[49,.8,5.6,1.2,.31],[66,-3.4,2.8,1
 // ---------------------------------------------------------------- the picture
 const on=(p,l,r)=>[...at(...p),...at(...l),...at(...r)];
 /** from left to right as seen from outside */
-const WALL={w151:on([110,24],[126.9,16.6],[88.4,16.6]),e151:on([66,24],[84.6,16.6],[48.2,16.6]),b151:on([86.5,24],[88.4,16.6],[84.6,16.6]),t1:on([110,24],[88.4,16.6],[88.4,32.2]),t2:on([66,24],[84.6,32.2],[84.6,16.6]),z151:on([110,24],[126.9,32.2],[126.9,16.6]),
+const WALL={w151:on([110,24],[126.9,16.6],[88.4,16.6]),e151:on([66,24],[84.6,16.6],[48.2,16.6]),/* the bridges share the floor of their neighbours */b151:on([110,24],[88.4,16.6],[84.6,16.6]),t1:on([110,24],[88.4,16.6],[88.4,32.2]),t2:on([66,24],[84.6,32.2],[84.6,16.6]),z151:on([110,24],[126.9,32.2],[126.9,16.6]),
  s153:on([200,20],[241.1,12.6],[159.5,12.7]),e153:on([200,20],[159.5,12.7],[159.5,27.6]),n126:on([90,-33],[51.6,-25.7],[129,-25.7]),s126:on([90,-33],[128.9,-40],[51.6,-39.9]),w126:on([90,-33],[129,-25.7],[128.9,-40]),e126:on([90,-33],[51.6,-39.9],[51.6,-25.7]),
  n128:on([195,-34],[159,-26.7],[231.7,-27.4]),e128:on([195,-34],[158.9,-40.9],[159,-26.7]),w200:on([250,-45],[256.2,-27.7],[256.2,-66]),n200:on([250,-45],[243.9,-27.7],[256.2,-27.7]),
- s194:on([250,24],[258.8,12.5],[241.3,12.5]),w194:on([250,24],[258.8,33.5],[258.8,12.5]),x194:on([250,39],[258.8,41],[258.8,36.7]),b194:on([250,35],[258.8,36.7],[258.8,33.5]),t3:on([250,24],[241.3,33.5],[258.8,33.5]),t4:on([250,39],[258.8,36.7],[241.3,36.7]),
+ s194:on([250,24],[258.8,12.5],[241.3,12.5]),w194:on([250,24],[258.8,33.5],[258.8,12.5]),x194:on([250,39],[258.8,41],[258.8,36.7]),b194:on([250,24],[258.8,36.7],[258.8,33.5]),t3:on([250,24],[241.3,33.5],[258.8,33.5]),t4:on([250,39],[258.8,36.7],[241.3,36.7]),
  s227:on([35,30],[47.8,20.9],[19.8,20.4]),e227:on([35,30],[19.8,20.4],[19.5,47.4]),
  n233:on([38,-35],[30.5,-28],[45.5,-27]),e233:on([28,-45],[23.5,-59],[23.5,-33]),shopE:on([26,-30],[22,-33.1],[22,-27.6]),shopN:on([26,-30],[22,-27.6],[30.4,-27.6])};
 const RAIL=C('#a59d8d'),PALE=C('#c3bcad'),BROWN=C('#6b4c3e'),CREAM=C('#d9d2c0'),BLUE=C('#1d4f94'),WHITE=[.62,.62,.59],PLAIN=C('#a39b8e'),NIGHT=[.05,.075,.13];
@@ -136,7 +142,7 @@ export function draw(kit){
  // ---- nine storeys of pink-grey stone on Mukanov: wide loggias; a brown foot, the corner shop with a green door
  const high=(n,P,c)=>{const W=wall(n);if(!W)return;P.forEach(([u,w],i)=>loggiaStack(kit,W,u,w,{h0:.7+F9,floors:8,fh:F9,depth:1.15,color:c,seed:i*11+W.L}));panelJoints(kit,W,9,H9,c.map(v=>v*.82),.7,W.L|0)};
  high('s227',[[4.4,5],[14,9.6],[24.6,4.4]],C('#b0a69d'));high('e227',[[6.6,8.6],[19,6.2]],C('#b0a69d'));high('n233',[[7.4,8.2]],C('#a99e94'));high('e233',[[6.4,6.4],[18.6,8.2]],C('#a99e94'));
- {const W=wall('e233');if(W){W.B(S.trim,W.L/2,1.75,.06,W.L,3.7,.12,BROWN);for(const u of[4,8.6,14.6,20.8]){W.B(S.gl,u,2.1,.14,2.6,1.9,.06,[.05,.06,.07]);W.B(S.met,u,1.08,.2,2.9,.1,.2,CREAM)}}}
+ {const W=wall('e233');if(W){W.B(S.trim,W.L/2,1.25,.06,W.L,4.7,.12,BROWN);for(const u of[4,8.6,14.6,20.8]){W.B(S.gl,u,2.1,.14,2.6,1.9,.06,[.05,.06,.07]);W.B(S.met,u,1.08,.2,2.9,.1,.2,CREAM)}}}
  for(const[n,g]of[['shopE',1],['shopN',0]]){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,3.95,.16,W.L+.3,.8,.4,CREAM);W.B(S.trim,W.L/2,.1,.07,W.L,1,.14,C('#4f3a31'));
   if(g){W.B(S.gl,1.6,1.7,.08,1.9,1.7,.06,[.05,.07,.09]);W.B(S.met,4.2,1.35,.08,1.15,2.2,.1,C('#1f7a3a'));W.B(S.met,4.2,2.6,.2,1.7,.3,.5,C('#2f9a49'));for(let k=0;k<3;k++)W.B(S.trim,4.2,-.12-k*.17,.6+k*.16,1.9,.2,1.2+k*.32,PLAIN)}
   else for(const u of[2.2,5.6])W.B(S.gl,u,1.75,.08,2.1,1.7,.06,[.05,.07,.09])}
