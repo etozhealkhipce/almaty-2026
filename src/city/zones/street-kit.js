@@ -985,6 +985,14 @@ export function riverSign(q,lines,{w=3.1,h=1.35,foot=1.9,g=-1}={}){
  q.B(S.met,0,0,t,.07,h,w,C('#1553a8'),true);const x=w/2-.06,y=h/2-.06;for(const P of[[[-x,y-.04],[x,y-.04],[x,y],[-x,y]],[[-x,-y],[x,-y],[x,-y+.04],[-x,-y+.04]]])f(P.map(([a,b])=>[a,t+b]),WHITE,1);
  lines.forEach((s,i)=>text(s,0,t+(i?-.27:.27),.3,WHITE));
 }
+/** a tall yellow notice to drivers on two slanting legs: short lines in capitals, a white plate with two dark dots (blind people walk here) in the middle; seen from u*g */
+export function noticeBoard(q,lines,{w=1.35,h=2.3,foot=2.2,g=-1,color=C('#e6c51d')}={}){
+ if(!q)return;const S=q.S,{f,text}=boardFace(q,g),half=lines.length>>1,row=(h-.62)/lines.length;
+ for(const s of[-1,1]){q.rod(S.met,[-g*.04,s*w*.2,-.2],[-g*.04,s*w*.42,foot+h*.8],.045,WHITE);q.post(0,s*w*.2,.1)}
+ q.B(S.met,0,0,foot+h/2,.07,h,w,color,true);const m=foot+h-.08-half*row-.23;
+ lines.forEach((s,i)=>text(s,0,i<half?foot+h-.08-(i+.5)*row:m-.23-(i-half+.5)*row,Math.min(row*.52,(w-.16)/(s.length*.84)),DARK));
+ f([[-.28,m-.15],[.28,m-.15],[.28,m+.15],[-.28,m+.15]],WHITE,1);for(const s of[-1,1])f([[s*.12-.05,m-.05],[s*.12+.05,m-.05],[s*.12+.05,m+.05],[s*.12-.05,m+.05]],DARK,2);
+}
 /** a hall of bent sheets on its long low walls: L, R = the corners of one long side, d = depth, wall = height of the straight part, rise = height of the arch */
 export function archHall(kit,L,R,d,{wall=1.2,rise=4.6,color=C('#a9b0b1'),step=3}={}){
  const {S,X,Z,here,y}=kit,{quad}=tools(kit),w=frame(L,R,d);if(!here(...w.c))return;const M=10,k=Math.max(1,Math.round(w.w/step)),Y=y(...w.c);
