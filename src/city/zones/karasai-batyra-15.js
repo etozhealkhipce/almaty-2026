@@ -77,4 +77,4 @@ export function draw(kit){
  yieldSign(place(121.4,-4.6),{g:-1,turn:0,plate:false});
  for(const[a,b,side]of[[127.9,-19.6,-1],[142.7,-19.4,1]]){const q=place(a,b,90);crossingArm(q,{side,g:1,reach:4.2});roadSign(q,{h:5.6,w:.95,g:-1,v:4.2*side,post:false});roadSign(q,{h:2.75,w:.75,g:-1,post:false})}
  // ---- the huts of the playgrounds
- for(const[x,z,r]ofHUTS){const dx=x-346,dz=z-723;shadeHut(place(dx*U[0]+dz*U[1],dx*U[1]-dz*U[0]),{r})}}
+ for(const[x,z,r]of HUTS){const dx=x-346,dz=z-723;shadeHut(place(dx*U[0]+dz*U[1],dx*U[1]-dz*U[0]),{r})}}
