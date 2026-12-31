@@ -123,7 +123,7 @@ function ministry(kit,wall,place){
  if(E){tone(kit,at(245.9,101.2),at(245.6,17.5),OLIVE);ribbonPiers(kit,E,14,{w:.7,h0:.5,h1:H-.1,color:OLIVE});tinParapet(kit,E,{h0:H-1.3,h1:H+.9,o0:.12,o1:.3,step:1.1,color:TIN.map(v=>v*1.1)})}
  if(N){const L=N.L;ribbonPiers(kit,N,13,{w:.85,h0:.5,h1:H-.1,color:STONE});for(let j=1;j<5;j++)N.B(S.trim,L/2,.7+j*fh+.02,.05,L,.05,.12,STONE.map(v=>v*.6));N.B(S.trim,L/2,.1,.08,L,1.2,.16,STONE.map(v=>v*.55));tinParapet(kit,N,{h0:H-1.3,h1:H+.9,o0:.12,o1:.3,step:1.1,color:TIN});
   const u=70;/* the porch */N.B(S.trim,u,3.95,1.45,8.2,1.15,2.9,RUST);N.B(S.trim,u,4.62,1.5,8.5,.2,3.05,RUST.map(v=>v*1.3));for(const e of[-3.6,-1.3,1.3,3.6])N.B(S.trim,u+e,.7,2.45,.5,5.6,.5,RUST.map(v=>v*.9));N.B(S.met,u,1.75,.1,5.6,2.9,.14,IRON);N.B(S.gl,u,1.75,.14,5.4,2.7,.12,GLASS);for(const e of[-1.4,0,1.4])N.B(S.met,u+e,1.75,.23,.08,2.7,.05,GREY);
-  stoop(kit,N,u,7.6,1.9);wallText(kit,N,'САЛЫҚ • НАЛОГИ',u,3.95,.42,C('#c8a55c'),{offset:2.92,w:.3});
+  stoop(kit,N,u,7.6,1.9);wallText(kit,N,'САЛЫҚ',u,3.95,.42,C('#c8a55c'),{offset:2.92,w:.3});
   N.B(S.met,34.6,1.35,.1,1.5,2.5,.14,IRON);N.B(S.trim,34.6,2.85,.55,2.4,.14,1.1,GREY);stoop(kit,N,34.6,2.2,.7);for(const[q,j]of[[8.6,1],[14.2,3],[21.4,2],[27.7,4],[43.3,1],[48.9,3],[55.2,2],[60.1,4]])cooler(S,N,q,.7+j*fh+.4)}
  const V=wall('hn'),Q=wall('hw'),HH=15.2,PALEB=C('#8fb0c4');
  if(V){const L=V.L;V.B(S.trim,L/2,.2,.08,L+.04,1.1,.16,STONE.map(v=>v*.55));V.B(S.trim,L/2,8.9,.45,L,9.6,.9,STONE);curtain(kit,outer(V,.86),L/2,8.95,L-1.1,8.5,12,2,[.12,.15,.16],GREY);
