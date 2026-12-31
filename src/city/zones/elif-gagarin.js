@@ -106,7 +106,7 @@ const FACE={
  w132:[['p',571,579,-1,3.2,.1,C('#b9b2a2')],['b',571.4,578.6,3.4,.62,YELLOW],['d',575,'food',UMBER],['p',585.3,588.7,-1,3.1,.1,C('#b9b2a2')],['b',583.6,590.4,3.4,.62,NAVY],['d',587,'office',PALE]]};
 /** a mast at the right kerb with an arm over the road for those who ride north: names, lanes, the yellow rhomb or the triangle, light, countdown; one more light on the post. [s, d of the post, lanes, names, yield, countdown] */
 const GANTRY=[[18,-6.5,'LsR',[['↑','ШЕВЧЕНКО'],['↔','ҚҰРМАНҒАЗЫ']],false,true],[222.4,-6.6,'Lss',[['↑','ҚҰРМАНҒАЗЫ'],['←','АБАЙ']],true,false],[262.4,-6.2,'ssR',[['↑','ҚҰРМАНҒАЗЫ'],['→','АБАЙ']],true,true],[465.4,-6.6,'LsR',[['↑','АБАЙ'],['↔','МЫҢБАЕВ']],false,true]];
-const lights=(q,u,v,h)=>{q.B(q.S.met,u,v,h,.24,1,.36,K,true);for(let k=0;k<3;k++)q.B(q.S.met,u+.14,v,h+.3-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true)};
+const lights=(q,u,v,h)=>{q.B(q.S.met,u,v,h,.24,1,.36,K,true);q.lens(u+.14,v,h,1)};
 function gantry(place,s,d,lanes,names,give,count){const q=place(s,d);if(q){const{S}=q,y=6.35,sheet=(v,P,c,o=.12)=>q.Q(S.met,P.map(([a,b])=>[o,v-a,y+b]),[1,0,0],c),W=[.7,.7,.68];
   q.rod(S.met,[0,0,-.2],[0,0,8.3],.15,PALE);q.post(0,0,.24);for(const h of[y-.66,y+.66])q.rod(S.met,[0,0,h],[0,9.6,h],.045,GREY);for(let v=.4;v<9.4;v+=1.5)q.rod(S.met,[0,v,y-.66],[0,v+.75,y+.66],.022,GREY);
   // three lanes on blue
