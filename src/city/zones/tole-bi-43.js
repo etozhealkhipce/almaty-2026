@@ -126,7 +126,7 @@ function draw(kit){
 
 /** six square pillars before a deep porch, two blind towers with stepped attics, the wing with tall windows between piers, the fountain */
 function philharmonic(kit,place,wall){
- const{S,rod}=kit,F=wall([203.9,48.1],[245.8,48.1]);
+ const{S}=kit,F=wall([203.9,48.1],[245.8,48.1]);
  if(F){for(let k=0;k<5;k++){const u=10.86+k*4.72;pane(kit,F,u,7.1,2.1,3.1);if(k===2){F.B(S.trim,u,1.75,.1,3,3.5,.2,PALE);F.B(S.met,u,1.5,.2,2,2.9,.1,[.1,.07,.05]);for(const g of[-.5,.5])F.B(S.gl,u+g,1.75,.24,.76,2,.08,GLASS)}else pane(kit,F,u,2.4,2.1,2.9)}
   F.B(S.trim,F.L/2,4.85,.09,24.4,.26,.18,PALE);F.B(S.trim,F.L-6.1,2.3,.05,1.1,1.5,.1,[.2,.075,.05])}
  // the cornice goes round the block, the attics stand on it
@@ -134,8 +134,7 @@ function philharmonic(kit,place,wall){
  for(const a of[208.5,241.2]){const q=place(a,55.6);if(q){q.B(S.trim,0,0,13.2,7.8,1.9,12.6,ST,false);q.B(S.trim,0,0,14.15,8.3,.24,13.1,PALE,true);q.B(S.trim,0,0,14.4,8.8,.22,13.6,SHADE,true)}}
  {const m=224.2;for(let i=0;i<6;i++){const q=place(m-11.8+i*4.72,44.1);if(!q)continue;q.B(S.trim,0,0,4.9,1.24,9.9,1.24,ST,false);q.B(S.trim,0,0,.35,1.44,.7,1.44,SHADE,false);q.B(S.trim,0,0,9.55,1.42,.3,1.42,PALE,true);q.B(S.trim,0,0,9.2,1.32,.1,1.32,PALE,true);for(let k=1;k<8;k++)q.B(S.trim,0,0,.7+k*1.1,1.26,.025,1.26,SHADE,true)}
   const q=place(m,45.65);if(q){q.B(S.trim,0,0,11.05,25.4,2.5,5.1,ST,true);q.B(S.trim,0,.1,12.42,26.4,.3,5.6,PALE,true);q.B(S.trim,0,.2,12.72,27.2,.34,6,ST,true);q.B(S.trim,0,.2,12.94,27.4,.1,6.2,SHADE,true);q.B(S.trim,0,-.2,.12,27,.24,5.2,C('#8f887b'),false);q.B(S.trim,0,2.7,.05,27.8,.14,.9,C('#8f887b'),false);
-   for(let k=1;k<9;k++)q.B(S.trim,-12.7+k*2.82,2.555,11.05,.025,2.5,.01,SHADE,false);
-   q.rod(S.met,[0,-1.2,12.9],[0,-1.2,20],.05,[.6,.6,.58]);const P=[[.05,-1.2,18.5],[1.75,-1.05,18.35],[1.75,-1.05,19.35],[.05,-1.2,19.5]];q.Q(S.trim,P,[0,1,0],[.01,.3,.36]);q.Q(S.trim,[...P].reverse(),[0,-1,0],[.01,.3,.36])}
+   for(let k=1;k<9;k++)q.B(S.trim,-12.7+k*2.82,2.555,11.05,.025,2.5,.01,SHADE,false)}
   const T=wall([m-12.7,43.1],[m+12.7,43.1]);if(T)wallText(kit,T,'ЖАМБЫЛ АТЫНДАҒЫ ҚАЗАҚ МЕМЛЕКЕТТІК ФИЛАРМОНИЯСЫ',T.L/2,11.1,.5,C('#d8c48c'),{offset:.03,w:.29})}
  // ---- the wing: piers, tall windows above, low ones below, the door behind four pillars under its own attic
  for(const[p,q]of[[[146.7,52.9],[166.4,52.7]],[[182.7,53.3],[200.6,52.9]]]){const W=wall(p,q);if(!W)continue;const n=Math.round(W.L/3.9),w=W.L/n;
