@@ -1184,6 +1184,16 @@ export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),
 export function ribbonPiers({S},W,n,{w=.8,h0=0,h1,color,out=.06}){
  if(!W)return;for(let i=0;i<=n;i++){const u=Math.max(w/2,Math.min(W.L-w/2,W.L*i/n));W.B(S.trim,u,(h0+h1)/2,out,w,h1-h0,out*2,color)}
 }
+// ---- parts met first on Karasai batyr between Mukanov and Baizakov
+/** a round limit on a yellow plate over the blue board with the lanes of the street (l = turn left, s = straight on, r = turn right), on one post; seen from u*g */
+export function laneLimit(q,{n=40,lanes='ls',g=-1,h=2.1}={}){
+ if(!q)return;const S=q.S,{f,text}=boardFace(q,g),w=lanes.length*.42,y=h+1.02,disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=t=>[Math.cos(t*Math.PI/6)*r,y+Math.sin(t*Math.PI/6)*r];f([[0,y],p(k),p(k+1)],c,o)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+1.3],.035,STEEL);q.post(0,0,.09);q.B(S.met,0,0,h+.32,.05,.66,w,C('#1553a8'),true);q.B(S.met,0,0,y,.05,.68,.68,C('#e0a915'),true);
+ disc(.31,C('#b3201f'),1);disc(.235,WHITE,2);text(String(n),0,y,.22,DARK,4);
+ for(let i=0;i<lanes.length;i++){const x=-w/2+.42*(i+.5),d=lanes[i]==='l'?-1:lanes[i]==='r'?1:0,b=h+.06;
+  f([[x-.03,b],[x+.03,b],[x+.03,b+.3],[x-.03,b+.3]],WHITE,1);
+  if(d){f([[x-.03,b+.24],[x+d*.12,b+.28],[x+d*.12,b+.34],[x-.03,b+.3]],WHITE,2);f([[x+d*.11,b+.21],[x+d*.19,b+.31],[x+d*.11,b+.41]],WHITE,2)}else f([[x-.09,b+.28],[x+.09,b+.28],[x,b+.46]],WHITE,2)}
+}
 // ---- parts met first on Karasai batyr between Zenkov and Kaldayakov: the yard of a kindergarten
 /** a six-sided hut for shade in the yard of a kindergarten: a tin roof with a yellow knob on posts, a low railing with one side left open; r = its radius, open = number of the open side */
 export function shadeHut(q,{r=2.3,h=2.3,roof=C('#a33b34'),posts=C('#c9a64a'),open=0}={}){
