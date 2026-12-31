@@ -65,7 +65,7 @@ export const inlay=[
  lane(178,299,5.15,6.8),
  // before the hotel: the paved loop under the porch, a path along its wall
  pave([184.6,-21.5],[191.1,-21.5],[191.1,-34.5],[184.6,-34.5])];
-export const clear=[strip(6.4,125,-10.6,11.2),strip(8,97,9,21),strip(144,300,-10,10.8),strip(176,215,-41,-9),strip(231.5,298.4,-46,-9),strip(222,232,-46,-9),strip(186,232,10,31)];
+export const clear=[strip(6.4,125,-10.6,11.2),strip(8,97,9,21),strip(144,300,-10,10.8),strip(176,215,-41,-9),strip(231.5,298.4,-46,-9),strip(222,232,-46,-9),strip(186,232,10,31),strip(174.4,190,30,62)];
 
 // ---------------------------------------------------------------- what stands on it
 /** old elms and a thicket of self-sown maples with gaps, young maples in the grass; blue spruces and thujas round the hotel */
