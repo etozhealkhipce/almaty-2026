@@ -1184,6 +1184,33 @@ export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),
 export function ribbonPiers({S},W,n,{w=.8,h0=0,h1,color,out=.06}){
  if(!W)return;for(let i=0;i<=n;i++){const u=Math.max(w/2,Math.min(W.L-w/2,W.L*i/n));W.B(S.trim,u,(h0+h1)/2,out,w,h1-h0,out*2,color)}
 }
+/** a lowered boom over a way into a parking: a tumba with its lamp at the place, the striped bar l metres long to side*v and the fork that holds its end. The bar is only a picture, wheels pass; the posts are solid */
+export function loweredBoom(q,l=4.6,{side=1,base=C('#e58a12'),stripe=C('#b3261e'),h=.98}={}){
+ if(!q)return;const S=q.S,n=Math.max(4,Math.round(l/.55)),d=l/n;
+ q.B(S.met,0,0,.52,.34,1.08,.34,base);q.B(S.met,0,0,1.09,.38,.07,.38,DARK,true);q.post(0,0,.25);
+ for(let k=0;k<n;k++)q.B(S.met,.2,side*(k+.5)*d,h,.05,.09,d,k%2?stripe:WHITE,true);
+ q.B(S.met,.2,side*l,h/2-.05,.07,h,.07,STEEL);q.post(.2,side*l,.08);
+}
+// ---- parts met first on Abai avenue between Prokofiev and Utegen Batyr
+/** the long front of a panel slab of about 1980 with loggias behind lattices: cols = the columns from left to right, W a window, X a loggia behind two crossed pairs of bars, d a narrow pale panel with a dark lozenge. top = height of the strip of vent slots under the roof, door(column) = an entrance stands there on the ground: that field stays open. Clads the whole wall: the house needs `balconies:false` */
+export function diamondFront({S},W,{lv=8,h=27,top=2.5,cols='WXdXWWXdXW',panel=C('#8f8a80'),pale=C('#b9b59f'),strip=C('#8e8a63'),bars=C('#cfcab4'),glass=[.085,.1,.11],door=()=>false,seed=0}={}){
+ if(!W)return;const N=[W.nx,0,W.nz],F=[0,0,1,0,1,1,0,1],size={W:3.3,X:3.6,d:2},list=[...cols],k=W.L/list.reduce((s,c)=>s+size[c],0),f=(h-top-.7)/lv,R=(i,j)=>hash(seed+i*3.5+W.L,j*7.5+seed,84),dark=[.045,.045,.043];
+ const flat=(m,u0,u1,y0,y1,o,c,uv=null)=>m.quad(W.at(u0,y0,o),W.at(u1,y0,o),W.at(u1,y1,o),W.at(u0,y1,o),N,uv,c);
+ const slat=(a,b,c,d,o,w=.075)=>{const l=Math.hypot(c-a,d-b),s=-(d-b)/l*w,t=(c-a)/l*w;S.trim.quad(W.at(a-s,b-t,o),W.at(c-s,d-t,o),W.at(c+s,d+t,o),W.at(a+s,b+t,o),N,null,bars)};
+ const open=[];let u=0;list.forEach((c,i)=>{const w=size[c]*k,m=u+w/2,base=(c==='W'?panel:pale).map(v=>v*(.92+.16*R(i,60))),gap=door(i);if(gap)open.push([u,u+w]);flat(S.trim,u,u+w,gap?.7+f-.1:.4,h-top,.05,base);flat(S.trim,u-.03,u+.03,.4,h-top,.056,base.map(v=>v*.55));
+  for(let l=0;l<lv;l++){const y=.7+l*f,r=R(i,l);
+   if(c==='W'){const g=.7+.7*R(i+9,l);flat(S.gl,m-.9,m+.9,y+.95,y+2.4,.075,glass.map(v=>v*g),F);W.B(S.met,m,y+.9,.12,1.95,.05,.16,[.4,.4,.38]);if(r<.3)conditioner(S,W,m+(r<.15?-1:1)*Math.min(1.15,w/2-.45),y+.62)}
+   else if(c==='d'){if(l||!gap)S.trim.quad(W.at(m,y+.4,.07),W.at(m+w*.3,y+f/2,.07),W.at(m,y+f-.3,.07),W.at(m-w*.3,y+f/2,.07),N,null,dark)}
+   else{const a=u+.24,b=u+w-.24,y0=y+.08,y1=y+f-.1;flat(S.trim,a,b,y0,y1,.065,r<.2?pale.map(v=>v*.8):dark);if(r>.32)flat(S.gl,a+.1,b-.1,y+1,y1-.1,.08,glass.map(v=>v*(.7+r*.6)),F);
+    for(const[p,q]of[[a,m],[m,b]]){slat(p,y0,q,y1,.17);slat(q,y0,p,y1,.17)}W.B(S.trim,m,y,.1,w-.3,.16,.2,bars.map(v=>v*.9))}}
+  u+=w});
+ for(let l=1;l<lv;l++)flat(S.trim,0,W.L,.7+l*f-.03,.7+l*f+.03,.058,panel.map(v=>v*.6));
+ flat(S.trim,0,W.L,h-top,h-.02,.07,strip);W.B(S.trim,W.L/2,h-top,.08,W.L,.14,.16,strip.map(v=>v*.7));W.B(S.met,W.L/2,h+.02,.08,W.L+.2,.14,.26,strip.map(v=>v*.55));
+ for(let i=0,n=Math.round(W.L/1.35);i<n;i++)if(i%4!==3){const x=(i+.5)*W.L/n;flat(S.trim,x-.08,x+.08,h-1.35,h-.8,.078,dark)}
+ // streaks under the roof and the dark foot down to the ground
+ for(let i=0;i<7;i++){const x=(i+.2+.6*R(i,70))*W.L/7;flat(S.trim,x-.2,x+.25,h-top-1.2-2*R(i,71),h-top,.06,panel.map(v=>v*.72))}
+ for(let i=0,p=0;i<=open.length;i++){const q=open[i]?.[0]??W.L;if(q-p>.2)W.B(S.trim,(p+q)/2,-.2,.06,q-p,1.4,.12,panel.map(v=>v*.62));p=open[i]?.[1]}
+}
 // ---- parts met first on Karasai batyr between Mukanov and Baizakov
 /** a round limit on a yellow plate over the blue board with the lanes of the street (l = turn left, s = straight on, r = turn right), on one post; seen from u*g */
 export function laneLimit(q,{n=40,lanes='ls',g=-1,h=2.1}={}){
@@ -1193,4 +1220,48 @@ export function laneLimit(q,{n=40,lanes='ls',g=-1,h=2.1}={}){
  for(let i=0;i<lanes.length;i++){const x=-w/2+.42*(i+.5),d=lanes[i]==='l'?-1:lanes[i]==='r'?1:0,b=h+.06;
   f([[x-.03,b],[x+.03,b],[x+.03,b+.3],[x-.03,b+.3]],WHITE,1);
   if(d){f([[x-.03,b+.24],[x+d*.12,b+.28],[x+d*.12,b+.34],[x-.03,b+.3]],WHITE,2);f([[x+d*.11,b+.21],[x+d*.19,b+.31],[x+d*.11,b+.41]],WHITE,2)}else f([[x-.09,b+.28],[x+.09,b+.28],[x,b+.46]],WHITE,2)}
+}
+// ---- parts met first on Karasai batyr between Zenkov and Kaldayakov: the yard of a kindergarten
+/** a six-sided hut for shade in the yard of a kindergarten: a tin roof with a yellow knob on posts, a low railing with one side left open; r = its radius, open = number of the open side */
+export function shadeHut(q,{r=2.3,h=2.3,roof=C('#a33b34'),posts=C('#c9a64a'),open=0}={}){
+ if(!q)return;const S=q.S,p=(k,s)=>[Math.cos(k*Math.PI/3)*s,Math.sin(k*Math.PI/3)*s],top=h+r*.5,e=r+.3;
+ for(let k=0;k<6;k++){const a=p(k,e),b=p(k+1,e),m=p(k+.5,1),t=1+.09*(k%3-1),c=p(k,r),d=p(k+1,r);
+  q.Q(S.met,[[...a,h-.05],[...b,h-.05],[0,0,top],[0,0,top]],[m[0],m[1],1.6],roof.map(v=>v*t));q.Q(S.met,[[...a,h-.06],[...b,h-.06],[0,0,top-.05],[0,0,top-.05]],[0,0,-1],roof.map(v=>v*.55));
+  q.rod(S.met,[...c,-.2],[...c,h],.05,posts);q.post(...c,.1);if(k!==open)for(const y of[.35,.85])q.rod(S.met,[...c,y],[...d,y],.03,posts)}
+ q.B(S.met,0,0,top+.08,.22,.26,.22,C('#e0b52c'),true);
+}
+// ---- parts met first on Kazybek bi between Kaldayakov and Kairbekov: garages along the street
+/** the front of a row of old garages: cells = [[width, colour of the doors, {door: height, null = plain wall, wall, band: colours, awn: metres of a tin awning, rise}],…] from the left, stretched to the length of W.
+ *  Two steel leaves each with a hasp and rust, sheets of tin above them, no two roofs of one height. The house below should have style 4 (garages) */
+export function garageRow({S},W,cells,{top=3.05,seed=0,roof=C('#5b4a3e'),wall=C('#8d877b'),band=C('#6f4a37')}={}){
+ if(!W)return;const k=W.L/cells.reduce((s,c)=>s+c[0],0),R=(i,j)=>hash(seed+i*3.7,j*7.3+W.L,85);let a=0;
+ cells.forEach(([w0,c,o={}],i)=>{const w=w0*k,u=a+w/2,t=top+(o.rise||0)+R(i,1)*.32,d=o.door===undefined?2.25+R(i,2)*.2:o.door,base=(o.wall||wall).map(v=>v*(.85+.3*R(i,3)));a+=w;
+  W.B(S.trim,u,t/2,.045,w,t,.09,base);
+  if(d){const g=w-.5,l=g/2-.03;W.B(S.met,u,d/2+.06,.11,g+.2,d+.14,.05,c.map(v=>v*.42));
+   for(const e of[-1,1]){const x=u+e*g/4,n=c.map(v=>v*(.84+.3*R(i,4+e)));W.B(S.met,x,d/2+.05,.15,l,d-.06,.05,n);for(const y of[.32,d-.3])W.B(S.met,x,y,.185,l-.06,.07,.03,n.map(v=>v*.72));
+    W.B(S.met,x+(R(i,7+e)-.5)*l*.6,.3+R(i,9)*.3,.178,.1+R(i,10+e)*.25,.5+R(i,9)*.6,.008,[.13,.06,.035])}
+   W.B(S.met,u+.12,1.1,.2,.2,.13,.05,[.05,.05,.05])}
+  const y=(d||t-.9)+.18,b=(o.band||band).map(v=>v*(.7+.55*R(i,12)));if(t-y>.15){W.B(S.met,u,(y+t)/2,.12,w-.03,t-y,.07,b);for(let h=y+.12;h<t-.05;h+=.2)W.B(S.met,u,h,.165,w-.03,.04,.03,b.map(v=>v*.68))}
+  W.B(S.met,u,t+.04,.16,w+.05,.07,.55,roof.map(v=>v*(.75+.5*R(i,13))));
+  if(o.awn){const z=o.awn,m=(A,n)=>S.met.quad(...A,n,null,[.36,.41,.46]),p=(x,h,f)=>W.at(u+x*w/2,h,f),h0=t-.05,h1=t-.55;m([p(-1,h1,z),p(1,h1,z),p(1,h0,.2),p(-1,h0,.2)],[0,1,0]);m([p(-1,h0-.04,.2),p(1,h0-.04,.2),p(1,h1-.04,z),p(-1,h1-.04,z)],[0,-1,0]);for(const e of[-1,1])W.B(S.met,u+e*(w/2-.06),(h1-.13)/2,z-.06,.06,h1+.13,.06,[.4,.41,.4])}
+ });
+}
+/** a red eight-sided stop sign on a post, seen from u*g */
+export function stopSign(q,{h=2.5,g=-1,r=.4}={}){
+ if(!q)return;const S=q.S,red=C('#b81d1d'),white=[.72,.72,.7],p=(k,e,o)=>{const a=(k+.5)*Math.PI/4;return[g*(.05+o),-g*Math.cos(a)*e,h+Math.sin(a)*e]};
+ q.rod(S.met,[0,0,-.2],[0,0,h+r],.035,STEEL);q.post(0,0,.09);
+ const oct=(e,o,c,n=g)=>{for(const P of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])q.Q(S.met,P.map(k=>p(k,e,o)),[n,0],c)};oct(r,0,white);oct(r*.93,.012,red);oct(r,-.03,[.3,.31,.31],-g);
+ const f=(x,y,w,t)=>q.Q(S.met,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[g*.075,-g*(x+a*w/2),h+y+b*t/2]),[g,0],white),t=.035,L=(x,l)=>{for(const[a,b,c,d]of l)f(x+a,b,c,d)};
+ L(-.225,[[0,.085,.11,t],[0,0,.11,t],[0,-.085,.11,t],[-.04,.043,t,.08],[.04,-.043,t,.08]]);L(-.075,[[0,.085,.12,t],[0,0,t,.2]]);L(.075,[[0,.085,.11,t],[0,-.085,.11,t],[-.04,0,t,.2],[.04,0,t,.2]]);L(.225,[[-.04,0,t,.2],[0,.085,.11,t],[0,0,.11,t],[.04,.043,t,.08]]);
+}
+/** a railing of pale bars between square posts on a low wall of dark stone, l long: fences of old corner houses. Solid only if the piece says so */
+export function plinthRail(q,l,{foot=.5,h=1.3,stone=C('#59554f'),iron=C('#b9bab5'),step=2.6}={}){
+ if(!q)return;const S=q.S,n=Math.max(1,Math.round(l/step));q.B(S.trim,0,0,foot/2-.15,l,foot+.3,.36,stone,false);q.B(S.trim,0,0,foot+.03,l+.04,.07,.44,stone.map(v=>v*1.3));
+ for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2+.04,.09,h-foot+.08,.09,iron,true);for(const y of[foot+.17,h-.05])q.B(S.met,0,0,y,l,.05,.05,iron,true);
+ for(let u=-l/2+.16;u<l/2-.05;u+=.17)q.B(S.met,u,0,(foot+h)/2+.05,.025,h-foot-.2,.025,iron.map(v=>v*.92),false);
+}
+/** a market umbrella: a square cloth of four slopes on one leg, w wide */
+export function marketTent(q,{w=3.4,h=2.35,rise=.75,cloth=C('#c9b48c')}={}){
+ if(!q)return;const S=q.S,r=w/2,P=[[-r,-r],[r,-r],[r,r],[-r,r]];q.rod(S.met,[0,0,0],[0,0,h+rise],.04,[.3,.29,.27]);q.B(S.trim,0,0,.06,.6,.12,.6,[.3,.3,.29]);q.post(0,0,.2);
+ P.forEach((a,i)=>{const b=P[(i+1)%4],n=[(a[0]+b[0])/w,(a[1]+b[1])/w],c=cloth.map(v=>v*[.86,1,.94,1.05][i]);q.Q(S.trim,[[...a,h],[...b,h],[0,0,h+rise],[0,0,h+rise]],[n[0]*.4,n[1]*.4,.9],c);q.Q(S.trim,[[...b,h-.01],[...a,h-.01],[0,0,h+rise-.02],[0,0,h+rise-.02]],[0,0,-1],c.map(v=>v*.55));q.Q(S.trim,[[...a,h-.22],[...b,h-.22],[...b,h],[...a,h]],n,c)});
 }
