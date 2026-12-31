@@ -10,6 +10,8 @@ export default {id:'circus',box:[-3600,620,-1700,3000],
   // the same between Sharipov and Shagabutdinov: karasai-batyra-08.js
   {w:7.8,lanes:2,street:244,L:[[[-2470.19,990.93],[-2486.83,993.69],[-2590.44,1002.64],[-2608.7,1003.25]]]}],
  noslots:[[-2462,955,-2203,1000],[-2750,984,-2482,1032],[-3056,1008,-2764,1054]],
+ // 120A Karasai batyr, nine storeys on the map, is not there on the picture of March 2026
+ nofar:[[-3025,1066,12]],
  // posts and lane at the north kerb on pictures of June 2023, still on the map in November 2026
  cycle:[[-1909.76,943.85,-2186.69,968.23,5]],
  load:()=>import('./circus.data.js')};

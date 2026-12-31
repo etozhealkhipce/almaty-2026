@@ -39,6 +39,8 @@ const low=(R,wall,roof,h,o)=>({ring:R,...old(wall,roof),h,entrances:[],...o});
 export const build=[
  low(box(284,291,-19,-12.6),'#8a4a3a','#6e5a50',4.8),low(box(276.4,283.4,-19.4,-13.4),'#a89a86','#6a625a',3.6),
  low(box(249.6,270.6,-29.4,-19.2),'#c4baa6',TIN,4.6),low(box(286.4,297,-39.4,-28.2),'#b6ab98','#b5aa95',3.7,{shape:0}),
+ // the red-brown roof in the yard; the box of 120A on the horizon goes by `nofar` in circus.js
+ low(box(271.4,279.6,-33,-24.4),'#a3917d','#7a4f42',4),
  low(box(234.4,249,-30.6,-22.4),'#a59d90',TIN,3.4),low(box(233.6,249,-41.8,-32),'#aba08f','#a0978a',3.2)];
 export const fronts=[];
 
@@ -63,9 +65,11 @@ export const inlay=[
  // the bridge and the walk to Mukanov, no ditch between it and the kerb
  lane(144,167.4,-9.7,-4.95),pave([177.4,-4.6],[180,-5.75],[221.9,-5.75],[221.9,-9.7],[177.4,-9.7]),pave([230.9,-5.75],[295.6,-5.75],[299,-4.9],[299,-9.7],[230.9,-9.7]),
  lane(178,299,5.15,6.8),
+ // to the door of the hardware shop
+ lane(201.4,204.6,10.2,13.9),
  // before the hotel: the paved loop under the porch, a path along its wall
  pave([184.6,-21.5],[191.1,-21.5],[191.1,-34.5],[184.6,-34.5])];
-export const clear=[strip(6.4,125,-10.6,11.2),strip(8,97,9,21),strip(144,300,-10,10.8),strip(176,215,-41,-9),strip(231.5,298.4,-46,-9),strip(222,232,-46,-9),strip(186,232,10,31),strip(174.4,190,30,62)];
+export const clear=[strip(6.4,125,-10.6,11.2),strip(8,97,9,21),strip(144,300,-10,10.8),strip(176,215,-41,-9),strip(231.5,298.4,-46,-9),strip(222,232,-46,-9),strip(178,232,10,31),strip(174.4,190,30,62)];
 
 // ---------------------------------------------------------------- what stands on it
 /** old elms and a thicket of self-sown maples with gaps, young maples in the grass; blue spruces and thujas round the hotel */
@@ -78,23 +82,23 @@ const TREES=[
  [108.8,10.8,6.4,'elm'],[113.4,11.6,7.2,'elm'],[119.6,10.9,9.6,'elm'],
  // south: young maples at the kerb, the leaning elms before 181, the dark trees before 204
  [22.8,-7,11.6,'elm'],[28.4,-6.9,4.2,'elm'],[52.6,-6.8,3.8,'elm'],[57.4,-6.9,3.2,'elm'],[68.8,-6.9,4.4,'elm'],[76.4,-6.8,3.4,'elm'],
- [35.8,-10.9,13.8,'street'],[42.4,-11,10.4,'elm'],[70.4,-10.8,16.8,'street'],[79.6,-11,14.4,'elm'],[85.2,-10.6,17.4,'oak'],[91.4,-12.8,15.2,'elm'],
- [105.4,-11,14.6,'elm'],[110.4,-6.6,12.8,'elm'],[113.8,-11.6,16.2,'street'],[120.6,-10.9,13.4,'elm'],[125.8,-13.4,15.6,'elm'],
+ [35.8,-10.9,13.8,'street'],[42.4,-11,10.4,'elm'],[70.4,-10.8,16.8,'street'],[79.6,-11,14.4,'elm'],[85.2,-11.1,17.4,'oak'],[91.4,-12.8,15.2,'elm'],
+ [105.4,-11,14.6,'elm'],[110.4,-6.6,12.8,'elm'],[113.8,-11.6,16.2,'street'],[120.6,-10.9,13.4,'elm'],[122.6,-15,15.6,'elm'],
  // the hotel: thujas at the corner, then the blue spruces along its wall
  [186.6,-11.6,3.6,4],[188.2,-12.8,4.4,3],[189.8,-11.8,5.2,3],[192.6,-12.2,7.6,3],[196.2,-11.7,9.4,3],[200.6,-12.3,8.2,3],[205,-11.8,9.8,3],[209.2,-12.4,7.2,3],[212.8,-11.6,8.6,3],
- [182.6,-19.6,4.2,3],[181.8,-31.6,3.8,3],[189,-37.8,3.4,4],[189.9,-20.4,1.2,4],[189.9,-35.8,1.2,4],
+ [182.6,-19.6,4.2,3],[181.8,-31.6,3.8,3],[190.2,-39.8,3.4,4],[189.9,-20.4,1.2,4],[189.9,-35.8,1.2,4],
  [217.4,-11.4,15.4,'street'],[219.4,-18.6,11.2,'elm'],[218.6,-28,8.4,'elm'],
  // behind the green fence
  [235.8,-11.6,13.2,'elm'],[240.6,-13.8,15.8,'street'],[246.2,-11.4,11.4,'elm'],[252.4,-13.2,14.6,'elm'],[259.8,-11.8,12.2,'elm'],[265.4,-14.2,10.2,'elm'],[272.4,-11.6,14,'oak'],[280.2,-11.3,11.6,'elm'],
- [274.6,-24.8,9.6,'elm'],[280.6,-30.2,11.8,'elm'],[292.2,-23.4,12.8,'elm'],[294.4,-12.6,13.6,'elm'],[297.6,-16.8,15.2,'street'],
+ [274.6,-21.9,9.6,'elm'],[282.6,-30.2,11.8,'elm'],[292.2,-23.4,12.8,'elm'],[294.4,-12.6,13.6,'elm'],[297.6,-16.8,15.2,'street'],
  // north, west of the crossing: elms before the shop, the gardens behind the fences
- [181.4,12.4,13.4,'elm'],[186.8,14.2,15.6,'street'],[192.4,12,12.2,'elm'],[198.8,13.8,11.4,'elm'],
+ [182.9,12.7,13.4,'elm'],[186.8,14.2,15.6,'street'],[192.4,12,12.2,'elm'],[198.8,13.8,11.4,'elm'],
  [225.2,13.2,12.8,'elm'],[231.4,14.8,10.8,'elm'],[251.6,12.4,14.8,'street'],[257.8,14.2,11.8,'elm'],[266.4,12.2,13,'elm'],[275,12.8,10.4,'elm'],[282.6,13.6,14.2,'elm'],[290.4,12.2,12.4,'elm'],[297.2,12.8,15.4,'street']];
 export const trees=TREES.map(([a,c,...o])=>[...at(a,c),...o]);
-export const lamps=[[38,-7],[87.4,-7],[136.6,-10.4]].map(p=>streetLamp(at(...p),4.62)).concat([[176.4,8.8],[220.8,6.2],[246.4,6.2],[284.6,6.2]].map(p=>streetLamp(at(...p),1.48)));
+export const lamps=[[38,-7],[87.4,-7],[126.9,-10.9]].map(p=>streetLamp(at(...p),4.62)).concat([[176.4,8.8],[220.8,6.2],[246.4,6.2],[284.6,6.2]].map(p=>streetLamp(at(...p),1.48)));
 export const things=[bin(at(60.6,-7.9),NORTH),bin(at(64,8.6),SOUTH),bin(at(288.6,-9.1),NORTH),bin(at(293.8,9),SOUTH),bench(at(66.2,-11.2),NORTH),
  // lanterns round the loop before the hotel
- lamp(at(183.8,-21)),lamp(at(183.8,-35)),lamp(at(188.4,-18.4)),lamp(at(188.4,-38))];
+ lamp(at(183.8,-21)),lamp(at(181.6,-34.4)),lamp(at(188.4,-18.4)),lamp(at(188.4,-38))];
 export const fences=[
  fence(ring([138,-9.55],[167.2,-9.55]),5,1.15),fence(ring([140.4,7.8],[168,7.8]),5,1.15),fence(ring([166.2,-10.2],[166.4,-58]),5,1.1),
  fence(ring([233.2,-22],[233.2,-9.75],[284,-9.75]),5,2.2),fence(ring([297.8,-20],[297.8,-41]),5,2.2),fence(ring([221.6,9.9],[297,9.9]),5,2.1)];
@@ -134,10 +138,10 @@ export function draw(kit){
  {const W=wall('s179');if(W)for(let x=6.4;x<W.L;x+=15.6)W.B(S.met,x,8,.1,.12,16,.12,[.42,.42,.39])}
  // ---- the hotel: brown stone below, cornices, a tall bay of brown glass over a porch with a terrace
  dressed(kit,wall,[['he',STONE],['hn',STONE],['hs',STONE],['hw',STONE],['red',C('#9c8a70')]]);
- for(const n of['he','hn','hs','hw']){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,21.5,.12,W.L+.5,1.5,.5,CREAM);W.B(S.trim,W.L/2,22.3,.24,W.L+.9,.2,.8,CREAM.map(v=>v*1.05));W.B(S.trim,W.L/2,20.6,.2,W.L+.7,.22,.6,CREAM.map(v=>v*.86));W.B(S.trim,W.L/2,4.9,.14,W.L+.4,.3,.4,CREAM.map(v=>v*.92))}
+ for(const n of['he','hn','hs','hw']){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,21.75,.12,W.L+.5,1.1,.5,CREAM);W.B(S.trim,W.L/2,22.3,.24,W.L+.9,.2,.8,CREAM.map(v=>v*1.05));W.B(S.trim,W.L/2,21.1,.2,W.L+.7,.22,.6,CREAM.map(v=>v*.86));W.B(S.trim,W.L/2,4.9,.14,W.L+.4,.3,.4,CREAM.map(v=>v*.92))}
  {const W=wall('he');if(W){const m=W.L/2;
   W.B(S.trim,m,12.9,.3,9.6,16.4,.5,CREAM);W.B(S.gl,m,12.4,.5,8,14.6,.2,BROWN);for(let i=0;i<=6;i++)W.B(S.met,m-4+i*8/6,12.4,.62,.07,14.6,.06,[.1,.07,.06]);for(let k=0;k<=9;k++)W.B(S.met,m,5.1+k*1.622,.62,8,.07,.06,[.1,.07,.06]);
-  archGable(kit,W,m,21.2,10.4,2.4,{o:.3,d:.5,color:CREAM,stone:CREAM.map(v=>v*.88),rim:.3});wallText(kit,W,'ОТЕЛЬ',m,21.1,.85,[.11,.085,.07],{offset:.72});
+  archGable(kit,W,m,21.2,10.4,2.4,{o:.3,d:.5,color:CREAM,stone:CREAM.map(v=>v*.88),rim:.3});wallText(kit,W,'ОТЕЛЬ',m,22.1,.85,[.11,.085,.07],{offset:.72});
   // the porch: a slab on square pillars, its terrace with an iron rail between stone posts under a dark awning
   W.B(S.trim,m,4.75,2.7,13,1.1,5.4,STONE.map(v=>v*1.12));W.B(S.trim,m,5.32,2.75,13.4,.14,5.6,STONE.map(v=>v*1.3));W.B(S.trim,m,4.16,2.6,12.4,.08,5,CREAM.map(v=>v*.7));
   for(const g of[-5.7,-2.2,2.2,5.7]){W.B(S.trim,m+g,2,4.7,.85,4.6,.85,STONE);W.B(S.trim,m+g,.15,4.7,1.05,.7,1.05,STONE.map(v=>v*.85))}
