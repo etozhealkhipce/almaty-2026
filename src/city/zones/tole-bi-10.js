@@ -3,7 +3,7 @@
 // The road has three lanes each way, 18 m, with the bus lane at the kerb; the map had 13. Its middle lines are `redraw` in circus.js, a bay for parked cars lies before number 113.
 // The slabs 113 and 125 are one series: every 36 m a screen of concrete honeycomb, between two screens a pile of loggias. The place of each was reckoned from three photographs.
 // On no picture: the yards and back walls; 122 and 124 stand behind trees, of 124 only the top of the west end was seen (the same series), so their screens stand by the rhythm of the other side; the ground floors behind the trees at 122.
-// Left out: the mural on number 127 and all names of firms.
+// Left out: the figures of the mural on number 127 (tole-bi-11.js has its place and colours) and all names of firms.
 import {S as SHELL} from './kit.js';import {C} from './republic-parts.js';
 import {five,nine,walls,streetObjects,roadPaint,streetLamp,board,bench,bin,fence,door,sign,displayWindow,shopSigns,honeyScreen,loggiaStack,underpassHall,canopy,planter,pipeRail,raisedBoom,roadSign} from './street-kit.js';
 const L0=Math.hypot(285,27),U=[-285/L0,27/L0],N=[-U[1],U[0]],r2=v=>Math.round(v*100)/100;
