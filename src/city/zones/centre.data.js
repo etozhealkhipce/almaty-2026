@@ -7,6 +7,7 @@ import * as T4 from './tole-bi-04.js';
 import * as T5 from './tole-bi-05.js';
 import * as KB3 from './kazybek-bi-03.js';
 import * as KB4 from './kazybek-bi-04.js';
-const S=[BS,AR,AH,AB,TB,T3,T4,T5,KB3,KB4],all=k=>S.flatMap(s=>s[k]||[]);
+import * as KB17 from './kazybek-bi-17.js';
+const S=[BS,AR,AH,AB,TB,T3,T4,T5,KB3,KB4,KB17],all=k=>S.flatMap(s=>s[k]||[]);
 export const houses=all('houses'),build=all('build'),pave=all('pave'),inlay=all('inlay'),fences=all('fences'),shut=all('shut'),clear=all('clear'),trees=all('trees'),things=all('things'),boards=all('boards'),noTrees=all('noTrees'),lamps=all('lamps'),masts=all('masts'),cars=all('cars'),wide=all('wide'),marks=all('marks');
 export const draw=kit=>{const g0=kit.S.gl.q.n;for(const s of S)s.draw?.(kit);bare(kit,g0)};
