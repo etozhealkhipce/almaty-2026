@@ -11,7 +11,7 @@ const ring=(...P)=>P.map(p=>at(...p)),strip=(a0,a1,c0,c1)=>ring([a0,c0],[a1,c0],
 const h01=(a,k)=>{const v=Math.sin(a*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
 
 // ---------------------------------------------------------------- houses
-const GONE={gone:true},plain={shops:0,balconies:false};
+const GONE={gone:true},plain={shops:0,balconies:false,bare:true};
 /** heights: 253 14.2, the white wing 15, the factory 26, the winery 12.6, the glass corner 13, the grey shop 8.4 */
 const H253=14.2,HW=15,HF=26,HV=12.6,H4=13,HS=8.4,H194=12;
 export const houses=[
@@ -57,7 +57,7 @@ export const inlay=[
  // Nurmakov to the drive of the winery: earth with clipped elms, asphalt up to the shops
  S(152.2,202.2,6.8,9.9),W(151.6,202.3,9.9,12.6),W(156,201.8,12.6,21),
  // the winery: earth and shrubs, a low wall, the walk, grass at the foot of the house, a way to the door
- soil([207,6.6],[279.3,6.6],[279.3,9.2],[267,10.8],[207,10.8]),pave([206.9,10.8],[267,10.8],[279.3,9.2],[279.3,12.2],[267,13.3],[206.9,13.3]),S(207.4,242.8,13.3,15.6),soil([250.2,13.3],[267,13.3],[279.3,12.2],[279.3,15.6],[250.2,15.6]),W(242.8,250.2,13.3,15.6),
+ soil([207,6.6],[279.3,6.6],[279.3,9.2],[267,10.8],[207,10.8]),pave([206.9,10.8],[267,10.8],[279.3,9.2],[279.3,12.2],[267,13.3],[206.9,13.3]),S(207.4,241,13.3,15.6),soil([248.4,13.3],[267,13.3],[279.3,12.2],[279.3,15.6],[248.4,15.6]),W(241,248.4,13.3,15.6),
  // south, Isaev to Nurmakov: the walk lies at the kerb behind the cars, earth round the trees
  W(10.4,135,-8.3,-4.7),W(12,135,-11.1,-8.3),S(33.6,50.6,-13,-11.1),W(24.6,51.2,-22.6,-13),W(24.6,33.6,-13,-11.1),W(56.6,68,-11.9,-11),W(72.8,104,-19.6,-11.1),W(104,124.2,-20.4,-11.1),W(124.2,134.6,-12.7,-11.1),W(131.6,134.8,-28,-12.7),
  // Nurmakov to the drive of 192: old elms in the earth between the kerb and the walk
@@ -87,12 +87,12 @@ const TREES=[
  [217.4,-8.6,8.8,E],[223.6,-8.4,10.2,K],[240.2,-8.5,9.8,K],[245.4,-8.7,8.2,E],[253.8,-8.6,10.6,E],[258.4,-8.4,9.4,E],[266.6,-7.6,14.4,O],[270.6,-8.1,15.8,O],[270.4,-14.6,12.2,E]];
 /** shrubs nobody clips, brown and thick, with holes: a thicket at the drive of the white wing, a long row before the winery */
 const shrubs=(a0,a1,c,step,lo,hi,k)=>{for(let a=a0,i=0;a<a1;a+=step*(.65+.8*h01(i,k)),i++){const q=c+(h01(i,k+5)-.5)*.8;if(h01(i,k+9)>.16&&!TREES.some(t=>Math.hypot(t[0]-a,t[1]-q)<.75))TREES.push([+a.toFixed(2),+q.toFixed(2),+(lo+(hi-lo)*h01(i,k+3)).toFixed(1),B])}};
-shrubs(72.6,80.6,9.4,1.3,1.4,2.7,3);shrubs(208.6,278,9.9,1.7,.8,1.9,11);shrubs(214,241,14.6,3.4,.6,1.2,23);shrubs(252,277,14.6,3.1,.6,1.3,29);shrubs(196.4,200,-7.8,1.6,.5,.8,37);shrubs(158.6,200,9.3,6.4,.6,1.1,41);
+shrubs(72.6,80.6,9.4,1.3,1.4,2.7,3);shrubs(208.6,278,9.9,1.7,.8,1.9,11);shrubs(214,239.6,14.6,3.4,.6,1.2,23);shrubs(250,266,14.4,3.1,.6,1.3,29);shrubs(196.4,200,-7.8,1.6,.5,.8,37);shrubs(158.6,200,9.3,6.4,.6,1.1,41);
 export const trees=TREES.map(([a,c,...o])=>[...at(a,c),...o]);
 export const lamps=[[15.4,9.1],[45.6,9],[82.6,8.6],[106.4,8.7],[138.6,11.6],[159.8,8.4],[197,8],[234.4,8.3],[262.2,8.2]].map(p=>streetLamp(at(...p),1.43)).concat([[8.2,-6.2],[31.2,-8],[63.6,-8.1],[98.8,-8],[116.8,-6.9],[170,-6.6],[220.6,-8.3],[236.6,-8.2],[263.4,-7.4]].map(p=>streetLamp(at(...p),4.57)));
 export const things=[bin(at(24.8,13.9),NORTH),bin(at(174,13.2),NORTH),bin(at(210.8,-12.6),NORTH),bin(at(93.6,-11.6),NORTH)];
 export const boards=[board(at(187.2,-7.6),EAST,4,1)];
-export const fences=[fence(ring([74.4,-12.9],[89.4,-12.9]),5,1.6),fence(ring([94.6,-12.9],[103.6,-12.9]),5,1.6),fence(ring([43.4,-13.4],[51.6,-13.4]),5,2),fence(ring([268.8,-18.4],[273.6,-18.4]),5,2.1),fence(ring([211,10.8],[242.4,10.8]),5,.5),fence(ring([250.6,10.8],[266.6,10.8]),5,.5)];
+export const fences=[fence(ring([74.4,-12.9],[89.4,-12.9]),5,1.6),fence(ring([94.6,-12.9],[103.6,-12.9]),5,1.6),fence(ring([43.4,-13.4],[51.6,-13.4]),5,2),fence(ring([268.8,-18.4],[273.6,-18.4]),5,2.1),fence(ring([211,10.8],[240.6,10.8]),5,.5),fence(ring([248.8,10.8],[266.6,10.8]),5,.5)];
 /** the row at the south kerb, noses to the east as they stand on the satellite; three before 253 along the house, three before the factory */
 const car=(a,c,t=0)=>[...at(a,c),+(-U[0]-N[0]*t).toFixed(4),+(-U[1]-N[1]*t).toFixed(4)];
 export const cars=[...[23.4,33.8,46,51.7,58.2,64.6,76.2,87.4,92.6,104,109.4,211.8,218.6,225,231.4,237.2,244,251.6,257.2].map((a,i)=>car(a,-6.38+.08*Math.sin(a*3),.02*Math.sin(i*5))),...[[5.2,16.6],[13.4,16.8],[29.6,16.5]].map(([a,c],i)=>car(a,c,.03*(i-1))),...[113.6,116.8,129.8].map((a,i)=>[...at(a,16.6-i*.2),...[0,1].map(k=>+(N[k]+U[k]*.08*(i-1)).toFixed(4))])];
@@ -137,7 +137,7 @@ function offices(kit,wall){
   // streaks under the attic and the belts
   for(let k=0;k<16;k++){const u=1+k*2.75+h01(k,5);F.B(S.trim,u,12.2+.4*h01(k,8),1.245,.16+.3*h01(k,9),.9+.8*h01(k,6),.02,CONC.map(v=>v*.86))}
   const strip=(u,w,h,color,text,ink,k=.42)=>{F.B(S.met,u,h,1.2,w,.74,.1,color);wallText(kit,F,text,u,h,k,ink,{offset:1.26})};
-  strip(35.6,13,y(2),YEL,'ОКНА ЖАЛЮЗИ',DARK);strip(17.6,9.6,y(2),YEL,'РЕМОНТ ТЕХНИКИ',DARK,.36);strip(29,13.4,12.1,YEL,'ЖИҺАЗ МЕБЕЛЬ',DARK);wallText(kit,F,'ОФИСЫ',15.6,13,1.1,BLUE,{offset:1.27});strip(7.4,6.4,3.6,WHITE,'КӨШІРМЕ КОПИЯ',BLUE,.34);
+  strip(35.6,13,y(2),YEL,'ОКНА ЖАЛЮЗИ',DARK);strip(17.6,9.6,y(2),YEL,'РЕМОНТ ТЕХНИКИ',DARK,.36);strip(29,13.4,12.1,YEL,'ДИВАНДАР МЕБЕЛЬ',DARK);wallText(kit,F,'ОФИСЫ',15.6,13,1.1,BLUE,{offset:1.27});strip(7.4,6.4,3.6,WHITE,'КӨШІРМЕ КОПИЯ',BLUE,.34);
   // the door in the middle
   F.B(S.gl,5.5*d,1.75,.16,3.2,2.6,.08,NIGHT);for(const g of[-1.6,0,1.6])F.B(S.met,5.5*d+g,1.75,.22,.08,2.6,.06,WHITE)}
  if(W){W.B(S.trim,W.L/2,H253/2,.05,W.L,H253,.1,C('#b9a891'));for(const u of[.5,W.L-.5])W.B(S.trim,u,H253/2,.12,.9,H253,.14,CONC);for(const[u,h]of[[4.6,6.6],[4.6,10.4]]){W.B(S.trim,u,h,.12,2.5,1.9,.06,CONC.map(v=>v*.75));W.B(S.gl,u,h,.16,2.3,1.7,.05,[.2,.19,.17])}W.B(S.met,W.L/2,12.3,.13,W.L-1.8,.12,.08,CONC.map(v=>v*.5))}
@@ -162,7 +162,7 @@ function shops(kit,wall){
  for(const a of[198,192.2])framedWindow(kit,W,u(a),1.15,2.95,1.5);conditioner(S,W,u(189.2),2.7);W.B(S.met,u(195.1),1.4,.1,1.1,2.1,.1,[.42,.42,.4]);
  for(const a of[186.4,184.6,182.8])archWindow(kit,W,u(a),1.25,2.35,.42,{band:.16,stone:C('#b98a68'),glass:[.1,.07,.05]});
  // the porch
- W.B(S.met,u(177.2),3.5,1.1,5.4,.14,2.2,RED);W.B(S.met,u(177.2),3.86,.75,5.5,.6,1.5,RED.map(v=>v*.8));for(const g of[-2.5,2.5])W.B(S.met,u(177.2)+g,1.65,2.05,.12,3.5,.12,WHITE);W.B(S.gl,u(177.2),1.7,.13,2.6,2.4,.06,[.3,.24,.12]);for(const g of[-1.3,0,1.3])W.B(S.met,u(177.2)+g,1.7,.18,.08,2.4,.06,WHITE);
+ W.B(S.met,u(179.2),3.5,1.1,5.4,.14,2.2,RED);W.B(S.met,u(179.2),3.86,.75,5.5,.6,1.5,RED.map(v=>v*.8));for(const g of[-2.5,2.5])W.B(S.met,u(179.2)+g,1.65,2.05,.12,3.5,.12,WHITE);W.B(S.gl,u(179.2),1.7,.13,2.6,2.4,.06,[.3,.24,.12]);for(const g of[-1.3,0,1.3])W.B(S.met,u(179.2)+g,1.7,.18,.08,2.4,.06,WHITE);
  for(const a of[170.8,164.9])framedWindow(kit,W,u(a),1.05,2.9,1.9);conditioner(S,W,u(168.4),3.2);
 }
 /** 223, the old winery: olive plaster, pairs of white pilasters with a narrow niche between them, a white balustrade all along under a high attic, a portal that steps forward */
@@ -174,18 +174,18 @@ function winery(kit,wall,place){
   for(const u of[.35,W.L-.35])W.B(S.trim,u,5.3,.16,.6,10.8,.32,CREAM)}
  if(F){
   // eleven fields; the portal takes the middle ones, so they are not of one width
-  const X=[0,6.6,13.2,19.9,26.6,41.4,48.2,54.9,61.5,F.L];
+  const X=[0,6.9,14,21.2,28.4,43.2,49.6,55.8,62,F.L];
   X.forEach((u,i)=>{if(!i||i===X.length-1)return;for(const g of[-.86,.86])F.B(S.trim,u+g,3.9,.18,.52,7.5,.36,CREAM);F.B(S.trim,u,3.9,.08,1.2,7.4,.08,CREAM.map(v=>v*.86));archWindow(kit,F,u,1.7,4.1,.36,{band:.14,bars:1,stone:CREAM,glass:[.12,.11,.09]});F.B(S.trim,u,.55,.24,2.6,.5,.48,CREAM.map(v=>v*.8))});
   // the corners of every field are cut round under the band
   for(let i=0;i+1<X.length;i++){if(i===4)continue;const u0=X[i]+(i?1.2:.7),u1=X[i+1]-(i+2<X.length?1.2:.7);for(const[u,g]of[[u0,1],[u1,-1]])for(const[w,y]of[[.7,7.42],[.42,7.12],[.2,6.75]])F.B(S.trim,u+g*w/2,y,.09,w,.36,.06,CREAM.map(v=>v*.94));if(i!==0&&i!==8)framedWindow(kit,F,(u0+u1)/2+(i%2?.4:-.5),1.1,3.5,1.35,{frame:CREAM})}
   // the portal
-  const m=34;F.B(S.trim,m,6.2,.35,13,12.6,.7,C('#bfae94'));for(const g of[-6,-3.1,3.1,6]){F.B(S.trim,m+g,5.6,.85,.85,10.4,.5,C('#d3bfae'));F.B(S.trim,m+g,10.9,.9,1.15,.4,.7,CREAM);F.B(S.trim,m+g,.5,.9,1.15,1,.7,CREAM)}F.B(S.trim,m,11.5,.85,13.8,.8,1.5,CREAM);F.B(S.trim,m,12.1,1,14.4,.4,1.9,CREAM.map(v=>v*.9));F.B(S.trim,m,13.1,.3,9.6,1.7,.9,OLIVE);F.B(S.trim,m,14,.3,10,.16,1.1,CREAM);
+  const m=35.8;F.B(S.trim,m,6.2,.35,13,12.6,.7,C('#bfae94'));for(const g of[-6,-3.1,3.1,6]){F.B(S.trim,m+g,5.6,.85,.85,10.4,.5,C('#d3bfae'));F.B(S.trim,m+g,10.9,.9,1.15,.4,.7,CREAM);F.B(S.trim,m+g,.5,.9,1.15,1,.7,CREAM)}F.B(S.trim,m,11.5,.85,13.8,.8,1.5,CREAM);F.B(S.trim,m,12.1,1,14.4,.4,1.9,CREAM.map(v=>v*.9));F.B(S.trim,m,13.1,.3,9.6,1.7,.9,OLIVE);F.B(S.trim,m,14,.3,10,.16,1.1,CREAM);
   for(const g of[-4.55,0,4.55])F.B(S.gl,m+g,7,.74,g?1.3:3.2,3.6,.08,NIGHT);for(const g of[-4.55,4.55])F.B(S.gl,m+g,2.6,.74,1.3,2.4,.08,NIGHT);F.B(S.gl,m,1.85,.76,2.8,2.7,.1,NIGHT);for(const g of[-1.4,0,1.4])F.B(S.met,m+g,1.85,.84,.1,2.7,.08,CREAM);
-  F.B(S.trim,m,3.85,2.1,7.4,.35,2.8,CREAM);for(const g of[-3.3,3.3])F.B(S.trim,m+g,1.75,3.2,.4,3.9,.4,CREAM);
+  F.B(S.trim,m,3.85,1.5,7.4,.35,1.6,CREAM);for(const g of[-3.3,3.3])F.B(S.trim,m+g,1.75,1.95,.4,3.9,.4,CREAM);
   // two steps of the attic near the east end
   F.B(S.trim,F.L-9,HV+.5,-.1,7,.9,.5,OLIVE);F.B(S.trim,F.L-9,HV+1.15,-.1,3.6,.5,.5,OLIVE);
   for(let k=0;k<15;k++){const u=2+k*4.8+h01(k,3)*2;if(Math.abs(u-m)<7.4)continue;const l=.7+1.4*h01(k,4);F.B(S.trim,u,HV-.1-l/2,.105,.2+.3*h01(k,5),l,.02,OLIVE.map(v=>v*.82))}}
- for(const[p,q]of[[211,242.4],[250.6,266.6]])lowWall(place,p,q,10.8,{h:.45,w:.26,step:2.6,color:C('#8b867b')});
+ for(const[p,q]of[[211,240.6],[248.8,266.6]])lowWall(place,p,q,10.8,{h:.45,w:.26,step:2.6,color:C('#8b867b')});
 }
 /** Nurmakov 4 at the crossing: white slabs with three rows of windows to the west, bands of blue glass on the round front; the red-brown block, the tyre shop */
 function corner(kit,wall){
@@ -207,7 +207,7 @@ function south(kit,wall){
  for(const[n,t,k]of[['n192a','ПРОДУКТЫ',.5],['w192a','ТАБИҒИ ТАҒАМ',.42],['n196','ЖЕМІС КӨКӨНІС',.5]]){const W=wall(n);if(!W)continue;const y=n==='n196'?4.5:3.75;W.B(S.met,W.L/2,y,.72,W.L+1.1,.95,.12,RED);W.B(S.met,W.L/2,y-.52,.36,W.L+1.1,.07,.76,C('#6b3a31'));wallText(kit,W,t,W.L/2,y,k,WHITE,{offset:.8});if(n==='w192a'){framedWindow(kit,W,6.4,1,2.4,1.6,{bars:1});W.B(S.met,.4,1.7,.12,.11,3.4,.11,WHITE)}else for(const u of[2,W.L-2])framedWindow(kit,W,u,1.05,2.4,1.2,{bars:1})}
  // 192: a bare wall in fields, a cornice, a cable; the shop at its east end under a dark canopy
  const F=wall('n192');for(const n of['n192','e192']){const W=wall(n);if(!W)continue;W.B(S.trim,W.L/2,5.05,.14,W.L+.3,.42,.3,C('#a39b90'));W.B(S.trim,W.L/2,4.3,.05,W.L,.1,.1,C('#a39b90'));for(let i=0,m=Math.round(W.L/6);i<=m;i++)W.B(S.trim,Math.max(.25,Math.min(W.L-.25,i*W.L/m)),2.3,.07,.46,4.4,.14,C('#a8a095'));for(let k=0;k<W.L/4;k++){const u=1.2+k*3.9+h01(k,W.L|0);W.B(S.trim,u,3.7-.6*h01(k,3),.06,.16+.26*h01(k,4),1.1+h01(k,5),.02,C('#a29a8e'))}}
- if(F){F.B(S.met,6.3,3.95,1,12.4,.34,2,CHAR);F.B(S.met,6.3,3.74,1,12,.06,1.9,YEL);F.B(S.met,8.2,4.55,1.7,8,.8,.12,GREEN);wallText(kit,F,'ДҮКЕН МАГАЗИН',8.2,4.55,.46,WHITE,{offset:1.78});for(const u of[1.4,5.4])F.B(S.met,u,4.8,1.5,.07,1.7,.07,DARK);F.B(S.met,3.4,5.3,1.5,5.4,.07,.07,DARK);wallText(kit,F,'ТӘТТІЛЕР',3.4,5.75,.8,RED,{offset:1.55});for(const u of[2.8,6.5])displayWindow(kit,F,u,2.8,{trade:'food',bottom:.7,top:3})}
+ if(F){F.B(S.met,6.3,3.95,1,12.4,.34,2,CHAR);F.B(S.met,6.3,3.74,1,12,.06,1.9,YEL);F.B(S.met,8.2,4.55,1.7,8,.8,.12,GREEN);wallText(kit,F,'ДҮКЕН МАГАЗИН',8.2,4.55,.46,WHITE,{offset:1.78});for(const u of[1.4,5.4])F.B(S.met,u,4.8,1.5,.07,1.7,.07,DARK);F.B(S.met,3.4,5.3,1.5,5.4,.07,.07,DARK);wallText(kit,F,'ТОРТТАР',3.4,5.75,.8,RED,{offset:1.55});for(const u of[2.8,6.5])displayWindow(kit,F,u,2.8,{trade:'food',bottom:.7,top:3})}
  // 194: grey storeys over a glazed shop, a yellow frame, a blue strip under the glass
  for(const n of['n194','w194']){const W=wall(n);if(!W)continue;cladFront(kit,W,{lv:3,h:H194,bay:3.2,win:[1.6,1.7],color:C('#8f9088'),frame:[.4,.4,.38],glass:NIGHT,skip:(i,l)=>!l,joint:1.9,seed:7});W.B(S.gl,W.L/2,2.2,.15,W.L-1.6,2.2,.1,[.09,.085,.08]);W.B(S.met,W.L/2,.75,.16,W.L-1.4,.75,.12,C('#1b62a8'));for(let u=.9;u<W.L-.6;u+=2.1)W.B(S.met,u,2.2,.22,.09,2.2,.06,WHITE);W.B(S.met,W.L/2,3.85,.28,W.L+.1,.95,.36,WHITE);
   if(n==='n194'){W.B(S.met,.45,3.6,.4,.9,7.2,.66,YEL);W.B(S.met,3.6,6.9,.4,7.2,.7,.66,YEL);wallText(kit,W,'ДҮКЕН',7.4,3.85,.62,BLUE,{offset:.48});}}
@@ -222,7 +222,7 @@ function street(kit,place){
  roadSign(place(114.6,-8.1),{kind:'parking',h:2.5,g:1});roadSign(place(195.8,-7.4),{kind:'parking',h:2.4,g:1});roadSign(place(264.8,-8.4),{kind:'parking',h:2.5,g:1});roadSign(place(249.4,8.2),{kind:'parking',h:2.5,g:1});roadSign(place(208.3,8.9),{kind:'bus',h:2.6,g:-1});
  const foot=C('#d9a51c');signalPost(place(149.4,-6.9),{side:1,g:1,foot});signalPost(place(129.4,8.1),{side:-1,g:1,foot});signalPost(place(136.6,-7),{side:1,g:1,foot});signalPost(place(138.4,9.4),{side:-1,g:-1,foot});signalPost(place(136,-14.4,90),{side:-1,g:-1,foot});
  // the mast over the lanes before Nurmakov with the names of the streets beside it
- laneMast(place(155.4,8.3),{side:-1,g:1,reach:8.4,lanes:'ssr',h:5.7,cross:false});{const q=place(155.4,1.6);if(q)namesBoard({...q,post(){},rod(){}},[['↑','БАЙЗАҚОВ'],['↔','НҰРМАҚОВ']],{g:1,foot:5.5,w:2.7})}
+ laneMast(place(155.4,8.3),{side:-1,g:1,reach:8.4,lanes:'ssr',h:5.7,cross:false});{const q=place(155.55,4.6);if(q)namesBoard({...q,post(){},rod(){}},[['↑','БАЙЗАҚОВ'],['↔','НҰРМАҚОВ']],{g:1,foot:5.5,w:2.7})}
  // where the ditch of the map ends under ground
  for(const[a,c]of[[-1.15,9.6],[279.2,8.1]]){const q=place(a,c);if(q)q.B(S.trim,0,0,.1,.34,.5,1.5,C('#a7a396'),false)}
 }
