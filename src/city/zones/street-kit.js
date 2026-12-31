@@ -101,13 +101,14 @@ export function roadFrame(kit,a,b,{legs=[.03,.17,.42],foot=[.62,.4,.04],bays=14,
  }
 }
 // ---- parts met first on Tole bi between Isaev and Aitiev. q = a place of streetObjects: u along the street, v to its left on the map, h up
-/** a square road sign seen from u*g: 'cross' yellow frame, white triangle on blue; 'parking' white P on blue; 'bus' an arrow up over a bar (bus lane) */
+/** a square road sign seen from u*g: 'cross' yellow frame, white triangle on blue; 'parking' white P on blue; 'bus' an arrow up over a bar (bus lane); 'stop' a bus on white, the tall blue board of a bus stop */
 export function roadSign(q,{h=2.6,w=.7,g=-1,v=0,kind='cross',post=true}={}){
- if(!q)return;const S=q.S,blue=C('#1553a8'),white=[.72,.72,.7],e=g*.04,r=w/2,cross=kind==='cross';
+ if(!q)return;const S=q.S,blue=C('#1553a8'),white=[.72,.72,.7],e=g*.04,r=w/2,cross=kind==='cross',stop=kind==='stop';
  if(post){q.rod(S.met,[0,0,-.2],[0,0,h+r],.035,STEEL);q.post(0,0,.09)}
- q.B(S.met,e*.4,v,h,.05,w,w,cross?C('#eab012'):blue,true);const k=r*(cross?.78:.9),f=(P,c,o)=>q.Q(S.met,P.map(([a,b])=>[e*(.4+o)+g*.026,v-a*g,h+b]),[g,0],c);
+ q.B(S.met,e*.4,v,h,.05,stop?w*1.4:w,w,cross?C('#eab012'):blue,true);const k=r*(cross?.78:.9),f=(P,c,o)=>q.Q(S.met,P.map(([a,b])=>[e*(.4+o)+g*.026,v-a*g,h+b]),[g,0],c);
  if(cross){f([[-k,-k],[k,-k],[k,k],[-k,k]],blue,.2);f([[-k*.8,-k*.7],[k*.8,-k*.7],[0,k*.8],[0,k*.8]],white,.4);f([[-k*.16,-k*.5],[k*.2,-k*.5],[k*.1,k*.3],[-k*.06,k*.3]],DARK,.6)}
  else if(kind==='parking'){f([[-r*.4,-r*.65],[-r*.14,-r*.65],[-r*.14,r*.65],[-r*.4,r*.65]],white,.2);for(const[a,b]of[[r*.42,r*.65],[-r*.12,r*.12]])f([[-r*.2,b],[r*.3,b],[r*.3,a],[-r*.2,a]],white,.2);f([[r*.16,r*.05],[r*.4,r*.05],[r*.4,r*.58],[r*.16,r*.58]],white,.3)}
+ else if(stop){const b=(x0,x1,y0,y1,c,o)=>f([[x0*r,y0*r],[x1*r,y0*r],[x1*r,y1*r],[x0*r,y1*r]],c,o);b(-.74,.74,-.42,.84,white,.2);b(-.6,.6,-.06,.52,DARK,.4);for(let i=0;i<4;i++)b(-.52+i*.27,-.31+i*.27,.18,.44,white,.6);for(const x of[-.34,.34])b(x-.11,x+.11,-.2,-.04,DARK,.4)}
  else{f([[-r*.12,-r*.1],[r*.12,-r*.1],[r*.12,r*.45],[-r*.12,r*.45]],white,.2);f([[-r*.4,r*.35],[r*.4,r*.35],[0,r*.8],[0,r*.8]],white,.3);f([[-r*.5,-r*.6],[r*.5,-r*.6],[r*.5,-r*.25],[-r*.5,-r*.25]],white,.2)}
 }
 /** a post with an arm over the lanes that carries a crossing sign; side = 1 when the road lies on the side of +v */
@@ -924,7 +925,7 @@ export function laneBoard(q,{w=2.8,h=1.7,h0=2,g=-1,legs=.9,through=false}={}){
  for(let k=0;k<4;k++)f([[-.035,-.48+k*.26],[.035,-.48+k*.26],[.035,-.36+k*.26],[-.035,-.36+k*.26]],ivory);
 }
 // ---- parts met first on Karasai batyr west of Baitursynov
-/** the white board before a crossing with the names of the next streets, on two legs: rows of [arrow, name], arrow '↑' ahead, '→' to the right or '↔' to both sides, names in capitals. Seen from u*g */
+/** the white board before a crossing with the names of the next streets, on two legs: rows of [arrow, name], arrow '↑' ahead, '→' to the right, '←' to the left or '↔' to both sides, names in capitals. Seen from u*g */
 export function namesBoard(q,rows,{g=-1,w=3.1,foot=2.1,row=.62}={}){
  if(!q)return;const S=q.S,h=rows.length*row+.16,{f,text}=boardFace(q,g),K=[.03,.032,.036];
  for(const s of[-1,1]){q.rod(S.met,[-g*.02,s*w*.2,-.2],[-g*.02,s*w*.2,foot+h*.6],.045,STEEL);q.post(0,s*w*.2,.1)}
@@ -932,7 +933,7 @@ export function namesBoard(q,rows,{g=-1,w=3.1,foot=2.1,row=.62}={}){
  const tip=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),p=(e,v)=>[x+e*c-v*s,y+e*s+v*c];f([p(0,-.1),p(.17,0),p(0,.1)],K,2)},bar=(x0,x1,y0,y1)=>f([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],K,2);
  rows.forEach(([arrow,name],i)=>{const y=foot+h-.08-(i+.5)*row,e=w/2-.3;
   if(arrow==='↑'){bar(-e-.03,-e+.03,y-.2,y+.04);tip(-e,y+.03,Math.PI/2);text(name,.22,y,Math.min(.27,(w-.9)/(name.length*.86)),K)}
-  else{for(const s of arrow==='→'?[1]:[-1,1]){bar(Math.min(s*(e-.14),s*(e+.02)),Math.max(s*(e-.14),s*(e+.02)),y-.03,y+.03);tip(s*(e+.01),y,s>0?0:Math.PI)}text(name,0,y,Math.min(.27,(w-1.3)/(name.length*.86)),K)}
+  else{for(const s of arrow==='→'?[1]:arrow==='←'?[-1]:[-1,1]){bar(Math.min(s*(e-.14),s*(e+.02)),Math.max(s*(e-.14),s*(e+.02)),y-.03,y+.03);tip(s*(e+.01),y,s>0?0:Math.PI)}text(name,0,y,Math.min(.27,(w-1.3)/(name.length*.86)),K)}
   if(i)bar(-w/2+.05,w/2-.05,y+row/2-.012,y+row/2+.012)});
 }
 // ---- parts met first on Abai between Chaikovsky and Seifullin: what the renewal of 2026 hangs on an old front
