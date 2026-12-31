@@ -139,7 +139,7 @@ export function createPictures({ renderer, forms, atlas, light, uTime }) {
         vec3 c = picSum.rgb / picSum.a; c *= c * 1.5; picMore /= picSum.a; picN = normalize(picMore.xyz); picTo = vTo * ((picDeep / picSum.a * 2.0 - 1.0) * vPart.z - 0.5);
         picLeaf = smoothstep(0.05, 0.28, picMore.w); vShade = mix(0.6, picMore.w, picLeaf);
         vec3 leaf = c * vTint * mix(0.74, 1.06, vShade); leaf = mix(leaf, vec3(dot(leaf, vec3(0.3, 0.55, 0.15))), 0.24);
-        c = mix(c, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(c, vec3(0.33))), smoothstep(1.36, 1.2, vPic.z) * vPart.w * 0.85); // the whitewash of barkMaterial
+        c = mix(c, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(c, vec3(0.33))), smoothstep(1.18, 1.04, vPic.z) * vPart.w * 0.85); // the whitewash of barkMaterial
         diffuseColor.rgb = mix(c, leaf, picLeaf); }`],
       ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(picN, 0.0)).xyz);'],
       // what the light does in leaves it does not do on the trunk
