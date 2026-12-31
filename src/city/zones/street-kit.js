@@ -1142,6 +1142,23 @@ export function yieldSign(q,{h=3.1,g=1,w=.9,turn=1,plate=true}={}){
 export function steelPosts(place,P,{h=.95,r=.07,color=[.36,.38,.39]}={}){
  for(const[a,b]of P){const q=place(a,b);if(!q)continue;q.rod(q.S.met,[0,0,-.15],[0,0,h],r,color);q.B(q.S.met,0,0,h+.01,r*2.3,.05,r*2.3,color.map(v=>v*1.25),true);q.post(0,0,r+.03)}
 }
+/** a column of half-round loggias of a panel house of the 1980s: W = the wall, u = its middle, r = radius, out = straight part before the curve, h0 = floor of the lowest one */
+export function roundLoggias({S},W,u,{h0=.95,floors=6,fh=2.82,r=1.5,out=.3,rail=1.15,color=C('#cdc7ba'),glass=[.085,.105,.12],seed=0,n=6}={}){
+ const T=[W.nz,-W.nx],F=[0,0,1,0,1,1,0,1],P=[[u-r,0],...Array.from({length:n+1},(_,i)=>{const t=i*Math.PI/n;return[u-r*Math.cos(t),out+r*Math.sin(t)]}),[u+r,0]],m=P.length-1;
+ const face=(M,i,y0,y1,uv,c)=>{const[a,p]=P[i],[b,q]=P[i+1],l=Math.hypot(b-a,q-p)||1,s=-(q-p)/l,o=(b-a)/l;M.quad(W.at(a,y0,p),W.at(b,y0,q),W.at(b,y1,q),W.at(a,y1,p),[T[0]*s+W.nx*o,0,T[1]*s+W.nz*o],uv,c)};
+ const lid=(y,up,c)=>{for(let i=1;i<m-1;i++){const A=W.at(P[i][0],y,0),B=W.at(P[i+1][0],y,0),D=W.at(P[i+1][0],y,P[i+1][1]),E=W.at(P[i][0],y,P[i][1]);up?S.trim.quad(E,D,B,A,[0,1,0],null,c):S.trim.quad(A,B,D,E,[0,-1,0],null,c)}};
+ for(let j=0;j<floors;j++){const y=h0+j*fh,t=.88+.2*hash(seed*3+j,u*2,71),c=color.map(v=>v*t),open=hash(seed+j*5,u*3,72)>.86;
+  for(let i=0;i<m;i++){const g=.7+.6*hash(i*3+seed,j*7+u,73);face(S.trim,i,y-.2,y+rail,null,c);face(S.gl,i,y+rail,y+fh-.2,F,(open?[.03,.032,.035]:glass).map(v=>v*g))}
+  if(hash(seed+j*2,u*5,74)<.35)W.B(S.met,u+r+.42,y+.7,.2,.78,.56,.34,[.5,.5,.48])}
+ lid(h0-.2,false,color.map(v=>v*.5));const top=h0+floors*fh-.2;for(let i=0;i<m;i++)face(S.trim,i,top,top+.24,null,color);lid(top+.24,true,color.map(v=>v*.8));
+}
+/** a red triangle with a walking man over a round limit on one post, as before the crossings of side streets. Seen from u*g */
+export function limitSign(q,{n=40,g=-1,h=2.3}={}){
+ if(!q)return;const S=q.S,{f,text}=boardFace(q,g),red=C('#b3201f'),disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=t=>[Math.cos(t*Math.PI/6)*r,h+Math.sin(t*Math.PI/6)*r];f([[0,h],p(k),p(k+1)],c,o)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+.95],.035,STEEL);q.post(0,0,.09);q.B(S.met,0,0,h,.05,.44,.44,STEEL,true);q.B(S.met,0,0,h+.56,.05,.3,.5,STEEL,true);
+ disc(.34,red,0);disc(.26,WHITE,1);text(String(n),0,h,.24,DARK,3);
+ const y=h+.4;f([[-.45,y],[.45,y],[0,y+.78]],red,0);f([[-.3,y+.09],[.3,y+.09],[0,y+.6]],WHITE,1);f([[-.03,y+.24],[.05,y+.24],[.04,y+.42],[-.04,y+.42]],DARK,2);f([[-.13,y+.12],[-.07,y+.12],[.02,y+.26],[-.03,y+.26]],DARK,2);f([[.08,y+.12],[.14,y+.12],[.05,y+.26],[0,y+.26]],DARK,2);
+}
 // ---- parts met first on Kazybek bi between the Old Square and Zheltoksan
 /** the stairs down to an underpass under a shell of clouded sheets on a white steel lattice: it rises in a curve from the closed end to the high open one. p, U, l, w and the use of pit, rim, apron as in stairCover */
 export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),tile=C('#a39c90'),glass=[.3,.33,.33],iron=[.6,.61,.6]}={}){
