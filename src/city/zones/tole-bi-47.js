@@ -15,6 +15,8 @@ const END=944,H=5.05,WALL=.6,OUT=12.9,WALK=11.7;
 /** the lanes as pieces [from, to, inner edge, outer edge]: the edges move by less than 35 cm from piece to piece, so nobody falls off. The walk ends in the lanes: from PASS[0] on they take it in and then
  *  narrow to the cutting of the map, which has no walk beside the road */
 const PASS=[904,926],BORE=[[856,859,0,10.4],[859,862,.3,10.4],[862,865,.6,10.4],[865,885,.9,10.4],[885,PASS[0],.9,10.4],[PASS[0],911,.9,OUT],...Array.from({length:15},(_,i)=>[911+i*2,913+i*2,i<13?.9:1.05,+lerp(OUT-.28,8.65,i/14).toFixed(2)]),[941,944.6,1.15,8.65]];
+/** where the hill is open before the portal, between the stone wings */
+const cutting=e=>R([[835.4,mid(835.4)-14.4-e],[857,mid(857)-13.8-e],[857,mid(857)+13.8+e],[835.4,mid(835.4)+14.4+e]]);
 /** the edge of the lanes as it is drawn */
 const edge=a=>lerp(10.4,8.65,(a-926)/(END-926));
 /** height of the way at a, o metres north of the middle. Towards the eastern mouth each half gets level across, as the cutting is */
@@ -22,6 +24,8 @@ const level=a=>lerp(1,0,(a-922)/19),top=(a,o=0)=>{const c=Math.sign(o)*4.9;retur
 export function ways(T,X,Z){
  const old=T.strips.filter(s=>s.kind===3&&s.cls===2&&!s.open);if(X!==1536||Z!==0||old.length!==2)return;
  T.strips=T.strips.filter(s=>!old.includes(s));
+ // the open pit of `inlay` is still lawn (0) in the raster, and the near relief with its grass grows on every such cell: up to 5.6 m over the lanes. 9 = nothing there, as far as the middle of the wings: a cell is half a metre
+ T.over=[...(T.over||[]),{code:9,ring:cutting(.4).flatMap(p=>[p[0]-X,p[1]-Z])}];
  const put=(L,g,o)=>{const Q=g>0?L.slice().reverse():L;T.strips.push({flags:17,lanes:1,street:0,edge:-1,off:0,kind:3,open:true,...o,P:Q.flatMap(([a,v])=>{const p=at(a,mid(a)+g*v);return[p[0]-X,p[1]-Z,top(a,g*v)]}),T:Q.map(([a])=>(deck(a,-HALF)-deck(a,HALF))/2/HALF*-g*level(a))})};
  for(const g of[1,-1]){const s=old.find(q=>(q.P[0]>q.P.at(-3))===g>0)||old[0];
   for(const[a0,a1,i,e]of BORE)put([[a0,(i+e)/2],[a1,(i+e)/2]],g,{cls:2,flags:s.flags,lanes:2,street:s.street,edge:s.edge,off:s.off,w:e-i});
@@ -46,7 +50,7 @@ const strip=(a0,a1)=>[0,R([[a0,mid(a0)-11],[a1,mid(a1)-11],[a1,mid(a1)+11],[a0,m
 export const inlay=[strip(580,604),strip(604,628),strip(628,646),strip(646,663),strip(673,696),strip(696,719),strip(730,750),strip(750,770),strip(789,811),strip(811,834),
  pad(587,602.6,-8,16,COURT),pad(607,624.4,-8,14,SKATE),pad(679,694.6,-10.4,5,SAND),pad(738,753.4,-13,.4,COURT),pad(759,770.6,-12.6,-1.4,RUBBER),pad(794,808.6,-15.4,-3.6,RUBBER),
  // the mouth of the tunnel: the hill is open where the road runs in between the stone wings
- [null,R([[835.4,mid(835.4)-14.4],[857,mid(857)-13.8],[857,mid(857)+13.8],[835.4,mid(835.4)+14.4]])]];
+ [null,cutting(0)]];
 const line=(p,q,w=.07)=>{const a=at(...p),b=at(...q),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[+((a[0]+b[0])/2).toFixed(2),+((a[1]+b[1])/2).toFixed(2),(b[0]-a[0])/l,(b[1]-a[1])/l,+l.toFixed(2),w,0,.14]};
 const loop=P=>P.map((p,i)=>line(p,P[(i+1)%P.length])),ring=(a,b,r,k0=0,k1=12)=>Array.from({length:k1-k0},(_,i)=>{const e=k=>[a+Math.cos(k*Math.PI/6)*r,b+Math.sin(k*Math.PI/6)*r];return line(e(k0+i),e(k0+i+1))});
 export const marks=[...loop(box4(588,601.6,-7,15)),line([588,4],[601.6,4]),...ring(594.8,4,1.8),...loop(box4(592.4,597.2,-7,-1.2)),...loop(box4(592.4,597.2,9.2,15)),...ring(594.8,-5.4,5.6,0,6),...ring(594.8,13.4,5.6,6,12),
@@ -88,10 +92,10 @@ export function draw(kit){
  const TOP=9,wing=a=>lerp(14.35,13.75,(a-835)/21),rise=a=>a<842?.25:lerp(1.3,TOP,(a-842)/13.4);
  for(const g of[1,-1]){const low=a=>Math.min(-1.3,land(a,g*wing(a))-top(a,g*14)-.6);
   stoneWall(kit,835.4,855.6,(a,v,o)=>pt(a,g*wing(a)-g*o,v-1.3),a=>rise(a)+1.3,side(-g));
-  for(let i=0;i<10;i++){const a=835.4+i*2.02,m=a+2.02,p=(u,o,h)=>pt(u,g*(wing(u)+o),h);quad(S.trim,p(a,.5,low(a)),p(m,.5,low(m)),p(m,.5,rise(m)),p(a,.5,rise(a)),side(g),PLINTH);quad(S.trim,p(a,-.12,rise(a)+.02),p(m,-.12,rise(m)+.02),p(m,.56,rise(m)+.02),p(a,.56,rise(a)+.02),up,CONC);quad(S.trim,p(a,-.12,rise(a)-.24),p(m,-.12,rise(m)-.24),p(m,-.12,rise(m)+.02),p(a,-.12,rise(a)+.02),side(-g),CONC)}
+  for(let i=0;i<10;i++){const a=835.4+i*2.02,m=a+2.02,p=(u,o,h)=>pt(u,g*(wing(u)+o),h);/* a floor from under the walk to the wing */quad(S.trim,pt(a,g*12.8,-.02),pt(m,g*12.8,-.02),p(m,.1,-.02),p(a,.1,-.02),up,PAVE);quad(S.trim,p(a,.5,low(a)),p(m,.5,low(m)),p(m,.5,rise(m)),p(a,.5,rise(a)),side(g),PLINTH);quad(S.trim,p(a,-.12,rise(a)+.02),p(m,-.12,rise(m)+.02),p(m,.56,rise(m)+.02),p(a,.56,rise(a)+.02),up,CONC);quad(S.trim,p(a,-.12,rise(a)-.24),p(m,-.12,rise(m)-.24),p(m,-.12,rise(m)+.02),p(a,-.12,rise(a)+.02),side(-g),CONC)}
   quad(S.trim,pt(835.4,g*14.35,-2),pt(835.4,g*14.85,-2),pt(835.4,g*14.85,.27),pt(835.4,g*14.35,.27),west,CONC)}
  // between the bridge and the portal: the kerbs under the rails, the railing of the walks
- for(const g of[1,-1]){for(let i=0;i<4;i++){const a=MOUTH+i*5.15,m=a+5.15;for(const[o,w,h]of[[10.45,.3,.26],[-.05,0,.2]]){if(!w)continue;const p=(u,v,z)=>pt(u,g*v,z);quad(S.trim,p(a,o,h),p(m,o,h),p(m,o+w,h),p(a,o+w,h),up,PLINTH);quad(S.trim,p(a,o,0),p(m,o,0),p(m,o,h),p(a,o,h),side(-g),PLINTH);quad(S.trim,p(a,o+w,0),p(m,o+w,0),p(m,o+w,h),p(a,o+w,h),side(g),PLINTH)}}
+ for(const g of[1,-1]){for(let i=0;i<4;i++){const a=MOUTH+i*5.15,m=a+5.15;for(const[o,w,h]of[[10.45,.5,.26]]){/* as wide as the slot between the lanes and the walk */const p=(u,v,z)=>pt(u,g*v,z);quad(S.trim,p(a,o,h),p(m,o,h),p(m,o+w,h),p(a,o+w,h),up,PLINTH);quad(S.trim,p(a,o,0),p(m,o,0),p(m,o,h),p(a,o,h),side(-g),PLINTH);quad(S.trim,p(a,o+w,0),p(m,o+w,0),p(m,o+w,h),p(a,o+w,h),side(g),PLINTH)}}
   coveredWay(kit,[[MOUTH,12.5],[844,12.5]].map(([a,o])=>[...at(a,mid(a)+g*o),top(a,g*o)+.02]),{w:3.2,roof:null,sides:[-g],rail:C('#c4c6c3'),post:C('#c4c6c3')})}
  // ---- the portal: a beam of grey slabs, its posts, the plate with stripes on the nose between the bores
  const face=(o0,o1,h0,h1,a,c,n=west)=>quad(S.trim,pt(a,o0,h0),pt(a,o1,h0),pt(a,o1,h1),pt(a,o0,h1),n,c);
@@ -129,7 +133,7 @@ export function draw(kit){
  for(const g of[1,-1]){const e=8.65,p=(o,h)=>pt(END-.03,g*o,h);quad(S.trim,p(e,-.1),p(OUT,-.1),p(OUT,H),p(e,H),west,CONC);
   for(let k=0;k<3;k++){const o=.4+k*2.9,m=o+2.9,f=v=>Math.max(top(END,g*v)+H+.6,land(END+.05,g*v)+.8);quad(S.trim,pt(END+.05,g*o,H-.02),pt(END+.05,g*m,H-.02),pa(END+.05,g*m,f(m)),pa(END+.05,g*o,f(o)),east,CONC);quad(S.trim,pa(END+.05,g*o,f(o)),pa(END+.05,g*m,f(m)),pa(END-.45,g*m,f(m)),pa(END-.45,g*o,f(o)),up,PLINTH);quad(S.trim,pa(END-.45,g*o,f(o)-1.4),pa(END-.45,g*m,f(m)-1.4),pa(END-.45,g*m,f(m)),pa(END-.45,g*o,f(o)),west,CONC)}}
  // ---- the warning before the tunnel: a triangle over a board with stripes, behind the rail of the way east
- {const o=-10.75,a=846,q=pt(a,o,0);rod(S.met,q,pt(a,o,3.1),.035,MET);B(a-.05,o,1.35,.05,1.1,.5,[.62,.42,.04]);for(let k=0;k<3;k++){const h=.95+k*.34;quad(S.trim,pt(a-.09,o-.25,h),pt(a-.09,o+.25,h+.16),pt(a-.09,o+.25,h+.3),pt(a-.09,o-.25,h+.14),west,BLACK)}
+ {const o=-10.9,a=846,q=pt(a,o,0);rod(S.met,q,pt(a,o,3.1),.035,MET);B(a-.05,o,1.35,.05,1.1,.5,[.62,.42,.04]);for(let k=0;k<3;k++){const h=.95+k*.34;quad(S.trim,pt(a-.09,o-.25,h),pt(a-.09,o+.25,h+.16),pt(a-.09,o+.25,h+.3),pt(a-.09,o-.25,h+.14),west,BLACK)}
   const tri=(r,d,c)=>quad(S.met,pt(a-d,o-r,2.72-r*.58),pt(a-d,o+r,2.72-r*.58),pt(a-d,o,2.72+r*1.16),pt(a-d,o,2.72+r*1.16),west,c);tri(.46,.05,[.55,.03,.02]);tri(.3,.07,WHITE);quad(S.met,pt(a-.09,o-.03,2.6),pt(a-.09,o+.03,2.6),pt(a-.09,o+.04,2.86),pt(a-.09,o-.04,2.86),west,BLACK)}
  // ---- under the first spans: two hoops, the ramps of the skaters
  for(const[b,g]of[[-7,1],[15,-1]]){const q=place(594.8,b-g*.9);if(!q)continue;q.rod(S.met,[0,0,0],[0,0,3],.09,BLACK);q.rod(S.met,[0,0,3],[0,g*1.1,3.4],.07,BLACK);q.B(S.met,0,g*1.14,3.45,1.8,1.05,.05,WHITE);for(const s of[-1,1])q.rod(S.met,[s*.23,g*1.17,3.05],[s*.16,g*1.62,3.05],.014,[.6,.12,.02]);q.rod(S.met,[-.16,g*1.62,3.05],[.16,g*1.62,3.05],.014,[.6,.12,.02]);q.post(0,0,.12)}
