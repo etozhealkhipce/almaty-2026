@@ -1033,6 +1033,41 @@ export function slatRoof(q,{l=14,w=5,h=2.9,wood=C('#8a4b2e'),iron=[.03,.032,.035
  for(const[u,v]of posts){q.B(S.met,u,v,h/2,.12,h+.05,.12,iron,false);q.post(u,v,.12)}
  for(let i=0;i<l/1.3;i++)q.B(S.trim,-l/2+.6+i*1.3,g*(w/2+.02),h-.07-.05*(i%2),.09,.11,.09,[.8,.68,.42],true);
 }
+// ---- parts met first on Karasai batyr between Aitiev and Nurly zhol: walls that got a new skin
+/** a wall dressed anew in sheets or paint, windows of its own: the wall of the house below is covered from the ground to h. lv storeys, bay = metres of one window, win = [width, height], sill = its foot over the floor of the storey,
+ *  frame = its frame, panes in a window, field(i, storey, n) = colour of the cell round window i from the left (nothing = color), skip(i, storey, n) = no window here, foot = colour of the plinth, joint = metres between the seams of the sheets (0 = plaster) */
+export function cladFront({S},W,{lv=2,h=8.2,bay=3,win=[1.8,1.9],sill=.95,panes=2,color=C('#d5d6d2'),frame=[.05,.055,.06],glass=[.075,.09,.1],field=()=>null,skip=()=>false,foot=C('#6f6d68'),joint=0,seed=0}={}){
+ if(!W)return;const n=Math.max(1,Math.round((W.L-.3)/bay)),d=W.L/n,f=(h-.9)/lv,N=[W.nx,0,W.nz],R=(i,j)=>hash(seed+i*3.5+W.L,j*7.5+seed,83),flat=(m,u0,u1,y0,y1,o,c,uv=null)=>m.quad(W.at(u0,y0,o),W.at(u1,y0,o),W.at(u1,y1,o),W.at(u0,y1,o),N,uv,c);
+ for(let l=0;l<lv;l++)for(let i=0;i<n;i++){const u=(i+.5)*d,y=.5+l*f,c=field(i,l,n)||color,k=.95+.09*R(i,l);flat(S.trim,i*d,(i+1)*d,y,y+f+(l===lv-1?h-.5-lv*f:0),.05,c.map(v=>v*k));
+  if(skip(i,l,n))continue;const w=win[0],a=y+sill,b=a+win[1],g=(w-.08*(panes+1))/panes;W.B(S.trim,u,(a+b)/2,.06,w,win[1],.08,frame);W.B(S.met,u,a-.05,.12,w+.12,.05,.2,frame.map(v=>v*.8+.1));
+  for(let p=0;p<panes;p++){const x=u-w/2+.08+p*(g+.08);flat(S.gl,x,x+g,a+.08,b-.08,.108,glass.map(v=>v*(.75+.5*R(i*5+p,l+20))),[.3,.25,.7,.25,.7,.75,.3,.75])}}
+ W.B(S.trim,W.L/2,.1,.06,W.L+.1,.9,.12,foot);W.B(S.met,W.L/2,h+.02,.08,W.L+.2,.14,.26,color.map(v=>v*.7));
+ if(joint)for(let y=.5+joint;y<h-.1;y+=joint)flat(S.trim,0,W.L,y-.012,y+.012,.056,color.map(v=>v*.62));
+}
+// ---- parts met first on Abai avenue between Taitory batyr and Aitei batyr: a new quarter in stripes of colour
+/** stripes of colour over whole bays of a wall in style 11, cut out round its windows: S = [[bay from the left, from storey, to storey, colour], …]. The house needs sd:.73 (every third window wide, from either end, white insets) and lv, h as here.
+ *  low, foot = the lowest storeys of all other bays in one dark colour; open = bays with a column of open balconies, slab their colour */
+export function bayStripes(kit,W,S,{lv=9,h=28,low=0,foot=[.03,.028,.027],open=[],slab=foot,out=.045}={}){
+ if(!W)return;const {S:M}=kit,n=Math.max(1,Math.floor((W.L-.9)/2.9)),d=(W.L-.9)/n,f=(h-1)/lv,N=[W.nx,0,W.nz],{quad}=tools(kit),o0=W.at(0,0,0),e={A:[o0[0],o0[2]],t:[W.nz,-W.nx],N:[W.nx,W.nz]};
+ const R=(u0,u1,h0,h1,c)=>quad(M.trim,W.at(u0,h0,out),W.at(u1,h0,out),W.at(u1,h1,out),W.at(u0,h1,out),N,c);
+ const bay=(i,a,b,c)=>{const x=.45+i*d-(i?0:.45),y=.45+(i+1)*d+(i===n-1?.45:0),m=.45+(i+.5)*d,k=(i%3===1?1.1:.85)+.05,lo=a?.7+a*f:0,hi=b>=lv?h-.05:.7+b*f;R(x,m-k,lo,hi,c);R(m+k,y,lo,hi,c);
+  for(let j=a;j<=b;j++){const p=j===a?lo:.7+(j-1)*f+2.5,q=j===b?hi:.7+j*f+.45;if(q>p+.02)R(m-k,m+k,p,q,c)}};
+ const busy=new Set();for(const[i,a,b,c]of S)if(i<n){bay(i,a,Math.min(b,lv),c);if(!a)busy.add(i);else if(low&&a<low)busy.add(i),bay(i,0,a,foot)}
+ if(low)for(let i=0;i<n;i++)if(!busy.has(i))bay(i,0,low,foot);
+ for(const i of open)for(let j=1;j<lv;j++){const u=.45+(i+.5)*d,y=W.at(u,.7+j*f-.15,0)[1];bit(M.bits,e,u,y,2.5,1.12,1.05,j<low?foot:slab,BIT.open,.5)}
+}
+/** the yellow board that warns of blind walkers: a white plate with dark glasses and three dots on two legs. Seen from u*g */
+export function blindBoard(q,{g=-1,foot=2.1,w=1.1,h=1.9}={}){
+ if(!q)return;const S=q.S,t=foot+h/2,{f}=boardFace(q,g),dot=(x,y,r,o)=>{for(let k=0;k<8;k+=2){const p=a=>[x+Math.cos(a*Math.PI/4)*r,y+Math.sin(a*Math.PI/4)*r];f([[x,y],p(k),p(k+1),p(k+2)],DARK,o)}};
+ for(const s of[-1,1]){q.rod(S.met,[-g*.03,s*w*.34,-.2],[-g*.03,s*w*.34,t],.035,STEEL);q.post(0,s*w*.34,.08)}
+ q.B(S.met,0,0,t,.06,h,w,C('#e39a12'),true);const y=foot+h*.36;f([[-w*.42,y-.3],[w*.42,y-.3],[w*.42,y+.3],[-w*.42,y+.3]],WHITE,1);
+ for(const s of[-1,1])dot(s*.2,y,.13,2);f([[-.1,y+.02],[.1,y+.02],[.1,y+.07],[-.1,y+.07]],DARK,2);for(let k=0;k<4;k++){const v=foot+h-.24-k*.21,l=w*(k%2?.3:.38);f([[-l,v-.055],[l,v-.055],[l,v+.055],[-l,v+.055]],DARK,1)}
+}
+/** a railing of black steel between two points, a leaning cross in every bay: platforms of stops and kerbs of the wide avenues in the west. Solid only with a fence of kind 5 beside it */
+export function crossRail(kit,a,b,{h=1.1,step=1.5,color=[.022,.023,.025]}={}){
+ const {S,X,Z,here,y,rod}=kit,L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),p=(i,v)=>{const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n;return[x-X,y(x,z)+v,z-Z]};
+ if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;for(let i=0;i<=n;i++){rod(S.met,p(i,-.05),p(i,h),.035,color);if(i===n)break;for(const v of[.12,h-.03])rod(S.met,p(i,v),p(i+1,v),.03,color);rod(S.met,p(i,.12),p(i+1,h-.03),.022,color);rod(S.met,p(i,h-.03),p(i+1,.12),.022,color)}
+}
 /** where a side street may only turn: a red and white triangle "give way", a blue disc with a bent white arrow, a white plate with a camera and a dark foot; seen from u*g. turn: 1 right, -1 left, 0 without the disc */
 export function yieldSign(q,{h=3.1,g=1,w=.9,turn=1,plate=true}={}){
  if(!q)return;const S=q.S,ivory=[.72,.72,.7],blue=C('#1553a8'),red=C('#c22a24'),e=g*.05,r=w*.42;
