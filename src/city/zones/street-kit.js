@@ -1191,3 +1191,33 @@ export function loweredBoom(q,l=4.6,{side=1,base=C('#e58a12'),stripe=C('#b3261e'
  for(let k=0;k<n;k++)q.B(S.met,.2,side*(k+.5)*d,h,.05,.09,d,k%2?stripe:WHITE,true);
  q.B(S.met,.2,side*l,h/2-.05,.07,h,.07,STEEL);q.post(.2,side*l,.08);
 }
+// ---- parts met first on Abai avenue between Prokofiev and Utegen Batyr
+/** the long front of a panel slab of about 1980 with loggias behind lattices: cols = the columns from left to right, W a window, X a loggia behind two crossed pairs of bars, d a narrow pale panel with a dark lozenge. top = height of the strip of vent slots under the roof, door(column) = an entrance stands there on the ground: that field stays open. Clads the whole wall: the house needs `balconies:false` */
+export function diamondFront({S},W,{lv=8,h=27,top=2.5,cols='WXdXWWXdXW',panel=C('#8f8a80'),pale=C('#b9b59f'),strip=C('#8e8a63'),bars=C('#cfcab4'),glass=[.085,.1,.11],door=()=>false,seed=0}={}){
+ if(!W)return;const N=[W.nx,0,W.nz],F=[0,0,1,0,1,1,0,1],size={W:3.3,X:3.6,d:2},list=[...cols],k=W.L/list.reduce((s,c)=>s+size[c],0),f=(h-top-.7)/lv,R=(i,j)=>hash(seed+i*3.5+W.L,j*7.5+seed,84),dark=[.045,.045,.043];
+ const flat=(m,u0,u1,y0,y1,o,c,uv=null)=>m.quad(W.at(u0,y0,o),W.at(u1,y0,o),W.at(u1,y1,o),W.at(u0,y1,o),N,uv,c);
+ const slat=(a,b,c,d,o,w=.075)=>{const l=Math.hypot(c-a,d-b),s=-(d-b)/l*w,t=(c-a)/l*w;S.trim.quad(W.at(a-s,b-t,o),W.at(c-s,d-t,o),W.at(c+s,d+t,o),W.at(a+s,b+t,o),N,null,bars)};
+ const open=[];let u=0;list.forEach((c,i)=>{const w=size[c]*k,m=u+w/2,base=(c==='W'?panel:pale).map(v=>v*(.92+.16*R(i,60))),gap=door(i);if(gap)open.push([u,u+w]);flat(S.trim,u,u+w,gap?.7+f-.1:.4,h-top,.05,base);flat(S.trim,u-.03,u+.03,.4,h-top,.056,base.map(v=>v*.55));
+  for(let l=0;l<lv;l++){const y=.7+l*f,r=R(i,l);
+   if(c==='W'){const g=.7+.7*R(i+9,l);flat(S.gl,m-.9,m+.9,y+.95,y+2.4,.075,glass.map(v=>v*g),F);W.B(S.met,m,y+.9,.12,1.95,.05,.16,[.4,.4,.38]);if(r<.3)conditioner(S,W,m+(r<.15?-1:1)*Math.min(1.15,w/2-.45),y+.62)}
+   else if(c==='d'){if(l||!gap)S.trim.quad(W.at(m,y+.4,.07),W.at(m+w*.3,y+f/2,.07),W.at(m,y+f-.3,.07),W.at(m-w*.3,y+f/2,.07),N,null,dark)}
+   else{const a=u+.24,b=u+w-.24,y0=y+.08,y1=y+f-.1;flat(S.trim,a,b,y0,y1,.065,r<.2?pale.map(v=>v*.8):dark);if(r>.32)flat(S.gl,a+.1,b-.1,y+1,y1-.1,.08,glass.map(v=>v*(.7+r*.6)),F);
+    for(const[p,q]of[[a,m],[m,b]]){slat(p,y0,q,y1,.17);slat(q,y0,p,y1,.17)}W.B(S.trim,m,y,.1,w-.3,.16,.2,bars.map(v=>v*.9))}}
+  u+=w});
+ for(let l=1;l<lv;l++)flat(S.trim,0,W.L,.7+l*f-.03,.7+l*f+.03,.058,panel.map(v=>v*.6));
+ flat(S.trim,0,W.L,h-top,h-.02,.07,strip);W.B(S.trim,W.L/2,h-top,.08,W.L,.14,.16,strip.map(v=>v*.7));W.B(S.met,W.L/2,h+.02,.08,W.L+.2,.14,.26,strip.map(v=>v*.55));
+ for(let i=0,n=Math.round(W.L/1.35);i<n;i++)if(i%4!==3){const x=(i+.5)*W.L/n;flat(S.trim,x-.08,x+.08,h-1.35,h-.8,.078,dark)}
+ // streaks under the roof and the dark foot down to the ground
+ for(let i=0;i<7;i++){const x=(i+.2+.6*R(i,70))*W.L/7;flat(S.trim,x-.2,x+.25,h-top-1.2-2*R(i,71),h-top,.06,panel.map(v=>v*.72))}
+ for(let i=0,p=0;i<=open.length;i++){const q=open[i]?.[0]??W.L;if(q-p>.2)W.B(S.trim,(p+q)/2,-.2,.06,q-p,1.4,.12,panel.map(v=>v*.62));p=open[i]?.[1]}
+}
+// ---- parts met first on Karasai batyr between Mukanov and Baizakov
+/** a round limit on a yellow plate over the blue board with the lanes of the street (l = turn left, s = straight on, r = turn right), on one post; seen from u*g */
+export function laneLimit(q,{n=40,lanes='ls',g=-1,h=2.1}={}){
+ if(!q)return;const S=q.S,{f,text}=boardFace(q,g),w=lanes.length*.42,y=h+1.02,disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=t=>[Math.cos(t*Math.PI/6)*r,y+Math.sin(t*Math.PI/6)*r];f([[0,y],p(k),p(k+1)],c,o)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+1.3],.035,STEEL);q.post(0,0,.09);q.B(S.met,0,0,h+.32,.05,.66,w,C('#1553a8'),true);q.B(S.met,0,0,y,.05,.68,.68,C('#e0a915'),true);
+ disc(.31,C('#b3201f'),1);disc(.235,WHITE,2);text(String(n),0,y,.22,DARK,4);
+ for(let i=0;i<lanes.length;i++){const x=-w/2+.42*(i+.5),d=lanes[i]==='l'?-1:lanes[i]==='r'?1:0,b=h+.06;
+  f([[x-.03,b],[x+.03,b],[x+.03,b+.3],[x-.03,b+.3]],WHITE,1);
+  if(d){f([[x-.03,b+.24],[x+d*.12,b+.28],[x+d*.12,b+.34],[x-.03,b+.3]],WHITE,2);f([[x+d*.11,b+.21],[x+d*.19,b+.31],[x+d*.11,b+.41]],WHITE,2)}else f([[x-.09,b+.28],[x+.09,b+.28],[x,b+.46]],WHITE,2)}
+}
