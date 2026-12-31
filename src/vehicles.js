@@ -301,12 +301,12 @@ export function createProps() {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOn;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.10,.6,vOn);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*vColor.rgb*2.7*vOn;'); };
     m.customProgramCacheKey = () => 'signal-lens'; return m; };
   const trafficLight = [{ geometry: M(T), material: matte }, { geometry: M(lit), material: lens2(), shadow: false }]; trafficLight.signal = [trafficLight, [trafficLight[0], { ...trafficLight[1], material: lens2() }]];
-  // Small discs on overhead frames share the phase of the east-west kerb signals.
-  trafficLight.overhead = () => [{ geometry: M(['#ff1408', '#ffa010', '#18f08a'].map((col, i) => {
-    const g = c(new THREE.CircleGeometry(.135, 10).translate(0, 6.87 - i * .34, .16), col);
+  // Small discs on overhead frames share the phase of the kerb signals, ew as in `signal`; y = the red one, step to the next, r, z = how far before the middle.
+  trafficLight.overhead = (ew = 1, y = 6.87, step = .34, r = .135, z = .16) => [{ geometry: M(['#ff1408', '#ffa010', '#18f08a'].map((col, i) => {
+    const g = c(new THREE.CircleGeometry(r, 10).translate(0, y - i * step, z), col);
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).fill(i), 2));
     return g;
-  })), material: trafficLight.signal[1][1].material, shadow: false }];
+  })), material: trafficLight.signal[ew][1].material, shadow: false }];
   /* street light for the carriageway: 9 m tapered pole, curved arm towards +x, flat LED head */
   const st = [c(lathe([[.0001, 0], [.17, 0], [.17, .04], [.105, .06], [.104, .9], [.085, .95], [.06, 7.6], [.0001, 7.6]], 14), '#777d80'), c(tube([V(0, 7.5, 0), V(.03, 8.3, 0), V(.35, 8.85, 0), V(1.0, 9.1, 0), V(1.75, 9.18, 0)], .042, 22, 8), '#777d80'), c(box(.09, .30, .012, 0, .57, -.099), '#6a7073'), c(box(.72, .07, .27, 2.0, 9.2, 0), '#5b6164'), c(box(.34, .05, .2, 1.83, 9.25, 0), '#4b5053')];
   lamp.tall = [{ geometry: M(st), material: iron }, { geometry: strip(box(.56, .012, .2, 2.04, 9.158, 0)), material: globe, shadow: false }];

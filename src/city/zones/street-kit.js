@@ -52,6 +52,10 @@ export function sign({S},W,u,w,h,{text,color=DARK,height=.9,offset=.16,depth=.24
  S.sign.quad(p(-1,-1),p(1,-1),p(1,1),p(-1,1),W.n??[W.nx,0,W.nz],[a,b,a+.25,b,a+.25,b+.0625,a,b+.0625],null);
 }
 
+/** the lamps of a drawn traffic light, metres of the tile, y = the middle one, nx,nz = where it looks: live lenses of the game with the clock of the traffic (src/city/index.js) stand there */
+export const lens=({T},[x,y,z],nx,nz)=>{(T.heads??=[]).push([x,z,Math.atan2(nx,nz),y])};
+/** those of the hand-made centre, metres of the city over its ground plane */
+export const centreHeads=[];
 // u along the street, v left in map coordinates (-tz,tx), h above ground at the centre.
 export function streetObjects(kit,at,U=[1,0]){
  const {S,X,Z,here,y,box,rod}=kit,{quad,post}=tools(kit),N=[-U[1],U[0]];
@@ -61,7 +65,7 @@ export function streetObjects(kit,at,U=[1,0]){
   const p=(u,v,h)=>[x-X+d[0]*u+n[0]*v,Y+h,z-Z+d[1]*u+n[1]*v],dir=(u,v,h=0)=>[d[0]*u+n[0]*v,h,d[1]*u+n[1]*v];
   return {S,p,dir,B:(m,u,v,h,l,hh,w,col,bottom=h>.6)=>box(m,...p(u,v,h),d[0],d[1],l,hh,w,col,bottom),
    Q:(m,P,k,col)=>quad(m,...P.map(q=>p(...q)),dir(...k),col),rod:(m,a,b,r,col)=>rod(m,p(...a),p(...b),r,col),
-   post:(u,v,r)=>{const q=p(u,v,0);post(q[0],q[2],r)}};
+   post:(u,v,r)=>{const q=p(u,v,0);post(q[0],q[2],r)},lens:(u,v,h,g=-1)=>{const o=dir(g,0);lens(kit,p(u,v,h),o[0],o[2])}};
  };
 }
 export function gatePost(q,color,width=.6,height=2.1){
@@ -288,7 +292,7 @@ export function centreWall(kit,[ax,az],[bx,bz]){
 /** the kit of draw() for the part of the centre where no tile is: chunk of src/buildings.js, a place in it, here(x,z). Only trim, met and gl; what it draws is solid only if centreFix says so (streetPosts, walls) */
 export function centreKit(chunk,x,z,here){
  const c=chunk(x,z),wrap=g=>({quad:(a,b,d,e,n,uv,col)=>g.quad(a,b,d,e,n,uv||[0,0,0,0,0,0,0,0],col),tri:(...v)=>g.tri(...v)});
- return{S:{trim:wrap(c.trim),met:wrap(c.met),gl:wrap(c.gl)},X:0,Z:0,T:{},here,y:()=>.13,box:boxAt,rod,hash};
+ return{S:{trim:wrap(c.trim),met:wrap(c.met),gl:wrap(c.gl)},X:0,Z:0,T:{heads:centreHeads},here,y:()=>.13,box:boxAt,rod,hash};
 }
 /** the light over the lanes as the city puts it up since 2020: a dark square post with a striped foot, an arm with the name plate, one head at the end and one on the post.
  *  q=place(along, across, turn): the arm goes to −v, the traffic comes from −u */
@@ -298,8 +302,7 @@ export function signalArm(q,arm=6.5,h=5.7){
  for(let k=0;k<4;k++)q.B(S.met,0,0,.75+k*.22,.28,.1,.32,Y,false);
  q.B(S.met,0,-arm/2,h+.2,.2,.34,arm,G,true);
  for(const g of[-1,1]){q.B(S.met,g*.12,-arm*.38,h+.2,.03,.3,1.9,DARK,true);q.B(S.met,g*.14,-arm*.38,h+.2,.02,.05,1.5,WHITE,true)}
- for(const [v,y] of[[-arm-.2,h+.1],[-.3,2.75]]){q.B(S.met,-.05,v,y,.24,.98,.36,K,true);
-  for(let k=0;k<3;k++)q.B(S.met,-.19,v,y+.3-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true)}
+ for(const [v,y] of[[-arm-.2,h+.1],[-.3,2.75]]){q.B(S.met,-.05,v,y,.24,.98,.36,K,true);q.lens(-.19,v,y)}
  q.post(0,0,.24);
 }
 /** a round lamp or ball on a gate post; h = its middle over the ground */
@@ -421,7 +424,7 @@ export function cameraPortal(kit,a,b,{side=1,h=6.6,cams=[],bus,light,posts=[STEE
  rod(S.met,p(0,0,0),p(1,0,0),.09,beam);
  for(const t of cams){rod(S.met,p(t,0,0),p(t,.3,.1),.03,K);B(t,.36,.24,.22,.2,.5,K)}
  if(bus!==undefined){const f=(P,o)=>{const Q=P.map(([u,v])=>p(bus+u*side/l,v-.55,o));tools(kit).quad(S.met,...Q,[nx,0,nz],[.7,.7,.68])};B(bus,-.55,.1,.8,.8,.05,C('#1553a8'));f([[-.05,-.02],[.05,-.02],[.05,.16],[-.05,.16]],.14);f([[-.16,.14],[.16,.14],[0,.32],[0,.32]],.14);f([[-.22,-.28],[.22,-.28],[.22,-.1],[-.22,-.1]],.14)}
- if(light!==undefined){B(light,-.5,.26,.36,1,.26,K);for(let k=0;k<3;k++)B(light,-.2-k*.3,.4,.2,.2,.05,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01])}
+ if(light!==undefined){B(light,-.5,.26,.36,1,.26,K);lens(kit,p(light,-.5,.4),nx,nz)}
 }
 /** a blue sign at a gap of the median: 'back' = turn round (square), 'ahead' = straight on (round). Seen from u*g */
 export function turnSign(q,{kind='back',h=2.5,g=-1}={}){
@@ -540,8 +543,7 @@ export function noseSign(q,{h=2.45}={}){
 /** a traffic light on a round post: arm metres long towards side*v, 6 m up when it reaches over the lanes, else beside the post. Seen from u*g */
 export function signalPost(q,{arm=.9,side=-1,g=-1,h=6.6,foot=C('#b4b6b5')}={}){
  if(!q)return;const S=q.S,K=[.02,.022,.024],y=arm>2?5.9:3.5,v=side*arm;q.rod(S.met,[0,0,-.2],[0,0,h],.13,foot);q.post(0,0,.18);
- q.rod(S.met,[0,0,y+(arm>2?.3:.2)],[0,v,y+(arm>2?.3:.2)],arm>2?.06:.035,K);q.B(S.met,g*.04,v,y-.1,.24,1,.36,K,true);
- for(let k=0;k<3;k++)q.B(S.met,g*.18,v,y+.2-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true);
+ q.rod(S.met,[0,0,y+(arm>2?.3:.2)],[0,v,y+(arm>2?.3:.2)],arm>2?.06:.035,K);q.B(S.met,g*.04,v,y-.1,.24,1,.36,K,true);q.lens(g*.18,v,y-.1,g);
 }
 /** cameras on a beam that one post carries, reach metres long towards side*v; cams and bus (the sign of the bus lane) = metres from the post. They look to u*g */
 export function cameraArm(q,{reach=8,h=6.6,cams=[],bus,side=-1,g=-1,color=[.5,.51,.51]}={}){
@@ -621,7 +623,7 @@ export function tinGable({S},W,{depth,eave,top,over=.5,color,face,rim=C('#d8cdb4
 }
 /** a traffic light that hangs under a beam or truss: h = its middle. Seen from u*g */
 export function hungSignal(q,h=6.1,g=-1){
- if(!q)return;const S=q.S,K=[.02,.022,.024];q.rod(S.met,[0,0,h+.4],[0,0,h+1.1],.03,K);q.B(S.met,0,0,h,.24,1,.36,K,true);for(let k=0;k<3;k++)q.B(S.met,g*.14,0,h+.3-k*.3,.05,.2,.2,k===2?[.02,.5,.2]:k?[.09,.06,.01]:[.1,.015,.01],true);
+ if(!q)return;const S=q.S,K=[.02,.022,.024];q.rod(S.met,[0,0,h+.4],[0,0,h+1.1],.03,K);q.B(S.met,0,0,h,.24,1,.36,K,true);q.lens(g*.14,0,h,g);
 }
 // ---- parts met first on Tole bi between Baglanova and the Eastern bypass: the flyover with its bend
 /** a row of round pillars under a beam across a bridge. P = [[x, z, height of the underside over the sea], …] in one line, r = radius, out = how far the beam goes past the last pillars */
