@@ -68,7 +68,7 @@ export const build=[
  low(box(112.6,123.4,-38.6,-25.6),{h:3.8,shape:2,wall:'#c293a0',roof:'#a9683f',entrances:[at(123.4,-31)]})];
 export const fronts=[
  // number of a trade: the list `shops` of public/city/index.json
- door(at(27.6,16.8),0),door(at(21.9,24.4),8),door(at(21.9,54.8),13),door(at(21.9,80.8),66),door(at(83.4,16.7),39),door(at(62.4,16.7),40),door(at(118.8,16.9),14),
+ door(at(27.6,16.8),0),door(at(21.9,24.4),8),door(at(21.9,54.8),13),door(at(83.4,16.7),39),door(at(62.4,16.7),40),door(at(118.8,16.9),14),
  door(at(194.6,f123(194.6)),18),door(at(238.6,f123(238.6)),4),
  door(at(181.6,-17.7),18),door(at(230.8,-15.35),39),door(at(247.2,-17.7),14),door(at(264.4,-17.65),0),door(at(269.1,-26.5),23),door(at(269.2,-39.3),1)];
 
@@ -83,7 +83,7 @@ export const wide=[
 const pave=(...P)=>[2,ring(...P),null,true],lane=(a0,a1,c0,c1)=>[2,strip(a0,a1,c0,c1),null,true],soil=(...P)=>[0,ring(...P),null,true];
 export const inlay=[
  // north: the forecourt of the new house, paths to its neighbour, the walk along the factory
- lane(49.4,91,8.8,16.25),lane(26,29.2,10.4,16.5),...[24.4,54.8,80.8].map(c=>lane(8.1,21.55,c-1.2,c+1.2)),lane(14.5,17.5,5.3,8.1),lane(14.5,17.5,-8,-6.9),lane(110.8,122.4,10.2,17),
+ lane(49.4,91,8.8,16.25),lane(26,29.2,10.4,16.5),...[24.4,54.8].map(c=>lane(8.1,21.55,c-1.2,c+1.2)),lane(14.5,17.5,5.3,8.1),lane(14.5,17.5,-8,-6.9),lane(110.8,122.4,10.2,17),
  pave([170.2,7.7],[172.8,7.7],[173.3,9.1],[249.3,9.1],[249.4,12.6],[210,11.95],[177.2,11.4],[170.2,10.3]),
  ...[[172.4,10.2],[206.4,10.5],[248.1,10.8]].map(([a,c])=>soil([a-1.2,c-.6],[a+1.2,c-.6],[a+1.2,c+.6],[a-1.2,c+.6])),soil([256.9,5.3],[273.1,5.3],[273.1,7.6],[257,7.6]),soil([5.6,5.5],[41,5.3],[41,7.9],[5.6,7.8]),
  // south: grass at the kerb, one walk that steps back behind the cars, paths to the doors
@@ -154,7 +154,7 @@ export function draw(kit){
  const{S,hash}=kit,{wall}=walls(kit,WALL),place=streetObjects(kit,at,U);
  // ---- the new quarter: dark stone below, pale canopies over the doors, dark windows of the shops
  dressed(kit,wall,[['s119',STONE],['e119',STONE],['s51',STONE],['w51',STONE],['e51',STONE]]);
- for(const[n,U0]of[['s119',[9.8]],['e119',[7.6,38,64]],['s51',[6.9,27.9]]]){const W=wall(n);if(W)for(const u of U0){W.B(S.trim,u,3.5,.95,4,.2,1.9,WHITE);W.B(S.met,u,3.36,1,3.6,.08,1.7,DARK)}}
+ for(const[n,U0]of[['s119',[9.8]],['e119',[7.6,38]],['s51',[6.9,27.9]]]){const W=wall(n);if(W)for(const u of U0){W.B(S.trim,u,3.5,.95,4,.2,1.9,WHITE);W.B(S.met,u,3.36,1,3.6,.08,1.7,DARK)}}
  {const W=wall('s51');if(W)for(const[u,t]of[[12.6,'office'],[18.4,'clothes'],[33.4,'showcase']])displayWindow(kit,W,u,3.6,{trade:t,bottom:.7,top:3,frame:[.05,.055,.06]})}
  // boxes for the cold air under some of the windows
  {const W=wall('s51');if(W)for(let k=2;k<10;k++)for(const u of[2.2,12.4,19.9,31.6])if(hash(u*7,k*5,31)<.45)W.B(S.met,u,.7+k*FH+.16,.62,.95,.5,.42,[.55,.55,.52])}
@@ -176,7 +176,7 @@ export function draw(kit){
   {const m=u(194.6);W.B(S.met,m,3.95,1.05,6,1.15,2.1,RED);W.B(S.met,m,3.3,1.05,5.4,.16,1.9,RED.map(v=>v*.6));for(const g of[-1,1])W.B(S.met,m+g*2.55,1.1,1.75,.55,5,.55,RED)}
   for(const[a0,a1]of[[201.8,210.2],[216.6,218.2]]){const[m,l]=X(a0,a1);W.B(S.met,m,3.6,.16,l,.95,.2,BLUE)}wallText(kit,W,'МРТ КТ УЗИ',u(206),3.6,.48,WHITE,{offset:.27});
   {const[m,l]=X(218.4,243.4);W.B(S.met,m,3.62,.15,l,.85,.2,WINE);wallText(kit,W,'ЕМХАНА',u(222.6),3.62,.42,WHITE,{offset:.26});wallText(kit,W,'АНАЛИЗЫ',u(231),3.62,.42,WHITE,{offset:.26})}
-  for(const g of[0,1]){const x=u(241.2+g*1.7);W.B(S.met,x,1.6,.55-.2*g,.5,4,.7,WINE)}
+  for(const g of[0,1]){const x=u(241.2+g*1.7);W.B(S.met,x,.7,.55-.2*g,.5,5.8,.7,WINE)}
   // the lit cross and a panel of glazed tiles, grey and green
   {const x=u(244.6);W.B(S.met,x,4.9,.75,.1,.1,1.4,DARK);for(const[w,h,c,o]of[[1.36,.5,RED,1.02],[.5,1.36,RED,1.02],[1.24,.38,WHITE,1.06],[.38,1.24,WHITE,1.06]])W.B(S.met,x,4.9,o,w,h,.16,c)}
   {const x=u(246.5);W.B(S.trim,x,4.6,.06,2,4.3,.12,C('#4b554c'));for(let i=0;i<4;i++)for(let j=0;j<9;j++){const t=hash(i*7,j*5,44);W.B(S.trim,x-.72+i*.48,2.72+j*.47,.13+.05*t,.44,.43,.1+.1*t,C(['#5d6a5c','#69725f','#4f5f57','#727866'][t*4|0]))}}}}
@@ -201,9 +201,9 @@ export function draw(kit){
  {const q=place(97,-11.4);if(q)q.B(S.met,0,.06,1.1,3.6,.95,.04,C('#2f8f6a'))}
  // ---- 108: the clinic at its east end, the white shop at its west one; 110: ochre and pink shops
  {const W=wall('n108');if(W){W.B(S.met,4.8,4.12,.16,8.6,.66,.24,WINE);wallText(kit,W,'МЕДИЦИНСКИЙ ЦЕНТР',4.8,4.12,.36,WHITE,{offset:.3});
-  W.B(S.trim,47,1.3,1.1,8.6,4.6,2.2,C('#c9c8c1'));W.B(S.trim,47,3.7,1.15,9,.2,2.5,C('#8b8a85'));const V={...W,at:(u,h,o)=>W.at(u,h,o+2.2),B:(m,u,h,o,...r)=>W.B(m,u,h,o+2.2,...r)};displayWindow(kit,V,45,3.4,{trade:'pharmacy',bottom:1,top:2.8});W.B(S.met,49.6,1.4,2.26,1.1,2.2,.1,FRAME);sign(kit,V,46.4,5.4,3.3,{text:'ДӘРІХАНА • АПТЕКА',color:[.6,.6,.57],height:.62});
+  /* the ground lies .9 m under the floor of the house here */W.B(S.trim,47,.6,1.1,8.6,4.7,2.2,C('#c9c8c1'));W.B(S.trim,47,3.02,1.15,9,.2,2.5,C('#8b8a85'));const V={...W,at:(u,h,o)=>W.at(u,h,o+2.2),B:(m,u,h,o,...r)=>W.B(m,u,h,o+2.2,...r)};displayWindow(kit,V,45,3.4,{trade:'pharmacy',bottom:0,top:1.85});W.B(S.met,49.6,.28,2.26,1.1,2.2,.1,FRAME);sign(kit,V,46.4,5.4,2.5,{text:'ДӘРІХАНА • АПТЕКА',color:[.6,.6,.57],height:.62});
   for(const[u,t]of[[14,'office'],[20.6,'showcase'],[36,'office']])displayWindow(kit,W,u,2.4,{trade:t,bottom:1,top:2.6})}}
- {const W=wall('n110');if(W){W.B(S.trim,7.6,1.4,.05,7.2,4.6,.1,PINK);displayWindow(kit,W,7.8,2.6,{trade:'office',bottom:1,top:2.6});W.B(S.trim,15.6,1.4,.05,6.6,4.6,.1,OCHRE);displayWindow(kit,W,15.4,5,{trade:'food',bottom:.9,top:2.8,frame:[.12,.09,.05]});awning(kit,W,17.4,12.6,3.7,1.2,[.07,.06,.06])}}
+ {const W=wall('n110');if(W){W.B(S.trim,7.6,.9,.05,7.2,5.6,.1,PINK);displayWindow(kit,W,7.8,2.6,{trade:'office',bottom:1,top:2.6});W.B(S.trim,15.6,.9,.05,6.6,5.6,.1,OCHRE);displayWindow(kit,W,15.4,5,{trade:'food',bottom:-.1,top:2.6,frame:[.12,.09,.05]});awning(kit,W,17.4,12.6,3.7,1.2,[.07,.06,.06])}}
  for(const u of[219.8,228.4]){const q=place(u,-13.3);if(q)q.post(0,0,.4)}
  // ---- posts with wires, signs, lights
  for(const[a,c]of[[88.6,9.5],[104.6,7.2]]){const q=place(a,c);if(q){q.rod(S.met,[0,0,-.3],[0,0,8.6],.12,[.52,.52,.49]);q.B(S.met,.1,0,5.6,.34,.5,.26,[.5,.5,.48],true);q.post(0,0,.18)}}
