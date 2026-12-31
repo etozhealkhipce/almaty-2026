@@ -1184,3 +1184,12 @@ export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),
 export function ribbonPiers({S},W,n,{w=.8,h0=0,h1,color,out=.06}){
  if(!W)return;for(let i=0;i<=n;i++){const u=Math.max(w/2,Math.min(W.L-w/2,W.L*i/n));W.B(S.trim,u,(h0+h1)/2,out,w,h1-h0,out*2,color)}
 }
+// ---- parts met first on Karasai batyr between Zenkov and Kaldayakov: the yard of a kindergarten
+/** a six-sided hut for shade in the yard of a kindergarten: a tin roof with a yellow knob on posts, a low railing with one side left open; r = its radius, open = number of the open side */
+export function shadeHut(q,{r=2.3,h=2.3,roof=C('#a33b34'),posts=C('#c9a64a'),open=0}={}){
+ if(!q)return;const S=q.S,p=(k,s)=>[Math.cos(k*Math.PI/3)*s,Math.sin(k*Math.PI/3)*s],top=h+r*.5,e=r+.3;
+ for(let k=0;k<6;k++){const a=p(k,e),b=p(k+1,e),m=p(k+.5,1),t=1+.09*(k%3-1),c=p(k,r),d=p(k+1,r);
+  q.Q(S.met,[[...a,h-.05],[...b,h-.05],[0,0,top],[0,0,top]],[m[0],m[1],1.6],roof.map(v=>v*t));q.Q(S.met,[[...a,h-.06],[...b,h-.06],[0,0,top-.05],[0,0,top-.05]],[0,0,-1],roof.map(v=>v*.55));
+  q.rod(S.met,[...c,-.2],[...c,h],.05,posts);q.post(...c,.1);if(k!==open)for(const y of[.35,.85])q.rod(S.met,[...c,y],[...d,y],.03,posts)}
+ q.B(S.met,0,0,top+.08,.22,.26,.22,C('#e0b52c'),true);
+}

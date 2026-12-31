@@ -12,4 +12,6 @@ export default {id:'opera',box:[-1700,620,900,1800],
  cycle:[/* Bogenbai: posts from Masanchi to Zheltoksan on pictures of June 2023, along the Old Square on one of 2026; between crossings */[-1926.5,750.1,-656,630.3],/* Shevchenko: 5 = only the carriageway within five metres of the line, the map has a second one beside it east of Baizakov */[-4402.8,1739.5,-157.6,1335.6,5]],
  // the alley of Karasai Batyr: pale pavers on the main lane, dark ones beside it, pinkish ones behind Nauryzbai
  paving:[{o:[-963,850],u:[-.995285,.096998],a:[-26,62],b:[-18.5,8],band:[-7.2,-1],pale:[.3,.29,.268]},{o:[-963,850],u:[-.995285,.096998],a:[102.6,357],b:[-20,8],band:[-3.5,8],pale:[.3,.29,.268]},{o:[-963,850],u:[-.995285,.096998],a:[383,500],b:[-19,14.5],band:[-19,14.5],pale:[.335,.282,.24]}],
+ // Karasai Batyr between Zenkov and Kaldayakov: from above cars stand at the north side only
+ noslots:Array.from({length:14},(_,i)=>[344+i*10,722.7-i*1.2,354+i*10,727.2-i*1.2]),
  load:()=>import('./opera.data.js')};
