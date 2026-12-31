@@ -1230,3 +1230,38 @@ export function shadeHut(q,{r=2.3,h=2.3,roof=C('#a33b34'),posts=C('#c9a64a'),ope
   q.rod(S.met,[...c,-.2],[...c,h],.05,posts);q.post(...c,.1);if(k!==open)for(const y of[.35,.85])q.rod(S.met,[...c,y],[...d,y],.03,posts)}
  q.B(S.met,0,0,top+.08,.22,.26,.22,C('#e0b52c'),true);
 }
+// ---- parts met first on Kazybek bi between Kaldayakov and Kairbekov: garages along the street
+/** the front of a row of old garages: cells = [[width, colour of the doors, {door: height, null = plain wall, wall, band: colours, awn: metres of a tin awning, rise}],…] from the left, stretched to the length of W.
+ *  Two steel leaves each with a hasp and rust, sheets of tin above them, no two roofs of one height. The house below should have style 4 (garages) */
+export function garageRow({S},W,cells,{top=3.05,seed=0,roof=C('#5b4a3e'),wall=C('#8d877b'),band=C('#6f4a37')}={}){
+ if(!W)return;const k=W.L/cells.reduce((s,c)=>s+c[0],0),R=(i,j)=>hash(seed+i*3.7,j*7.3+W.L,85);let a=0;
+ cells.forEach(([w0,c,o={}],i)=>{const w=w0*k,u=a+w/2,t=top+(o.rise||0)+R(i,1)*.32,d=o.door===undefined?2.25+R(i,2)*.2:o.door,base=(o.wall||wall).map(v=>v*(.85+.3*R(i,3)));a+=w;
+  W.B(S.trim,u,t/2,.045,w,t,.09,base);
+  if(d){const g=w-.5,l=g/2-.03;W.B(S.met,u,d/2+.06,.11,g+.2,d+.14,.05,c.map(v=>v*.42));
+   for(const e of[-1,1]){const x=u+e*g/4,n=c.map(v=>v*(.84+.3*R(i,4+e)));W.B(S.met,x,d/2+.05,.15,l,d-.06,.05,n);for(const y of[.32,d-.3])W.B(S.met,x,y,.185,l-.06,.07,.03,n.map(v=>v*.72));
+    W.B(S.met,x+(R(i,7+e)-.5)*l*.6,.3+R(i,9)*.3,.178,.1+R(i,10+e)*.25,.5+R(i,9)*.6,.008,[.13,.06,.035])}
+   W.B(S.met,u+.12,1.1,.2,.2,.13,.05,[.05,.05,.05])}
+  const y=(d||t-.9)+.18,b=(o.band||band).map(v=>v*(.7+.55*R(i,12)));if(t-y>.15){W.B(S.met,u,(y+t)/2,.12,w-.03,t-y,.07,b);for(let h=y+.12;h<t-.05;h+=.2)W.B(S.met,u,h,.165,w-.03,.04,.03,b.map(v=>v*.68))}
+  W.B(S.met,u,t+.04,.16,w+.05,.07,.55,roof.map(v=>v*(.75+.5*R(i,13))));
+  if(o.awn){const z=o.awn,m=(A,n)=>S.met.quad(...A,n,null,[.36,.41,.46]),p=(x,h,f)=>W.at(u+x*w/2,h,f),h0=t-.05,h1=t-.55;m([p(-1,h1,z),p(1,h1,z),p(1,h0,.2),p(-1,h0,.2)],[0,1,0]);m([p(-1,h0-.04,.2),p(1,h0-.04,.2),p(1,h1-.04,z),p(-1,h1-.04,z)],[0,-1,0]);for(const e of[-1,1])W.B(S.met,u+e*(w/2-.06),(h1-.13)/2,z-.06,.06,h1+.13,.06,[.4,.41,.4])}
+ });
+}
+/** a red eight-sided stop sign on a post, seen from u*g */
+export function stopSign(q,{h=2.5,g=-1,r=.4}={}){
+ if(!q)return;const S=q.S,red=C('#b81d1d'),white=[.72,.72,.7],p=(k,e,o)=>{const a=(k+.5)*Math.PI/4;return[g*(.05+o),-g*Math.cos(a)*e,h+Math.sin(a)*e]};
+ q.rod(S.met,[0,0,-.2],[0,0,h+r],.035,STEEL);q.post(0,0,.09);
+ const oct=(e,o,c,n=g)=>{for(const P of[[4,7,0,3],[4,5,6,7],[3,0,1,2]])q.Q(S.met,P.map(k=>p(k,e,o)),[n,0],c)};oct(r,0,white);oct(r*.93,.012,red);oct(r,-.03,[.3,.31,.31],-g);
+ const f=(x,y,w,t)=>q.Q(S.met,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[g*.075,-g*(x+a*w/2),h+y+b*t/2]),[g,0],white),t=.035,L=(x,l)=>{for(const[a,b,c,d]of l)f(x+a,b,c,d)};
+ L(-.225,[[0,.085,.11,t],[0,0,.11,t],[0,-.085,.11,t],[-.04,.043,t,.08],[.04,-.043,t,.08]]);L(-.075,[[0,.085,.12,t],[0,0,t,.2]]);L(.075,[[0,.085,.11,t],[0,-.085,.11,t],[-.04,0,t,.2],[.04,0,t,.2]]);L(.225,[[-.04,0,t,.2],[0,.085,.11,t],[0,0,.11,t],[.04,.043,t,.08]]);
+}
+/** a railing of pale bars between square posts on a low wall of dark stone, l long: fences of old corner houses. Solid only if the piece says so */
+export function plinthRail(q,l,{foot=.5,h=1.3,stone=C('#59554f'),iron=C('#b9bab5'),step=2.6}={}){
+ if(!q)return;const S=q.S,n=Math.max(1,Math.round(l/step));q.B(S.trim,0,0,foot/2-.15,l,foot+.3,.36,stone,false);q.B(S.trim,0,0,foot+.03,l+.04,.07,.44,stone.map(v=>v*1.3));
+ for(let i=0;i<=n;i++)q.B(S.met,-l/2+l*i/n,0,(foot+h)/2+.04,.09,h-foot+.08,.09,iron,true);for(const y of[foot+.17,h-.05])q.B(S.met,0,0,y,l,.05,.05,iron,true);
+ for(let u=-l/2+.16;u<l/2-.05;u+=.17)q.B(S.met,u,0,(foot+h)/2+.05,.025,h-foot-.2,.025,iron.map(v=>v*.92),false);
+}
+/** a market umbrella: a square cloth of four slopes on one leg, w wide */
+export function marketTent(q,{w=3.4,h=2.35,rise=.75,cloth=C('#c9b48c')}={}){
+ if(!q)return;const S=q.S,r=w/2,P=[[-r,-r],[r,-r],[r,r],[-r,r]];q.rod(S.met,[0,0,0],[0,0,h+rise],.04,[.3,.29,.27]);q.B(S.trim,0,0,.06,.6,.12,.6,[.3,.3,.29]);q.post(0,0,.2);
+ P.forEach((a,i)=>{const b=P[(i+1)%4],n=[(a[0]+b[0])/w,(a[1]+b[1])/w],c=cloth.map(v=>v*[.86,1,.94,1.05][i]);q.Q(S.trim,[[...a,h],[...b,h],[0,0,h+rise],[0,0,h+rise]],[n[0]*.4,n[1]*.4,.9],c);q.Q(S.trim,[[...b,h-.01],[...a,h-.01],[0,0,h+rise-.02],[0,0,h+rise-.02]],[0,0,-1],c.map(v=>v*.55));q.Q(S.trim,[[...a,h-.22],[...b,h-.22],[...b,h],[...a,h]],n,c)});
+}
