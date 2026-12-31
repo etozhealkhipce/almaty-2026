@@ -1184,3 +1184,10 @@ export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),
 export function ribbonPiers({S},W,n,{w=.8,h0=0,h1,color,out=.06}){
  if(!W)return;for(let i=0;i<=n;i++){const u=Math.max(w/2,Math.min(W.L-w/2,W.L*i/n));W.B(S.trim,u,(h0+h1)/2,out,w,h1-h0,out*2,color)}
 }
+/** a lowered boom over a way into a parking: a tumba with its lamp at the place, the striped bar l metres long to side*v and the fork that holds its end. The bar is only a picture, wheels pass; the posts are solid */
+export function loweredBoom(q,l=4.6,{side=1,base=C('#e58a12'),stripe=C('#b3261e'),h=.98}={}){
+ if(!q)return;const S=q.S,n=Math.max(4,Math.round(l/.55)),d=l/n;
+ q.B(S.met,0,0,.52,.34,1.08,.34,base);q.B(S.met,0,0,1.09,.38,.07,.38,DARK,true);q.post(0,0,.25);
+ for(let k=0;k<n;k++)q.B(S.met,.2,side*(k+.5)*d,h,.05,.09,d,k%2?stripe:WHITE,true);
+ q.B(S.met,.2,side*l,h/2-.05,.07,h,.07,STEEL);q.post(.2,side*l,.08);
+}
