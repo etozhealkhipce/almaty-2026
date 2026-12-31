@@ -1041,6 +1041,17 @@ export function slatRoof(q,{l=14,w=5,h=2.9,wood=C('#8a4b2e'),iron=[.03,.032,.035
  for(const[u,v]of posts){q.B(S.met,u,v,h/2,.12,h+.05,.12,iron,false);q.post(u,v,.12)}
  for(let i=0;i<l/1.3;i++)q.B(S.trim,-l/2+.6+i*1.3,g*(w/2+.02),h-.07-.05*(i%2),.09,.11,.09,[.8,.68,.42],true);
 }
+// ---- parts met first on Karasai batyr between Aitiev and Nurly zhol: walls that got a new skin
+/** a wall dressed anew in sheets or paint, windows of its own: the wall of the house below is covered from the ground to h. lv storeys, bay = metres of one window, win = [width, height], sill = its foot over the floor of the storey,
+ *  frame = its frame, panes in a window, field(i, storey, n) = colour of the cell round window i from the left (nothing = color), skip(i, storey, n) = no window here, foot = colour of the plinth, joint = metres between the seams of the sheets (0 = plaster) */
+export function cladFront({S},W,{lv=2,h=8.2,bay=3,win=[1.8,1.9],sill=.95,panes=2,color=C('#d5d6d2'),frame=[.05,.055,.06],glass=[.075,.09,.1],field=()=>null,skip=()=>false,foot=C('#6f6d68'),joint=0,seed=0}={}){
+ if(!W)return;const n=Math.max(1,Math.round((W.L-.3)/bay)),d=W.L/n,f=(h-.9)/lv,N=[W.nx,0,W.nz],R=(i,j)=>hash(seed+i*3.5+W.L,j*7.5+seed,83),flat=(m,u0,u1,y0,y1,o,c,uv=null)=>m.quad(W.at(u0,y0,o),W.at(u1,y0,o),W.at(u1,y1,o),W.at(u0,y1,o),N,uv,c);
+ for(let l=0;l<lv;l++)for(let i=0;i<n;i++){const u=(i+.5)*d,y=.5+l*f,c=field(i,l,n)||color,k=.95+.09*R(i,l);flat(S.trim,i*d,(i+1)*d,y,y+f+(l===lv-1?h-.5-lv*f:0),.05,c.map(v=>v*k));
+  if(skip(i,l,n))continue;const w=win[0],a=y+sill,b=a+win[1],g=(w-.08*(panes+1))/panes;W.B(S.trim,u,(a+b)/2,.06,w,win[1],.08,frame);W.B(S.met,u,a-.05,.12,w+.12,.05,.2,frame.map(v=>v*.8+.1));
+  for(let p=0;p<panes;p++){const x=u-w/2+.08+p*(g+.08);flat(S.gl,x,x+g,a+.08,b-.08,.108,glass.map(v=>v*(.75+.5*R(i*5+p,l+20))),[.3,.25,.7,.25,.7,.75,.3,.75])}}
+ W.B(S.trim,W.L/2,.1,.06,W.L+.1,.9,.12,foot);W.B(S.met,W.L/2,h+.02,.08,W.L+.2,.14,.26,color.map(v=>v*.7));
+ if(joint)for(let y=.5+joint;y<h-.1;y+=joint)flat(S.trim,0,W.L,y-.012,y+.012,.056,color.map(v=>v*.62));
+}
 // ---- parts met first on Abai avenue between Taitory batyr and Aitei batyr: a new quarter in stripes of colour
 /** stripes of colour over whole bays of a wall in style 11, cut out round its windows: S = [[bay from the left, from storey, to storey, colour], …]. The house needs sd:.73 (every third window wide, from either end, white insets) and lv, h as here.
  *  low, foot = the lowest storeys of all other bays in one dark colour; open = bays with a column of open balconies, slab their colour */
