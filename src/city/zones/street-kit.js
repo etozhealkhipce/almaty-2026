@@ -1056,6 +1056,30 @@ export function gasCabinet(q,{l=4.6,w=3.4,color=C('#d9a92a')}={}){
  for(const u of[-.57,.57])for(const s of[-1,1]){q.B(S.met,u,s*.59,1.15,1.04,1.7,.03,color.map(v=>v*.88));q.B(S.met,u,s*.61,1.75,.5,.3,.03,color.map(v=>v*.4))}
  const P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[u*(l/2-.1),v*(w/2-.1)]);P.forEach((p,i)=>{const e=P[(i+1)%4],n=Math.round(Math.hypot(e[0]-p[0],e[1]-p[1])/1.1);for(const h of[.55,1.2])q.rod(S.met,[...p,h],[...e,h],.03,color);for(let k=0;k<n;k++){const u=p[0]+(e[0]-p[0])*k/n,v=p[1]+(e[1]-p[1])*k/n;q.rod(S.met,[u,v,.1],[u,v,1.2],.03,color)}q.post(...p,.1)});
 }
+// ---- parts met first on Abai avenue between Taitory batyr and Aitei batyr: a new quarter in stripes of colour
+/** stripes of colour over whole bays of a wall in style 11, cut out round its windows: S = [[bay from the left, from storey, to storey, colour], …]. The house needs sd:.73 (every third window wide, from either end, white insets) and lv, h as here.
+ *  low, foot = the lowest storeys of all other bays in one dark colour; open = bays with a column of open balconies, slab their colour */
+export function bayStripes(kit,W,S,{lv=9,h=28,low=0,foot=[.03,.028,.027],open=[],slab=foot,out=.045}={}){
+ if(!W)return;const {S:M}=kit,n=Math.max(1,Math.floor((W.L-.9)/2.9)),d=(W.L-.9)/n,f=(h-1)/lv,N=[W.nx,0,W.nz],{quad}=tools(kit),o0=W.at(0,0,0),e={A:[o0[0],o0[2]],t:[W.nz,-W.nx],N:[W.nx,W.nz]};
+ const R=(u0,u1,h0,h1,c)=>quad(M.trim,W.at(u0,h0,out),W.at(u1,h0,out),W.at(u1,h1,out),W.at(u0,h1,out),N,c);
+ const bay=(i,a,b,c)=>{const x=.45+i*d-(i?0:.45),y=.45+(i+1)*d+(i===n-1?.45:0),m=.45+(i+.5)*d,k=(i%3===1?1.1:.85)+.05,lo=a?.7+a*f:0,hi=b>=lv?h-.05:.7+b*f;R(x,m-k,lo,hi,c);R(m+k,y,lo,hi,c);
+  for(let j=a;j<=b;j++){const p=j===a?lo:.7+(j-1)*f+2.5,q=j===b?hi:.7+j*f+.45;if(q>p+.02)R(m-k,m+k,p,q,c)}};
+ const busy=new Set();for(const[i,a,b,c]of S)if(i<n){bay(i,a,Math.min(b,lv),c);if(!a)busy.add(i);else if(low&&a<low)busy.add(i),bay(i,0,a,foot)}
+ if(low)for(let i=0;i<n;i++)if(!busy.has(i))bay(i,0,low,foot);
+ for(const i of open)for(let j=1;j<lv;j++){const u=.45+(i+.5)*d,y=W.at(u,.7+j*f-.15,0)[1];bit(M.bits,e,u,y,2.5,1.12,1.05,j<low?foot:slab,BIT.open,.5)}
+}
+/** the yellow board that warns of blind walkers: a white plate with dark glasses and three dots on two legs. Seen from u*g */
+export function blindBoard(q,{g=-1,foot=2.1,w=1.1,h=1.9}={}){
+ if(!q)return;const S=q.S,t=foot+h/2,{f}=boardFace(q,g),dot=(x,y,r,o)=>{for(let k=0;k<8;k+=2){const p=a=>[x+Math.cos(a*Math.PI/4)*r,y+Math.sin(a*Math.PI/4)*r];f([[x,y],p(k),p(k+1),p(k+2)],DARK,o)}};
+ for(const s of[-1,1]){q.rod(S.met,[-g*.03,s*w*.34,-.2],[-g*.03,s*w*.34,t],.035,STEEL);q.post(0,s*w*.34,.08)}
+ q.B(S.met,0,0,t,.06,h,w,C('#e39a12'),true);const y=foot+h*.36;f([[-w*.42,y-.3],[w*.42,y-.3],[w*.42,y+.3],[-w*.42,y+.3]],WHITE,1);
+ for(const s of[-1,1])dot(s*.2,y,.13,2);f([[-.1,y+.02],[.1,y+.02],[.1,y+.07],[-.1,y+.07]],DARK,2);for(let k=0;k<4;k++){const v=foot+h-.24-k*.21,l=w*(k%2?.3:.38);f([[-l,v-.055],[l,v-.055],[l,v+.055],[-l,v+.055]],DARK,1)}
+}
+/** a railing of black steel between two points, a leaning cross in every bay: platforms of stops and kerbs of the wide avenues in the west. Solid only with a fence of kind 5 beside it */
+export function crossRail(kit,a,b,{h=1.1,step=1.5,color=[.022,.023,.025]}={}){
+ const {S,X,Z,here,y,rod}=kit,L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/step)),p=(i,v)=>{const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n;return[x-X,y(x,z)+v,z-Z]};
+ if(!here((a[0]+b[0])/2,(a[1]+b[1])/2))return;for(let i=0;i<=n;i++){rod(S.met,p(i,-.05),p(i,h),.035,color);if(i===n)break;for(const v of[.12,h-.03])rod(S.met,p(i,v),p(i+1,v),.03,color);rod(S.met,p(i,.12),p(i+1,h-.03),.022,color);rod(S.met,p(i,h-.03),p(i+1,.12),.022,color)}
+}
 /** where a side street may only turn: a red and white triangle "give way", a blue disc with a bent white arrow, a white plate with a camera and a dark foot; seen from u*g. turn: 1 right, -1 left, 0 without the disc */
 export function yieldSign(q,{h=3.1,g=1,w=.9,turn=1,plate=true}={}){
  if(!q)return;const S=q.S,ivory=[.72,.72,.7],blue=C('#1553a8'),red=C('#c22a24'),e=g*.05,r=w*.42;
