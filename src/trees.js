@@ -434,7 +434,7 @@ function barkMaterial(tex, uniforms, band, far, wash) {
       .replace('#include <begin_vertex>', `${TREE_POS}\nvec3 transformed = treeWind(position, 0.0, 0.0); ${DIST}${wash ? 'vWash = position.y * instanceMatrix[1].y + (step(0.4, fract(iTint.w * 13.7)) * step(instanceMatrix[3].y, 260.0) - 1.0) * -9.0;' : ''}`);
     if (far) { Object.assign(s.uniforms, ambient); s.fragmentShader = cheapSky(s.fragmentShader); }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + FADE_F + (far ? AMBIENT : '') + (wash ? 'varying float vWash;' : ''))
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = lodFade(); if (diffuseColor.a < 0.02) discard;' + (wash ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(diffuseColor.rgb, vec3(0.33))), smoothstep(1.32, 1.24, vWash) * 0.85);' : ''));
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = lodFade(); if (diffuseColor.a < 0.02) discard;' + (wash ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(diffuseColor.rgb, vec3(0.33))), smoothstep(1.14, 1.06, vWash) * 0.85);' : ''));
   };
   m.customProgramCacheKey = () => 'tree-bark' + !!far + !!wash;
   return m;
