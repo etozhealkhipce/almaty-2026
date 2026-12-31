@@ -42,6 +42,9 @@ export const kerbCars=(x,z)=>ROWS.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
 const EMPTY=ZONES.flatMap(z=>z.noslots||[]);
 /** a part of a street without parked cars along the kerb, the rest of the street keeps its row */
 export const noSlot=(x,z)=>EMPTY.some(q=>x>q[0]&&z>q[1]&&x<q[2]&&z<q[3]);
+/** a tall house of the map that does not stand any more: its box on the horizon goes too */
+const LOST=ZONES.flatMap(z=>z.nofar||[]);
+export const noFar=(x,z)=>LOST.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
 const SHUT=ZONES.flatMap(z=>z.nocars||[]);
 /** a street with an end in such a circle has no cars at all: it runs out in a walk */
 export const noDrive=(x,z)=>SHUT.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
