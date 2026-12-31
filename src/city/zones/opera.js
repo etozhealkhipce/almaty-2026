@@ -10,4 +10,6 @@ export default {id:'opera',box:[-1700,620,900,1800],
   [-1545,1098,60],[-1463,1090,60],[-1381,1081,60],[-1299,1073,60],[-1217,1064,60],[-1135,1055,60],[-1053,1047,60],[-971,1038,60]],
  // Shevchenko: a lane for both ways at the south kerb, the cars go one way to the west. It runs on through the zones in the west to Zharokov street, here it is given whole: a row of cars that knew only a part of it would drive in the lane
  cycle:[/* Bogenbai: posts from Masanchi to Zheltoksan on pictures of June 2023, along the Old Square on one of 2026; between crossings */[-1926.5,750.1,-656,630.3],/* Shevchenko: 5 = only the carriageway within five metres of the line, the map has a second one beside it east of Baizakov */[-4402.8,1739.5,-157.6,1335.6,5]],
+ // the alley of Karasai Batyr: pale pavers on the main lane, dark ones beside it, pinkish ones behind Nauryzbai
+ paving:[{o:[-963,850],u:[-.995285,.096998],a:[-26,62],b:[-18.5,8],band:[-7.2,-1],pale:[.3,.29,.268]},{o:[-963,850],u:[-.995285,.096998],a:[102.6,357],b:[-20,8],band:[-3.5,8],pale:[.3,.29,.268]},{o:[-963,850],u:[-.995285,.096998],a:[383,500],b:[-19,14.5],band:[-19,14.5],pale:[.335,.282,.24]}],
  load:()=>import('./opera.data.js')};
