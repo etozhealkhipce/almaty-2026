@@ -5,8 +5,10 @@
 import {P,M,O} from './kit.js';import {C} from './republic-parts.js';import {walls as wallsOf,unhang,paint,curtain,trolley,shops as covers} from './opera-kit.js';
 import {displayWindow,sign,rollShutter,streetObjects,roadSign,signalPost,noStopSign,namesBoard,pipeRail,marketTent,cashBooth,cladFront,tinParapet,guardBooth,roadPaint} from './street-kit.js';
 const AX=[[-20,-4609.07,3696.96],[23,-4604.97,3739.76],[123,-4594.85,3839.25],[167,-4589.76,3882.95],[199,-4586.89,3914.82],[260,-4580.17,3975.45],[368,-4569.84,4082.95],[511,-4556.4,4225.32],[522,-4555.76,4236.3],[566,-4551.82,4280.12],[577,-4550.42,4291.04],[638,-4545.45,4351.83],[679,-4541.62,4392.65],[711,-4538.95,4424.54],[720,-4538.41,4433.52]];
-const leg=s=>{let i=0;while(i<AX.length-2&&AX[i+1][0]<s)i++;const[p,q]=[AX[i],AX[i+1]],l=Math.hypot(q[1]-p[1],q[2]-p[2]);return[p,(s-p[0])/(q[0]-p[0])*l,(q[1]-p[1])/l,(q[2]-p[2])/l]},r2=v=>Math.round(v*100)/100;
-export const A=(s,d=0)=>{const[p,t,ux,uz]=leg(s);return[r2(p[1]+ux*t-uz*d),r2(p[2]+uz*t+ux*d)]};
+/** places along a line of points [s, x, z]: leg gives the piece s lies on and its direction, A the point of the city at s along it and d to its right hand */
+export const r2=v=>Math.round(v*100)/100,axisOf=AX=>{const leg=s=>{let i=0;while(i<AX.length-2&&AX[i+1][0]<s)i++;const[p,q]=[AX[i],AX[i+1]],l=Math.hypot(q[1]-p[1],q[2]-p[2]);return[p,(s-p[0])/(q[0]-p[0])*l,(q[1]-p[1])/l,(q[2]-p[2])/l]};
+ return{leg,A:(s,d=0)=>{const[p,t,ux,uz]=leg(s);return[r2(p[1]+ux*t-uz*d),r2(p[2]+uz*t+ux*d)]}}};
+export const{leg,A}=axisOf(AX);
 const strip=(s0,s1,d0,d1)=>[A(s0,d0),A(s1,d0),A(s1,d1),A(s0,d1)],line=(...L)=>L.map(p=>A(...p)),SOUTH=174.8,NORTH=354.8,EAST=84.8,WEST=264.8;
 
 // ---------------------------------------------------------------- houses
@@ -145,8 +147,9 @@ function screen({S},W,h0,h1,n=30,m=6){
 function stall(q,l,g){if(!q)return;const S=q.S,F=['#c8331f','#d98a1c','#5f8f2c','#c9b22c','#7a2440','#d9672a','#8fae3a'].map(v=>C(v)),n=Math.round(l/.62);q.B(S.trim,0,0,.32,l,.7,1.3,C('#5c5148'),false);
  for(let i=0;i<n;i++)for(let r=0;r<3;r++){const u=-l/2+(i+.5)*l/n,v=g*(.42-r*.42),y=.72+r*.14;q.B(S.trim,u,v,y,l/n-.05,.16,.4,C('#a98b5e'),false);q.B(S.trim,u,v,y+.09,l/n-.12,.1,.32,F[(i*3+r*5+i*r)%7],false)}}
 /** a post of soft plastic, red with white bands: it bends under a wheel, so it is not solid */
-const flap=q=>{if(!q)return;q.B(q.S.met,0,0,.04,.32,.08,.32,DARK,false);for(let k=0;k<5;k++)q.B(q.S.met,0,0,.17+k*.17,.13,.171,.13,k%2?WHITE:RED,false)};
-export function draw(kit){const{S,rod,here,y,X,Z}=kit,{wall}=wallsOf(kit,W),place=(s,d,yaw=0)=>{const[,,ux,uz]=leg(s);return streetObjects(kit,A,[ux,uz])(s,d,yaw)};
+export const flap=q=>{if(!q)return;q.B(q.S.met,0,0,.04,.32,.08,.32,DARK,false);for(let k=0;k<5;k++)q.B(q.S.met,0,0,.17+k*.17,.13,.171,.13,k%2?WHITE:RED,false)};
+/** the fronts of both pieces of the avenue (elif-serkebaev-south.js is the other): draws FACE, a list as above, on the walls of W and gives back what the single houses need. UNDER = the walls with balconies over their shops */
+export function dress(kit,{W,FACE,UNDER,leg,A}){const{S,y,X,Z}=kit,{wall}=wallsOf(kit,W),place=(s,d,yaw=0)=>{const[,,ux,uz]=leg(s);return streetObjects(kit,A,[ux,uz])(s,d,yaw)};
  const along=(n,U,s)=>{const w=W[n];if(!/^[a-z]/.test(n))return s;const p=A(s,0),tx=U.nz,tz=-U.nx;return(p[0]-w[2])*tx+(p[1]-w[3])*tz};
  /** the shop doors of a wall, those of the map too: metres from its left end */
  const doorsOf=(n,U)=>kit.T.fronts.map(f=>[f.x+X-W[n][2],f.z+Z-W[n][3]]).filter(([x,z])=>Math.abs(x*U.nx+z*U.nz)<1).map(([x,z])=>x*U.nz-z*U.nx).filter(u=>u>0&&u<U.L);
@@ -174,6 +177,8 @@ export function draw(kit){const{S,rod,here,y,X,Z}=kit,{wall}=wallsOf(kit,W),plac
    else if(k==='g'){U.B(S.trim,u,(o[0]+o[1])/2,.08,l+.16,o[1]-o[0]+.16,.16,PALE);S.gl.quad(U.at(a,o[0],.175),U.at(b,o[0],.175),U.at(b,o[1],.175),U.at(a,o[1],.175),[U.nx,0,U.nz],[.3,.25,.7,.25,.7,.75,.3,.75],[.06,.075,.085])}
    else if(k==='c')o[1]>0?shade(U,a,b,low?Math.min(o[0],3.2):o[0],o[1],o[2]):covers(kit,wall,[[n,a,b,low?Math.min(o[0],2.98):o[0],o[1],o[2]]])}
   for(const[k,m,...o]of FACE[n])if(k==='d')entry(U,along(n,U,m),...o)}
+ return{wall,place,along,drawn,beside,bare,noSill}}
+export function draw(kit){const{S}=kit,{wall,place,along,drawn,beside,bare,noSill}=dress(kit,{W,FACE,UNDER,leg,A});
  let U;
  // ---- the trade house: a rail round the terrace over the white cover
  if(U=wall('trade'))for(const h of[4,4.5])U.B(S.met,U.L/2,h,1.42,U.L,.05,.05,STEEL);if(U)for(let i=0;i<=8;i++)U.B(S.met,.1+i*(U.L-.2)/8,4.02,1.42,.05,.98,.05,STEEL);

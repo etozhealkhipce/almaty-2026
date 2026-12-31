@@ -912,14 +912,15 @@ export function prioritySign(q,{h=3.5,g=-1,w=.62,plate=true}={}){
   b([[-.03,-.16],[.03,-.16],[.03,.04],[-.03,.04]],DARK);b([[0,0],[.17,0],[.17,.07],[0,.07]],DARK);b([[.14,-.1],[.24,.03],[.14,.16],[.14,.16]],DARK)}
 }
 /** a long blue board over the lanes before a crossing: two white arrows, one bending left and one right, a broken line between them, on two grey legs; seen from u*g */
-export function laneBoard(q,{w=2.8,h=1.7,h0=2,g=-1,legs=.9}={}){
+export function laneBoard(q,{w=2.8,h=1.7,h0=2,g=-1,legs=.9,through=false}={}){
  if(!q)return;const S=q.S,blue=C('#1553a8'),ivory=[.72,.72,.7],yc=h0+h/2,e=g*.05;
  for(const s of[-1,1]){q.rod(S.met,[0,s*legs,-.1],[0,s*legs,yc+h*.4],.05,STEEL);q.post(0,s*legs,.1)}
- q.B(S.met,e*.5,0,yc,.05,w,h,[.32,.33,.34],true);
+ q.B(S.met,e*.5,0,yc,.05,h,w,[.32,.33,.34],true);
  const f=(P,c,o=.03)=>q.Q(S.met,P.map(([a,b])=>[e+g*o,-a*g,yc+b]),[g,0],c);
- f([[-w/2+.08,h/2-.08],[w/2-.08,h/2-.08],[w/2-.08,-h/2+.08],[-w/2+.08,-h/2+.08]],blue);
+ f([[-w/2+.08,h/2-.08],[w/2-.08,h/2-.08],[w/2-.08,-h/2+.08],[-w/2+.08,-h/2+.08]],blue,.015);
  const arrow=(a0,d)=>{f([[a0-.055,-.46],[a0+.055,-.46],[a0+.055,.06],[a0-.055,.06]],ivory);f([[a0-.055,.04],[a0+.055,.04],[a0+.055+d*.19,.3],[a0-.055+d*.19,.3]],ivory);f([[a0+d*.19-.1,.24],[a0+d*.19+.1,.24],[a0+d*.19,.42],[a0+d*.19,.42]],ivory)};
- arrow(-w*.24,-1);arrow(w*.24,1);
+ /* through: straight on or to the side from either lane */const both=(a0,d)=>{f([[a0-.055,-.5],[a0+.055,-.5],[a0+.055,.3],[a0-.055,.3]],ivory);f([[a0-.15,.28],[a0+.15,.28],[a0,.56],[a0,.56]],ivory);f([[a0,-.16],[a0+d*.24,-.16],[a0+d*.24,-.05],[a0,-.05]],ivory);f([[a0+d*.22,-.24],[a0+d*.48,-.105],[a0+d*.48,-.105],[a0+d*.22,.03]],ivory)};
+ for(const d of[-1,1])(through?both:arrow)(d*w*.24,d);
  for(let k=0;k<4;k++)f([[-.035,-.48+k*.26],[.035,-.48+k*.26],[.035,-.36+k*.26],[-.035,-.36+k*.26]],ivory);
 }
 // ---- parts met first on Karasai batyr west of Baitursynov
