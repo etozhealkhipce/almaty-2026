@@ -60,7 +60,7 @@ const GROUND=[
  run('pave',139.4,145.4,kn,-15.6),run('soft',145.4,256.4,kn,-13.2),run('pave',145.4,257,-13.2,-15.6),run('soft',145.4,256.4,-15.6,-20.3),run('pave',185.2,187.2,kn,-20.3),run('pave',206.3,209.7,kn,-20.3),run('pave',231.2,233.3,kn,-20.3),
  // the garages: a walk along Abdullin, asphalt from the road to the doors
  run('pave',136.75,140.8,ks,33),run('soft',YARD[1],257.4,ks,6.2),run('pave',YARD[1],257.4,6.2,9.2),
- run('road',YARD[0],YARD[1],1,a=>front(a)+.25),run('road',BOX[1]+.1,SHOP[0]-.1,8,10.7),run('soft',222.5,224.3,8.7,10.2),...ISLES.map(([a0,a1,b1])=>run('soft',a0,a1,ke,b1))];
+ run('road',YARD[0],YARD[1],1,a=>front(a)+.25),{...run('road',BOX[1]+.1,SHOP[0]-.1,8,10.5),open:true},{...run('soft',222.5,224.3,8.7,10.2),open:true},...ISLES.map(([a0,a1,b1])=>run('soft',a0,a1,ke,b1))];
 const KERBS=[[[YARD[0],6.6],[YARD[0],ke(YARD[0])]],[[YARD[1],ke(YARD[1])],[YARD[1],front(YARD[1])]],...ISLES.map(([a0,a1,b1])=>[[a0,b1],[a1,b1],[a1,ke(a1)],[a0,ke(a0)],[a0,b1]]),[[222.5,10.2],[224.3,10.2],[224.3,8.7],[222.5,8.7],[222.5,10.2]]].map(P=>R(P).flat());
 const paths=[box4(93.6,95.8,-23.2,-14.9)].map(R);
 
