@@ -1116,3 +1116,28 @@ export function yieldSign(q,{h=3.1,g=1,w=.9,turn=1,plate=true}={}){
 export function steelPosts(place,P,{h=.95,r=.07,color=[.36,.38,.39]}={}){
  for(const[a,b]of P){const q=place(a,b);if(!q)continue;q.rod(q.S.met,[0,0,-.15],[0,0,h],r,color);q.B(q.S.met,0,0,h+.01,r*2.3,.05,r*2.3,color.map(v=>v*1.25),true);q.post(0,0,r+.03)}
 }
+// ---- parts met first on Kazybek bi between the Old Square and Zheltoksan
+/** the stairs down to an underpass under a shell of clouded sheets on a white steel lattice: it rises in a curve from the closed end to the high open one. p, U, l, w and the use of pit, rim, apron as in stairCover */
+export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),tile=C('#a39c90'),glass=[.3,.33,.33],iron=[.6,.61,.6]}={}){
+ const at=(u,v)=>r2([p[0]+U[0]*u-U[1]*v,p[1]+U[1]*u+U[0]*v]),box=(d,e=d)=>[at(-l/2-d,-w/2-d),at(l/2+e,-w/2-d),at(l/2+e,w/2+d),at(-l/2-d,w/2+d)],a=l/2,b=w/2;
+ return{pit:box(0),apron:box(1.3,2.5),rim:{kind:5,h:.95,P:[at(a,-b-.2),at(-a-.2,-b-.2),at(-a-.2,b+.2),at(a,b+.2)]},draw(kit){
+  if(!kit.here(...p))return;const{S,X,Z,y,rod}=kit,{quad}=tools(kit),Y=y(...p),W=(u,v,h)=>{const q=at(u,v);return[q[0]-X,Y+h,q[1]-Z]},g=(u,v)=>y(...at(u,v))-Y,D=(u,v,h=0)=>[U[0]*u-U[1]*v,h,U[1]*u+U[0]*v],face=(m,P,n,c)=>quad(m,...P.map(q=>W(...q)),D(...n),c),k=(v,c=tile)=>c.map(q=>q*v);
+  // the hole, as in stairCover: steps of 16 cm, a floor, tiled walls, the dark way under the road
+  const n=Math.round(deep/.16),run=.32,rise=deep/n,top=g(a,0),e=a-n*run,low=top-deep;
+  for(let i=0;i<n;i++){const u=a-i*run,h=top-i*rise,s=.95-.5*i/n;face(S.trim,[[u,-b,h],[u,b,h],[u,b,h-rise],[u,-b,h-rise]],[-1,0],k(s*.8));face(S.trim,[[u,-b,h-rise],[u,b,h-rise],[u-run,b,h-rise],[u-run,-b,h-rise]],[0,0,1],k(s))}
+  face(S.trim,[[e,-b,low],[e,b,low],[-a,b,low],[-a,-b,low]],[0,0,1],k(.4));
+  for(const s of[-1,1])for(let i=0;i<4;i++){const u0=a-l*i/4,u1=a-l*(i+1)/4,q=(u,h)=>[u,s*b,h];face(S.trim,[q(u0,top-1.2),q(u1,top-1.2),q(u1,g(u1,s*b)+.02),q(u0,g(u0,s*b)+.02)],[0,-s],k(.75));face(S.trim,[q(u0,low-.1),q(u1,low-.1),q(u1,top-1.2),q(u0,top-1.2)],[0,-s],k(.45))}
+  face(S.trim,[[-a,-b,low],[-a,b,low],[-a,b,g(-a,b)+.02],[-a,-b,g(-a,-b)+.02]],[1,0],k(.5));face(S.trim,[[-a+.03,-b+.35,low],[-a+.03,b-.35,low],[-a+.03,b-.35,top-.45],[-a+.03,-b+.35,top-.45]],[1,0],DARK);
+  // low walls on three sides, each piece on its own ground
+  const wall=(u0,v0,u1,v1)=>{const L=Math.hypot(u1-u0,v1-v0),m=Math.max(1,Math.round(L/2.4)),t=D((u1-u0)/L,(v1-v0)/L);for(let i=0;i<m;i++){const f=(i+.5)/m,u=u0+(u1-u0)*f,v=v0+(v1-v0)*f,h=g(u,v);boxAt(S.trim,...W(u,v,h+.3),t[0],t[2],L/m-.015,1,.3,k(.9+.16*kit.hash(u*3+p[0],v*3,97),stone),true);boxAt(S.trim,...W(u,v,h+.84),t[0],t[2],L/m,.08,.4,k(1.15,stone),true)}};
+  for(const s of[-1,1])wall(a,s*(b+.17),-a-.32,s*(b+.17));wall(-a-.17,-b-.32,-a-.17,b+.32);
+  // the shell: sheets seen from both sides, long and cross bars, a diagonal in every other cell, struts from the walls
+  const A=a+.7,B=b+.75,N=8,M=6,H=u=>.95+(high-.95)*Math.sin(Math.PI/2*Math.min(1,(u+A)/(2*A))),x=i=>-A+2*A*i/N,z=j=>-B+2*B*j/M,q=(i,j,o=0)=>[x(i),z(j),H(x(i))+o];
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const P=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)],c=k(.78+.44*kit.hash(i*3+p[0],j*5+p[1],71),glass);face(S.gl,P,[-.3,0,1],c);face(S.gl,P.map(([u,v,h])=>[u,v,h-.03]),[.3,0,-1],k(.75,c));if((i+j)%2)rod(S.met,W(...q(i,j,.04)),W(...q(i+1,j+1,.04)),.022,iron)}
+  for(let i=0;i<=N;i++)rod(S.met,W(...q(i,0,.03)),W(...q(i,M,.03)),i===N||!i?.06:.035,iron);for(let j=0;j<=M;j++)for(let i=0;i<N;i++)rod(S.met,W(...q(i,j,.03)),W(...q(i+1,j,.03)),j%M?.03:.06,iron);
+  for(const s of[-1,1])for(let i=2;i<=N;i+=2){const u=Math.min(a-.1,x(i)),h=g(u,s*b)+.85;rod(S.met,W(u,s*(b+.17),h),W(u,s*(b+.4),H(u)),.05,iron);if(i<N)rod(S.met,W(u,s*(b+.17),h),W(x(i+1),s*(b+.4),H(x(i+1))),.03,iron)}}};
+}
+/** plain piers over the ribbon of glass that style 12 (modernist bands) draws round a house: n bays along the wall, piers w wide from h0 to h1, in the colour of the wall */
+export function ribbonPiers({S},W,n,{w=.8,h0=0,h1,color,out=.06}){
+ if(!W)return;for(let i=0;i<=n;i++){const u=Math.max(w/2,Math.min(W.L-w/2,W.L*i/n));W.B(S.trim,u,(h0+h1)/2,out,w,h1-h0,out*2,color)}
+}
