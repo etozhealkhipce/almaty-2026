@@ -1152,6 +1152,13 @@ export function roundLoggias({S},W,u,{h0=.95,floors=6,fh=2.82,r=1.5,out=.3,rail=
   if(hash(seed+j*2,u*5,74)<.35)W.B(S.met,u+r+.42,y+.7,.2,.78,.56,.34,[.5,.5,.48])}
  lid(h0-.2,false,color.map(v=>v*.5));const top=h0+floors*fh-.2;for(let i=0;i<m;i++)face(S.trim,i,top,top+.24,null,color);lid(top+.24,true,color.map(v=>v*.8));
 }
+/** a red triangle with a walking man over a round limit on one post, as before the crossings of side streets. Seen from u*g */
+export function limitSign(q,{n=40,g=-1,h=2.3}={}){
+ if(!q)return;const S=q.S,{f,text}=boardFace(q,g),red=C('#b3201f'),disc=(r,c,o)=>{for(let k=0;k<12;k++){const p=t=>[Math.cos(t*Math.PI/6)*r,h+Math.sin(t*Math.PI/6)*r];f([[0,h],p(k),p(k+1)],c,o)}};
+ q.rod(S.met,[0,0,-.2],[0,0,h+.95],.035,STEEL);q.post(0,0,.09);q.B(S.met,0,0,h,.05,.44,.44,STEEL,true);q.B(S.met,0,0,h+.56,.05,.3,.5,STEEL,true);
+ disc(.34,red,0);disc(.26,WHITE,1);text(String(n),0,h,.24,DARK,3);
+ const y=h+.4;f([[-.45,y],[.45,y],[0,y+.78]],red,0);f([[-.3,y+.09],[.3,y+.09],[0,y+.6]],WHITE,1);f([[-.03,y+.24],[.05,y+.24],[.04,y+.42],[-.04,y+.42]],DARK,2);f([[-.13,y+.12],[-.07,y+.12],[.02,y+.26],[-.03,y+.26]],DARK,2);f([[.08,y+.12],[.14,y+.12],[.05,y+.26],[0,y+.26]],DARK,2);
+}
 // ---- parts met first on Kazybek bi between the Old Square and Zheltoksan
 /** the stairs down to an underpass under a shell of clouded sheets on a white steel lattice: it rises in a curve from the closed end to the high open one. p, U, l, w and the use of pit, rim, apron as in stairCover */
 export function shellStairs(p,U,l=9,w=6.4,{deep=2.7,high=3.5,stone=C('#a59d90'),tile=C('#a39c90'),glass=[.3,.33,.33],iron=[.6,.61,.6]}={}){
