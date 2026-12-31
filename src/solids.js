@@ -1,5 +1,5 @@
 // Everything the bicycle cannot ride through, without rendering, so tools/test-ride.mjs can check it in node.
-import {LEN,HW} from './traffic.js';import {GATES} from './gates.js';
+import {LEN,HW} from './traffic.js';import {GATES} from './gates.js';import {grown} from './city/treelist.js';
 const paved=s=>s===1||s===2;
 /** how high the standing things are: whoever flies higher passes over */
 export const TOP={fence:1.1,bench:.55,memorial:.6,post:3,lamp:6,tree:5,stop:2.5,place:2.6,bin:.9,gate:1.1,rail:.15};
@@ -50,8 +50,8 @@ export function createSolids(W,at,{parked=[],moving=[],props,fences=W.fences,sof
  const info={what:'',obj:null,top:99},ramps=createRamps(),EDGE_K={lamp:1,post:1,fence:1,gate:1,bench:1},TALL={tree:1,car:1,memorial:1,stop:1,place:1};
  const C=4,grid=new Map(),items=[],key=(i,j)=>i*8192+j,put=(o,r)=>{items.push(o);for(let i=Math.floor((o.x-r)/C);i<=Math.floor((o.x+r)/C);i++)for(let j=Math.floor((o.z-r)/C);j<=Math.floor((o.z+r)/C);j++){const k=key(i,j);let a=grid.get(k);a||grid.set(k,a=[]);a.push(o)}};
  // crowns for the camera: how wide the leaves are at height y above the ground
- const crowns=new Map(),CR=[(y,h)=>y>h*.22&&y<h?h*.34:0,(y,h)=>y>h*.08&&y<h?h*.11:0,(y,h)=>y>h*.4&&y<h?h*.17:0,(y,h)=>y>h*.02&&y<h?(3.5*Math.pow(1-y/h,.78)+.35)*h/17:0];
- for(const t of W.trees){if(!(t[2]>0))continue;const R=Math.min(7,t[2]*.36)+.5;for(let i=Math.floor((t[0]-R)/C);i<=Math.floor((t[0]+R)/C);i++)for(let j=Math.floor((t[1]-R)/C);j<=Math.floor((t[1]+R)/C);j++){const k=key(i,j);let a=crowns.get(k);a||crowns.set(k,a=[]);a.push(t)}}
+ const crowns=new Map(),CR=[(y,h)=>y>h*.36&&y<h?h*.34:0,(y,h)=>y>h*.08&&y<h?h*.11:0,(y,h)=>y>h*.4&&y<h?h*.17:0,(y,h)=>y>h*.02&&y<h?(3.5*Math.pow(1-y/h,.78)+.35)*h/17:0];
+ for(let t of W.trees){if(!(t[2]>0))continue;if(!t[3])t=[t[0],t[1],grown(t[2]),0];const R=Math.min(7,t[2]*.36)+.5;for(let i=Math.floor((t[0]-R)/C);i<=Math.floor((t[0]+R)/C);i++)for(let j=Math.floor((t[1]-R)/C);j<=Math.floor((t[1]+R)/C);j++){const k=key(i,j);let a=crowns.get(k);a||crowns.set(k,a=[]);a.push(t)}}
  const canopy=(x,y,z)=>{const a=crowns.get(key(Math.floor(x/C),Math.floor(z/C)));if(a)for(const t of a){const r=CR[t[3]|0](y,t[2]);if(r){const dx=x-t[0],dz=z-t[1];if(dx*dx+dz*dz<r*r)return true}}return false};
  const circle=(x,z,r,k)=>put({x,z,r,k},r),box=(x,z,ry,hl,hw,k,obj)=>put({x,z,ux:Math.cos(ry),uz:-Math.sin(ry),hl,hw,k,obj},Math.hypot(hl,hw));
  for(const t of W.trees)circle(t[0],t[1],.48,'tree');for(const l of W.lamps)circle(l[0],l[1],.26,'lamp');for(const p of W.posts||[])circle(p[0],p[1],p[2],'lamp');
