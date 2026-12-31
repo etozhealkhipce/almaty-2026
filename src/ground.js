@@ -10,7 +10,7 @@ function noiseTile(){const S=small.on?512:1024,P=64,R=rng(23),L=[1,2,4,9].map(f=
 /** the scanned leaves strewn over a tile of 2 m, and the threshold of each: also for the edges (edges-view.js) */
 export const GROUND_LEAF={value:null},GROUND_LEAFM={value:null};
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
-const G1=v=>Number(v).toFixed(5);
+const G1=v=>{const s=Number(v).toFixed(5);return s[0]==='-'?`(${s})`:s};// in brackets: x--1.0 is no GLSL, the whole ground was refused
 /** the paving of single streets, from the zones: grey pavers in groups of 40 x 20 cm of three tones, plain beside a pale band in the middle */
 const PAVED=PAVING.map(({o,u,a,b,band,pale=[.40,.385,.36]})=>`{
   // street frame: s.x along the street, s.y across it, from origin o and direction u
