@@ -4,7 +4,7 @@
 // Widened: the map gives the carriageway east of Kozhamkulov 14.5 m, the photographs show three lanes each way with the bus lane at the kerb. West of Muratbaev the north kerb goes 2.5 m out, and the footway, the kerb trees and the bus stop with its railing move with it.
 // On no picture: the east and south side of the tower, the yard behind the yellow wall, the private houses behind their fences. The shops carry the general words of the game, no names and no emblems; the steel figures of the little square are left out.
 import {S as SHELL} from './kit.js';import {C,r2,PALE,WHITE,STEEL,DARK,NIGHT,PANE,tools} from './republic-parts.js';import {frame,rect,vol,pen} from './tall-kit.js';import {bit,BIT} from '../../bits.js';import {NAMES} from '../../buildings.js';import {letters} from '../../landmarks/parts.js';
-import {streetObjects,gatePost,raisedBoom,gateway} from './street-kit.js';
+import {streetObjects,gatePost,raisedBoom,gateway,roadPaint} from './street-kit.js';
 const A=[-2793,642],U=[-.99595,.08995],N=[-.08995,-.99595];
 export const at=(t,c)=>r2([A[0]+U[0]*t+N[0]*c,A[1]+U[1]*t+N[1]*c]);
 const strip=(t0,t1,c0,c1)=>[at(t0,c0),at(t1,c0),at(t1,c1),at(t0,c1)],line=(...P)=>P.map(p=>at(...p)),steps=(a,b,d)=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+(b-a)*i/Math.round((b-a)/d));
@@ -23,7 +23,7 @@ export const houses=[[...at(39,-57),{gone:true}],
  // the yard behind the yellow wall: a tin roof, half of it red
  [-2885,703,{lv:2,kind:4,k:8,sd:.5,wall:'#cfc6b0',h:7,shape:1,roof:'#8f3a33'}],[-2909,687,{lv:1,kind:5,k:4,sd:.3,wall:'#b9b4a8',h:3.4,shape:2,roof:'#a9aeb0'}],
  // private houses west of the river: dark green boards at the bridge, tin roofs behind the fence
- [-3030,638,HUT('#30463c','#8d9294',{h:4.8,k:6})],[-3031,629,HUT('#c9c0ae','#7a4038')],[-3045,633.5,HUT('#cbc5b6','#4c7f86')],[-3065,639,HUT('#d6d2c8','#b4b8b8')],[-3088.5,624.5,HUT('#c5b9a4','#8f5a5c')],
+ [-3030,638,HUT('#58645a','#878783',{h:4.8,k:6,sd:.96})],[-3031,629,HUT('#bcb2a0','#78534d',{sd:.97})],[-3045,633.5,HUT('#cbc5b6','#4c7f86')],[-3065,639,HUT('#d6d2c8','#b4b8b8')],[-3088.5,624.5,HUT('#c5b9a4','#8f5a5c')],
  [-3082.5,612.5,{lv:2,kind:5,k:13,sd:.5,wall:'#cfc8b8',h:7.4,shape:1,roof:'#96999a'}],[-3085.5,590.5,{lv:2,kind:5,k:13,sd:.5,wall:'#d8cfbd',h:7.4,shape:1,roof:'#9a3a36'}]];
 export const build=[vol(TOWER,rect(-TA,TA,-TB,TB),TH,7,15,'#dfe0dd',{sd:.7,far:{k:12,lv:7,h:32,wall:'#b7c3cc'}}),
  // the guard's hut at the gate of the tower
@@ -45,10 +45,10 @@ export const clear=[strip(14,131,-5.5,-13.4),strip(15,122,8.2,11.6),strip(9,60,-
 
 // ---------------------------------------------------------------- what stands on it
 export const lamps=[[56,-10.3],[91,-10.3],[122.4,-10.4],[199,-16.4]].map(p=>[...at(...p),4.62,1]).concat([[32,17.9],[95,17.9],[198,15]].map(p=>[...at(...p),1.48,1]));
-/** no two alike: huge old elms stand right at the kerb in a few places only, young ones in the strip before the yellow wall, two poplars at the board; hedges of thuja behind the green fence */
-export const trees=[[74.6,-10.5,18.5,'street'],[48,-10.6,16,'street'],[111.5,-10.5,13.5,'elm'],[128.6,-10.9,24,1],[130.3,-11.1,22,1],[29.5,-24.6,15,'elm'],[52,-24,14,'elm'],
- [78,-15.8,8.6,'oak'],[85.5,-16.2,7.4,'birch'],[92,-15.8,9.6,'elm'],[99,-16.2,8,'oak'],[105.5,-15.8,8.8,'birch'],[117,-16,9.8,'elm'],
- [18.6,11.9,17,'street'],[106.4,11.3,17.5,'street'],[118,11.3,15,'elm'],[158.5,-21.6,15.5,'elm'],[230,18.9,9,'oak'],[250.5,18.4,9.5,'elm'],[266,18.2,9,'oak'],[285,18.6,8.6,'elm'],
+/** no two alike: tall old elms and poplars close the crowns over the road on both sides, young ones in the strip before the yellow wall, two poplars at the board; hedges of thuja behind the green fence */
+export const trees=[[36,-10.8,20,'street'],[48,-10.6,16,'street'],[62,-10.5,22,'street'],[74.6,-10.5,18.5,'street'],[87,-10.6,21,'elm'],[99,-10.4,19,'street'],[111.5,-10.5,13.5,'elm'],[118,-10.7,23,'street'],[128.6,-10.9,24,1],[130.3,-11.1,22,1],[142.5,-13.8,24,1],[148,-12.8,20,'street'],[158.5,-21.6,15.5,'elm'],[163,-12.4,22,1],[29.5,-24.6,15,'elm'],[52,-24,14,'elm'],
+ [78,-15.8,8.6,'oak'],[86.2,-17.1,7.4,'birch'],[92,-15.8,9.6,'elm'],[99,-16.2,8,'oak'],[105.5,-15.8,8.8,'birch'],[117,-16,9.8,'elm'],
+ [18.6,11.9,17,'street'],[30,11.7,19,'street'],[42,11.5,22,'street'],[76,11.4,21,'street'],[88,11.5,19,'elm'],[96,11.6,23,'street'],[106.4,11.3,17.5,'street'],[118,11.3,15,'elm'],[146,12.8,20,'street'],[158,12.4,22,1],[171,12.2,19,'street'],[176,12.8,24,1],[230,18.9,9,'oak'],[250.5,18.4,9.5,'elm'],[266,18.2,9,'oak'],[285,18.6,8.6,'elm'],
  [31,-19,3.6,3],[35.5,-21,2,4],[38.5,-21.4,2.4,4],[41.5,-20.8,2.2,4],[44.5,-21.4,3.4,3],[47.5,-21,2.3,4],[122.4,19.9,8.5,3]].map(([t,c,...o])=>[...at(t,c),...o])
  .concat([...steps(24,54,2.3),...steps(69,120,2.3)].map((t,i)=>[...at(t,20.2+(i*7%5)*.2),1.9+(i*11%6)*.14,4]));
 export const fences=[
@@ -77,7 +77,7 @@ const lines=[...double(16.5,128.6),...double(149.6,218),...double(226.6,294.2),
  ...[t=>HS(t)-1.67,t=>HS(t)+1.67,t=>HN(t)-1.67,t=>HN(t)+1.67].flatMap(g=>run(227,245,6,g,.13,3))];
 /** what years have left on the asphalt: tracks of wheels in every lane, no lane like the next; places mended, with a seam of tar round them; cracks closed with tar. The photographs show an even, dark, mended surface, not where every patch lies */
 const tracks=[[18,128,[-7.7,-3.5,-.2,2.8,5.8,8.9]],[150,294,[-8.2,-5,-1.9,1.5,4.9,7.4]]].flatMap(([a,b,C],n)=>C.flatMap((c,i)=>[-.78,.78].flatMap((o,j)=>steps(a+i*1.7,b-j*2.3,13).slice(1).map((t,k,l)=>{const s=k?l[k-1]:a+i*1.7;return paint([s,c+o+.12*Math.sin(s*.09+i)],[t,c+o+.12*Math.sin(t*.09+i)],.62+.12*((i*3+n)%4),3,.13+.05*((i*5+j+n)%4))}))));
-const patch=(t,c,l,w,v)=>{const a=t-l/2,b=t+l/2,d=c-w/2,e=c+w/2;return[paint([a,c],[b,c],w,2,v),paint([a,d],[b,d],.05,2,.8),paint([a,e],[b,e],.05,2,.8),paint([a,d],[a,e],.06,2,.75),paint([b,d],[b,e],.06,2,.75)]};
+const {patch}=roadPaint(at);
 const crack=(P,w=.045)=>P.slice(1).map((p,i)=>paint(P[i],p,w,2,.72));
 const mended=[...[[27,-3.6,4.2,2.3,.34],[43,5.4,7,1.1,.42],[58,-7.6,2.6,1.9,.3],[73,3,3.4,2.4,.36],[88.5,-2.2,9.5,.8,.44],[104,-6.4,3,2.6,.3],[57,8.8,3.6,2.2,.36],[96,8.4,4.2,1.7,.34],[117,4.6,5.2,1.7,.38],[153.5,4.8,5,2.5,.36],[161,-4.6,2.4,1.8,.44],[169,-.9,11,.7,.4],[180.4,5.2,1.1,6.4,.42],[188.5,2.2,4.4,2.6,.4],[193,-5.2,6.5,1.5,.34],[198.5,5.6,2.6,2.2,.46],[205.5,-1.9,3.8,1.9,.36],[212,3.9,8,.8,.42],[229,-3.2,4.6,2.8,.38],[241,3.4,6.2,1.2,.42],[255,-6,3,2.2,.34],[268,2,5,2,.36],[284,-3.8,7.5,.9,.42]].flatMap(p=>patch(...p)),
  ...[[[33,-9],[33.7,-6.2],[33.2,-3.4],[34.1,-.6]],[[64,.2],[66.8,.5],[69.5,.1],[73.4,.6],[77,.4]],[[97,7],[96.5,4.6],[97.3,2.2]],[[157,-1.6],[160.5,-1.2],[163.9,-1.7],[168,-1.3]],[[190.6,8.8],[191.3,6.2],[190.9,3.6],[191.8,1.4],[191.4,-1.8],[192.2,-4.2]],[[194,1.6],[197.2,2],[200.5,1.5],[204.8,1.9],[208.6,1.4]],[[209.4,-8.6],[208.8,-5.7],[209.7,-3.1],[209.3,-.9]],[[233,6.9],[232.4,4],[233.3,1.2]],[[249,-1.9],[252.4,-2.3],[256.8,-1.8],[260.1,-2.2]],[[276,7.6],[276.7,4.9],[276.1,2.4]]].flatMap(P=>crack(P))];
@@ -87,7 +87,7 @@ export const marks=[...tracks,...mended,...lines,...steps(25,121,8).slice(1).map
  ...letter(166,-8.3,1),...letter(268,-8.3,1),...letter(170,8.2,-1),...letter(262,8,-1)];
 
 // ---------------------------------------------------------------- the picture
-const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),POST=['#77604f','#826a57','#6d5648','#7b6455'].map(C),FOOT=C('#8f8672'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#38566f'),ROYAL=C('#2c3f69'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
+const CREAM=C('#cfc4a6'),SEAM=C('#8f8468'),GRANITE=C('#8a5a4c'),YELLOW=C('#cdb988'),UMBER=C('#3a2722'),POST=['#6c6056','#75685d','#62584f','#6f6258'].map(C),FOOT=C('#8f8672'),CONCRETE=C('#a5a49e'),TURQ=C('#4f9c8c'),BURG=C('#50292a'),PLASTER=C('#d5c7a4'),STONE=C('#e2e2de'),GLASS=[.05,.075,.105],BLUEG=[.055,.1,.155],ORANGE=C('#f0a81a'),RED=C('#b3261e'),SIGN=[.02,.12,.4],GATE=C('#38566f'),ROYAL=C('#2c3f69'),SHEETS=['#b9bab3','#aeb0aa','#c2c0b6'].map(C);
 /** a word on the sheet of signs that src/buildings.js draws: 1024 x 128 for each in a sheet of 4096 x 2048, sixteen in a column. A narrower board takes the middle of its strip */
 const WORDS=[...new Set(Object.values(NAMES).flat())],word=(n,part=1)=>{const i=WORDS.indexOf(n),x=((i>>4)+.5)/4,w=part/8,y=1-(i%16)/16;return[x-w,y-.0605,x+w,y-.0605,x+w,y-.002,x-w,y-.002]};
 /** the board for flowers among those of the kiosks, its middle */
@@ -138,17 +138,24 @@ export function draw(kit){const{S,X,Z,T,here,y,rod,bars}=kit,{house,ring,wall,dr
  // ---- pale ribbed sheets before the private houses
  for(const[a,b]of[[243.4,255.8],[262.4,296]]){const n=Math.round((b-a)/2.5),d=(b-a)/n;for(let i=0;i<n;i++){const q=thing(a+d*(i+.5),21.6);if(!q)continue;q.B(S.met,0,0,1.12,d+.04,2.4,.05,SHEETS[i*7%3],false);for(let k=0;k<6;k++)q.B(S.met,-d/2+(k+.5)*d/6,-.04,1.12,.09,2.38,.04,SHEETS[i*7%3].map(v=>v*.84),false)}}
  // ---- the blue gate of the workshop between the private houses, a dark board over it
- {const q=thing(259.1,21.6);if(q){for(const[u,c]of[[-1.65,GATE],[1.65,GATE.map(v=>v*.8)]]){q.B(S.met,u,0,1.3,3.2,2.6,.12,c,false);for(let k=-3;k<4;k++)q.B(S.met,u+k*.45,-.07,1.3,.05,2.5,.04,c.map(v=>v*.7),false)}q.B(S.met,0,-.02,3.5,6.8,1.7,.3,ROYAL);/* the word for a workshop on the side of the street; what is written there cannot be read on the photographs */letters({q:1,quad:(m,...P)=>{if(P.every(p=>p[2]===P[0][2]&&p[2]>0))q.Q(m,P.map(p=>[-p[0],-.17-p[2],p[1]]),[0,-1],WHITE)}},S.met,'ШЕБЕРХАНА',0,3.3,.66,{align:.5,d:.02});q.B(S.met,0,-.18,3.02,4.6,.06,.03,WHITE)}}
+ {const q=thing(259.1,21.6);if(q){for(const[u,c]of[[-1.65,GATE],[1.65,GATE.map(v=>v*.8)]]){q.B(S.met,u,0,1.2,3.2,2.8,.12,c,false);for(let k=-3;k<4;k++)q.B(S.met,u+k*.45,-.07,1.3,.05,2.5,.04,c.map(v=>v*.7),false)}for(const u of[-3.36,3.36])q.B(S.met,u,0,2.1,.16,4.6,.2,DARK,false);q.B(S.met,0,-.02,3.5,6.8,1.7,.3,ROYAL);/* the word for a workshop on the side of the street; what is written there cannot be read on the photographs */letters({q:1,quad:(m,...P)=>{if(P.every(p=>p[2]===P[0][2]&&p[2]>0))q.Q(m,P.map(p=>[-p[0],-.17-p[2],p[1]]),[0,-1],WHITE)}},S.met,'ШЕБЕРХАНА',0,3.3,.66,{align:.5,d:.02});q.B(S.met,0,-.18,3.02,4.6,.06,.03,WHITE)}}
  restaurant(kit,{house,ring,drum,arch,wall});tower(kit);
  // ---- Tole bi 127: the shops of the east end lie behind a row of stone pillars under a pale slab; one stair well has a screen of concrete honeycomb
  {const W=wall(-2850,612,-2888.2,622.3,-2813.2,614.2);if(W){const b=C('#c9b48c');W.B(S.trim,61.5,3.95,1.5,26.5,.95,3,C('#d8ceb6'));for(let u=49.2;u<75;u+=6.1){const q=W.pt(u,0,2.65),g=y(q[0]+X,q[2]+Z)-q[1];W.B(S.trim,u,(3.5+g-.2)/2,2.65,.95,3.7-g,.6,b);(T.posts??=[]).push({x:q[0],z:q[2],r:.5,k:'post'})}
    /* boards with words, each of its own size, on the band over the pillars */
-   const board=(n,u,h,o,l,H,part=1)=>{W.B(S.met,u,h,o,l+.1,H+.08,.1,DARK);const e=o+.06;S.sign.quad(W.pt(u-l/2,h-H/2,e),W.pt(u+l/2,h-H/2,e),W.pt(u+l/2,h+H/2,e),W.pt(u-l/2,h+H/2,e),W.n,word(n,part),[1,1,1])};
-   board('АЯҚ КИІМ • ОБУВЬ',52.1,3.98,3.05,5.2,.66);board('ОПТИКА',58.4,3.93,3.05,2.6,.6,.54);board('ГҮЛДЕР • ЦВЕТЫ',64.6,4.03,3.05,4.5,.58);board('Дүкен 24/7',70.9,3.95,3.05,3.1,.74,.52);
+   const board=(n,u,h,o,l,H,col=DARK,part=1)=>{W.B(S.met,u,h,o,l+.1,H+.08,.1,col);const e=o+.06;S.sign.quad(W.pt(u-l/2,h-H/2,e),W.pt(u+l/2,h-H/2,e),W.pt(u+l/2,h+H/2,e),W.pt(u-l/2,h+H/2,e),W.n,word(n,part),[1,1,1])};
+   board('АЯҚ КИІМ • ОБУВЬ',52.1,3.45,3.12,5.4,.68,C('#5c3b32'));board('ОПТИКА',58.5,4.5,3.08,2.4,.56,C('#27415a'),.54);board('ГҮЛДЕР • ЦВЕТЫ',64.2,3.9,3.07,5.8,.74,C('#365c40'));board('Дүкен 24/7',71.1,3.6,3.1,2.5,.6,C('#6b5a24'),.52);
    // the shop west of them: a display behind glass in white frames, with a sheet of blue film along its foot
    W.B(S.trim,44,2.02,.1,5.7,2.5,.1,PALE);for(let k=0;k<4;k++){const u=41.35+k*1.325,v=u+1.325,m=k%2?7:0,a=m%4/4,b=1-((m>>2)+1)/3,x0=a+.006+(k>1?.12:0),x1=x0+.118;S.pane.quad(W.pt(u+.04,1.3,.17),W.pt(v-.04,1.3,.17),W.pt(v-.04,3.18,.17),W.pt(u+.04,3.18,.17),W.n,[x0,b+.06,x1,b+.06,x1,b+.3,x0,b+.3],[1,1,1]);W.B(S.met,u+.6625,1.05,.17,1.24,.46,.03,C(['#4d7f9c','#5788a3','#47758f','#5383a0'][k]));if(k)W.B(S.trim,u,2.02,.17,.07,2.4,.07,WHITE)}
-   board('КІТАП • КНИГИ',44,3.52,.22,3.7,.48,.96);
-   const u0=26.2,H=1.55,R=.9;W.B(S.met,29,17.4,.5,6.2,2.1,1,C('#6f7d88'));W.B(S.trim,29,10.2,.1,5.8,12.4,.05,C('#6f6a60'));for(let j=0;j<8;j++)for(let i=0;i<6;i++){const u=u0+i*R+(j%2?R/2:0),h=4.4+j*H,P=[[u,h],[u,h+R*.75],[u+R/2,h+H],[u+R,h+R*.75]];if(u+R>32.1)continue;for(let k=0;k<3;k++)rod(S.trim,W.pt(P[k][0],P[k][1],.45),W.pt(P[k+1][0],P[k+1][1],.45),.07,PALE)}}}}
+   board('КІТАП • КНИГИ',44,3.52,.22,3.7,.48,DARK,.96);
+   const u0=26.2,H=1.55,R=.9;W.B(S.met,29,17.4,.5,6.2,2.1,1,C('#6f7d88'));W.B(S.trim,29,10.2,.1,5.8,12.4,.05,C('#6f6a60'));for(let j=0;j<8;j++)for(let i=0;i<6;i++){const u=u0+i*R+(j%2?R/2:0),h=4.4+j*H,P=[[u,h],[u,h+R*.75],[u+R/2,h+H],[u+R,h+R*.75]];if(u+R>32.1)continue;for(let k=0;k<3;k++)rod(S.trim,W.pt(P[k][0],P[k][1],.45),W.pt(P[k+1][0],P[k+1][1],.45),.07,PALE)}}}
+ /** the big painting on the east end wall of 127: only its place, size and colours (grey blue over a cream wall, 6349993 of 14 November 2022). The figures of its author are left out, the shapes are our own.
+  * A band = colour, places along the wall from its south corner, lower and upper edge in metres; each lies 2 cm before the last */
+ if(here(-2813.7,608.5)){const a=[-2813.2,614.2],b=[-2814.2,602.9],L=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,Y=Math.min(y(...a),y(...b)),n=[-tz,0,tx];
+  [['#6f8496',[.3,2.4,4.6,7.2,9.6,11],[3.2,3.1,3.2,3.1,3.2,3.1],[9.2,12.2,15.2,15.3,11.6,10.6]],['#39526b',[1,3,5.2,7.4,9],[13.4,12.6,12.9,13,13.5],[13.7,15.2,15.6,15.2,13.9]],['#4a6178',[6.8,8.2,9.6,10.9],[5.9,6.2,6,6.1],[8.8,10.4,10.6,9.2]],
+   ['#a9bac4',[.6,3.2,5.8,8.4,10.8],[6.2,7.6,8,7,6.4],[7.4,9.6,9.4,8.2,7]],['#2f6fa6',[.3,2.5,4.7,6.9,9.1,11],[3.1,3.1,3.1,3.1,3.1,3.1],[4.6,5.6,4.7,5.8,4.9,5.5]],['#7fb2cf',[.3,2.5,4.7,6.9,9.1,11],[4,4.9,4.1,5.1,4.3,4.8],[4.3,5.3,4.4,5.5,4.6,5.2]],
+   ['#c9a53a',[6.6,8.2,9.8],[9.7,10.3,10.1],[9.9,11,10.3]],['#c9a53a',[1.2,2.4,3.4],[9.7,10.6,11.1],[9.9,11.3,11.3]]].forEach(([c,u,lo,hi],j)=>{const col=C(c),o=.07+j*.02,p=(e,h)=>[a[0]+tx*e-tz*o-X,Y+h,a[1]+tz*e+tx*o-Z];
+    for(let i=0;i+1<u.length;i++)S.trim.quad(p(u[i],lo[i]),p(u[i+1],lo[i+1]),p(u[i+1],hi[i+1]),p(u[i],hi[i]),n,null,col)})}}
 /** the restaurant: the roof storey, arched windows in two rows, a balcony over the door, turrets with domes, a glass room on the roof */
 function restaurant(kit,{house,ring,drum,arch,wall}){const{S,X,Z,here,bars}=kit;if(!here(...REST))return;const H=house(...REST);if(!H)return;
  ring(H,S.trim,7.7,8.1,.55,PLASTER);ring(H,S.trim,8.1,11.4,.45,BURG,()=>true,true,-1.7);ring(H,S.trim,3.9,4.25,.18,PLASTER);ring(H,S.trim,-1.5,.6,.1,C('#9b8f76'));

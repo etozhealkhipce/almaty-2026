@@ -1,5 +1,6 @@
 // Деревья: генератор ветвления, карточки листвы, 3 уровня детализации.
 import * as THREE from 'three';
+import { small, surface, once } from './small.js';
 import { sunDir, sunShadow, ambient, AMBIENT, CASCADES, wind } from './light.js';
 
 /** Bushes and hedges to be drawn with the trees: {x, z, h, kind: 'shrub', tone, seed}. Filled by the ground before createTrees runs. */
@@ -116,14 +117,14 @@ function drawSpruce(g, S, r) {
 }
 
 async function makeAtlas(base) {
-  const leaves = await leafSprites(base), S = 1024, r = rng(77);
-  const cv = document.createElement('canvas'); cv.width = cv.height = S * 2;
-  const g = cv.getContext('2d', { willReadFrequently: true });
+  const leaves = await leafSprites(base), r = rng(77), k = small.leaf; let S = 1024;
+  const cv = document.createElement('canvas'); cv.width = cv.height = S * 2 * k;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.scale(k, k); // drawn in the same numbers whatever the size
   const tile = (i, fn) => { g.save(); g.beginPath(); g.rect((i % 2) * S, (i >> 1) * S, S, S); g.clip(); g.translate((i % 2) * S, (i >> 1) * S); fn(); g.restore(); };
   tile(0, () => drawBroad(g, S, leaves, r, 135, 92, .52));
   tile(1, () => drawBroad(g, S, leaves, r, 95, 100, .5));
   tile(2, () => drawPine(g, S, r));
-  tile(3, () => drawSpruce(g, S, r));
+  tile(3, () => drawSpruce(g, S, r)); S *= k;
   const a = g.getImageData(0, 0, S * 2, S * 2).data;
   // colour bleeds under transparent pixels so mips have no dark halo
   const bg = document.createElement('canvas'); bg.width = bg.height = S * 2;
@@ -134,7 +135,7 @@ async function makeAtlas(base) {
   const tex = new THREE.DataTexture(new Uint8Array(im.buffer), S * 2, S * 2, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4;
-  tex.needsUpdate = true;
+  tex.needsUpdate = true; once(tex); if (small.on) cv.width = bg.width = 0;
   // outline of every tile, so that cards carry as little empty area as possible: half widths at the foot, the middle and the top
   for (let i = 0; i < 4; i++) {
     const ox = (i % 2) * S, oy = (i >> 1) * S;
@@ -433,7 +434,7 @@ function barkMaterial(tex, uniforms, band, far, wash) {
       .replace('#include <begin_vertex>', `${TREE_POS}\nvec3 transformed = treeWind(position, 0.0, 0.0); ${DIST}${wash ? 'vWash = position.y * instanceMatrix[1].y + (step(0.4, fract(iTint.w * 13.7)) * step(instanceMatrix[3].y, 260.0) - 1.0) * -9.0;' : ''}`);
     if (far) { Object.assign(s.uniforms, ambient); s.fragmentShader = cheapSky(s.fragmentShader); }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + FADE_F + (far ? AMBIENT : '') + (wash ? 'varying float vWash;' : ''))
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = lodFade(); if (diffuseColor.a < 0.02) discard;' + (wash ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(diffuseColor.rgb, vec3(0.33))), smoothstep(1.32, 1.24, vWash) * 0.85);' : ''));
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = lodFade(); if (diffuseColor.a < 0.02) discard;' + (wash ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.59) * mix(1.0, 0.6, uWx[2].w) * (0.6 + 1.6 * dot(diffuseColor.rgb, vec3(0.33))), smoothstep(1.14, 1.06, vWash) * 0.85);' : ''));
   };
   m.customProgramCacheKey = () => 'tree-bark' + !!far + !!wash;
   return m;
@@ -567,7 +568,7 @@ export async function createTrees(list, opts = {}) {
   const { base = './tex/', near = 42, mid = 150, far = 290, band = 14, sun = sunDir } = opts;
   const shadowFar = CASCADES[1][1] + 45; // past the shadow range of the light, so nothing pops
   const loader = new THREE.TextureLoader();
-  const load = async (n, srgb) => { const t = await loader.loadAsync(base + n + '.avif'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const load = async (n, srgb) => { if (small.on) return surface(base + n + '.avif', !!srgb); const t = await loader.loadAsync(base + n + '.avif'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const [atlas, m1, n1, m7, n7] = await Promise.all([makeAtlas(base), load('Bark001_Color', 1), load('Bark001_NormalGL'), load('Bark007_Color', 1), load('Bark007_NormalGL')]);
   const barks = [{ map: m1, normal: n1 }, { map: m7, normal: n7 }];
   const B0 = [0, 0, near, near + band, mid, mid + band * 2, far, far + band * 4, 1e6, 2e6];

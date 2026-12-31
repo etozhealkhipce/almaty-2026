@@ -13,12 +13,15 @@ const M=a=>4.9+.0178*a;
 
 // ---------------------------------------------------------------- the flyover
 // The map lets both ways climb over 90 m from a = 291 and draws two narrow bridges with a gap from a = 382. In life the ground is level as far as the nose of the side roads, one ramp 21 m wide rises from there between walls of brown stone, and the open spans begin at a = 543.
-const START=385,END=543,HALF=5.2,FAR=856;
-const MID=[[START,11.75],[470,10.85],[546.5,6.6],[FAR,-12.6]],LEVEL=[[START,6.62],[395,6.72],[410,7.05],[425,7.5],[440,8],[455,8.55],[470,9.15],[485,9.75],[500,10.4],[515,11.1],[530,11.8],[543,12.4],[555,12.95],[FAR,29.93]],LEAN=[[START,.14],[440,0],[640,0],[FAR,.425]];
-const mid=a=>mix(MID,a),lean=a=>mix(LEAN,a),top=(a,o=0)=>mix(LEVEL,a)-lean(a)*o/HALF;// o = metres north of the middle
-const KNOTS=[385,395,410,425,440,455,470,485,500,515,530,543,554,559,570,584,598,612,625,640,FAR];
+// Its grade goes on evenly through the tunnel (piece 47): on the photographs one looks straight through it from the bridge, so there is no step or bend at the mouth.
+export const HALF=5.2,FAR=856,MOUTH=835.4;/* from here on the way lies in the slope: a cutting, piece 47 */const START=385,END=543;
+const MID=[[START,11.75],[470,10.85],[546.5,6.6],[FAR,-12.6],[944,-17.8]],LEVEL=[[START,6.62],[395,6.72],[410,7.05],[425,7.5],[440,8],[455,8.55],[470,9.15],[485,9.75],[500,10.4],[515,11.1],[530,11.8],[543,12.4],[555,12.95],[944,26.5]],LEAN=[[START,.14],[440,0],[640,0],[944,.3]];
+const lean=a=>mix(LEAN,a);export const mid=a=>mix(MID,a),top=(a,o=0)=>mix(LEVEL,a)-lean(a)*o/HALF;// o = metres north of the middle
+/** pieces short enough that the game puts no square pillars of its own under them: the round piers are drawn */
+const LONG=[640,656,672,688,704,720,736,752,768,784,800,816,MOUTH];
+const KNOTS=[385,395,410,425,440,455,470,485,500,515,530,543,554,559,570,584,598,612,625,...LONG];
 /** the raised walks: [points [a, b, height over the sea], width]. From the park over the road to the turns of the covered way on the south side; along both sides of the ramp up to the walks of the flyover */
-const WALK=12.5,onDeck=(g,a)=>[a,mid(a)+g*WALK,top(a,g*WALK)];
+const WALK=12.5,onDeck=(g,a,o=WALK)=>[a,mid(a)+g*o,top(a,g*o)];
 const WAYS={
  bridge:[[[280.3,-9,14.1],[279.6,6,13.87],[278.9,14,13.6],[278.3,24,13.4]],3],landing:[[[277,24.4,13.4],[293,24.4,13.4]],7.2],
  north:[[[279,25.9,13.4],[277,25.9,13.4],[262,25.7,12],[247,25.5,10.6],[232,25.35,9.2],[220,25.2,8.1]],2.6],
@@ -26,7 +29,7 @@ const WAYS={
  t2:[[[276.2,-12.8,11.03],[272,-12.8,11.03]],2.6],s3:[[[272,-11.5,11.03],[272,-14.1,11.03],[272,-24,10.35],[272,-33.7,9.67],[272,-36.3,9.67]],2.6],t3:[[[272,-35,9.67],[267.6,-35,9.67]],2.6],s4:[[[267.6,-36.3,9.67],[267.6,-33.7,9.67],[267.6,-22,8.85]],2.6],
  south:[[[437,-9.9,7.14],[450.5,-12.1,7.9],[466,-13,8.75],[482,-13.9,9.65],[498,-14.7,10.5],[514,-15.5,11.35],[528,-16.2,12.1],[540.3,-16.8,12.75],[545.6,-12.4,12.9],[551,-7.6,13]],2.6],
  northRamp:[[[444,33.4,5.89],[453,34.6,6.45],[468,34,7.45],[483,33.3,8.45],[498,32.6,9.45],[513,31.9,10.45],[528,31.2,11.45],[542.4,30.4,12.4],[547.8,25.4,12.6],[553,19.4,12.75]],2.6],
- deckS:[[...[549,555,557,570,584,598,612,625,640,700,760,820,846].map(a=>onDeck(-1,a)),[FAR-.4,-23.9,30.3]],3.2],deckN:[[...[549,555,557,570,584,598,612,625,640,700,760,820,846].map(a=>onDeck(1,a)),[FAR+1,-2,29.45]],3.2]};
+ deckS:[[...[549,555,557,570,584,598,612,625,...LONG].map(a=>onDeck(-1,a))],3.2],deckN:[[...[549,555,557,570,584,598,612,625,...LONG].map(a=>onDeck(1,a))],3.2]};
 const RAISED=new Set([134112,132771,132758,132757,132767,132775,132782,132780,132790,132793,134106]),ROAD={132770:1,132768:1},FOOT=new Set([132772,132776,132788,132779]);
 /** changes the raised ways of a tile (level.js): what is level becomes a street or a path on the ground, the flyover and the walks get the line and the heights above */
 export function ways(T,X,Z){
@@ -43,7 +46,7 @@ export function ways(T,X,Z){
   for(let k=0;k+1<L.length;k++){const p=L[k],q=L[k+1];let t0=0,t1=1;for(const[d,v]of[[p[0]-q[0],p[0]],[q[0]-p[0],512-p[0]],[p[1]-q[1],p[1]],[q[1]-p[1],512-p[1]]]){if(d<0)t0=Math.max(t0,v/d);else if(d>0)t1=Math.min(t1,v/d);else if(v<0)t1=-1}
    if(t1-t0<1e-6){end();continue}const e=t=>p.map((v,n)=>v+(q[n]-v)*t),g=2/Math.hypot(q[0]-p[0],q[1]-p[1]);if(t0>0)end();if(!run.length)add(e(t0>0?Math.max(0,t0-g):0));add(e(t1<1?Math.min(1,t1+g):1));if(t1<1)end()}end()};
  for(const[edge,g]of[[134112,1],[132771,-1]]){const s=had[edge],o={cls:2,flags:9,lanes:2,street:s?.street??0,edge,off:s?.off??0,w:HALF*2+.1,rail:.25};
-  for(const[c,d,kind]of[[START,END,0],[END,FAR,1]]){const K=KNOTS.filter(a=>a>=c&&a<=d);if(g>0)K.reverse();lay(K.map(a=>[a,mid(a)+g*HALF,top(a,g*HALF),lean(a)/HALF*-g]),{...o,kind})}}
+  for(const[c,d,kind]of[[START,END,0],[END,MOUTH,1]]){const K=KNOTS.filter(a=>a>=c&&a<=d);if(g>0)K.reverse();lay(K.map(a=>[a,mid(a)+g*HALF,top(a,g*HALF),lean(a)/HALF*-g]),{...o,kind})}}
  const EDGE={bridge:132767,landing:132758,south:132782,northRamp:132790,deckS:132793,deckN:134106};
  for(const k in WAYS){const[P,w]=WAYS[k],low=k==='south'||k==='northRamp'?3:0,o={w,edge:EDGE[k]??-1};if(low)lay(P.slice(0,low),{...o,kind:0});lay(low?P.slice(low-1):P,{...o,kind:k==='s4'?0:1})}
  T.strips=S;T.lines=[...T.lines.filter(q=>{if(q.cls!==10)return true;const[a,b]=back(q.P[0],q.P[1]);return!(a>215&&a<300&&b>-40&&b<40)}),...LN]}
@@ -107,14 +110,14 @@ export const trees=[
  ...[[210,28,1.6],[213.4,29.2,1.3],[326,-11.6,1.4],[333.2,-11.2,1.1],[345.6,-11.8,1.5],[354,-11.4,1.2],[364.4,-12,1.3]].map(p=>[...p,4]),
  // clipped thujas between the walk and the office
  ...[514.2,516.9,519.4,522.4,524.8,529.3,532,534.4].map((a,i)=>[a,33.2+(i%3)*.12,2.3+((i*7)%5)*.22,3])].map(([a,b,...o])=>[...at(a,b),...o]);
-const LAMPS=[15.5,48,81.4,116,149.7,184,217.4,251,302.6,335,368.4],HIGH=[398.6,431,464.4,497,530.6,563,596.4,629,662,694.6,727,760,792.6,825];
+const LAMPS=[15.5,48,81.4,116,149.7,184,217.4,251,302.6,335,368.4];export const HIGH=[398.6,431,464.4,497,530.6,563,596.4,629,662,694.6,727,760,792.6,825];
 const TO_N=Math.atan2(N[1],N[0]);
 export const median=[{x0:996,x1:1376,a:TO_N,at:LAMPS.map(a=>at(a,M(a)))}];
 export const lamps=[...[[312,26.6],[342.6,29.6],[374,30],[406.6,30.2],[438,30.4],[470.4,29.8],[503,28]].map(([a,b])=>streetLamp(at(a,b),TO_N+Math.PI)),...[[321,-8.2],[352.4,-8.4],[384,-9],[416.6,-8.6],[449,-9.2],[481.4,-10.6],[514,-12.4]].map(([a,b])=>streetLamp(at(a,b),TO_N))];
 const NOISE=[[[296,29.4],[310,31.4],[326,33],[345,33.4],[392,33.5],[440,34],[447.6,37.2]],[[447.6,37.2],[500,35.9],[511.6,35.4]]];
 export const fences=[
  // the guard rails on both sides of the kerb
- ...[-1,1].map(g=>fence(R([[8.1,4.7],[12,M(12)+g*.42],[140,M(140)+g*.42],[278,M(278)+g*.42],[383,mid(385)+g*.42]]),3,.8)),fence(R([[263,-.9],[281.6,-.5]]),3,.8),
+ ...[-1,1].map(g=>fence(R([[8.1,M(8.1)+g*.42],[12,M(12)+g*.42],[140,M(140)+g*.42],[278,M(278)+g*.42],[383,mid(385)+g*.42]]),3,.8)),fence(R([[263,-.9],[281.6,-.5]]),3,.8),
  // north: the wall of grey blocks, sheets towards the park. The gate, the noise fence and the wall in the south are drawn below, these lines only make them solid
  fence(R([[4,17.5],[73,17.8],[84.4,20.6]]),1,2.7),fence(R([[84.4,20.7],[128,22.6]]),4,2.2),fence(R([[163,23],[199,23.8]]),4,2.2),...NOISE.map(P=>fence(R(P),5,3)),
  fence(R([[66,-11.3],[94,-12.2]]),4,2.3),fence(R([[104.6,-12.6],[121.3,-13.2]]),4,2.3),fence(R([[126.6,-13],[152,-12.6],[152.4,-16.4],[195.6,-16.8]]),4,2.3),fence(R([[207.4,-8.5],[258,-7.9]]),5,3.1),
@@ -133,6 +136,10 @@ export const marks=[
 // ---------------------------------------------------------------- the picture
 const YELLOW=C('#d59a16'),PIPE=C('#8c8f8f'),CAP=C('#776a5e'),KERB=C('#8b877e'),DARKRAIL=C('#54585c'),WHITERAIL=C('#c4c6c3');
 const WALL={hq:[...at(592,-42),...at(585,-32),...at(585,-53)]};
+/** five plain round pillars in a row under a beam */
+export function pier(kit,a){const{S,X,Z,y}=kit,{quad}=tools(kit),place=streetObjects(kit,at,U),pt=(a,b,h)=>{const p=at(a,b);return[p[0]-X,h,p[1]-Z]},n=[N[0],0,N[1]],s=[-N[0],0,-N[1]],ground=(a,b)=>y(...at(a,b))-.13;
+ const m=mid(a);if(!kit.here(...at(a,m)))return;for(const o of[-10,-5,0,5,10]){const q=place(a,m+o);if(!q)continue;const h=top(a,o)-1.05-ground(a,m+o)-.13;turned(q,[[.78,-.4],[.78,.8]],C('#4d5052'),12);turned(q,[[.7,.8],[.7,h-.9]],C('#c2bfb6'),12);q.post(0,0,.72)}
+  const f=(d,o,h)=>pt(a+d,m+o,top(a,o)-1.09-h);for(const g of[-1,1]){quad(S.trim,f(g*.8,-11,0),f(g*.8,11,0),f(g*.8,11,1),f(g*.8,-11,1),[U[0]*g,0,U[1]*g],C('#c2bfb6'));quad(S.trim,f(-.8,g*11,0),f(.8,g*11,0),f(.8,g*11,1),f(-.8,g*11,1),g>0?n:s,C('#c2bfb6'))}quad(S.trim,f(-.8,-11,1),f(.8,-11,1),f(.8,11,1),f(-.8,11,1),[0,-1,0],C('#8f8d86'))}
 export function draw(kit){
  const{S,X,Z,here,y}=kit,{quad}=tools(kit),place=streetObjects(kit,at,U),pt=(a,b,h)=>{const p=at(a,b);return[p[0]-X,h,p[1]-Z]},on=(a,b)=>here(...at(a,b)),up=[0,1,0],n=[N[0],0,N[1]],s=[-N[0],0,-N[1]],ground=(a,b)=>y(...at(a,b))-.13;
  // ---- the ramp: stone walls under a dark band, a ledge at their foot; the end of the fill under the first span
@@ -149,8 +156,7 @@ export function draw(kit){
  {const b0=mid(END)-HALF*2-.4,b1=mid(END)+HALF*2+.4,lo=b=>ground(END,b)-.2;stoneWall(kit,b0,b1,(b,v,o)=>pt(END+.03+o,b,lo(b)+v),b=>top(END)-1-lo(b),[U[0],0,U[1]],{on:b=>on(END,b)})}
  for(const a of HIGH)if(on(a,mid(a)))streetMast(kit,at,a,mid(a),top(a)+.2,{h:10,arms:[1,-1]});
  // ---- the piers beside Ormanov street: five plain round pillars under a beam
- for(const a of[559,584]){const m=mid(a);if(!on(a,m))continue;for(const o of[-10,-5,0,5,10]){const q=place(a,m+o);if(!q)continue;const h=top(a,o)-1.05-ground(a,m+o)-.13;turned(q,[[.78,-.4],[.78,.8]],C('#4d5052'),12);turned(q,[[.7,.8],[.7,h-.9]],C('#c2bfb6'),12);q.post(0,0,.72)}
-  const f=(d,o,h)=>pt(a+d,m+o,top(a,o)-1.09-h);for(const g of[-1,1]){quad(S.trim,f(g*.8,-11,0),f(g*.8,11,0),f(g*.8,11,1),f(g*.8,-11,1),[U[0]*g,0,U[1]*g],C('#c2bfb6'));quad(S.trim,f(-.8,g*11,0),f(.8,g*11,0),f(.8,g*11,1),f(-.8,g*11,1),g>0?n:s,C('#c2bfb6'))}quad(S.trim,f(-.8,-11,1),f(.8,-11,1),f(.8,11,1),f(-.8,11,1),[0,-1,0],C('#8f8d86'))}
+ for(const a of[559,584])pier(kit,a);
  // ---- the walks: roofs of pale plastic over the slopes, open railings over the road and along the flyover
  const W=(k,c,d)=>WAYS[k][0].slice(c,d).map(([a,b,h])=>[...at(a,b),h+.02]),cream=C('#cfc6a4');
  coveredWay(kit,W('bridge',0,3).concat([[...at(278.6,20.6),13.5]]),{w:3,roof:null,rail:DARKRAIL,post:DARKRAIL});

@@ -2,6 +2,15 @@ import { centreCuts } from './centre-cuts.js';
 import { centreFix as toleBi01 } from './zones/tole-bi-01.js';
 import { centreFix as toleBi02 } from './zones/tole-bi-02.js';
 import { centreFix as toleBi03 } from './zones/tole-bi-03.js';
+import { centreFix as toleBi43 } from './zones/tole-bi-43.js';
+import { centreFix as toleBi44 } from './zones/tole-bi-44.js';
+import { centreFix as toleBi45 } from './zones/tole-bi-45.js';
+import { centreFix as kazybek01 } from './zones/kazybek-bi-01.js';
+import { centreFix as kazybek02 } from './zones/kazybek-bi-02.js';
+import { centreFix as kazybek03 } from './zones/kazybek-bi-03.js';
+import { centreFix as kazybek15 } from './zones/kazybek-bi-15.js';
+import { centreFix as kazybek16 } from './zones/kazybek-bi-16.js';
+import { centreFix as kazybek17 } from './zones/kazybek-bi-17.js';
 // The hand-made centre as one more piece of the city: cut to the rectangle that the tiles leave free.
 import {centreSites} from '../landmarks/sites.js';import {squareGround} from '../square/ground.js';
 import {BufferGeometry,BufferAttribute,Mesh,Sphere,Vector3} from 'three';
@@ -16,7 +25,8 @@ export function cropLines(L,R){const out=[];for(const P of L){let q=[];for(let i
    if(a>=b){if(q.length>2)out.push(q);q=[];continue}if(a>0||!q.length){if(q.length>2)out.push(q);q=[ax+dx*a,az+dz*a]}q.push(ax+dx*b,az+dz*b);if(b<1){out.push(q);q=[]}}if(q.length>2)out.push(q)}return out}
 /** world.json without what lies outside the rectangle. Houses stay in the list (their numbers are keys elsewhere), see cropHouses */
 export function cropCentre(W,R){// the ground reaches a hand's breadth under the tiles: two edges cut separately leave a hairline of sky between them
- const known=new Set(W.shops);W=toleBi03(toleBi02(toleBi01(W)));
+ const known=new Set(W.shops);W=kazybek16(kazybek15(kazybek03(kazybek02(kazybek01(toleBi45(toleBi44(toleBi43(toleBi03(toleBi02(toleBi01(W)))))))))));
+ W=kazybek17(W);
  // the ground before a shop door was measured when the world was built; a door that a zone adds was not there yet, and without an answer it is left out (src/buildings.js)
  W.ask={...W.ask};for(const s of W.shops)if(!known.has(s))W.ask['s'+s[0]+','+s[1]]??=1.6;
  const S={x0:R.x0-.12,x1:R.x1+.12,z0:R.z0-.12,z1:R.z1+.12},pt=l=>(l||[]).filter(p=>inR(R,p[0],p[1])),marks=[];for(let i=0;i<W.marks.length;i+=4)if(inR(R,W.marks[i],W.marks[i+1]))marks.push(W.marks[i],W.marks[i+1],W.marks[i+2],W.marks[i+3]);

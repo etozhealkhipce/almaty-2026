@@ -145,20 +145,23 @@ export const cars = [
 ];
 
 // ---------------------------------------------------------------- the bridge
-// The bed of the old tram between the two halves goes on here where tole-bi-27.js ends it (a = 302) and comes down with the ramps to the ground at a = 444.
+// The bed of the old tram between the two halves goes on here where tole-bi-27.js ends it (a = 302) and comes down with the ramps to the ground at a = 420, before the end of the next block: in the photographs the descent is over well before a = 444.
 // Every knot has the heights of both decks: the bed leans across from one to the other, 6 cm under their asphalt, and its edges lie hidden under theirs.
-const NY = [[0, -14.86], [333.5, -13.4], [340.4, -13.45], [347.4, -13.55], [354.3, -13.8], [361.2, -14.1], [368.1, -14.5], [375.1, -14.95], [382, -15.4], [388.9, -15.9], [395.9, -16.4], [403, -16.85], [410, -17.35], [417, -17.75], [424, -18.1], [430, -18.45], [437, -18.65], [444, -18.75]];
-const SY = [[0, -14.53], [333.5, -13.05], [339.9, -13.05], [346.3, -13.15], [352.8, -13.35], [359.2, -13.65], [365.7, -13.95], [372.3, -14.35], [379, -14.8], [385.7, -15.25], [392.4, -15.7], [399, -16.2], [406, -16.65], [412, -17.05], [419, -17.45], [426, -17.8], [432, -18.05], [439, -18.2], [445, -18.3]];
-/** inner edges of the asphalt, north and south */
-const NB = [[333.6, 13.12], [342, 13.43], [360, 14.14], [380, 14.87], [399, 15.57], [419, 16.3], [444.5, 17.24]];
-const SB = [[302, 5.42], [335, 5.35], [342, 6.02], [360, 5.81], [380, 5.44], [399, 5.09], [419, 4.67], [444.5, 4.19]];
+const RAW_NY = [[0, -14.86], [333.5, -13.4], [340.4, -13.45], [347.4, -13.55], [354.3, -13.8], [361.2, -14.1], [368.1, -14.5], [375.1, -14.95], [382, -15.4], [388.9, -15.9], [395.9, -16.4], [403, -16.85], [410, -17.35], [417, -17.75], [424, -18.1], [430, -18.45], [437, -18.65], [444, -18.75]];
+const RAW_SY = [[0, -14.53], [333.5, -13.05], [339.9, -13.05], [346.3, -13.15], [352.8, -13.35], [359.2, -13.65], [365.7, -13.95], [372.3, -14.35], [379, -14.8], [385.7, -15.25], [392.4, -15.7], [399, -16.2], [406, -16.65], [412, -17.05], [419, -17.45], [426, -17.8], [432, -18.05], [439, -18.2], [445, -18.3]];
 const mix = (K, a) => {
  let i = 0;
  while (i + 2 < K.length && K[i + 1][0] < a) i++;
  const p = K[i], q = K[i + 1], t = Math.max(0, Math.min(1, (a - p[0]) / (q[0] - p[0])));
  return p[1] + (q[1] - p[1]) * t;
 };
-const BED = [[301, 333.5, 1], [333.5, 354.3, 0], [354.3, 375.1, 0], [375.1, 395.9, 0], [395.9, 419, 0], [419, 444, 0]].map(([a0, a1, kind]) => {
+/** the same descent squeezed between a = 333.5 and a = 420: its top is where it was, its foot is nearer the bridge */
+const RAMP0 = 333.5, RAMP_OLD = 444, RAMP_END = 420, warp = a => a <= RAMP0 ? a : Math.min(RAMP_OLD, RAMP0 + (a - RAMP0) * (RAMP_OLD - RAMP0) / (RAMP_END - RAMP0));
+const NY = RAW_NY.map(([a]) => [a, mix(RAW_NY, warp(a))]), SY = RAW_SY.map(([a]) => [a, mix(RAW_SY, warp(a))]);
+/** inner edges of the asphalt, north and south */
+const NB = [[333.6, 13.12], [342, 13.43], [360, 14.14], [380, 14.87], [399, 15.57], [419, 16.3], [444.5, 17.24]];
+const SB = [[302, 5.42], [335, 5.35], [342, 6.02], [360, 5.81], [380, 5.44], [399, 5.09], [419, 4.67], [444.5, 4.19]];
+const BED = [[301, 333.5, 1], [333.5, 354.3, 0], [354.3, 375.1, 0], [375.1, 395.9, 0], [395.9, 419, 0], [419, RAMP_END, 0]].map(([a0, a1, kind]) => {
  const K = [...new Set([a0, a1, ...a0 < 302 ? [308, 320] : [], ...[...NY, ...SY].map(p => p[0]).filter(a => a > a0 + .5 && a < a1 - .5)])].sort((p, q) => p - q);
  const north = a => kind ? 13.98 : mix(NB, Math.max(a, 333.6)); // the northern half widens at once at 333.5
  return {kind, w: r2([Math.max(...K.map(a => north(a) - mix(SB, a))) + .7])[0], K: K.map(a => {
@@ -170,13 +173,27 @@ const BED = [[301, 333.5, 1], [333.5, 354.3, 0], [354.3, 375.1, 0], [375.1, 395.
 export function ways(T, X, Z) {
  if (!T.strips?.length) return;
  // The northern half crosses the border of two tiles at a = 385.7 aslant: each piece goes on under the other, or its lanes miss a wedge there.
- const more = K => K.flatMap(a => { const p = at(a, mix(NB, a) + 5.25); return [p[0] - X, p[1] - Z, mix(NY, a)]; });
+ const more = K => K.flatMap(a => { const p = at(a, mix(NB, a) + 5.25); return [p[0] - X, p[1] - Z, mix(RAW_NY, a)]; });
+ const drop = (a, b) => {
+  if (b < -36 || b > 36 || a < RAMP0 || a > RAMP_OLD) return 0;
+  return ((mix(NY, a) + mix(SY, a)) - (mix(RAW_NY, a) + mix(RAW_SY, a))) / 2;
+ };
  T.strips = T.strips.map(s => {
   if (s.edge !== 71031) return s;
   const P = Array.from(s.P), far = k => (P[k] + X - A[0]) * U[0] + (P[k + 1] + Z - A[1]) * U[1], a0 = far(0), a1 = far(P.length - 3);
   if (Math.abs(a0 - 385.7) < 1.5) return {...s, off: s.off - (a0 - 368.1), P: [...more([368.1, 375.1, 382]), ...P]};
   if (Math.abs(a1 - 385.7) < 1.5) return {...s, P: [...P, ...more([388.9, 395.9])]};
   return s;
+ });
+ // the map baked the old, longer descent: bring the ways of the ramp to the new profile; the two walks that leave it for the ground at a ≈ 397 follow it only at the top
+ T.strips = T.strips.map(s => {
+  let changed = false; const P = Array.from(s.P), taper = s.edge === 71241 || s.edge === 71242;
+  for (let k = 0; k < P.length; k += 3) {
+   const qx = P[k] + X - A[0], qz = P[k + 1] + Z - A[1], a = qx * U[0] + qz * U[1], b = qx * N[0] + qz * N[1];
+   let d = drop(a, b); if (d && taper) d *= Math.max(0, 1 - (a - 364) / 34);
+   if (d) { P[k + 2] += d; changed = true; }
+  }
+  return changed ? {...s, P} : s;
  });
  // The halves belong to the tile of their own middle line, 10 m aside of the bed. Both tiles get the bed with this margin: without it a half keeps its parapet.
  const near = p => p[0] > X - 12 && p[0] < X + 524 && p[1] > Z - 12 && p[1] < Z + 524;

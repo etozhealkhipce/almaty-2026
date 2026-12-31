@@ -27,14 +27,24 @@ import ashimov from './ashimov.js';
 import altyalash from './altyalash.js';
 import yassaui from './yassaui.js';
 import shugyla from './shugyla.js';
+import ordawest from './ordawest.js';
 import altynorda from './altynorda.js';
-export const ZONES=[centre,opera,republic,koktobe,station,almaly,circus,timiryazev,alfarabi,nomad,elif_,sayran,mikro,president,barakholka,airport,medeu,shymbulak,gorge,aksai,altyalash,yassaui,kalkaman,targap,shugyla,altynorda,ashimov,zhunisov];
+export const ZONES=[centre,opera,republic,koktobe,station,almaly,circus,timiryazev,alfarabi,nomad,elif_,sayran,mikro,president,barakholka,airport,medeu,shymbulak,gorge,aksai,altyalash,yassaui,kalkaman,targap,shugyla,altynorda,ordawest,ashimov,zhunisov];
 const AREAS=ZONES.flatMap(z=>z.areas||[]),TILE=512,EDGE=100;// data may reach so far out of the box of its zone, metres
 /** inside an area whose streets are finished in detail; m = metres round it */
 export const inQuarter=(x,z,m=0)=>AREAS.some(q=>(x-q[0])**2+(z-q[1])**2<(q[2]+m)**2);
 const BARE=ZONES.flatMap(z=>z.nopark||[]);
 /** a street that has an end of one of its pieces in such a circle has no parked cars along the kerb */
 export const noPark=(x,z)=>BARE.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
+const ROWS=ZONES.flatMap(z=>z.kerbcars||[]);
+/** a street with an end of one of its pieces in such a circle has parked cars along both kerbs, close together inside the circle */
+export const kerbCars=(x,z)=>ROWS.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
+const EMPTY=ZONES.flatMap(z=>z.noslots||[]);
+/** a part of a street without parked cars along the kerb, the rest of the street keeps its row */
+export const noSlot=(x,z)=>EMPTY.some(q=>x>q[0]&&z>q[1]&&x<q[2]&&z<q[3]);
+/** a tall house of the map that does not stand any more: its box on the horizon goes too */
+const LOST=ZONES.flatMap(z=>z.nofar||[]);
+export const noFar=(x,z)=>LOST.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
 const SHUT=ZONES.flatMap(z=>z.nocars||[]);
 /** a street with an end in such a circle has no cars at all: it runs out in a walk */
 export const noDrive=(x,z)=>SHUT.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);

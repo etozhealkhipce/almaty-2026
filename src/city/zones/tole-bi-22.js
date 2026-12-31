@@ -187,9 +187,9 @@ export function draw(kit){
  {const W=wall('c263');if(W){W.B(S.trim,W.L/2,3.35,.06,W.L,.34,.16,C('#b9a98d'));W.B(S.trim,W.L/2,9.25,.08,W.L,.36,.2,C('#8e8b84'));wallText(kit,W,'МАГАЗИН',W.L/2,9.1,.95,C('#b3372b'),{offset:.26});for(const u of[9,21,32])showcase(kit,W,u,5.4,{bottom:4.2,top:6.4,depth:.18,color:[.09,.12,.13]})}}
  // ---- 265: the tall narrow slot and a dark strip at the foot
  {const W=wall('c265');if(W){W.B(S.trim,W.L/2,.35,.06,W.L,.7,.14,C('#817b70'));showcase(kit,W,W.L*0.58,1.7,{bottom:1.1,top:8.9,depth:.2,color:[.065,.085,.1]});showcase(kit,W,W.L*0.32,1.2,{bottom:.7,top:3,depth:.18,color:[.07,.09,.1]})}}
- // ---- Panorama: blue glass stair bays on the two front towers and the rooftop letters on the house behind
+ // ---- Panorama: blue glass stair bays on the two front towers (the letters of the photographs stand on 273/8, tole-bi-23.js)
  for(const k of['t4','t5']){const W=wall(k);if(!W)continue;for(const u of[W.L*.3,W.L*.68])showcase(kit,W,u,2.7,{bottom:1.3,top:40.4,depth:.2,color:[.065,.13,.18]});for(const h of[3.1,13.2,26.1,39.5])W.B(S.trim,W.L/2,h,.06,W.L,.26,.12,C('#ded3bd'))}
- {const W=wall('pano');if(W){wallText(kit,W,'ПАНОРАМА',W.L/2,43,1.65,C('#2a7c96'),{offset:.1});W.B(S.trim,W.L/2,41.9,.05,W.L,.22,.1,C('#ded3bd'))}}
+ {const W=wall('pano');if(W){W.B(S.trim,W.L/2,41.9,.05,W.L,.22,.1,C('#ded3bd'))}}
  // ---- 286/3: the green glass foot of Kausar
  {const W=wall('kaus');if(W){for(const[u,w]of[[6.5,10],[18,10.5],[29.5,9.5]])showcase(kit,W,u,w,{bottom:.8,top:7.7,depth:.22,color:[.055,.15,.13]});for(const h of[3.1,6.9,8.1])W.B(S.met,W.L/2,h,.3,W.L,.16,.1,C('#27302f'));wallText(kit,W,'КАУСАР',W.L/2,8.9,1.05,C('#2d7e6b'),{offset:.25})}}
  // ---- wires along the twin lamps of the median and the spare poles of the kerb

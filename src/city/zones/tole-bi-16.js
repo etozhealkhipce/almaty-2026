@@ -40,9 +40,9 @@ export const fronts=[[739.8,43.4,17],[781.2,43.4,27],[800,32.6,2],[844,42,5],[81
 /** bays where cars stand along the kerb: before 187, before 180 and 182, before 1 and 188 to 190, along the park */
 export const wide=[[at(741,16),at(796.5,16),at(794.4,23.1),at(743,23.1)],[at(741,-4),at(808,-4),at(805.4,-8.4),at(744,-8.4)],[at(884.5,-3),at(1013,-3),at(1010,-8.45),at(888,-8.45)],strip(900.9,905,5.5,12),[at(924.5,17),at(1016.4,17),at(1015,24.3),at(928,24.3)]];
 /** the raised strips between the two ways: a pointed nose at Zharokov, a gap to turn at a = 903 */
-const EAST_ISLE=[[848.4,4.7],[849.2,3.9],[899.6,3.9],[900.9,4.9],[900.9,9.4],[899.8,10.3],[866,10],[858,9.3],[852,7.2]],WEST_ISLE=[[905,4.5],[905.8,3.9],[1011,3.9],[1023.4,6.3],[1023.4,10.2],[905.8,10.25],[905,9.7]];
+const EAST_ISLE=[[848.4,4.7],[849.2,3.9],[899.6,3.9],[900.9,4.9],[900.9,9.4],[899.8,10.3],[866,10],[858,9.3],[852,7.2]],WEST_ISLE=[[905,4.5],[905.8,3.9],[1023.4,3.9],[1023.4,10.3],[905.8,10.25],[905,9.7]];
 /** only what lies over the asphalt; the strip of the map between them is paved by inlay, so that no grass grows through */
-export const ground=[[848.4,4.7,849.2,3.9,899.6,3.9,900.9,4.9,900.9,8.35,855.4,8.35,852,7.2],[905,4.5,905.8,3.9,1011,3.9,1023.4,6.25,960,6.5,935,6.55,909,6.85,905,6.85]].map(P=>[2,P.flatMap((v,i)=>i%2?[]:[at(v,P[i+1])])]);
+export const ground=[[848.4,4.7,849.2,3.9,899.6,3.9,900.9,4.9,900.9,8.35,855.4,8.35,852,7.2],[905,4.5,905.8,3.9,1023.4,3.9,1023.4,6.4,960,6.5,935,6.55,909,6.85,905,6.85]].map(P=>[2,P.flatMap((v,i)=>i%2?[]:[at(v,P[i+1])])]);
 /** no ditch on any picture of these two sides, and none on the median. Soil of the beds, then what is walked on. Short rings, four corners each */
 export const inlay=[
  ...[[849.6,900.4,6.3,10.2],[905,964,6.4,10.25],[964,1023.3,6.25,10.3]].map(q=>[2,strip(...q),null,true]),
@@ -73,7 +73,8 @@ const TREES=[
 [[27,870,1014,4.6,0],[29.2,872,1014,6.4,1],[35.6,868,1014,6.6,2],[39.4,870,904,7,3],[39,958,1014,7.4,4]].forEach(([c,a0,a1,step,k])=>{for(let a=a0,i=0;a<a1;i++){const p=rnd(i,k+11),q=rnd(i,k+23);if(p>.17&&Math.abs(a-876)>2&&!TREES.some(t=>Math.hypot(t[0]-a-q*1.6,t[1]-c)<2.6))TREES.push([+(a+q*1.6).toFixed(2),+(c+(p-.5)*(k?2:1)).toFixed(2),+(9.5+q*8).toFixed(1),q>.66?'street':q>.2?'elm':p>.7?'oak':'birch']);a+=step*(.7+.6*q)}});
 const HEDGE=[];for(const[a0,a1,c]of[[797.2,799.6,31.2],[803.2,809.6,31.2],[834.2,840,32.6],[843.4,847.8,32.6],[886.4,902,-15.6]])for(let a=a0,i=0;a<=a1;a+=.95,i++){const k=rnd(a,c);if(k>.1)HEDGE.push([a,c+(k-.5)*.2,.75+k*.35,4])}
 export const trees=[...TREES,...HEDGE].map(([a,c,...o])=>[...at(a,c),...o]);
-export const boards=[board(at(876.4,27.2),WEST,2,2),board(at(1012.4,-10.4),EAST,5,2)];
+export const boards=[board(at(876.4,27.2),WEST,2,2),board(at(1012.4,-10.4),EAST,5,2),board(at(752.6,19.5),WEST,6,1),board(at(846,-9.4),EAST,1,1)];
+export const wires=[{P:[...at(733,6),...at(1020,6)],w:10.6}];
 export const things=[[...at(907,23.6),SOUTH,'stop'],bin(at(911.6,24.4),SOUTH),bench(at(806.4,30.2),SOUTH),bin(at(853,-8.2),NORTH),bin(at(822.6,-7),NORTH),[...at(850.6,23),SOUTH,'cabinet']];
 /** cars along the kerbs with some places free */
 export const cars=[];{const row=(a0,a1,c,step,k,s)=>{for(let a=a0,i=0;a<=a1;a+=step,i++){const q=rnd(i,k);if(q<.2||Math.abs(a-935.4)<5.4)continue;const w=(q-.5)*.05;cars.push([...at(a+(q-.5)*.6,c+(q-.5)*.3),(U[0]-U[1]*w)*s,(U[1]+U[0]*w)*s])}};row(747,791,21.9,6.2,1,1);row(748,802,-7.3,6.4,2,-1);row(892,1006,-7.3,6.3,3,-1);row(931.5,1011,23.1,6.2,4,1)}
