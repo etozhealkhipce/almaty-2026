@@ -50,7 +50,7 @@ export const inlay=[
  // before the shops in the west wall of the hall
  [2,R([[339.9,16.6],[343.4,16.6],[343.6,49.2],[340.3,49]]),null,true],
  [2,box4(191.4,200.4,5.7,8.2),null,true],...SHELLS.map(s=>[null,s.pit])];
-export const shut=[box4(311.8,319.3,13.4,17.1),/* the steps of the porch */...SHELLS.map(s=>s.pit),...BEDS.map(([p,q])=>box4(p-.2,q+.2,-1.2,6.2)),...BLOCKS.map(q=>box4(...q))];
+export const shut=[box4(311.8,319.3,13.4,17.1),/* the steps of the porch */...SHELLS.map(s=>s.pit),...BEDS.map(([p,q])=>box4(p-.2,q+.2,-1.2,4.4)),...BLOCKS.map(q=>box4(...q))];
 export const clear=[R([[226.9,-17.6],[259,-17.6],[276,-19],[276,-21.8],[340.8,-20.9],[340.8,16.4],[245,16.4],[245,45.6],[226.9,45.6]]),box4(46,100,-4.6,30),...SHELLS.map(s=>s.apron)];
 export const fences=[...SHELLS.map(s=>s.rim),...[[249.5,278.6],[282,311],[320.2,327.6],[331.8,339.4]].map(([p,q])=>({kind:0,h:.75,P:box4(p,q,11.45,11.45).slice(0,2)}))];
 
@@ -61,7 +61,7 @@ export const trees=[
  [316.9,-14.1,9.4,'birch'],[322.6,-13.2,13.7,'elm'],[329.8,-14.6,11.2,'street'],[335.1,-13.4,6.1,'elm'],
  [250.9,12.5,11.8,'elm'],[256.4,12.2,15.7,'street'],[264.9,12.7,9.1,'birch'],[271.2,12.2,16.6,'street'],[285.6,12.6,13.2,'elm'],[290.3,12.1,17.4,'street'],[297.7,12.7,10.6,'birch'],[304.4,12.3,14.8,'elm'],[309.4,12.6,8.4,'birch'],[322.3,12.3,12.4,'birch'],[325.4,12.6,9.7,'birch'],[334.2,12.2,15.1,'elm'],[338.6,12.6,7.6,'elm'],
  // dark spruces beside the steps
- [50.3,3.6,9.8,3],[95.9,2.7,7.2,3],[103.6,-1.6,11.4,3],[109.8,-.9,8.6,3],[41.2,-1.4,8.9,3]].map(([a,b,q,k])=>[...at(a,b),q,k]);
+ [50.3,1.8,9.8,3],[95.9,1.2,7.2,3],[103.6,-1.6,11.4,3],[109.8,-.9,8.6,3],[41.2,-1.4,8.9,3]].map(([a,b,q,k])=>[...at(a,b),q,k]);
 export const lamps=[[262.2,12.3],[300.9,12.4]].map(p=>streetLamp(at(...p),-1.65)).concat([[295.2,-9.4],[338.2,-9.5]].map(p=>streetLamp(at(...p),1.49)),[[9.6,-5.3],[57.6,-5.2],[89.2,-5.3],[139.4,-5.4],[181.8,-5.3]].map(p=>streetLamp(at(...p),1.49,0)));
 export const boards=[board(at(203.3,-28.4),5,3,2)];
 export const things=[bench(at(236.2,-4.6),95),bench(at(243.2,29.8),275),bench(at(309.2,-12.6),5),bin(at(235.8,-6.6),95),bin(at(326.9,14),0),bin(at(300.2,-11.9),5),bin(at(60.4,-5.6),0)];
@@ -141,7 +141,7 @@ function steps(kit,place){
  for(let i=0;i<n;i++)for(let k=0;k<9;k++){const p=53.2+k*39.6/9,q=p+39.6/9,b=b0+i*d,c=(i%3===2?PINK:GRANITE).map(v=>v*(.9+.2*h(k,i))),o=.145;
   quad(S.trim,P(p,b,b+d,o),P(q,b,b+d,o),P(q,b+d,b+d,o),P(p,b+d,b+d,o),[0,1,0],c);quad(S.trim,P(p,b,b,.05),P(q,b,b,.05),P(q,b,b+d,o),P(p,b,b+d,o),[-U[1],0,U[0]],c.map(v=>v*.55))}
  const block=(a0,a1,b0,b1,t,c)=>{const q=place((a0+a1)/2,(b0+b1)/2);if(!q)return;q.B(S.trim,0,0,t/2-.2,a1-a0,t+.4,b1-b0,c,false);q.B(S.trim,0,0,t+.04,a1-a0+.16,.12,b1-b0+.16,c.map(v=>v*1.25),true)};
- for(const[p,q,r,s]of BLOCKS)block(p,q,r,s,.95,GRANITE);for(const[p,q]of BEDS){block(p-.2,q+.2,-1.2,-.8,.85,GRANITE);block(p-.2,q+.2,5.8,6.2,.75,GRANITE);for(const e of[p,q])block(e-.2,e+.2,-.8,5.8,.8,GRANITE);block(p+.2,q-.2,-.8,5.8,.55,C('#5a4a38'));const m=place((p+q)/2,2.5);if(m)for(let i=0;i<34;i++)m.B(S.trim,(h(i,p)-.5)*(q-p-1),(h(i,q)-.5)*5.6,.68,.4+.3*h(i,3),.26+.3*h(i,4),.4+.25*h(i,5),C(h(i,6)<.2?'#b04a52':h(i,6)<.3?'#d3b04a':'#48682f'),true)}
+ for(const[p,q,r,s]of BLOCKS)block(p,q,r,s,.95,GRANITE);for(const[p,q]of BEDS){block(p-.2,q+.2,-1.2,-.8,.85,GRANITE);block(p-.2,q+.2,4,4.4,.75,GRANITE);for(const e of[p,q])block(e-.2,e+.2,-.8,4,.8,GRANITE);block(p+.2,q-.2,-.8,4,.55,C('#5a4a38'));const m=place((p+q)/2,1.6);if(m)for(let i=0;i<34;i++)m.B(S.trim,(h(i,p)-.5)*(q-p-1),(h(i,q)-.5)*4,.68,.4+.3*h(i,3),.26+.3*h(i,4),.4+.25*h(i,5),C(h(i,6)<.2?'#b04a52':h(i,6)<.3?'#d3b04a':'#48682f'),true)}
  kerb(kit,[[46,6.5],[99.8,6.5]]);kerb(kit,[[46,1.5],[46,6.5]]);kerb(kit,[[99.8,1.5],[99.8,6.5]]);
  // the floor of the house is that of its front on Tole bi, higher than the ground here
  const F=y(-810,402)-y(...at(72.4,27.8)),SH=C('#c2ab8b'),PL=C('#d9d2c2'),q=place(72.4,27.8);if(!q)return;const T=F+17.6;
