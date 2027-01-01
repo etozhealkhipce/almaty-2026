@@ -7,7 +7,7 @@ import {childrenBoard,five,loggiaStack,modern,streetObjects,walls} from './stree
 // the entrance court instead of stacking a second pavement on top of it.
 const court=[[2708,-27],[2738,-31.9],[2820,-32],[2842,-30],[2846,-24]];
 export const inlay=[
- [2,[...court.map(([z,o])=>at(z,o)),at(2846,-9.6),at(2708,-9.6)],null,true],
+ [2,[...court.map(([z,o])=>at(z,o)),at(2846,-9.6),at(2708,-9.6)],null],
  [2,strip(2862,2944,14.4,25)]
 ];
 
@@ -31,8 +31,8 @@ export function draw(kit){
  });
  // Four rows of enclosed balconies above the shops; the recesses between the
  // groups still show the original windows. These are parts of the tiled facade.
- for(const [key,spans] of [['north',[[5,7.1],[15.4,7.8],[26,7.4],[36.1,7.5],[46.9,7.9],[57.5,7.6],[68.5,9.3]]],
-                           ['south',[[5.9,8.7],[15,6.3]]]]){
+ for(const [key,spans] of [['north',[[5,7.1],[15.4,7.8],[26,7.4],[36.1,7.5],[46.9,7.9],[57.5,7.6],[68.5,8.3]]],
+                           ['south',[[5.9,8.7],[15,4.5]]]]){
   const W=wall(key);if(!W)continue;
   for(const [u,w] of spans)loggiaStack(kit,W,u,w,{h0:3.75,fh:3.12,depth:.91,rail:.85,cell:1.55,color:loggiaColor,seed:key==='north'?91:92});
  }
