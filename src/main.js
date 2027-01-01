@@ -1,17 +1,16 @@
 import * as THREE from 'three';import {loadSky} from './sky.js';import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {Grade} from './grade.js';import {createContact} from './contact.js';
 import {createLight,sunShadow,keepStill,setNearShadows,wx,look as air,setLook} from './light.js';import {createGround} from './ground.js';import {createBuildings} from './buildings.js';import {createMountains,readMountains} from './mountains.js';import {createTraffic,createFences,createMemorial,createPigeons,instanced} from './life.js';import {createCathedral} from './cathedral.js';import { createSolids, openFences, placeProps, level } from './solids.js';import {createQuality} from './quality.js';import {small,shrink,lighter,begin,thin} from './small.js';import {startLevel,machine} from './level.js';import {createCensus,createStopwatch,table} from './census.js';import {createProps} from './vehicles.js';import {readCars} from './cars.js';
-import {createGarage} from './garage/choice.js';import {settle} from './still.js';import {createLeaves} from './drive.js';import {rotate,JOINTS} from './physics-shared.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';
+import {createGarage} from './garage/choice.js';import {settle} from './still.js';import {createLeaves} from './drive.js';import {rotate,JOINTS} from './physics-shared.js';import {startRiding} from './jolt/index.js';import {squareRaster} from './square/ground.js';import {cathedralRaster} from './cathedral-solid.js';import {dentTick} from './car-damage.js';import {createFx} from './fx.js';import {createWeather} from './weather.js';import {lampsIn} from './landmarks/sites.js';import {createWeatherFx} from './weather-fx.js';import {createCamera} from './camera.js';import {t as tr_} from './i18n.js';import {createBus} from './bus.js';import {createApp} from './app.js';import {createUI} from './ui/index.js';import {print} from './print.js';import {ask} from './ask.js';
 import {loadCity,createCity,cropCentre,cropHouses,mergeBlocks,seat} from './city/index.js';import {loadAtlas,createAtlas} from './city/atlas.js';import {createCitySource} from './city/street.js';import {createCityLights} from './city/citylights.js';import {joinSolids} from './city/join.js';import {createStuff} from './city/stuff.js';import YARDS from './city/yards.json' with {type:'json'};
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 // ---- loading: real shares of the work, and a pause for the page to paint between the heavy steps
-let said=[0];addEventListener('lang',()=>failed?$('lt').textContent=tr_('Не загрузилось. Повторить'):load(...said));
-const load=(p,t)=>{const b=$('lb'),l=$('lt');if(b)b.style.transform=`scaleX(${p})`;if(l)l.textContent=t?tr_(t):tr_('Загрузка')+` ${Math.round(p*100)}%`;said=[p,t];dispatchEvent(new CustomEvent('load:progress',{detail:p}))},tick=async p=>{load(p);await new Promise(f=>{requestAnimationFrame(()=>setTimeout(f));setTimeout(f,60)})};
-// a start that broke: mostly the site was updated in between and a file of the old build is gone. Once again by itself, the second time he is asked
-const anew=()=>{try{if(Date.now()-(+sessionStorage.getItem('almaty2026-anew')||0)<18e4)return false;sessionStorage.setItem('almaty2026-anew',Date.now())}catch{return false}location.reload();return true};
-let failed=false;const fail=()=>{if(failed||document.body.classList.contains('ready'))return;failed=true;if(!q.has('shot')&&!q.has('bench')&&anew())return;const b=$('go'),l=$('lt');if(b){b.disabled=false;b.onclick=()=>location.reload()}if(l)l.textContent=tr_('Не загрузилось. Повторить')};addEventListener('unhandledrejection',fail);addEventListener('error',fail);addEventListener('city:gone',fail);load(.02);
+let said=[0];addEventListener('lang',()=>load(...said));
+const load=(p,t)=>{const b=$('lb'),l=$('lt');if(b)b.style.transform=`scaleX(${p})`;if(l&&!boot.broken)l.textContent=t?tr_(t):tr_('Загрузка')+` ${Math.round(p*100)}%`;said=[p,t];dispatchEvent(new CustomEvent('load:progress',{detail:p}))},tick=async p=>{load(p);await new Promise(f=>{requestAnimationFrame(()=>setTimeout(f));setTimeout(f,60)})};
+// a start that broke: mostly the site was updated in between and a file of the old build is gone. What is done then, and the watch over a start that stands still: index.html
+const fail=()=>boot.fail();addEventListener('unhandledrejection',fail);addEventListener('error',fail);addEventListener('city:gone',fail);load(.02);
 // modules of the other owners: a broken one is left out and reported, the rest of the game goes on
 const part_=(p,name)=>p.catch(e=>{console.error('module',name,e);return null});
-const modules=Promise.all([import('./hero.js'),import('./rides.js'),part_(import('./audio.js'),'audio')]);
+const modules=Promise.all([import('./hero.js'),import('./rides.js')]),audio_=part_(import('./audio.js'),'audio');
 // ?lite: tests on a machine without a GPU: a tenth of the trees, no shadows, no post, a tiny picture
 const BENCH=q.has('bench')?await import('./bench.js'):null;let bench=null;// ?bench: he rides a fixed way by himself and shows the milliseconds
 const TOUCH=document.documentElement.classList.contains('is-phone');// fingers instead of keys and mouse (src/ui/touch.js)
@@ -22,8 +21,8 @@ const LEVEL=startLevel({q,phone:TOUCH,saved:(()=>{try{return JSON.parse(localSto
 const physics_=SMALL?null:import('./physics.js');// 4.7 MB: asked for at once, used when the world stands
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,70000);scene.add(cam);
 const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-const SZ={world:3.2e6,mount:2.15e5,surf:3.1e5,sky:8.4e4,cars:7.8e5,'height.bin':1.3e6,'far.bin':1.74e5,'graph.bin':1.7e6,'overview.bin':2.5e5},got={};const part=(k,n,all)=>{if(all)SZ[k]=Math.max(all,n);got[k]=n;let a=0,b=0;for(const q in SZ){a+=Math.min(got[q]||0,SZ[q]);b+=SZ[q]}load(.03+.42*a/b)};
-const get=async(u,k)=>{const x=await fetch(print(u));if(!x.ok)throw new Error(u+' '+x.status);const enc=x.headers.get('content-encoding'),all=enc?0:+x.headers.get('content-length')||0,rd=x.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;part(k,n,all)}part(k,n,n);return new Blob(c)};
+const SZ={world:3.2e6,mount:2.15e5,surf:3.1e5,sky:8.4e4,cars:7.8e5,'height.bin':1.3e6,'far.bin':1.74e5,'graph.bin':1.7e6,'overview.bin':2.5e5},got={};const part=(k,n,all)=>{if(all)SZ[k]=Math.max(all,n);got[k]=Math.max(got[k]||0,n)/* asked for again: the bar waits */;let a=0,b=0;for(const q in SZ){a+=Math.min(got[q]||0,SZ[q]);b+=SZ[q]}load(.03+.42*a/b)};
+const get=(u,k)=>ask(print(u),{on:(n,all)=>part(k,n,all)});
 const files=[()=>get('./world.json','world').then(b=>b.text()).then(JSON.parse),()=>get('./mountains.bin','mount').then(b=>b.arrayBuffer()).then(readMountains),()=>get('./surface.bin','surf').then(b=>b.arrayBuffer()),()=>loadSky('./tex/',u=>get(u,'sky')),()=>loadCity('./city/',{file:get}),()=>loadAtlas('./city/',{file:get}),()=>get('./cars/cars.bin','cars').then(readCars)],inTurn=async L=>{const o=[];for(const f of L)o.push(await f());return o};
 const [W0,mt,sf,hdr,data,nav,cars]=await(SMALL?inTurn(files)/* one unpacked file at a time */:Promise.all(files.map(f=>f())));
 let sfb=new Uint8Array(sf);if(sfb[0]===31&&sfb[1]===139)sfb=new Uint8Array(await new Response(new Blob([sf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -42,7 +41,7 @@ const flat=new THREE.Group();scene.add(flat);const at=city.at,gy=city.gy;W.gy=gy
 // where he begins: the address line, the saved place, or a new street of the city
 const atlas=createAtlas({city,still:(x,z)=>still(x,z)}),DEF={x:-100,z:.5,a:-Math.PI/2};
 const from=(()=>{if(BENCH)return BENCH.START;if(q.has('x'))return{x:+q.get('x'),z:+q.get('z'),a:-(+q.get('h')||0)*Math.PI/180};if(q.has('shot'))return DEF;try{const a=JSON.parse(localStorage.getItem('almaty2026')||'null')?.at;if(a&&Number.isFinite(a.x+a.z))return a}catch{}return DEF})();
-let was=[-1,0];await city.ready(from.x,from.z,{r:260,onprogress:(k,at)=>{load(.7+.08*k);if(k!==was[0])was=[k,performance.now()];else if(performance.now()-was[1]>12e3){const l=$('lt');if(l&&!failed)l.textContent+=` · ${at}`}/* stuck: say where, a picture of the screen then tells the reason */}});await Promise.race([landReady.then(()=>land?.ready(from.x,from.z)),new Promise(f=>setTimeout(f,6000))]);city.q.focus.y=from.y??null;
+let was=[-1,0];await city.ready(from.x,from.z,{r:260,onprogress:(k,at)=>{load(.7+.08*k);if(k!==was[0])was=[k,performance.now()];else if(performance.now()-was[1]>12e3){const l=$('lt');if(l&&!boot.broken)l.textContent+=` · ${at}`}/* stuck: say where, a picture of the screen then tells the reason */}});await Promise.race([landReady.then(()=>land?.ready(from.x,from.z)),new Promise(f=>setTimeout(f,6000))]);city.q.focus.y=from.y??null;
 const source=createCitySource({city,W,start:from,yard:YARDS});source.update(from.x,from.z);await tick(.79);
 const lods=[],put=(p,l,o)=>{if(!l.length)return null;const i=instanced(p,l,W.slope,o);lods.push(i);world.add(i.group);return i};put(P.lamp,W.lamps);
 const spots=placeProps(W,at0);put(P.bench,spots.bench,{far:120});const binLod=put(P.bin,spots.bin,{far:90});put(P.trafficLight,spots.light);
@@ -61,7 +60,7 @@ const comp=new EffectComposer(r,rt),scenePass=new RenderPass(scene,cam);comp.add
 const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);comp.setPixelRatio(r.getPixelRatio());comp.setSize(innerWidth,innerHeight)};addEventListener('resize',size);size();
 
 // ================= the game =================
-const [mHero,mRides,mAudio]=await modules;
+const [mHero,mRides]=await modules,mAudio=await Promise.race([audio_,new Promise(f=>setTimeout(f,1e4))]);// everything else is there: ten seconds more, then without sound
 const {createPlayer,SPEC}=await import('./drive.js');
 const bus=createBus(),hand=createSolids(W,at0,{parked:[],moving:tr.moving,props:placeProps(W,at0),softBins:true}),solids=joinSolids({solids:hand,q:city.q,source});city.relief.centre?.things(hand);/* what stands on a lawn stands level */
 function still(x,z){return solids.still(x,z)}const hit=solids.hit;
@@ -326,7 +325,7 @@ function warmScene(){
 camera.reset();last=performance.now();requestAnimationFrame(frame);await tick(1);
 const start=()=>{if(on)return;on=true;setTimeout(alive,60000);camera.reset();camera.update(1/60);document.body.classList.add('go');$('go')?.blur();safe('audio',()=>ctx.audio.start())};
 bus.on('ui:start',start);
-safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
+safe('garage',()=>{ctx.garage.apply()});document.body.classList.add('ready');{const b=$('go');boot.done();if(b){b.disabled=false;b.addEventListener('click',start)}load(1,'Поехали')}
 if(q.has('ride')||q.has('shot')||bench)start();
 window.__g=G_;
 import {relief as wallRelief} from './facade.js';bus.on('ui:settings',e=>{if(e?.gfx)wallRelief.value=e.gfx==='low'||e.gfx==='phone'?0:1});// 'low' and 'phone' have no relief on the walls of houses
