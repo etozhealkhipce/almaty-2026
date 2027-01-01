@@ -1,7 +1,7 @@
 // Nazarbaev from Snegina to the south side of the Al-Farabi interchange.
 // Keep the mapped walks, service entries and the neighbouring museum forecourt.
 import {O} from './kit.js';
-import {five,modern,stalin} from './street-kit.js';
+import {five,modern,roadSign,signalPost,stalin,streetObjects} from './street-kit.js';
 
 const office=(lv,h,wall,k=5)=>({lv,h,wall,k,kind:4,sd:.48,shape:0,bare:true});
 
@@ -28,4 +28,17 @@ export const houses=[
 // Two map trunks intersect building footprints. Small cuts leave the verge and nearby lamps alone.
 const trunk=(x,z)=>[[x-.28,z-.28],[x+.28,z-.28],[x+.28,z+.28],[x-.28,z+.28]];
 export const clear=[trunk(-240.45,3188.3),trunk(-211.45,3480)];
-export const draw=()=>{};
+
+// The paving at 245 runs from the end wall to the kerb, not just along the narrow map path.
+// Stop at the yard path in the south. The inlay clips against the existing carriageway.
+export const inlay=[[2,[[-267.35,3288.7],[-259,3288.05],[-257.5,3304.1],[-266.15,3304.9]]]];
+
+// Chainage and offset from the baked zebra. Keep both poles north of its lowered kerb.
+const U=[.09191,.99577];
+const at=(a,b)=>[-250.25+U[0]*a-U[1]*b,3295.05+U[1]*a+U[0]*b];
+export function draw(kit){
+ if(!kit.here(-260,3292))return;
+ const place=streetObjects(kit,at,U);
+ signalPost(place(-5,9.65),{arm:.34,h:6.3,foot:[.055,.06,.065]});
+ roadSign(place(-3.2,9.5),{h:2.75,w:.84});
+}
