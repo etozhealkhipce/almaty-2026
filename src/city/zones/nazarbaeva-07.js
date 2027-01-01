@@ -1,7 +1,7 @@
 // Nazarbaev 07: Timiryazev to Gandhi. OSM footways and first-line outlines, Esri overhead;
 // park opening photographs (2025), mall exterior in Commons (2009, before renovation).
 import {HALL} from './kit.js';
-import {bench,bin,fence,walls} from './street-kit.js';
+import {bench,bin,walls} from './street-kit.js';
 import {curtain} from './opera-kit.js';
 import {C} from './republic-parts.js';
 
@@ -23,11 +23,11 @@ export const inlay=[
  [2,[[-263.4,2806.8],[-254.2,2798.9],[-245.2,2805.5],[-233.1,2807.5],[-232.9,2813],[-245.8,2810],[-250.6,2807],[-259.5,2814.4]]],
 ];
 
-const works=[[-332.3,2771.9],[-320,2770.4],[-312.1,2851.3],[-318.2,2854]];
+const site=[[-373.2,2791.4],[-320.5,2786.2],[-315.1,2840.1],[-367.8,2845.3]];
 // The current map places a separate, low construction footprint here, not a finished building.
-export const build=[{ring:[-373.2,2791.4,-320.5,2786.2,-315.1,2840.1,-367.8,2845.3],
- ...HALL(3.8,'#92928d',{roof:'#858580',shape:0,bare:true})}];
-export const fences=[fence(works,4,1.9)];
+// The existing mapped fence already encloses the lot.
+export const build=[{ring:site.flat(),...HALL(3.8,'#92928d',{roof:'#858580',shape:0,bare:true})}];
+export const clear=[site];
 
 // Keep the mall's mapped shell, roof levels and outline. The solid wings are not an apartment frontage.
 const wing=(h,wall,roof)=>HALL(h,wall,{lv:3,kind:4,roof,shape:0,bare:true});
@@ -42,7 +42,7 @@ export const houses=[
 export const things=[
  bench([-358.9,2582.1],174,'bench_cast'),bench([-344.8,2728.4],261,'bench_cast'),
  bench([-295.4,2572.8],247,'bench_cast'),bench([-303.6,2557.9],251,'bench_cast'),
- bin([-316.4,2764.8],0),bin([-313.4,2572.9],0),
+ bin([-318.4,2758.4],0),bin([-313.4,2572.9],0),
 ];
 
 const entrance=[[-227.3,2800.9],[-230.2,2803],[-232.3,2805.9],[-233.2,2809.4],[-232.9,2813],[-231.4,2816.3],[-228.9,2818.8],[-225.6,2820.4]];
