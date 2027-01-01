@@ -224,7 +224,7 @@ function broad(seed) {
   let stem = trunk;
   if (B.leader) { stem = t.branch(leader.p.clone().addScaledVector(leader.d, -.12), t.off(leader.d, B.white ? .03 : .1 + r() * .14, r() * 6.28), H * B.leader, B.r0 * .7, .02, B.white ? 0 : 1, { segs: 8, wob: B.white ? .05 : .2, trop: .02 }); limbs.push(stem); }
   for (let i = 0; i < n; i++) {
-    const a = B.white ? t.at(stem, .02 + .8 * i / n) : t.at(trunk, .74 + .25 * i / n), k = B.white ? 1.15 - .75 * i / n : 1;
+    const a = B.white ? t.at(stem, .02 + .8 * i / n) : t.at(trunk, .8 + .19 * i / n), k = B.white ? 1.15 - .75 * i / n : 1;
     limbs.push(t.branch(a.p, t.off(UP, B.up[0] + r() * B.up[1], ph + i * GOLD), H * (B.len[0] + B.len[1] * r()) * k, B.white ? .035 : B.r0 * (.4 + r() * .16), .016, 1, { segs: 8, wob: B.white ? .12 : .22, trop: B.trop }));
   }
   limbs.forEach((L, li) => {
@@ -232,10 +232,11 @@ function broad(seed) {
     for (let i = 0; i < m; i++) {
       const f = B.bare + (.98 - B.bare) * (i + r() * .5) / m, a = t.at(L, f), empty = r() < B.gap || Math.abs(f - hole) < B.gap * .3;
       if (empty && r() < .5) continue;
-      const b = t.branch(a.p, t.off(a.d, .6 + r() * .55, i * GOLD + r() + li), B.bough * (1.12 - .5 * f) * (.7 + r() * .55), a.r * .5 + .004, .01, 2, { segs: 5, wob: .22, trop: B.droop ? B.droop * .4 : .01 });
+      const bd = t.off(a.d, .6 + r() * .55, i * GOLD + r() + li); if (!B.droop) bd.y = Math.max(bd.y, .12); bd.normalize(); const b = t.branch(a.p, bd, B.bough * (1.12 - .5 * f) * (.7 + r() * .55), a.r * .5 + .004, .01, 2, { segs: 5, wob: .22, trop: B.droop ? B.droop * .4 : .01 });
       for (let j = 0; j < (empty ? 1 : B.k); j++) {
         const c = t.at(b, .3 + .7 * (j + r() * .6) / B.k);
-        const tw = t.branch(c.p, t.off(c.d, .5 + r() * .6, j * GOLD + r()), .6 + r() * .7, .011, .005, j % 2 ? 4/* no wood of its own: its leaves hide it */ : 3, { segs: 2, wob: .25, trop: B.droop || -.04 });
+        const td = t.off(c.d, .5 + r() * .6, j * GOLD + r()); if (!B.droop) td.y = Math.max(td.y, .06); td.normalize();
+        const tw = t.branch(c.p, td, .6 + r() * .7, .011, .005, j % 2 ? 4/* no wood of its own: its leaves hide it */ : 3, { segs: 2, wob: .25, trop: B.droop || -.04 });
         for (let q = 0; q < 4; q++) { const e = t.at(tw, .1 + q * .29); t.card(e.p, t.off(e.d, .3 + r() * .9, r() * 6.28).addScaledVector(UP, B.droop ? -.75 : -.14), (.8 + r() * .5) * B.size, r() < .5 ? 0 : 1); }
       }
       if (!empty) { const e = t.at(b, .97); t.card(e.p, e.d, 1.05 * B.size, 1); }
@@ -257,7 +258,7 @@ function poplar(seed) {
 }
 function pine(seed) {
   const t = new Tree(seed), r = t.r, H = 18, bare = .42 + r() * .16;
-  const trunk = t.branch(V(), V((r() - .5) * .1, 1, (r() - .5) * .1), H * .96, .25, .035, 0, { segs: 12, wob: .045, trop: .015 });
+  const trunk = t.branch(V(), V((r() - .5) * .04, 1, (r() - .5) * .04), H * .96, .25, .035, 0, { segs: 12, wob: .022, trop: .015 });
   for (let i = 0; i < 9; i++) { const a = t.at(trunk, .16 + (bare - .16) * r()); t.branch(a.p, t.off(UP, 1.4 + r() * .4, r() * 6.28), .3 + r() * 1, .022, .006, 2, { segs: 2, wob: .3 }); }
   const n = 34;
   for (let i = 0; i < n; i++) {
@@ -391,7 +392,7 @@ function wood(t, sides, step, maxLevel) {
         uv.push(j / s * wraps, v);
         const h = p.y / t.H;
         if (t.kind === 'spruce') col.push(.2, .165, .135);
-        else if (t.kind === 'pine') { const o = THREE.MathUtils.smoothstep(h, .15, .5); col.push(.38 + .24 * o, .33 - .01 * o, .28 - .12 * o); }
+        else if (t.kind === 'pine') { const o = THREE.MathUtils.smoothstep(h, .55, .9); col.push(.34 + .2 * o, .31 + .005 * o, .28 - .1 * o); }
         else if (t.white && !b.level) { const l = 1.5 * (.55 + .45 * Math.abs(Math.sin(p.y * 2.3 + j * 1.7))) * (p.y < .7 ? .4 : 1); col.push(l, l * .985, l * .94); }
         else { const l = (b.level > 1 ? .3 : b.level ? .4 : .5) * (h > .4 ? .85 : 1); col.push(l, l * .94, l * .86); }
       }

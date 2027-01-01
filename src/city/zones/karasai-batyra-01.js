@@ -3,7 +3,7 @@
 // and KartaView 6211849 of October 2022; the corner house with the green drum from KartaView 6312889 of November 2022; the brick house Pushkin 64 (2005, eleven storeys) from the pages of a property site; number 34, the consistory of
 // 1914, from Vlast of February 2025. No picture was found of Pushkin 62 and 83, Valikhanov 84, 86 and 94, Karasai Batyr 36: their walls are a modest guess, their roofs come from Esri World Imagery, like spruces, parked cars and paving.
 // The walk was paved anew in 2025, no picture of that either: benches and lamps are ordinary ones. Format: README.md here.
-import {five,frame,rect,vol,pen,walls,door,bench,bin,streetLamp,fence,streetObjects,raisedBoom,turned,towerFront,tinGable,mansard,archWindow,loggiaStack,awning,bentLoggias,guardBooth,pillarFence} from './street-kit.js';
+import {five,frame,rect,vol,pen,walls,door,bench,bin,streetLamp,fence,streetObjects,raisedBoom,turned,towerFront,tinGable,mansard,archWindow,loggiaStack,awning,bentLoggias,guardBooth,pillarFence,wallStain} from './street-kit.js';
 import {C} from './tall-kit.js';
 const A0=[346,723],L=Math.hypot(415,39),U=[-415/L,39/L],N=[-U[1],U[0]],c2=v=>Math.round(v*100)/100;
 /** a = metres west of Zenkov street, b = metres north of the middle of Karasai Batyr */
@@ -37,11 +37,11 @@ export const houses=[
  [...at(252,50),HIP('#c0ab8c','#a8363a',{sd:.5})],[...at(303.5,80),HIP('#b5a596','#a9b6ba')],[...at(392.5,80),HIP('#c9bb9d','#a4b3b8',{sd:.5})],[...at(350,22),HIP('#ad957e','#b9bfc0')],
  [...at(370,-22),{lv:4,kind:4,k:1,sd:.4,wall:'#cbbfa6',h:14,shape:1,roof:'#69503f'}],[...at(390,-60),{lv:4,kind:8,k:1,sd:.3,wall:'#c6b594',h:14,shape:1,roof:'#69503f'}],
  // the consistory: two storeys of cream plaster in a timber frame painted grey; and its neighbour on Pushkin street, cream with a dark roof
- [...at(332,-34),{lv:2,kind:4,k:1,sd:.5,wall:'#ddd3b9',h:9.4,shape:1,roof:'#bdbbb2',plinth:C('#b9ae9b'),bare:true}],[...at(304,-66),{lv:2,kind:4,k:8,sd:.5,wall:'#d8d3c4',h:8,shape:1,roof:'#4c4a47'}],
+ [...at(332,-34),{lv:2,kind:4,k:1,sd:.5,wall:'#d8c39c',h:9.4,shape:1,roof:'#bdbbb2',plinth:C('#b9ae9b'),bare:true}],[...at(304,-66),{lv:2,kind:4,k:8,sd:.5,wall:'#d8d3c4',h:8,shape:1,roof:'#4c4a47'}],
  // nine storeys of pale panels with white balconies, seen from the crossing over the forecourt
  [266.8,845.3,{lv:9,kind:3,k:2,sd:.7,wall:'#c6c3ba',h:29.4,shape:0}]];
 export const build=[
- vol(SLAB,rect(-SA,SA,-SB,SB),SH,9,6,PANEL,{bare:true,far:{k:5,lv:9,h:SH,wall:'#8d9a95'}}),
+ vol(SLAB,rect(-SA,SA,-SB,SB),SH,9,7,PANEL,{sd:.96,bare:true,far:{k:5,lv:9,h:SH,wall:'#8d9a95'}}),
  ...COLS.map(u=>vol(SLAB,rect(u,u+5.2,SB-1,SB+.16),1+FH*7,7,5,GLASS)),vol(SLAB,rect(49.2-SA,62.3-SA,SB-1,SB+.16),1+FH*8,8,5,GLASS),
  bv(BODY,BH,11,0,BRICK,{far:{k:0,lv:11,h:37,wall:BRICK}}),bv(FOOT,10.6,3,1,TRAV,{sd:.8,entrances:DOORS.map(a=>at(a,-13.4))}),
  bv(strip(213.6,224.8,-15,-13.28),BH+1,11,6,'#d9d7cf'),...[[198.7,210.5],[224.8,236.6]].flatMap(([p,q])=>[bv(strip(p,q,-15,-13.32),BH+.6,11,0,BRICK),bv(strip(p,q,-15,-13.24),10.6,3,0,TRAV,{sd:.5})]),
@@ -60,12 +60,12 @@ export const trees=[
  [98.6,-16.2,10.4,3],[94.7,-16.9,12.1,3],[90.4,-16.1,11.2,3],[86.9,-17.2,9.3,3],[82.3,-16.4,12.6,3],[78.2,-16.9,10.8,3],[74.4,-16.2,8.4,3],
  [96.8,-35.4,9.6,3],[92.1,-34.6,11.8,3],[88.2,-35.7,8.9,3],[83.4,-34.9,12.3,3],[78.7,-35.5,10.2,3],[75,-36.4,7.6,3],
  [100.6,11.4,8.2,3],[96.2,12.4,11,3],[79.4,11.3,9.8,3],[75.6,12.2,11.7,3],[96.6,3.7,9.1,3],[79.8,3.9,10.6,3],[74.9,4.2,8,3],
- [195.4,9.6,8.2,3],[189.2,10.8,6.9,3],[200.3,-6.9,9.2,3],[213.4,-6.1,7.4,3],[222.7,-7.2,10.3,3],[238.8,-6.3,11.2,3],[242.9,-7.4,8.1,3],[256.4,-6.2,9.7,3],
+ [195.4,9.6,8.2,3],[189.2,10.8,6.9,3],[200.3,-6.9,9.2,3],[213.4,-6.1,7.4,3],[222.7,-7.2,10.3,3],[238.8,-6.3,11.2,3],[242.9,-7.4,8.1,3],[254,-6.2,9.7,3],
  [212.2,8.3,9.4,e],[221.8,9.9,12.2,s],[232.6,10.6,13.4,k],[245.1,8.6,11.6,e],[252.2,10.7,14.1,k],[219.4,12.6,1.6,4],[226,12.4,1.3,4]].map(([a,b,h,t])=>[...at(a,b),h,t]);
 
 // ---------------------------------------------------------------- lamps, benches, railings
 export const lamps=[...[[200.4,5.7],[226.8,5.6],[254.6,5.8]].map(p=>streetLamp(at(...p),DOWN,1)),
- ...[[104.2,-13.2],[104.4,2.8],[91,9.9],[73.6,10],[297.6,5.1],[316.2,-3.4],[334.6,5.2],[355.4,-3.5],[375.2,5.1],[395.6,-3.4]].map(p=>streetLamp(at(...p),DOWN,0))];
+ ...[[104.2,-13.2],[104.4,2.8],[91,9.9],[70.4,10],[297.6,5.1],[316.2,-3.4],[334.6,5.2],[355.4,-3.5],[375.2,5.1],[395.6,-3.4]].map(p=>streetLamp(at(...p),DOWN,0))];
 const seats=[[208.6,3.7],[223.4,3.7],[247.6,3.7],[293.4,-2.1],[301.8,3.7],[311.2,3.7],[323.6,-2.1],[330,3.7],[343.8,3.7],[362.4,-2.1],[368.6,3.7],[387.2,3.7],[391,-2.1]];
 export const things=[...seats.map(([a,b],i)=>bench(at(a,b),b>0?SOUTH:NORTH,i%5===2?'bench_cast':'bench')),...[1,4,7,9,11].map(i=>bin(at(seats[i][0]+1.7,seats[i][1]),SOUTH))];
 /** pillars of stone with iron between them before the garden of the brick house, open at the two paths */
@@ -87,9 +87,9 @@ const WALL={five:W0([210,27],[232.8,21],[188.7,21]),long:W0([350,22],[399.1,15.3
  n1:W0(B0,[192.5,-13.6],[198.7,-13.6]),n2:W0(B0,[236.6,-13.6],[260.2,-13.6]),front:W0(B0,[192.34,-13.44],[260.36,-13.44]),brown:W0(B0,[198.7,-13.32],[210.5,-13.32]),white:W0(B0,[213.6,-13.28],[224.8,-13.28]),blue:W0(B0,[224.8,-13.32],[236.6,-13.32]),brown0:W0(B0,[198.7,-13.24],[210.5,-13.24]),blue0:W0(B0,[224.8,-13.24],[236.6,-13.24]),
  west:W0(B0,[260.2,-13.6],[260.2,-38.8]),end:W0(B0,[192.5,-36.1],[192.5,-13.6]),s1:W0(B0,[260.2,-38.8],[246.2,-38.8]),s2:W0(B0,[246.2,-30.1],[223.7,-30.1]),s3:W0(B0,[223.7,-36.1],[192.5,-36.1]),
  tiles:W0([166,-28],[157,-12.9],[173.6,-12.9]),kn:W0(K0,[318.9,-25.8],[345.8,-25.8]),ke:W0(K0,[318.9,-42.8],[318.9,-25.8]),kw:W0(K0,[345.8,-25.8],[345.8,-42.8]),ks:W0(K0,[345.8,-42.8],[318.9,-42.8])};
-const WHITE=C('#d6d3ca'),STONE=C('#cdbf9f'),RED=C('#9a4030'),BROWN=C('#5a3c2a'),TIMBER=C('#746e65'),METAL=C('#8e9191'),IRON=[.025,.027,.03],GREENC=C(GREEN);
+const WHITE=C('#d6d3ca'),STONE=C('#cdbf9f'),RED=C('#9a4030'),BROWN=C('#5a3c2a'),TIMBER=C('#6b4a33'),METAL=C('#8e9191'),IRON=[.025,.027,.03],GREENC=C(GREEN);
 export function draw(kit){
- const{S,X,Z,here,y,rod}=kit,{wall,floor}=walls(kit,WALL),place=streetObjects(kit,at,U);
+ const{S,X,Z,here,y,rod,hash}=kit,{wall,floor}=walls(kit,WALL),place=streetObjects(kit,at,U);
  // ---- the slab: pale piers between the glass, a blind band on top, the grey roof over the lobby
  {const K=pen(kit,SLAB);if(K){const F=K.side(0,SB),pale=C('#c9c7c1'),glass=C(GLASS).map(v=>v*.6);
   // the site falls four metres to the north, the floor does not: piers and glass go on down to the ground there. low(b) = the ground before the wall over the floor
@@ -113,13 +113,13 @@ export function draw(kit){
    for(const a of[196.1,240.6,243.8,250.2,253.3,259.7])W.B(S.trim,a-192.34,(10.8+BH-2)/2,-.06,.5,BH-12.8,.26,WHITE);
    // a frame of stone round every entrance
    for(const a of DOORS){const u=a-192.34;for(const g of[-1,1])W.B(S.trim,u+g*1.95,1.1,.4,.8,4.8,.8,STONE);W.B(S.trim,u,3.95,.45,5,.95,.95,STONE);W.B(S.trim,u,4.5,.5,5.4,.2,1.15,WHITE)}}
-  for(const[n,glass]of[['blue',[.085,.16,.29]],['brown',[.13,.085,.06]]]){const V=wall(n);if(!V)continue;towerFront(kit,V,{lv:11,h:BH,from:3,bays:[[V.L/2,3.6]],glass,band:n==='blue'?C('#5f7794'):BROWN});
+  for(const[n,glass]of[['blue',[.07,.105,.165]],['brown',[.13,.085,.06]]]){const V=wall(n);if(!V)continue;towerFront(kit,V,{lv:11,h:BH,from:3,bays:[[V.L/2,3.6]],glass,band:n==='blue'?C('#4f5d6b'):BROWN});
    for(const u of[.5,V.L-.5])V.B(S.trim,u,(10.8+BH)/2,.06,.42,BH-10.8,.16,WHITE);{const Q=wall(n+'0');Q.B(S.trim,Q.L/2,7.1,0,4.6,5.2,.06,STONE);archWindow(kit,Q,Q.L/2,5.5,7,1.6,{glass:[.07,.055,.05],stone:STONE})}
    tinGable(kit,V,{depth:4,eave:BH+.55,top:BH+3.6,over:.35,color:RED,face:C(BRICK).map(v=>v*.92),rim:WHITE})}
   {const V=wall('white');if(V){V.B(S.trim,V.L/2,8.6,0,5.6,8.9,.06,STONE);archWindow(kit,V,V.L/2,5.4,9.2,2.1,{glass:[.075,.055,.045],stone:STONE,bars:3});V.B(S.met,V.L/2,(13.4+BH-1)/2,.12,.62,BH-14.4,.26,BROWN);
    tinGable(kit,V,{depth:4,eave:BH+.95,top:BH+4,over:.2,color:C('#4a5f7d'),face:C('#53688a'),rim:WHITE})}}
   for(const n of['n1','n2','west','end','s1','s2','s3']){const V=wall(n);if(V)mansard(kit,V,{eave:BH-.4,top:BH+2.6,color:RED,ends:n==='n1'?[1,0]:n==='n2'?[0,1]:[1,1]})}
-  {const V=wall('west');if(V)towerFront(kit,V,{lv:11,h:BH,from:3,bays:[[V.L*.42,3.4]],glass:[.085,.15,.25],band:C('#5f7794')})}}
+  {const V=wall('west');if(V)towerFront(kit,V,{lv:11,h:BH,from:3,bays:[[V.L*.42,3.4]],glass:[.07,.10,.155],band:C('#4f5d6b')})}}
  // ---- the corner house: a thick green pipe for a cornice, strips of glass, four boxes of cold air, the green porch beside the drum
  {const W=wall('tiles');if(W){const g=[.03,.06,.055];W.B(S.gl,2.6,10.6,.08,1.1,14,.16,g);W.B(S.gl,11,10.4,.08,1.3,15,.16,g);for(const u of[6,8.2])for(const h of[7.3,8.5]){W.B(S.met,u,h,.4,1.9,.95,.6,[.5,.5,.47]);for(const q of[-.46,.46])W.B(S.met,u+q,h,.72,.66,.66,.04,IRON)}
    W.B(S.trim,3.4,4,1.2,3.8,1.15,2.4,GREENC);W.B(S.gl,3.2,1.2,.1,2.6,4.4,.2,[.04,.05,.05]);for(let h=1.4;h<19;h+=1.2)W.B(S.trim,W.L/2+3,h,.012,W.L-6.4,.035,.03,C('#a89a74'));
@@ -127,10 +127,16 @@ export function draw(kit){
    for(const[a,b]of[[[156.3,-12.9],[173.8,-12.9]],[[157.6,-17.6],[159.6,-39.9]]])rod(S.trim,p(...a,19.5),p(...b,19.5),.62,GREENC);
    const q=round([DRUM[0],DRUM[1],DRUM[2]+.25],14);q.forEach((v,i)=>rod(S.trim,p(...v,19.6),p(...q[(i+1)%14],19.6),.55,GREENC))}}
  // ---- the consistory: posts, two rails with short studs between the storeys, a frame round every window, wide eaves, two small roofs over the doors of the yard
- for(const n of['kn','ke','kw','ks']){const W=wall(n);if(!W)continue;const m=Math.floor((W.L-.9)/3),bw=(W.L-.9)/m,x=i=>.45+i*bw,put=(u,h,w,t,d=.1)=>W.B(S.trim,u,h,.03,w,t,d,TIMBER);
+ const STAIN=C('#c6b89d');
+ for(const n of['kn','ke','kw','ks']){const W=wall(n);if(!W)continue;const m=Math.floor((W.L-.9)/3),bw=(W.L-.9)/m,x=i=>.45+i*bw,
+  put=(u,h,w,t,d=.1)=>{const r=hash(u*3.1+n.charCodeAt(0),h*2.3,91),c=TIMBER.map(v=>v*(.84+.3*r));W.B(S.trim,u,h,.03,w,t,d,c);
+   const o=d/2+.036,vert=t>w;if(vert){const g=hash(u,h,92);W.B(S.trim,u+g*w*.2,h,o,w*.16,t*.87,.012,c.map(v=>v*.68))}else{const g=hash(u,h,92);W.B(S.trim,u,h-g*t*.16,o,w*.97,t*.2,.012,c.map(v=>v*.68))}};
   for(let i=0;i<=m;i++)if(i===0||i===m||i%2===0)put(i===0?.17:i===m?W.L-.17:x(i),4.75,.34,8.7,.16);
   for(const h of[4.1,5.05])put(W.L/2,h,W.L,.24,.13);for(let i=0;i<m;i++){put(x(i)+bw*.5,4.58,.2,.8);
    for(const f of[0,1]){if(n==='ke'&&i===2&&!f)continue;const c=x(i)+bw/2,h=2.295+f*4.2;for(const g of[-1,1])put(c+g*.76,h,.2,2.34);for(const g of[-1,1])put(c,h+g*1.08,1.72,.2)}}
+  // rain and damp streaks of an old plaster wall, soft brown on the cream
+  for(const[u,w,h1] of [[W.L*.18,.9,7.6],[W.L*.62,.65,8.1],[W.L*.84,.8,6.8]])wallStain(kit,W,u,h1*.35,h1,w,STAIN,95,18,.018);
+  for(const[u,w] of [[W.L*.3,1.4],[W.L*.72,1.1]])wallStain(kit,W,u,.1,1.5,w,STAIN,18,105,.016);
   W.B(S.trim,W.L/2,9.2,.5,W.L+2,.2,1.1,C('#cfc6ae'));if(n==='ke')for(const u of[2.1,8.6])awning(kit,W,u,2.4,3.2,1.3,BROWN)}
  // ---- the band of the café, the garden of the brick house, the guards' boxes
  for(const[p,q]of PILLARS)pillarFence(kit,at(p,-3.4),at(q,-3.4));
