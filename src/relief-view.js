@@ -81,22 +81,32 @@ export function createReliefView({ relief, q, hg, material, group, rooms = ROOMS
   function make(i, j, k) { if (!free.length) return; const B = relief.block(i, j, hg, O.x, O.z); if (!B || !B.all) { have.set(k, { i, j, t: tileAt(i, j), room: null, field: B?.field, box: B?.field ? new THREE.Box3() : null }); return; } const room = free.pop(), [v0, i0] = room;
     for (const [n, s] of [['pos', 3], ['nor', 4], ['rise', 3], ['mark', 4], ['mix', 4]]) { at[n].array.set(B[n], v0 * s); at[n].addUpdateRange(v0 * s, B.n * s); at[n].needsUpdate = true; } const A = at.idx.array; for (let e = 0; e < B.all; e++) A[i0 + e] = B.idx[e] + v0; at.idx.addUpdateRange(i0, B.all); at.idx.needsUpdate = true;
     let lo = 1e9, hi = -1e9; for (let e = 1; e < B.n * 3; e += 3) { lo = Math.min(lo, B.pos[e]); hi = Math.max(hi, B.pos[e]); } const b = { i, j, t: tileAt(i, j), room, cut: B.cut, drawn: B.drawn, field: B.field, all: B.all, box: new THREE.Box3(new THREE.Vector3(i * BLOCK, lo - .2, j * BLOCK), new THREE.Vector3((i + 1) * BLOCK, hi + .3, (j + 1) * BLOCK)) }; have.set(k, b); round(b); }
+  let gx = 1e9, gz = 1e9, g8 = 0, g10 = 0, gf = 0, dEx = 0, dEz = 0, dLook = false, fEx = 0, fEz = 0, fTris = 0, fClose = false;
+  const far = (i, j, x, z) => { const dx = i * BLOCK > x ? i * BLOCK - x : x > (i + 1) * BLOCK ? x - (i + 1) * BLOCK : 0, dz = j * BLOCK > z ? j * BLOCK - z : z > (j + 1) * BLOCK ? z - (j + 1) * BLOCK : 0; return Math.sqrt(dx * dx + dz * dz); };
+  const eachDrop = (b, k) => { if (far(b.i, b.j, dEx, dEz) > NEAR + 4 || b.t !== tileAt(b.i, b.j)) { drop(k); dLook = true; } };
+  const eachStale = (own, k) => { const b = have.get(k); if (b && b.room) hole(b, true, own); };
+  const eachShow = b => { if (!b.field) return; if (!fClose && far(b.i, b.j, fEx, fEz) < PATCH[1]) fClose = true; if (b.room && fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; fTris += b.all / 3; } };
   m.onBeforeRender = r => { md ??= r.getContext().getExtension('WEBGL_multi_draw'); };
   m.onAfterRender = r => { if (S.n < 2) return; const gl = r.getContext(); if (md) md.multiDrawElementsWEBGL(gl.TRIANGLES, S.c, 1, gl.UNSIGNED_INT, S.b, 1, S.n - 1); else for (let k = 1; k < S.n; k++) gl.drawElements(gl.TRIANGLES, S.c[k], gl.UNSIGNED_INT, S.b[k]); let t = 0; for (let k = 1; k < S.n; k++) t += S.c[k]; r.info.update(t, gl.TRIANGLES, 1); };
   return { mesh: m, grass: blades, stat, have,
     /** setting 'low': only the dense small square of grass */ set few(v) { if (blades) blades.geometry.instanceCount = v ? TUFTS[0] : TUFTS[0] + TUFTS[1]; },
     /** once a frame. ms: how long new pieces may take */
-    update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = eye.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements; all ||= Math.hypot(e.x - last.x, e.z - last.z) > 12; last.x = e.x; last.z = e.z; Object.assign(cutting.uEye.value, { x: e.x, y: e.y, z: e.z }); if (DEN.city) { const c = q.inCentre(e.x, e.z) && GROUND_DEN.tex; DEN.t.value = c ? GROUND_DEN.tex : DEN.city.t.value; DEN.b.value = c ? GROUND_DEN.box : DEN.city.b.value; } // a jump: all of it at once
-      { const l = Math.hypot(E[8], E[10]) || 1, k = Math.min(1, l * 2); cutting.uAhead.value.x = -E[8] / l * k; cutting.uAhead.value.y = -E[10] / l * k; }
-      if (!O.set || Math.hypot(e.x - O.x, e.z - O.z) > 900) { for (const k of [...have.keys()]) drop(k); O.set = true; O.x = Math.round(e.x / 512) * 512; O.z = Math.round(e.z / 512) * 512; m.matrix.makeTranslation(O.x, 0, O.z); m.matrixWorldNeedsUpdate = true; }
-      const far = (i, j) => Math.hypot(Math.max(i * BLOCK - e.x, 0, e.x - (i + 1) * BLOCK), Math.max(j * BLOCK - e.z, 0, e.z - (j + 1) * BLOCK));
-      for (const [k, b] of have) if (far(b.i, b.j) > NEAR + 4 || b.t !== tileAt(b.i, b.j)) { drop(k); look = true; }
+    update(cam, ms = 1.1, all = false) { const t0 = performance.now(), e = eye.setFromMatrixPosition(cam.matrixWorld), E = cam.matrixWorld.elements, jx = e.x - last.x, jz = e.z - last.z; all ||= jx * jx + jz * jz > 144; last.x = e.x; last.z = e.z;
+      const ue = cutting.uEye.value; ue.x = e.x; ue.y = e.y; ue.z = e.z; if (DEN.city) { const c = q.inCentre(e.x, e.z) && GROUND_DEN.tex; DEN.t.value = c ? GROUND_DEN.tex : DEN.city.t.value; DEN.b.value = c ? GROUND_DEN.box : DEN.city.b.value; } // a jump: all of it at once
+      { const l = Math.sqrt(E[8] * E[8] + E[10] * E[10]) || 1, k = Math.min(1, l * 2), ua = cutting.uAhead.value; ua.x = -E[8] / l * k; ua.y = -E[10] / l * k; }
+      let force = false; const ox = e.x - O.x, oz = e.z - O.z;
+      if (!O.set || ox * ox + oz * oz > 810000) { have.forEach((b, k) => drop(k)); O.set = true; O.x = Math.round(e.x / 512) * 512; O.z = Math.round(e.z / 512) * 512; m.matrix.makeTranslation(O.x, 0, O.z); m.matrixWorldNeedsUpdate = true; force = true; }
+      // pieces change at the outer edge, where the relief has already sunk into the sheet: every third frame, or after a metre or a turn
+      const qx = e.x - gx, qz = e.z - gz, tick = gf++ % 3 === 0;
+      if (!force && !all && !tick && qx * qx + qz * qz < 1.44 && Math.abs(E[8] - g8) + Math.abs(E[10] - g10) < .025) { const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; return; }
+      gx = e.x; gz = e.z; g8 = E[8]; g10 = E[10];
+      dEx = e.x; dEz = e.z; dLook = false; have.forEach(eachDrop); if (dLook) look = true;
       const mi = Math.floor(e.x), mj = Math.floor(e.z); if (look || mi !== last.i || mj !== last.j) { last.i = mi; last.j = mj; look = false;
-      const want = []; for (let j = Math.floor((e.z - NEAR) / BLOCK); j <= (e.z + NEAR) / BLOCK; j++) for (let i = Math.floor((e.x - NEAR) / BLOCK); i <= (e.x + NEAR) / BLOCK; i++) { const d = far(i, j), k = i * 65536 + j; if (d <= NEAR && !have.has(k)) want.push([d, i, j, k]); } want.sort((a, b) => a[0] - b[0]);
-      for (const [, i, j, k] of want) { make(i, j, k); sown = false; if (!all && performance.now() - t0 > ms) break; } for (const w of want) if (!have.has(w[3])) { look = true; break; } }
-      const moved = stale.size > 0; for (const [k, own] of stale) { const b = have.get(k); if (b && b.room) hole(b, true, own); } stale.clear();
+      const want = []; for (let j = Math.floor((e.z - NEAR) / BLOCK); j <= (e.z + NEAR) / BLOCK; j++) for (let i = Math.floor((e.x - NEAR) / BLOCK); i <= (e.x + NEAR) / BLOCK; i++) { const d = far(i, j, e.x, e.z), k = i * 65536 + j; if (d <= NEAR && !have.has(k)) want.push([d, i, j, k]); } want.sort((a, b) => a[0] - b[0]);
+      for (let w = 0; w < want.length; w++) { const [, i, j, k] = want[w]; make(i, j, k); sown = false; if (!all && performance.now() - t0 > ms) break; } for (let w = 0; w < want.length; w++) if (!have.has(want[w][3])) { look = true; break; } }
+      const moved = stale.size > 0; if (moved) { stale.forEach(eachStale); stale.clear(); }
       { const x = Math.round((e.x + cutting.uAhead.value.x * AHEAD) / BLOCK) - SIDE / 2, z = Math.round((e.z + cutting.uAhead.value.y * AHEAD) / BLOCK) - SIDE / 2; if (!sown || moved || x !== last.u || z !== last.v) { sown = true; last.u = x; last.v = z; for (let j = z; j < z + SIDE; j++) for (let i = x; i < x + SIDE; i++) sow(i, j, have.get(i * 65536 + j) || null); } }
-      fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; let tris = 0, close = false; for (const b of have.values()) if (b.field) { if (!close && far(b.i, b.j) < PATCH[1]) close = true; if (b.room && fr.intersectsBox(b.box)) { S.s[S.n] = b.room[1]; S.b[S.n] = b.room[1] * 4; S.c[S.n++] = b.all; tris += b.all / 3; } }
-      m.visible = S.n > 0; if (blades) blades.visible = close; g.setDrawRange(S.s[0], S.n ? S.c[0] : 0); stat.blocks = have.size; stat.tris = tris; const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; stat.worst = Math.max(stat.worst * .995, t); } };
+      fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); S.n = 0; fEx = e.x; fEz = e.z; fTris = 0; fClose = false; have.forEach(eachShow);
+      const tris = fTris; m.visible = S.n > 0; if (blades) blades.visible = fClose; g.setDrawRange(S.s[0], S.n ? S.c[0] : 0); stat.blocks = have.size; stat.tris = tris; const t = performance.now() - t0; stat.ms += (t - stat.ms) * .05; stat.worst = Math.max(stat.worst * .995, t); } };
 }
 export { createRelief };
