@@ -1,9 +1,10 @@
 // How much of the sky a place sees: a map round the player for the materials (light.js, alpha of tWx), from what the game knows anyway: the outlines and heights of the
 // houses (src/visible.js), the crowns of the trees, the level of the ground. No download, nothing in the worker, no texture of its own. Nothing here knows a place by name.
 //   work(rows) once a frame while a map is made (weather-fx.js), row(j, out) writes one row of it · 0 no sky at all … 1 the open field. A dense crown or an arch overhead gives under .4, a yard .5 to .8
+import { grown } from './city/treelist.js';
 const N = 192, { min, max, floor, ceil, sqrt } = Math, R = [3, 6, 11, 20, 36], DIR = 8, C = [], S = []; for (let i = 0; i < DIR; i++) { C.push(Math.cos((i + .5) / DIR * 2 * Math.PI)); S.push(Math.sin((i + .5) / DIR * 2 * Math.PI)); }
 /** crown over height and where it begins, by kind of tree (treelist.js: 0 broad, 1 poplar, 2 pine, 3 spruce, 4 bush) */
-const CROWN = [.34, .11, .17, .15, 0], FOOT = [.25, .1, .4, .05, 0];
+const CROWN = [.34, .11, .17, .15, 0], FOOT = [.37, .1, .4, .05, 0];
 /** houses(): the sets of createHorizon · trees(): [{X, Z, a, n, step}] numbers x y z height kind · trunks(): [[x, z, height, kind]] of the old centre · size: metres of the map */
 export function createPlace({ houses, tiles, centre, gy, at, size }) {
   const cell = size / N, G = new Float32Array(N * N), H = new Float32Array(N * N), T = new Float32Array(N * N), K = new Uint8Array(N * N), V = new Uint8Array(N * N)/* no house here, says the ground */, A = new Float32Array(N * N), B = new Float32Array(N * N), X = new Float64Array(64); let x0 = 0, z0 = 0, ph = 9, row = 0;
@@ -21,7 +22,7 @@ export function createPlace({ houses, tiles, centre, gy, at, size }) {
     work(rows) { const e = min(N, row + rows);
       if (ph === 0) { for (let j = row; j < e; j++) for (let i = 0; i < N; i++) { const x = x0 + (i + .5) * cell, z = z0 + (j + .5) * cell; G[j * N + i] = gy(x, z); V[j * N + i] = at(x, z) === 4 ? 0 : 1; } }
       else if (ph === 1) { row = N; H.fill(-1e9); T.fill(-1e9); K.fill(0); for (const s of houses()) { const dx = s.X - x0, dz = s.Z - z0; if (s.x0 + dx > size || s.x1 + dx < 0 || s.z0 + dz > size || s.z1 + dz < 0) continue; for (let o = 0; o < s.A.length; o += 2 + s.A[o] * 2) house(s.A, o + 2, s.A[o], dx, dz, s.A[o + 1]); } ph = 2; row = 0; return false; }
-      else if (ph === 2) { for (const t of tiles()) { const a = t.trees; if (!a || t.X > x0 + size + 9 || t.Z > z0 + size + 9 || t.X + 521 < x0 || t.Z + 521 < z0) continue; for (let o = 0; o < a.length; o += 10) crown(a[o] + t.X, a[o + 2] + t.Z, a[o + 1], a[o + 3], a[o + 4] | 0); } for (const t of centre) if (t[2] > 0) crown(t[0], t[1], gy(t[0], t[1]), t[2], t[3] | 0); ph = 3; row = 0; return false; }
+      else if (ph === 2) { for (const t of tiles()) { const a = t.trees; if (!a || t.X > x0 + size + 9 || t.Z > z0 + size + 9 || t.X + 521 < x0 || t.Z + 521 < z0) continue; for (let o = 0; o < a.length; o += 10) crown(a[o] + t.X, a[o + 2] + t.Z, a[o + 1], a[o + 3], a[o + 4] | 0); } for (const t of centre) if (t[2] > 0) crown(t[0], t[1], gy(t[0], t[1]), t[3] ? t[2] : grown(t[2]), t[3] | 0); ph = 3; row = 0; return false; }
       else if (ph === 3) { for (let j = row; j < e; j++) for (let i = 0; i < N; i++) A[j * N + i] = see(i, j); }
       // inside the walls: what the places in front of them see; and a little softness
       else if (ph < 6) { const [P, Q] = ph === 4 ? [A, B] : [B, A]; for (let j = row; j < e; j++) for (let i = 0; i < N; i++) { const c = j * N + i; let s = 0, n = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const x = i + a, z = j + b; if (x < 0 || z < 0 || x >= N || z >= N) continue; const v = P[z * N + x]; if (v < 0) continue; const w = a || b ? .5 : 2; s += v * w; n += w; } Q[c] = n ? s / n : -1; } }

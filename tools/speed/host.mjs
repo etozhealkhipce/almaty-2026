@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { Worker, workerData, parentPort } from 'node:worker_threads';
 import { registerHooks } from 'node:module';
+import { resolveObjectURL } from 'node:buffer';
 
 const base = new URL('../../public/', import.meta.url), noop = () => {};
 export const files = new Map(), jobs = [], programs = [];
@@ -12,7 +13,7 @@ function read(url) {
   if (!files.has(file)) { files.set(file, b.length); parentPort?.postMessage({ file, size: b.length }); }
   return b;
 }
-globalThis.fetch = async url => new Response(read(url));
+globalThis.fetch = async url => new Response(url === globalThis.location?.href ? '' : read(url));
 if (parentPort) {
   Object.assign(globalThis, { self: globalThis, onmessage: null, postMessage: (v, t) => parentPort.postMessage(v, t) });
   await import(workerData);
@@ -61,8 +62,8 @@ function image(b) {
 }
 class Image extends EventTarget {
   set src(url) {
-    Object.assign(this, image(read(url)));
-    queueMicrotask(() => { this.onload?.(); this.dispatchEvent(new Event('load')); });
+    const done = b => { Object.assign(this, image(b)); queueMicrotask(() => { this.onload?.(); this.dispatchEvent(new Event('load')); }); };
+    if (url.startsWith('blob:')) resolveObjectURL(url).arrayBuffer().then(b => done(Buffer.from(b))); else done(read(url));
   }
 }
 // Opaque placeholder: the foliage hull needs nonempty rows. No pixel values are measured.
@@ -81,13 +82,15 @@ export let frame;
 export function install(search) {
   registerHooks({ load: (url, context, next) => url.endsWith('.css') ? { shortCircuit: true, format: 'module', source: '' } : next(url, context) });
   const node = tag => tag === 'img' ? new Image() : new Element(), events = new EventTarget();
-  Object.assign(globalThis, { window: globalThis, self: globalThis, Worker: LocalWorker, location: { search },
+  Object.assign(globalThis, { window: globalThis, self: globalThis, Worker: LocalWorker, location: { search, href: 'http://x/' + search },
     innerWidth: w, innerHeight: h, devicePixelRatio: 1, Image, OffscreenCanvas: Element, Path2D: class {},
     createImageBitmap: async blob => ({ ...image(Buffer.from(await blob.arrayBuffer())), close: noop }),
     document: Object.assign(new EventTarget(), { baseURI: base.href, body: node(), documentElement: node(),
       getElementById: () => null, createElement: node, createElementNS: (_, tag) => node(tag), hasFocus: () => true }),
-    getComputedStyle: () => ({ getPropertyValue: () => '' }), localStorage: { getItem: () => null, setItem: noop },
+    getComputedStyle: () => ({ getPropertyValue: () => '' }), localStorage: { getItem: () => null, setItem: noop }, sessionStorage: { getItem: () => null, setItem: noop, removeItem: noop },
     addEventListener: events.addEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events),
     requestAnimationFrame(fn) { if (fn.name === 'frame' && fn.length) frame = fn; /* the game loop takes the time, the map's painter takes nothing */ else setImmediate(fn); },
   });
+  // the watch over the start stands in the page itself
+  (0, eval)(/<script>(\/\* The watch over the start[\s\S]*?)<\/script>/.exec(fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'))[1]);
 }

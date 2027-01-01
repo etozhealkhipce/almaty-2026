@@ -1,6 +1,6 @@
 // Деревья: генератор ветвления, карточки листвы, 3 уровня детализации.
 import * as THREE from 'three';
-import { small, surface, once } from './small.js';
+import { small, surface, once } from './small.js'; import { picture } from './ask.js';
 import { sunDir, sunShadow, ambient, AMBIENT, CASCADES, wind } from './light.js';
 
 /** Bushes and hedges to be drawn with the trees: {x, z, h, kind: 'shrub', tone, seed}. Filled by the ground before createTrees runs. */
@@ -25,12 +25,11 @@ const LEAF_RECTS = [ // LeafSet004, px at 1024
   [108, 36, 246, 465], [378, 38, 262, 472], [656, 56, 276, 430],
   [124, 536, 242, 448], [420, 548, 228, 436], [686, 556, 242, 424],
 ];
-const loadImage = src => new Promise((ok, no) => {
-  const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src;
-});
 
+/** every leaf in SHADES steps of brightness from .56 to 1.06, made once: a canvas filter for each leaf drawn took most of the time of this picture */
+const SHADES = 12;
 async function leafSprites(base) {
-  const [c, o] = await Promise.all([loadImage(base + 'LeafSet004_Color.avif'), loadImage(base + 'LeafSet004_Opacity.avif')]);
+  const [c, o] = await Promise.all([picture(base + 'LeafSet004_Color.avif'), picture(base + 'LeafSet004_Opacity.avif')]);
   return LEAF_RECTS.map(([x, y, w, h]) => {
     const cv = document.createElement('canvas'); cv.width = w >> 1; cv.height = h >> 1;
     const g = cv.getContext('2d', { willReadFrequently: true });
@@ -46,8 +45,12 @@ async function leafSprites(base) {
       d[i] = Math.min(255, l * 1.02); d[i + 1] = Math.min(255, l); d[i + 2] = Math.min(255, l * .9);
       d[i + 3] = op[i];
     }
-    g.putImageData(im, 0, 0);
-    return cv;
+    return Array.from({ length: SHADES }, (_, q) => {
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+      const to = c.getContext('2d', { willReadFrequently: true }), m = to.createImageData(cv.width, cv.height), e = m.data, b = .56 + .5 * q / (SHADES - 1);
+      for (let i = 0; i < d.length; i += 4) { e[i] = d[i] * b; e[i + 1] = d[i + 1] * b; e[i + 2] = d[i + 2] * b; e[i + 3] = d[i + 3]; }
+      to.putImageData(m, 0, 0); return c;
+    });
   });
 }
 
@@ -74,10 +77,8 @@ function drawBroad(g, S, leaves, r, count, leafLen, spread) {
     const a = tw[2] + (r() - .5) * 2.6 + Math.PI / 2, squash = .45 + .55 * r();
     g.save(); g.translate(tw[0] + (r() - .5) * 26, tw[1] + (r() - .5) * 26); g.rotate(a); g.scale(squash, 1);
     const b = .62 + .38 * (i / count) + (r() - .5) * .12;
-    g.filter = `brightness(${b.toFixed(2)})`;
-    g.drawImage(im, -L * .29, -L, L * .58, L); g.restore();
+    g.drawImage(im[Math.min(SHADES - 1, Math.max(0, Math.round((b - .56) / .5 * (SHADES - 1))))], -L * .29, -L, L * .58, L); g.restore();
   }
-  g.filter = 'none';
 }
 function needle(g, x, y, a, L, w, l) {
   g.strokeStyle = `rgb(${l},${l},${l * .9 | 0})`; g.lineWidth = w;
@@ -121,8 +122,9 @@ async function makeAtlas(base) {
   const cv = document.createElement('canvas'); cv.width = cv.height = S * 2 * k;
   const g = cv.getContext('2d', { willReadFrequently: true }); g.scale(k, k); // drawn in the same numbers whatever the size
   const tile = (i, fn) => { g.save(); g.beginPath(); g.rect((i % 2) * S, (i >> 1) * S, S, S); g.clip(); g.translate((i % 2) * S, (i >> 1) * S); fn(); g.restore(); };
-  tile(0, () => drawBroad(g, S, leaves, r, 135, 92, .52));
-  tile(1, () => drawBroad(g, S, leaves, r, 95, 100, .5));
+  // full sprigs: the leaves on the picture cost nothing, more cards would
+  tile(0, () => drawBroad(g, S, leaves, r, 230, 94, .56));
+  tile(1, () => drawBroad(g, S, leaves, r, 165, 102, .54));
   tile(2, () => drawPine(g, S, r));
   tile(3, () => drawSpruce(g, S, r)); S *= k;
   const a = g.getImageData(0, 0, S * 2, S * 2).data;
@@ -207,12 +209,13 @@ class Tree {
 
 // The four broad-leaved trees of Almaty, all built at 15 m: 11 elm (karagach: a vase, long bare limbs, the crown in clumps with sky between), 23 oak (short trunk, wide and
 // dense), 37 old street elm (pruned high, leaning, lopsided), 58 birch (white, slender, hanging twigs). FORM in src/city/treelist.js counts on this order.
+// All are pruned high: the leaves start over a third of the height up, at the third storey of a grown street tree, so that the ground floors and the shops stay in sight under them.
 //   clear = bare trunk, r0 = its radius, limbs = how many, up = their angle from the vertical, len, bare = share of a limb without leaves, gap = share of the boughs left out, sub = boughs per limb, k = twigs per bough
 const BROAD = {
-  11: { clear: 4.3, r0: .27, limbs: [5, 2], up: [.42, .3], len: [.56, .12], trop: -.022, bare: .36, gap: .26, sub: 8, bough: 3.3, k: 5, leader: 0, size: .95 },
-  23: { clear: 3.1, r0: .31, limbs: [6, 2], up: [.72, .5], len: [.44, .12], trop: .03, bare: .24, gap: .08, sub: 8, bough: 3.4, k: 5, leader: .56, size: 1.02 },
-  37: { clear: 5.2, r0: .25, limbs: [4, 2], up: [.5, .42], len: [.46, .2], trop: .012, bare: .34, gap: .3, sub: 8, bough: 3, k: 5, leader: .5, size: .92, lean: .16 },
-  58: { clear: 3.4, r0: .15, limbs: [13, 3], up: [.5, .22], len: [.24, .08], trop: -.03, bare: .2, gap: .16, sub: 4, bough: 1.7, k: 4, leader: .74, size: .74, droop: -.2, white: 1 },
+  11: { clear: 4.9, r0: .27, limbs: [5, 2], up: [.4, .3], len: [.5, .1], trop: -.016, bare: .3, gap: .1, sub: 8, bough: 3, k: 5, leader: 0, size: 1.1 },
+  23: { clear: 4.4, r0: .31, limbs: [6, 2], up: [.66, .46], len: [.4, .1], trop: .03, bare: .26, gap: .05, sub: 6, bough: 3.1, k: 5, leader: .54, size: 1.16 },
+  37: { clear: 5.3, r0: .25, limbs: [5, 2], up: [.46, .42], len: [.42, .16], trop: .012, bare: .3, gap: .12, sub: 7, bough: 2.9, k: 5, leader: .48, size: 1.1, lean: .14 },
+  58: { clear: 4.4, r0: .15, limbs: [12, 3], up: [.5, .22], len: [.24, .08], trop: -.03, bare: .2, gap: .08, sub: 4, bough: 1.7, k: 4, leader: .68, size: .86, droop: -.2, white: 1 },
 };
 function broad(seed) {
   const t = new Tree(seed), r = t.r, H = 15, B = BROAD[seed] || BROAD[23], clear = B.clear + r() * .8, lean = B.lean || .05;
@@ -232,7 +235,7 @@ function broad(seed) {
       const b = t.branch(a.p, t.off(a.d, .6 + r() * .55, i * GOLD + r() + li), B.bough * (1.12 - .5 * f) * (.7 + r() * .55), a.r * .5 + .004, .01, 2, { segs: 5, wob: .22, trop: B.droop ? B.droop * .4 : .01 });
       for (let j = 0; j < (empty ? 1 : B.k); j++) {
         const c = t.at(b, .3 + .7 * (j + r() * .6) / B.k);
-        const tw = t.branch(c.p, t.off(c.d, .5 + r() * .6, j * GOLD + r()), .6 + r() * .7, .011, .005, 3, { segs: 2, wob: .25, trop: B.droop || -.04 });
+        const tw = t.branch(c.p, t.off(c.d, .5 + r() * .6, j * GOLD + r()), .6 + r() * .7, .011, .005, j % 2 ? 4/* no wood of its own: its leaves hide it */ : 3, { segs: 2, wob: .25, trop: B.droop || -.04 });
         for (let q = 0; q < 4; q++) { const e = t.at(tw, .1 + q * .29); t.card(e.p, t.off(e.d, .3 + r() * .9, r() * 6.28).addScaledVector(UP, B.droop ? -.75 : -.14), (.8 + r() * .5) * B.size, r() < .5 ? 0 : 1); }
       }
       if (!empty) { const e = t.at(b, .97); t.card(e.p, e.d, 1.05 * B.size, 1); }
@@ -291,13 +294,31 @@ function spruce(seed) {
   return finish(t, 'spruce');
 }
 
+// Bushes: a few uneven clumps that grow into each other, with young shoots standing out of them; one smooth dome looks like a ball of moss. 4 low and dense, 9 loose, 13 tall (lilac, from TALL in
+// src/city/treelist.js on) with leaves of their own size instead of a low bush blown up.
+//   wide = half the width, foot = how high the outer clumps may begin, n = sprigs, size = length of one, rise = how steeply they stand, shoots = share of those that stand out, stems = bare ones at the foot
+const BUSH = {
+  4: { clumps: 5, wide: .6, foot: 0, n: 190, size: .34, rise: .5, shoots: .12, stems: 0 },
+  9: { clumps: 4, wide: .56, foot: .05, n: 150, size: .38, rise: 1, shoots: .3, stems: 0 },
+  13: { clumps: 9, wide: .44, foot: .34, n: 330, size: .2, rise: .8, shoots: .2, stems: 7 },
+};
 function shrub(seed) {
-  const t = new Tree(seed), r = t.r;
-  for (let i = 0; i < 13; i++) {
-    const a = i * GOLD, q = i / 13, b = t.branch(V(Math.cos(a) * .12, 0, Math.sin(a) * .12), t.off(UP, .15 + .95 * q, a), .95 - .2 * q, .011, .004, 3, { segs: 3, wob: .2, trop: .05 });
-    for (let j = 0; j < 4; j++) { const e = t.at(b, .2 + .78 * (j + r() * .5) / 4); t.card(e.p, t.off(e.d, .2 + r() * .8, r() * 6.28), .4 + r() * .22, r() < .5 ? 0 : 1); }
+  const t = new Tree(seed), r = t.r, B = BUSH[seed] || BUSH[4], C = [];
+  for (let i = 0; i < B.clumps; i++) { // the first one is the top of the bush, the others stand round it
+    const a = i * GOLD + r(), far = B.wide * (i ? .38 + .24 * r() : .08), top = i ? .58 + .34 * r() : .95, foot = i ? B.foot * r() : 0;
+    C.push({ c: V(Math.cos(a) * far, (top + foot) / 2 - .03, Math.sin(a) * far), s: V(B.wide * (i ? .38 + .2 * r() : .56), (top - foot) / 2 + .03, 0) }); C[i].s.z = C[i].s.x;
   }
-  return finish(t, 'broad');
+  const inside = (p, own) => C.some(q => q !== own && V().subVectors(p, q.c).divide(q.s).length() < .82);
+  for (let i = 0, k = 0; i < B.n && k < B.n * 9; k++) {
+    const q = C[k % C.length], y = 1 - 1.75 * ((k * .7548777 + .13) % 1), a = k * .5698403 % 1 * 6.28319 + r() * .3, m = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.cos(a) * m, y, Math.sin(a) * m);
+    const deep = i % 5 === 4, shoot = !deep && y > -.1 && r() < B.shoots, p = d.clone().multiply(q.s).multiplyScalar(deep ? .35 : shoot ? .92 : .66 + r() * .2).add(q.c);
+    if (p.y < .01 || !deep && inside(p, q)) continue; i++;
+    const n = d.clone().divide(q.s).normalize(), up = n.clone().add(V(r() - .5, r() * .5 + (shoot ? B.rise + .5 : B.rise), r() - .5)).normalize(), right = V().crossVectors(up, V(r() - .5, r() - .5, r() - .5).addScaledVector(n, deep ? 0 : .55));
+    if (right.lengthSq() < 1e-4) right.set(1, 0, 0); const h = B.size * (.78 + r() * .44) * (shoot ? 1.12 : 1), low = Math.min(1, Math.max(0, p.y / .55));
+    t.cards.push({ p, up, right: right.normalize(), w: h, h, tile: r() < .5 ? 0 : 1, rnd: r(), layer: 0, out: V(n.x + p.x * .8, n.y * .9 + .35, n.z + p.z * .8).normalize(), ao: deep ? .28 + .2 * low : Math.min(1, .44 + .4 * low + .2 * Math.max(0, n.y)) });
+  }
+  for (let i = 0; i < B.stems; i++) { const a = i * GOLD; t.branch(V(Math.cos(a) * .05, 0, Math.sin(a) * .05), t.off(UP, .12 + .3 * r(), a), .55, .012, .005, 3, { segs: 3, wob: .16, trop: .04 }); }
+  return finish(t, 'shrub');
 }
 
 function finish(t, kind) {
@@ -307,7 +328,7 @@ function finish(t, kind) {
   const bin = y => Math.min(bins - 1, Math.max(0, Math.floor((y - lo) / (hi - lo) * bins)));
   const axis = V((box.min.x + box.max.x) / 2, (lo * .6 + hi * .4), (box.min.z + box.max.z) / 2);
   for (const c of t.cards) { const k = bin(c.p.y); rad[k] = Math.max(rad[k], Math.hypot(c.p.x - axis.x, c.p.z - axis.z)); }
-  for (const c of t.cards) {
+  if (kind !== 'shrub') for (const c of t.cards) {
     const mid = c.p.clone().addScaledVector(c.up, c.h * .5), k = bin(c.p.y);
     const out = V(mid.x - axis.x, 0, mid.z - axis.z), q = Math.min(1, out.length() / (rad[k] + .4));
     const top = (mid.y - lo) / (hi - lo);
@@ -441,7 +462,7 @@ function barkMaterial(tex, uniforms, band, far, wash) {
 }
 function leafMaterial(map, uniforms, band) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide });
-  m.defines = { ONE_TAP_SHADOW: 1 };
+  m.defines = { ONE_TAP_SHADOW: 1, SCATTER: '1.0' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, ambient); s.fragmentShader = cheapSky(s.fragmentShader);
     Object.assign(s.uniforms, uniforms, { uBand: { value: band } });
@@ -477,6 +498,9 @@ function leafMaterial(map, uniforms, band) {
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         reflectedLight.indirectDiffuse *= (0.95 + 0.5 * vShade) * vec3(1.04, 1.06, 0.84); // light that has come through other leaves
+        #if NUM_SUN_LIGHTS > 0
+          reflectedLight.indirectDiffuse += material.diffuseColor * sunLights[0].color * vec3(0.9, 1.0, 0.8) * (RECIPROCAL_PI * (uBand.y > 0.0 ? 0.10 : 0.17) * SCATTER * vShade * (0.3 + 0.7 * uThin)); // sun that has gone from leaf to leaf: the shade inside a full crown is green, not black
+        #endif
         { float dark = 1.0 - 0.5 * smoothstep(0.0, 0.2, uWx[2].w); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= dark; } // crowns are the darkest thing at night, not the palest`)
       .replace('#include <lights_lambert_pars_fragment>', /* glsl */`#include <lights_lambert_pars_fragment>
         void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
@@ -524,19 +548,13 @@ function batched(m) {
   m.customProgramCacheKey = () => 'tree-leaf-batch'; return m;
 }
 
-/** a bush of flat sprigs: one that is looked at along its face is a long loose streak, so it fades before it gets there; the others behind it fill the place */
-function edgeless(m) {
-  const on = m.onBeforeCompile; m.onBeforeCompile = s => { on(s); s.fragmentShader = s.fragmentShader.replace('diffuseColor.a *= fade;', 'diffuseColor.a *= fade * smoothstep(0.10, 0.34, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));'); };
-  m.customProgramCacheKey = () => 'tree-leaf-bush'; return m;
-}
-
 /* ---------- colour of one tree (linear albedo over a ~0.55 neutral leaf) ---------- */
 function tint(kind, r, out, tone) {
   const mix = (a, b, t) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
   const k = r(), t = r();
   if (kind === 'pine') return mix([.17, .235, .085], [.24, .285, .11], t);
   if (kind === 'spruce') return mix([.075, .14, .075], [.12, .185, .135], t);
-  if (kind === 'shrub') return tone === 2 ? mix([.42, .1, .05], [.55, .2, .05], t) : tone === 1 ? mix([.42, .4, .07], [.6, .46, .07], t) : mix([.11, .19, .05], [.17, .26, .07], t);
+  if (kind === 'shrub') return tone === 2 ? mix([.42, .1, .05], [.55, .2, .05], t) : tone === 1 ? mix([.42, .4, .07], [.6, .46, .07], t) : mix([.165, .255, .065], [.255, .35, .09], t);
   if (kind === 'poplar') return k < .5 ? mix([.24, .32, .06], [.42, .42, .07], t) : mix([.5, .43, .06], [.78, .55, .07], t);
   if (k < .5) return mix([.15, .235, .05], [.27, .33, .065], t);
   if (k < .78) return mix([.34, .36, .06], [.56, .46, .065], t);
@@ -546,11 +564,11 @@ function tint(kind, r, out, tone) {
 
 /* ---------- public ---------- */
 const KINDS = {
-  broad: { make: broad, seeds: [11, 23, 37, 58], bark: 0, turn: 1, thin: 1, lod: [[1e9, 1, 1], [330, 1.62, 0], [84, 2.95, 0], [30, 4.7, 0]] },
+  broad: { make: broad, seeds: [11, 23, 37, 58], bark: 0, turn: 1, thin: 1, lod: [[1e9, 1, 1], [400, 1.6, 0], [92, 2.95, 0], [32, 4.7, 0]] },
   poplar: { make: poplar, seeds: [5, 17], bark: 0, turn: 1, thin: 1, lod: [[1e9, 1, 1], [250, 1.6, 0], [66, 2.9, 0], [26, 4.4, 0]] },
   pine: { make: pine, seeds: [3, 14, 29], bark: 1, turn: 0, thin: .25, lod: [[1e9, 1, 1], [260, 1.6, 0], [66, 2.8, 0], [24, 4.4, 0]] },
   spruce: { make: spruce, seeds: [8, 21], bark: 1, turn: 0, thin: .15, lod: [[1e9, 1, 1], [300, 1.45, 0], [90, 2.3, 0], [36, 3.5, 0]] },
-  shrub: { make: shrub, seeds: [4, 9], bark: 0, turn: 0, thin: .8, lod: [[1e9, 1, 0], [22, 1.5, 0], [10, 2.1, 0], [5, 2.8, 0]], bands: [0, 0, 16, 22, 48, 60, 95, 110, 150, 175] },
+  shrub: { make: shrub, seeds: [4, 9, 13], bark: 0, turn: 0, thin: .8, lod: [[1e9, 1, 1], [84, 1.45, 0], [24, 2.3, 0], [10, 3.2, 0]], bands: [0, 0, 16, 22, 48, 60, 95, 110, 150, 175] },
 };
 const WOOD = [
   [{ 0: 11, 1: 6, 2: 3, 3: 3 }, { 0: 1, 1: 1, 2: 2, 3: 2 }, 3],
@@ -567,8 +585,7 @@ const WOOD = [
 export async function createTrees(list, opts = {}) {
   const { base = './tex/', near = 42, mid = 150, far = 290, band = 14, sun = sunDir } = opts;
   const shadowFar = CASCADES[1][1] + 45; // past the shadow range of the light, so nothing pops
-  const loader = new THREE.TextureLoader();
-  const load = async (n, srgb) => { if (small.on) return surface(base + n + '.avif', !!srgb); const t = await loader.loadAsync(base + n + '.avif'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const load = async (n, srgb) => { if (small.on) return surface(base + n + '.avif', !!srgb); const t = new THREE.Texture(await picture(base + n + '.avif')); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const [atlas, m1, n1, m7, n7] = await Promise.all([makeAtlas(base), load('Bark001_Color', 1), load('Bark001_NormalGL'), load('Bark007_Color', 1), load('Bark007_NormalGL')]);
   const barks = [{ map: m1, normal: n1 }, { map: m7, normal: n7 }];
   const B0 = [0, 0, near, near + band, mid, mid + band * 2, far, far + band * 4, 1e6, 2e6];
@@ -677,8 +694,8 @@ export async function createTrees(list, opts = {}) {
       }
     });
   }
-  /** leaves out of another picture in the light and the wind of these trees: a material for each level, one for the shadow, one for a BatchedMesh */
-  const leaves = (map, kind) => { const K = KINDS[kind], u = { uTime, uEye, uWind, uTurn: { value: 0 }, uThin: { value: K.thin } }; return { mats: vec(K.bands || B0).map(v => edgeless(leafMaterial(map, u, v))), depth: depthMaterial(map, { uTime, uWind }), batch: batched(leafMaterial(map, u, null)) }; };
+  /** leaves out of another picture in the light and the wind of these trees, for a BatchedMesh (src/plants.js) */
+  const leaves = (map, kind) => ({ batch: batched(leafMaterial(map, { uTime, uEye, uWind, uTurn: { value: 0 }, uThin: { value: KINDS[kind].thin } }, null)) });
   /** what src/tree-pictures.js photographs: every shape except the bushes, all its leaves and the wood of level 1, and the material the pictures are lit with */
   const pictures = () => ({ atlas, uTime, light: leafMaterial(null, { uTime, uEye, uWind, uTurn: { value: 0 }, uThin: { value: 0 } }, new THREE.Vector4(mid, mid + band * 2, 1e6, 2e6)),
     forms: protos.filter(p => p.kind !== 'shrub').map(p => { const K = KINDS[p.kind]; return { leaf: p.lods[0].leaf, bark: p.lods[1].bark, map: barks[K.bark].map, thin: K.thin, turn: K.turn, wash: K.bark ? 0 : 1 }; }) });

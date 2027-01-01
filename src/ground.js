@@ -1,6 +1,6 @@
 import {PAVING} from './city/zones/index.js';
 import {dipped,centreBar,centreBars} from './city/centre-cuts.js';
-import {barMaterial,BAR,GARDEN} from './kerb.js';import {centreSeams} from './edges-centre.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';import {small,once} from './small.js';
+import {barMaterial,BAR,GARDEN} from './kerb.js';import {centreSeams} from './edges-centre.js';import {cutting,CUTOUT} from './relief-cut.js';import * as THREE from 'three';import {tex,Geo,NOISE,rng,CRACK,LAWN} from './util.js';import {shrubs} from './trees.js';import {small,once} from './small.js';import {picture} from './ask.js';
 // noise baked once: R = four octaves, G = one octave, 64 units to the tile. One lookup instead of sixteen hashes, and it fades to its mean far away
 function noiseTile(){const S=small.on?512:1024,P=64,R=rng(23),L=[1,2,4,9].map(f=>{const n=P*f,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=R();return{f,n,a}}),d=new Uint16Array(S*S*2),h=THREE.DataUtils.toHalfFloat,W=[.5,.27,.15,.08];
  const smp=(l,x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const n=l.n,i1=(i+1)%n,j1=(j+1)%n*n,j0=j*n,a=l.a;return(a[j0+i]*(1-u)+a[j0+i1]*u)*(1-v)+(a[j1+i]*(1-u)+a[j1+i1]*u)*v};
@@ -10,7 +10,7 @@ function noiseTile(){const S=small.on?512:1024,P=64,R=rng(23),L=[1,2,4,9].map(f=
 /** the scanned leaves strewn over a tile of 2 m, and the threshold of each: also for the edges (edges-view.js) */
 export const GROUND_LEAF={value:null},GROUND_LEAFM={value:null};
 export const GROUND_NOISE={value:null},GROUND_DEN={tex:null,box:null};
-const G1=v=>Number(v).toFixed(5);
+const G1=v=>{const s=Number(v).toFixed(5);return s[0]==='-'?`(${s})`:s};// in brackets: x--1.0 is no GLSL, the whole ground was refused
 /** the paving of single streets, from the zones: grey pavers in groups of 40 x 20 cm of three tones, plain beside a pale band in the middle */
 const PAVED=PAVING.map(({o,u,a,b,band,pale=[.40,.385,.36]})=>`{
   // street frame: s.x along the street, s.y across it, from origin o and direction u
@@ -39,7 +39,7 @@ function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new F
  if(m.n)nn.set(m.n);/* the square of the cathedral has relief: src/square */const ix=new Uint32Array(m.i.length);for(let k=0;k<ix.length;k+=3){const[a,b,c]=[m.i[k],m.i[k+1],m.i[k+2]];const s=(m.v[2*b]-m.v[2*a])*(m.v[2*c+1]-m.v[2*a+1])-(m.v[2*c]-m.v[2*a])*(m.v[2*b+1]-m.v[2*a+1]);ix[k]=a;ix[k+1]=s>0?c:b;ix[k+2]=s>0?b:c}
  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));const o=new THREE.Mesh(g,mat);o.receiveShadow=true;return o}
 // litter tile, 2 x 2 m: single leaves, each with its own threshold, so a density decides which whole leaves lie there
-async function bakeLitter(tc,tm){const load=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const[c,o]=await Promise.all([load('./tex/LeafSet004_Color.avif'),load('./tex/LeafSet004_Opacity.avif')]);
+async function bakeLitter(tc,tm){const[c,o]=await Promise.all([picture('./tex/LeafSet004_Color.avif'),picture('./tex/LeafSet004_Opacity.avif')]);
  const RC=[[108,36,246,465],[378,38,262,472],[656,56,276,430],[124,536,242,448],[420,548,228,436],[686,556,242,424]],R=rng(41),S=1024;
  const COL=[[206,160,58],[188,138,52],[168,112,50],[142,96,54],[116,84,52],[196,176,84],[176,98,44],[150,140,70]];
  const spr=COL.map((k,ci)=>{const[x,y,w,h]=RC[ci%6],cv=document.createElement('canvas');cv.width=w>>2;cv.height=h>>2;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(o,x,y,w,h,0,0,cv.width,cv.height);const m=g.getImageData(0,0,cv.width,cv.height).data;g.drawImage(c,x,y,w,h,0,0,cv.width,cv.height);const im=g.getImageData(0,0,cv.width,cv.height),d=im.data;for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]*1.4)/190;for(let j=0;j<3;j++)d[i+j]=Math.min(255,k[j]*(.45+.6*l));d[i+3]=m[i]>110?255:0}g.putImageData(im,0,0);return cv});
@@ -91,7 +91,7 @@ function tiles(m,T=480){const g=m.geometry,p=g.attributes.position.array,ix=g.in
  for(const l of B.values()){const q=new THREE.BufferGeometry(),map=new Map(),ni=l.map(v=>{let n=map.get(v);if(n===undefined)map.set(v,n=map.size);return n}),src=[...map.keys()];for(const n in g.attributes){const A=g.attributes[n],s=A.itemSize,d=new Float32Array(src.length*s);src.forEach((v,i)=>{for(let c=0;c<s;c++)d[i*s+c]=A.array[v*s+c]});q.setAttribute(n,new THREE.BufferAttribute(d,s))}q.setIndex(ni);const o=new THREE.Mesh(q,m.material);o.receiveShadow=m.receiveShadow;o.renderOrder=m.renderOrder;O.add(o)}return O}
 export function createGround(W,leaves=5200){shrubs.length=0;(W.shrubs||[]).forEach((b,i)=>shrubs.push({x:b[0],z:b[1],h:b[2],tone:b[3],kind:'shrub',seed:50000+i}));
  const G=new THREE.Group(),den=densityMap(W);
- const tc=new THREE.Texture(),tm=new THREE.Texture();for(const t of[tc,tm]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8}tc.colorSpace=THREE.SRGBColorSpace;bakeLitter(tc,tm);
+ const tc=new THREE.Texture(),tm=new THREE.Texture();for(const t of[tc,tm]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8}tc.colorSpace=THREE.SRGBColorSpace;bakeLitter(tc,tm).catch(e=>console.warn('litter',e));
  GROUND_DEN.tex=den.tex;GROUND_DEN.box=den.box;den.noise=GROUND_NOISE;den.noise.value??=noiseTile();GROUND_LEAF.value=tc;GROUND_LEAFM.value=tm;const leaf={tNo:den.noise,tDirt:{value:tex('Ground037_Color')},tLit:{value:tc},tLitM:{value:tm},tDen:{value:den.tex},uDen:{value:den.box}};
  G.add(flat(W.road,0,surf('Asphalt031',3.1,{tint:0xb9b7b4,rough:.95,dull:.62,/* the picture is half glossy: towards the sun the road went white */extra:leaf,frag:`{float a=fbm(vG*.08),b=fbm(vG*.9),px=max(length(dFdx(vG)),length(dFdy(vG))),fi=1.-smoothstep(.012,.08,px);float lu=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.05,1.02,.90),.88)*1.2;/* old asphalt bleached by the sun: grey, a little warm */diffuseColor.rgb*=.74+.4*a+.12*b;vec4 lane=texture2D(tDen,(vG-uDen.xy)*uDen.zw);float dust=1.-lane.a,worn=wornBy(lane.g),oil=max(0.,mix((lane.g-.078)*3.,(lane.g-.392)*1.64,smoothstep(.29,.38,lane.g)));
   // light grit in dark tar, dusty where nobody drives
