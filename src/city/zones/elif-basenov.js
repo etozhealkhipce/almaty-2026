@@ -47,7 +47,7 @@ export const draw=kit=>{
  for(let i=0;i<m;i++){const q=place(fa+(i+.5)*w,fd);q?.B(S.trim,0,.12,1.8,w-.34,3.6,.06,DARK,false);q?.B(S.trim,0,0,4.5,w,1.8,.4,RUSTY,false);for(let u=-w/2+.35;u<w/2;u+=.5)q?.B(S.trim,u,-.23,4.5,.12,1.8,.08,C('#543a31'),false);q?.B(S.trim,0,-.15,.25,w,.5,.35,RUSTY,false)}
  for(let i=0;i<=m;i++)place(fa+i*w,fd)?.B(S.trim,0,-.15,1.85,.3,3.7,.35,RUSTY,false);
  // the black outer stair, rising to the east, with its rail
- for(let k=0;k<10;k++){const q=place(236-k*.55,7.7),h=.28*(k+1);q?.B(S.trim,0,0,h-.06,.6,.12,1.1,BLACK,true);q?.B(S.met,0,-.55,h+.5,.05,1,.05,BLACK,false);q?.B(S.met,0,-.55,h+1,.6,.06,.06,BLACK,true)}
+ for(let k=0;k<10;k++){const q=place(236-k*.55,7.7),h=.28*(k+1);q?.B(S.trim,0,0,h-.15,.6,.3,1.1,BLACK,true);q?.B(S.met,0,-.55,h+.5,.05,1,.05,BLACK,false);q?.B(S.met,0,-.55,h+1,.6,.06,.06,BLACK,true)}
  // the tall double concrete pole by the kiosk
  for(const u of[-.4,.4]){const q=place(199.6+u,9.6);q?.B(S.trim,0,0,6,.28,12,.28,C('#a9a69c'),false);q?.post(0,0,.2)}
  const[a,b,d]=STONES,n=Math.round((b-a)/3),l=(b-a)/n;
