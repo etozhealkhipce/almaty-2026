@@ -31,7 +31,7 @@ W0.pip=pip;const [sx,sz]=W0.slope,at0=(x,z)=>{const K=W0.rast,i=Math.floor((x-K.
 W0.at=at0;W0.fences=openFences(W0,at0);const W=cropCentre(W0,data.index.centre);cathedralRaster(W.rast,sfb);squareRaster(W.rast,sfb);await tick(.46);const sun=createLight(scene,hdr,W,q);
 const world=new THREE.Group();world.matrixAutoUpdate=false;world.matrix.set(1,0,0,0, sx,1,sz,0, 0,0,1,0, 0,0,0,1);world.matrixWorldNeedsUpdate=true;scene.add(world);
 const M=createMountains(W,mt,sun);scene.add(M);
-await tick(.5);const ground=createGround(W,SMALL?1200:undefined);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);world.add(ground,houses,createFences(W));await tick(.64);
+await tick(.5);const ground=createGround(W,SMALL?1200:undefined);await tick(.55);const houses=createBuildings(W);await tick(.6);cropHouses(houses,W,data.index.centre);mergeBlocks(houses);mergeBlocks(ground);const fences=createFences(W);world.add(ground,houses,fences);await tick(.64);
 const mem=createMemorial(W);world.add(mem.group);const cath=createCathedral();world.add(cath);await tick(.66);
 const P=createProps(),city=await createCity({renderer:r,cull:q.get('cull')!=='0',W,centreAt:at0,ground,houses,mountains:M,props:P,data,level:LEVEL.gfx,...(SMALL&&{workers:1,reach:small.reach})});for(const o of[world,M])thin(o);scene.add(city.group);Object.assign(city,nav);const cityLights=createCityLights({roads:nav.roads,names:data.streets,boxes:data.far,y:data.hg.y});scene.add(cityLights.points);await tick(.7);
 // the known places of the town: own models instead of baked houses (src/landmarks), built in a worker when he comes near
@@ -252,7 +252,7 @@ function step(dt){controls();bench?.ride(dt);dt*=player.timeScale;T+=dt;ctx.T=T;
  riding_.update();if(on)player.step(dt,input);else player.step(dt,{});input.hop=input.skip=false;
  safe('app',()=>app.update(dt));safe('weather',()=>ctx.weather.update(dt));
  const ride=player.base==='ride',off=ride?1.1:0;me.x=player.x-Math.sin(player.a)*off;me.z=player.z-Math.cos(player.a)*off;me.a=player.a;me.v=player.base==='ragdoll'?0:player.v;me.skid=ride&&!player.air?player.skid||0:0;
- tr.update(dt,me);pg.update(dt,me);mem.update(T);
+ tr.update(dt,me);pg.update(dt,me,cam);mem.update(T);
  // the physics takes one step a frame, in the same (possibly slowed) time as everything else
  if(physics){physics.focus(player.x,player.z);safe('movers',movers);safe('physics',()=>physics.step(dt))}
  show(dt);safe('fx',()=>fx.update(dt));camera.update(dt);if(dt>0)safe('weather.fx',()=>wxFx.update(dt))}
@@ -285,7 +285,9 @@ bus.on('ui:settings',setPicture);if(SMALL||LOW)setPicture(LEVEL);// 'high' of th
 setLook(q.has('look')?+q.get('look'):2);
 const G_={ctx,player,bench,/** 0 … 3, which look (light.js LOOK); also ?look= */look:setLook,camera,fx,grade,riding:riding_,pause:false,solids,leaves,get fps(){return fps},step:dt=>step(dt),stream:dt=>stream(dt),draw:()=>draw(0),/** milliseconds of the graphics card with and without culling: await __g.gpu() */gpu:n=>watch.start(n),/** what cannot be seen is drawn too: cull(false), and back: cull(true). The same as ?cull=0 */cull:v=>{city.view.cull.on=v;city.trees.redo();return v},cost:0,info:deep=>deep?(o=>{console.table(table(o));return o})(census()):({calls:r.info.render.calls,tris:r.info.render.triangles,fps:+fps.toFixed(1),ratio:r.getPixelRatio(),game:+G_.cost.toFixed(2),riding:riding_.ready?'jolt':'old',city:+cityMs.toFixed(2),late:city.stat.late,queue:city.stat.queue})};
 import {createPace} from './pace.js';
-const census=createCensus({r,scene,cam,shadow:()=>sunShadow.s,draw:()=>draw(0),roots:[[city.trees.group,'trees'],[tr.fleet.group,'cars'],[tr.people.group,'people'],[tr.group,'street'],[city.far.group,'far'],[M,'far'],[ground,'ground'],[cath,'landmarks'],[rig,'rider'],[man,'rider'],...(land?[[land.group,'landmarks']]:[])],mats:new Map([['facade','facades'],['roof','roofs'],['trim','bits'],['met','bits'],['glass','bits'],['bits','bits']].map(([k,g])=>[city.view.H[k],g]))});
+const furnMat=[...new Set([P.lamp,P.lamp.tall,P.bench,P.bin,P.trafficLight,P.trafficLight.signal?.[1]??[],P.busStop,P.thing].flat(2).map(p=>p?.material).filter(Boolean))];
+const censusMats=new Map([['facade','facades'],['roof','roofs'],['trim','bits'],['met','bits'],['glass','bits'],['bits','bits']].map(([k,g])=>[city.view.H[k],g]));for(const m of furnMat)censusMats.set(m,'props');
+const census=createCensus({r,scene,cam,shadow:()=>sunShadow.s,draw:()=>draw(0),roots:[[city.trees.group,'trees'],[fences,'fences'],[pg.group,'birds'],[tr.fleet.group,'cars'],[tr.people.group,'people'],[tr.group,'street'],[city.far.group,'far'],[M,'far'],[ground,'ground'],[cath,'landmarks'],[rig,'rider'],[man,'rider'],...(land?[[land.group,'landmarks']]:[]),[city.group,'ground']],mats:censusMats});
 const watch=createStopwatch(r.getContext(),v=>G_.cull(v));
 const BEAT=+q.get('beat'),pace=bench||q.has('beat')?null:createPace(r.getContext());
 // the card gave the picture up (memory, or the page lay in the background for long): what is on the card is no longer in the page, so only a new start brings it back
@@ -293,7 +295,7 @@ let lost=false;r.domElement.addEventListener('webglcontextlost',()=>{lost=true;s
 let rang=0;function frame(n){if(lost)return;requestAnimationFrame(frame);if(bench){bench.beat(n-rang);rang=n}if(pace?!pace.frame(n,n-last):n-last<BEAT)return;const real=n-last,paused=G_.pause||ctx.ui.paused||moving_>0,dt=paused?0:Math.max(0,Math.min(.05,real/1000));last=n;acc+=Math.max(0,real/1000);if(++fr%30===0){fps=30/acc;acc=0}
  if(!q.has('shot')&&!watch.busy&&!bench){const p=qual.frame(real,!document.hidden&&document.hasFocus());if(p&&p<=Math.max(devicePixelRatio,.85)){r.setPixelRatio(p);size()}}
  const t0=performance.now();bench?.begin();
- if(on||man_){if(dt)step(dt)}else{T+=dt;ctx.T=T;tr.update(dt,away);pg.update(dt,away);mem.update(T);show(0);fly(T)}
+ if(on||man_){if(dt)step(dt)}else{T+=dt;ctx.T=T;tr.update(dt,away);pg.update(dt,away,cam);mem.update(T);show(0);fly(T)}
  safe('ui',()=>ctx.ui.update(Math.max(0,Math.min(.05,real/1000))));safe('audio',()=>ctx.audio.update(dt));
  if((ctx.ui.blocking||ctx.ui.paused)&&locked()){ownUnlock=true;document.exitPointerLock()}
  G_.cost+=(performance.now()-t0-G_.cost)*.05;
