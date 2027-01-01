@@ -3,7 +3,7 @@
 //  beds      flower beds of OpenStreetMap (in plants.bin), a metre at a time, only on lawn and earth
 //  boulders  the things named stone… of city/furniture.js; solid there already
 // All three are one BatchedMesh: one draw, and one more for the shadow of the boulders. If the files do not come, the plain boxes stay. Bushes are trees of kind 4: src/trees.js.
-import * as THREE from 'three'; import { print } from './print.js'; import { readPlants } from './plants-read.js'; import { sunShadow } from './light.js'; import { seat } from './city/height.js'; import FEET from './plants-feet.json' with { type: 'json' };
+import * as THREE from 'three'; import { print } from './print.js'; import { readPlants } from './plants-read.js'; import { sunShadow } from './light.js'; import { seat } from './city/height.js'; import FEET from './plants-feet.json' with { type: 'json' }; import { thin } from './small.js';
 const CAP = 1900, STONES = 260/* the first places are the boulders': the shadow pass draws these and stops */, SOFT = new Set([0, 10, 11]), REACH = 230;
 const hash = (a, b, k) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(k, 974634777); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 
@@ -33,7 +33,7 @@ export function build(P, map, { trees, q, hg }) {
   const free = [[], []]; for (let i = 0; i < CAP; i++) { const id = mesh.addInstance(own[0].ids[0]); mesh.setVisibleAt(id, false); free[i < STONES ? 0 : 1].push(id); } free.forEach(f => f.reverse()); let stones = 0, drawn = 0, near = 1/* how much of their distance hedges and flowers get */, short = false;
   // only the boulders throw a shadow, and only into the near cascade: hedges have the one of their box, flowers are too low
   const before = mesh.onBeforeShadow; mesh.onBeforeShadow = function (r, o, c, sc, ...a) { before.call(this, r, o, c, sc, ...a); this.userData.full = this._multiDrawCount; this._multiDrawCount = sc === sunShadow.s?._cameras[0] ? Math.min(stones, this._multiDrawCount) : 0; }; mesh.onAfterShadow = function () { this._multiDrawCount = this.userData.full; };
-  const beds = new Map(); for (const s of squares(P.beds)) { const k = Math.floor(s.x / 512) + '_' + Math.floor(s.z / 512); beds.has(k) || beds.set(k, []); beds.get(k).push(s); }
+  const beds = new Map(); thin(mesh); for (const s of squares(P.beds)) { const k = Math.floor(s.x / 512) + '_' + Math.floor(s.z / 512); beds.has(k) || beds.set(k, []); beds.get(k).push(s); }
   const M = new THREE.Matrix4(), S = [0, 0], tiles = new Map(), hy = (x, z) => hg.y(x, z) + .13;
   const thing = (L, name, e) => { const k = kinds[name]; if (!k || !e.every(Number.isFinite)) return; const s = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); L.push({ k, m: Float32Array.from(e), x: e[12], y: e[13], z: e[14], r: k.r * s, h: k.hi[1] * e[5], at: [-1, -1, -1] }); };
   /** all that stands on a tile, once its ground is known */

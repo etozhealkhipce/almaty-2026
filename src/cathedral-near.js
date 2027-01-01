@@ -2,7 +2,7 @@
 // its README). Loaded after the start and only when somebody is near; until then, far away and when a file is missing the model out of code (cathedral.js) stands there.
 //   mid.bin   middle level of all parts, gold, panes, openwork and lamps in full as one mesh (trim); near.bin   full detail of the walls, drawn part by part within a few metres
 //   sheets-c, sheets-n   five surfaces; house   occlusion, dirt and tone of every wall: format and material of the baked houses (landmarks/baked.js); lace   openwork
-import {small} from './small.js';import * as THREE from 'three';
+import {small,thin} from './small.js';import * as THREE from 'three';
 import {print} from './print.js';
 import {createBaked} from './landmarks/baked.js';
 const BASE='./models/cathedral/',SHOW=230,LOAD=290,SEAM=22,MOST=150000;
@@ -38,7 +38,7 @@ function geometry({attributes,index,mid,near},q){const G=new THREE.BufferGeometr
 export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked(BASE),st={state:small.on?-1:0/* 100 MB: not on a phone */,near:0};top.matrixAutoUpdate=false;top.visible=false;top.name='cathedral-near';let scale=1,parts=[],first=0;const eye=new THREE.Vector3(),inv=new THREE.Matrix4();
  // the ground of the centre is one sheared plane; walls stand upright in it, on the height of the west plinth
  const stand=()=>{const e=(old.parent?old.parent.matrixWorld:new THREE.Matrix4()).elements,sx=e[1],sz=e[9];old.updateMatrix();const local=old.matrix.clone(),un=new THREE.Matrix4().set(1,0,0,0,-sx,1,-sz,.031,0,0,1,0,0,0,0,1);top.matrix.copy(local.clone().invert().multiply(un).multiply(local)).multiply(new THREE.Matrix4().makeScale(scale,scale,scale));top.matrixWorldNeedsUpdate=true;top.updateMatrixWorld(true);inv.copy(top.matrixWorld).invert()};
- const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;top.add(m);return m};
+ const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;thin(m);top.add(m);return m};
  const t=new THREE.Texture(),trim=materials(),trimDepth=new THREE.MeshDepthMaterial({map:t,side:trim.side,alphaTest:.5}),wallDepth=new THREE.MeshDepthMaterial({side:THREE.BackSide});
  let renderer,warmMesh;st.prepare=(r,warm)=>{renderer=r;warmMesh=warm};
  function materials(){
@@ -72,7 +72,7 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
    for(const m of [walls,metal]){await frame();await warmMesh(new THREE.Mesh(m.geometry,m.material));
     if(renderer.shadowMap.enabled){await frame();await warmMesh(new THREE.Mesh(m.geometry,m.customDepthMaterial),true)}}
    await uploadMeshes(renderer,top.children);
-   for(const[i,sheet]of sheets.entries()){sheet.anisotropy=aniso[i];await upload(renderer,sheet)}await upload(renderer,t);
+   for(const[i,sheet]of sheets.entries()){sheet.anisotropy=aniso[i];await upload(renderer,sheet);if(small.drop)sheet.image.data=null}await upload(renderer,t);
    st.tris=model.tris;st.state=2}catch(e){console.warn('cathedral: the simple model stays,',e.message);st.state=-1;for(const m of top.children)m.geometry.dispose();top.clear();parts=[];
     for(const sheet of sheets||[]){sheet.dispose();sheet.image.data=null}t.dispose();t.image?.close();t.image=null}}
  /** every picture: which level stands there */

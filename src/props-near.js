@@ -1,7 +1,7 @@
 // Bins, containers, benches, the feet of street lamps, gratings and the litter beside them as they look from one metre: public/props/near.bin and two pictures, made by tools/props/close.
 // Fetched when the first of them is less than LOAD metres away, drawn up to NEAR: one BatchedMesh, one draw. The shadow stays with the plain shape of props.js, which is then left out of the picture itself.
 // Eight materials in a texture array at one millimetre a pixel; what age does to them (chips that begin at edges, rust, runs, dust, faded paint) is worked out in the shader from the place of the thing.
-import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js'; import { small } from './small.js'; import { PAINT, pal } from './props-paint.js';
+import * as THREE from 'three'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js'; import { small, thin, once } from './small.js'; import { PAINT, pal } from './props-paint.js';
 export const NEAR = 13, FINE = 5, LOAD = 34; const CAP = 1000, OW = new THREE.Vector4(1, 1, 1, 1);
 export const near = { on: false, mesh: null, kinds: {}, want, put, rest, n: 0, tris: 0 };
 let asked = false; const pause = () => new Promise(f => setTimeout(f, 0));
@@ -15,7 +15,7 @@ async function go(seen, top) {
 /** squares, one below the other → layers of an array, a square a frame */
 async function layers(url) { const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), N = b.width, n = b.height / N | 0, a = new Uint8Array(N * N * 4 * n), v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d', { willReadFrequently: true });
   for (let i = 0; i < n; i++) { g.drawImage(b, 0, -i * N); a.set(g.getImageData(0, 0, N, N).data, i * N * N * 4); await pause(); } b.close?.();
-  const t = new THREE.DataArrayTexture(a, N, N, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
+  const t = new THREE.DataArrayTexture(a, N, N, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return once(t); }
 
 /** → {pictures, kinds: [{name, tilt, variants, parts: [[{n, pos, nor, uv, a, index} x 2]]}]} */
 export async function readNear(buf) { await MeshoptDecoder.ready; let b = new Uint8Array(buf); if (b[0] === 31 && b[1] === 139) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -30,7 +30,7 @@ export function build(P, c = null, d = null) { const all = [...P.kinds.flatMap(K
   /* pieces that stand several times in one thing, a crate, a tyre: one geometry, placed */const sh = (P.shared || []).map(L => ({ g: L.map(add), t: L.map(p => p.index.length / 3) })), mat = m => new THREE.Matrix4().set(m[0], m[3], m[6], m[9], m[1], m[4], m[7], m[10], m[2], m[5], m[8], m[11], 0, 0, 0, 1);
   for (const K of P.kinds) { const r = K.variants.map(l => l.filter(Array.isArray).map(([i, m]) => [sh[i], mat(m)])); K.variants = K.variants.map(l => l.filter(i => !Array.isArray(i))); const ids = K.parts.map(L => L.map(add)), t = K.parts.map(L => L.map(p => p ? p.index.length / 3 : 0)); near.kinds[K.name] = { tilt: K.tilt, r, v: K.variants.map(l => [0, 1].map(q => l.map(i => ids[i][q]).filter(i => i >= 0))), t: K.variants.map((l, v) => [0, 1].map(q => l.reduce((s, i) => s + t[i][q], r[v].reduce((s, [p]) => s + p.t[q], 0)))) }; }
   /* the first slot tells three that instances have a colour: rgb of the plot, a = its number, 1 = none */{ const s = m.addInstance(0); m.setColorAt(s, OW.set(1, 1, 1, 1)); m.setVisibleAt(s, false); m.userData.own.push(s); m.userData.col = [NaN]; }
-  near.mesh = m; return m; }
+  near.mesh = m; thin(m); return m; }
 const PM = new THREE.Matrix4();
 /** one thing of this picture: which, its variant, 0 fine or 1 plain, where */
 function put(name, v, q, M, c = null) { const K = near.kinds[name], m = near.mesh, own = m.userData.own; if (!K) return; const set = (g, M) => { let s = own[near.n]; if (s === undefined) { if (own.length >= CAP) return; s = own[near.n] = m.addInstance(g); } else { if (!m.getVisibleAt(s)) m.setVisibleAt(s, true); if (m.getGeometryIdAt(s) !== g) m.setGeometryIdAt(s, g); } m.setMatrixAt(s, M); const L = m.userData.col, k = c ? c.id : 0; if (L[near.n] !== k) { L[near.n] = k; if (c) OW.set(c[0], c[1], c[2], c[3]); else OW.set(1, 1, 1, 1); m.setColorAt(s, OW); } near.n++; }; for (const g of K.v[v][q]) set(g, M); for (const [p, L] of K.r[v]) set(p.g[q], PM.multiplyMatrices(M, L)); near.tris += K.t[v][q]; }
