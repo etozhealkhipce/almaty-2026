@@ -2,12 +2,13 @@
 // Sources: OpenStreetMap (footprints, floors, carriageways), KartaView sequence 6046249 of 2022-09-06 driving east,
 // Esri imagery for the roofs (looked at only). s = metres west of x -3584 (about 50 m west of Manas) between the two
 // carriageways, d = metres to the north. Seen on the pictures: the walls of 60, the red brick pavilion at 60Б, ochre 64
-// with its shop boards (its balconies are left to the common rule), the clipped hedge on the middle strip.
+// with its shop boards and beige balconies
+// (which bays have them is by eye; none are drawn on its yard side), the clipped hedge on the middle strip.
 // Not found: pictures of 59А, 61А, 62, 64А, 65А, the facades of the north side (behind the trees) and everything west
 // of s 330: those get the floors of the map, roofs partly from the imagery and plaster colours chosen to be quiet.
 import {C} from './republic-parts.js';
 import {walls,unhang} from './opera-kit.js';
-import {sign,displayWindow} from './street-kit.js';
+import {sign,displayWindow,balconyColumns} from './street-kit.js';
 import {axisOf} from './elif-serkebaev.js';
 
 const{A}=axisOf([[0,-3584,3067],[87.4,-3671,3075],[168.7,-3752,3082],[297.4,-3880,3095],[418.8,-4001,3105],[514.3,-4096,3115],[682.1,-4263,3131]]);
@@ -23,7 +24,7 @@ export const houses=[
  // south side: 60 with pale cream walls under a red roof, the brick pavilion, ochre 64
  [-3605.1,3098.2,house(4,'#c3b9a2',RED,{sd:.44})],
  [-3660.2,3103.5,house(1,'#8b5a4b','#b0ada5',{kind:1,h:4,shape:0})],
- [-3785,3115.7,house(4,'#b0965f',SLATE,{sd:.66})],
+ [-3785,3115.7,house(4,'#b0965f',SLATE,{sd:.66,balconies:false})],
  [-3697.9,3129.8,house(4,'#b8ad99',SLATE,{sd:.29})],[-3792.2,3158.8,house(4,'#b6ab97',SLATE,{sd:.48})],
  [-3964.1,3133.3,house(4,'#bab2a2',LIGHT,{sd:.24})],[-4036.3,3140.7,house(4,'#b6ae9e',LIGHT,{sd:.61})],[-4144.9,3155.9,house(5,'#b9b2a4',LIGHT,{sd:.76})],
 ];
@@ -38,7 +39,8 @@ export const draw=kit=>{const{wall}=walls(kit,WALL),S=kit.S;
  front('pavilion',W=>{const step=W.L/5;for(let i=0;i<5;i++)if(i!==2)displayWindow(kit,W,step*(i+.5),2.6,{trade:'food',bottom:.8,top:2.8,frame:GREEN});
   W.B(S.trim,W.L/2,1.2,.08,1.3,2.4,.12,C('#2c3a32'));
   W.B(S.trim,W.L/2,3.55,.12,W.L,.3,.26,C('#b5b2aa'))});
- front('ochre',W=>{const n=Math.floor(W.L/7.4),step=W.L/n;for(let i=0;i<n;i++){const u=step*(i+.5);
+ front('ochre',W=>{balconyColumns(kit,W,[1,4,7,10,13],{lv:4,h:13.6,colors:['#c9b896','#b9a47c','#d4ccba']});
+  const n=Math.floor(W.L/7.4),step=W.L/n;for(let i=0;i<n;i++){const u=step*(i+.5);
   displayWindow(kit,W,u,step-1.4,{trade:'clothes',bottom:.45,top:2.55});
   sign(kit,W,u,step-.8,3.15,{text:i%2?'АЯҚ КИІМ • ОБУВЬ':'КИІМ • ОДЕЖДА',color:C(BOARD),height:.62})}});
 };
