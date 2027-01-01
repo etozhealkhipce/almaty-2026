@@ -6,7 +6,7 @@
 //  w livery (0 none, 1 taxi, 2 police, 3 city bus, 4 trolleybus) + 8 left turn light + 16 x dirt (0..15) + 256 right turn light; both = hazard lights
 // Per vertex aW: x > 0 = part of a wheel whose centre is (y,z) = aW (y + 10 = the rim); x < 0 = what it is, see tools/cars/labels.json,
 //  then y > 0 = a lamp that serves as turn light as well, from |x| = y outwards (turnLamps).
-import * as THREE from 'three'; import { castAs, castPart } from './depth.js'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js';
+import * as THREE from 'three'; import { castAs, castPart } from './depth.js'; import { MeshoptDecoder } from 'meshoptimizer'; import { print } from './print.js'; import { small } from './small.js';
 await MeshoptDecoder.ready;
 /** kinds of each ty with their share of the traffic; moving = only among driven cars */
 export const LOOKS = [
@@ -136,7 +136,7 @@ export const pickLook = (cars, ty, r) => { const l = cars.looks[ty]?.length ? ca
 
 const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sp = new THREE.Sphere(), cp = new THREE.Vector3(), M4 = new THREE.Matrix4();
 /** n instances; same calls as Lod: set(i, matrix), color, extra(i,x,y,z,w), look(i, kind), update(camera) */
-export function createFleet(cars, n, { near = [17, 50], far = 330, detail = './cars/near.bin', slope = [0, 0], seat = null, gy = null } = {}) {
+export function createFleet(cars, n, { near = small.on ? [12, 32] : [17, 50], far = small.on ? 200 : 330, detail = './cars/near.bin', slope = [0, 0], seat = null, gy = null } = {}) {
   const { kinds, M, shared } = cars, G = new THREE.Group(), X = new Float32Array(64 * Math.ceil(n / 64) * 4), tex = shared.tX.value = new THREE.DataTexture(X, 64, Math.ceil(n / 64), THREE.RGBAFormat, THREE.FloatType), m = new Float32Array(n * 16), kind = new Int16Array(n), lod = new Int8Array(n).fill(-1), PARTS = ['paint', 'glass', 'detail', 'plate', 'contact'];
   const mesh = PARTS.map((p, k) => { const geos = kinds.flatMap(K => p === 'plate' ? [K.plateG] : p === 'contact' ? [K.contactG] : [K.lods[1][p], K.lods[1][p], K.lods[2][p]]),
       // the near level gets its room now and its triangles later; until then the middle one lies there
