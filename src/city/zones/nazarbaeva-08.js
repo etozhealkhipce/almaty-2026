@@ -14,8 +14,9 @@ export const houses=[
  [-333,2886,podium],
  [-328,2914,zheruyik(15,45,'#c7b294',.38)], // 223 block 4b
  [-326,2948,zheruyik(13,39,'#c9b698',.55)], // 223 block 3b
- [-224,2858,mall(9,'#767e82')], // 226: post-2017 aluminium bands
+ [-237,2857,mall(10,'#767e82')], // 226: avenue-side strip; the adjoining shell and entrance belong to piece 07
  [-246,2893,mall(10,'#747b7c')], // attached south wing
+ [-250,2979,{kind:1,lv:4,h:13.7,k:12,sd:.46,wall:'#dbdbdb',roof:'#b0b0b0',shape:0,balconies:false}], // 69A: mapped palette, no added fronts
  [-313,3030,five('panel',{wall:'#d8b98a',plinth:'#877967',roof:'#7a7a7a',shape:1,h:16.9,sd:.73})], // 229: keep the mapped fronts
  [-240,3064,modern({kind:3,lv:6,h:20,k:12,wall:'#bec1c2',roof:'#777c7d',sd:.58,shops:0,balconies:false,shape:0,plinth:'#886b55'})], // Samal-2 67
  [-325,3125,five('plaster',{wall:'#9f9686',plinth:'#70675b',roof:'#405779',shape:1,h:16.9,sd:.32,blind:e=>e.N[0]>.9})], // 235
@@ -50,7 +51,8 @@ export function draw(kit){
  }
  const triumphWall=wall('triumph');
  if(triumphWall){const W=triumphWall;
-  towerFront(kit,W,{lv:6,h:20,glass:blue,band:silver,bays:[.09,.29,.50,.70,.90].map(t=>[t*W.L,2.4])});
+  towerFront(kit,W,{lv:6,h:20,glass:blue,band:silver,tone:silver,
+   bays:[.09,.29,.50,.70,.90].map(t=>[t*W.L,2.4]),balconies:[.19,.40,.60,.80].map(t=>[t*W.L,3.8])});
  }
  // The avenue end alone was repainted; the long walls still show the old plaster.
  const gable=wall('gable');
