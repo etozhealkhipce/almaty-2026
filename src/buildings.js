@@ -39,7 +39,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
   sd=S.sd;
   if(k===9||b.st==='l'){lv=1;fh=b.h-b.m-1.3}
   const y0=b.m,y1=b.h,pitched=kb===6||(b.s!=='flat'&&b.s!=='dome'&&b.s!=='skillion'&&kb!==5&&kb!==7&&kb!==9)||b.st==='l';
-  let col=wallTone(b,S);if(k===6&&!(b.st==='h'&&s2>.7))col=WOOD[sd*WOOD.length|0];if(k===5)col=[.2,.24,.27];
+  let col=wallTone(b,S);if(k===6&&!(b.st==='h'&&s2>.7))col=WOOD[sd*WOOD.length|0];if(k===5)col=S.known&&S.wall?(c=>[c.r,c.g,c.b])(new THREE.Color(S.wall)):[.2,.24,.27];
   const g0=C(calm(b.r,true)),gm=(g0[0]+g0[1]+g0[2])/3;let rc=g0.map((v,i)=>Math.min(.42,(gm+(v-gm)*.4)*.8+[.012,.01,.008][i]));if(S.roof&&k!==6&&k!==9&&b.st!=='l'&&(pitched||GUESS.has(b.r))&&b.s!=='dome'){const q=C(S.roof),g=Math.max(...q)-Math.min(...q)<.01;rc=g?[q[0]*.62,q[0]*.62,q[0]*.62]:q.map(v=>Math.min(.42,v*.85))}if(k===6)rc=[[.05,.17,.11],[.17,.055,.04],[.13,.14,.14]][s2*7%3|0];
   const tr=col.map(v=>Math.min(.74,v*1.18+.06)),PC=[tr,tr,[.36,.41,.43],[.45,.37,.26],[.55,.55,.52],[.13,.27,.2],[.17,.28,.42],[.5,.41,.24],[.3,.17,.1]];
   const small=!!b.sr&&b.kind===5,E=[];const walls=(Q,flip)=>{for(let i=0;i<Q.length;i++){const a=Q[i],c=Q[(i+1)%Q.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;const N=[dz/L,-dx/L];if(covered(bi,c,dx,dz,N))continue
@@ -86,7 +86,7 @@ export function createBuildings(W){const G=new THREE.Group(),CH=new Map(),R=rng(
    if(k===7&&!e.blind&&!far){const lo=b.sr||kb===k?.75:2.05;for(let i=0;i<=e.n;i++)B(T,.45+i*e.bw,(lo+y1)/2,.13,.24,y1-lo,.26,tr)}
    if(k===9)for(let i=0;i<=e.n;i++)B(T,.45+i*e.bw,(y1-1.2)/2,.16,.5,y1-1.2,.32,tr);
    if(!far)b.look?.windowTrim?.(e,B,T,(x,y)=>bit(BT,e,x,y,.81,.56,.31,[.58,.57,.53],BIT.ac,sd,2,.05));
-   if(pitched&&L>8&&lv>1&&!b.m&&!far)for(const x of[.75,L-.75])B(Mt,x,y1/2,.1,.1,y1-.3,.1,[.42,.43,.42]);
+   if(pitched&&L>8&&lv>1&&!b.m&&!far)for(const x of[.75,L-.75])B(Mt,x,y1/2+.04,.1,.1,y1-.12,.1,[.42,.43,.42]);
    // the centre: as many random numbers as the first version drew, or every later house would get other bays than those measured in W.ask and points.js
    if(!b.sr){if(res&&!e.blind&&L>13&&lv>2&&kb!==5&&!taken(e.mid[0]+e.N[0]*4,e.mid[1]+e.N[1]*4,y1*.5)){const ev=far?6:kb===2?3:4,o=(sd0*ev|0);for(let i=0;i<e.n;i++){if((i+o)%ev||(kb===1&&(i+o)%8)||(i===0&&e.n>4)||(i===e.n-1&&e.n>4)||e.door.includes(i))continue;for(let l=1;l<lv;l++)if(!(kb===1&&(l>2||R()<.25)))R()}}
     if(lv>1&&L>6&&!far&&!e.blind&&kb!==5&&kb!==9&&kb!==7&&kb!==6)for(let i=1;i<e.n;i++)if(R()<(res?.13:.09))R()}

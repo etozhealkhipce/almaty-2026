@@ -41,7 +41,7 @@ function flat(m,y,mat){const g=new THREE.BufferGeometry(),n=m.v.length/2,p=new F
 // litter tile, 2 x 2 m: single leaves, each with its own threshold, so a density decides which whole leaves lie there
 async function bakeLitter(tc,tm){const[c,o]=await Promise.all([picture('./tex/LeafSet004_Color.avif'),picture('./tex/LeafSet004_Opacity.avif')]);
  const RC=[[108,36,246,465],[378,38,262,472],[656,56,276,430],[124,536,242,448],[420,548,228,436],[686,556,242,424]],R=rng(41),S=1024;
- const COL=[[206,160,58],[188,138,52],[168,112,50],[142,96,54],[116,84,52],[196,176,84],[176,98,44],[150,140,70]];
+ const COL=[[188,152,70],[174,134,66],[158,116,62],[136,98,58],[112,86,58],[180,160,86],[164,102,54],[146,132,74]];
  const spr=COL.map((k,ci)=>{const[x,y,w,h]=RC[ci%6],cv=document.createElement('canvas');cv.width=w>>2;cv.height=h>>2;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(o,x,y,w,h,0,0,cv.width,cv.height);const m=g.getImageData(0,0,cv.width,cv.height).data;g.drawImage(c,x,y,w,h,0,0,cv.width,cv.height);const im=g.getImageData(0,0,cv.width,cv.height),d=im.data;for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]*1.4)/190;for(let j=0;j<3;j++)d[i+j]=Math.min(255,k[j]*(.45+.6*l));d[i+3]=m[i]>110?255:0}g.putImageData(im,0,0);return cv});
  const mk=f=>{const v=document.createElement('canvas');v.width=v.height=S;const g=v.getContext('2d');g.fillStyle=f;g.fillRect(0,0,S,S);return[v,g]},[vc,gc]=mk('#8f6f3a'),[vm,gm]=mk('#000');
  const sil=spr.map(cv=>{const v=document.createElement('canvas');v.width=cv.width;v.height=cv.height;return v});const N=620;
@@ -63,11 +63,11 @@ function densityMap(W){const{x0,x1,z0,z1}=W.bounds,m=W.margin||60,k=1.5*small.le
  g.globalCompositeOperation='source-over';
  const t=new THREE.CanvasTexture(cv);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.anisotropy=2;return{tex:t,box:new THREE.Vector4(x0-m,z0-m,1/(x1-x0+2*m),1/(z1-z0+2*m))}}
 const LIT=`uniform sampler2D tDirt,tLit,tLitM,tDen;uniform vec4 uDen;
- vec3 litter(vec3 base,vec2 p,float gain){vec3 dn=texture2D(tDen,(p-uDen.xy)*uDen.zw).rgb;float n=fbm(p*.33+9.);float D=clamp(dn.r*gain*mix(.10,1.,uWx[7].w)*(.35+2.3*n)-.03*mix(.2,1.,uWx[7].w),0.,.93);// few leaves lie there in summer
+ vec3 litter(vec3 base,vec2 p,float gain){vec3 dn=texture2D(tDen,(p-uDen.xy)*uDen.zw).rgb;float n=fbm(p*.33+9.);float D=clamp(dn.r*gain*mix(.10,1.,uWx[7].w)*(.35+1.7*n)-.03*mix(.2,1.,uWx[7].w),0.,.72);// few leaves lie there in summer
   float px=max(length(dFdx(p)),length(dFdy(p)));float far=smoothstep(.006,.03,px);vec2 a=p/2.,b=mat2(.8,.6,-.6,.8)*p/1.83+.37;
-  vec3 c=base;float cov=0.;for(int i=0;i<2;i++){vec2 q=i==0?a:b;float t=texture2D(tLitM,q).r;float on=smoothstep(1.-D,1.-D+.02,t);vec3 lc=texture2D(tLit,q).rgb;c=mix(c,lc,on*(1.-far));cov=1.-(1.-cov)*(1.-D*.42);}
+  vec3 c=base;float cov=0.;for(int i=0;i<2;i++){vec2 q=i==0?a:b;float t=texture2D(tLitM,q).r;float on=smoothstep(1.-D,1.-D+.02,t);vec3 lc=mix(texture2D(tLit,q).rgb,vec3(.24,.185,.10)*(.75+.5*vn(p*1.7+5.)),.35);c=mix(c,lc,on*(1.-far));cov=1.-(1.-cov)*(1.-D*.34);}
   // from afar: broken-up yellow-brown instead of a flat stain
-  float g=vn(p*2.7)*.5+vn(p*6.1+4.)*.5;float f=clamp(cov*(.35+1.9*g*smoothstep(.25,.7,g))*1.25,0.,.8);vec3 fc=mix(vec3(.27,.17,.055),vec3(.40,.29,.085),vn(p*1.3+2.));return mix(c,mix(base,fc,f),far);}`;
+  float g=vn(p*2.7)*.5+vn(p*6.1+4.)*.5;float f=clamp(cov*(.35+1.9*g*smoothstep(.25,.7,g))*.95,0.,.62);vec3 fc=mix(vec3(.21,.16,.085),vec3(.30,.245,.13),vn(p*1.3+2.));return mix(c,mix(base,fc,f),far);}`;
 // Relief that is too small for geometry: the material collects a height in metres (rH); reliefN tilts the normal by it, and edges throw the short shadow a real step would.
 // toSun: how far the shadow of 1 m of height reaches over level ground, never longer than 7 m
 const RELIEF=`
