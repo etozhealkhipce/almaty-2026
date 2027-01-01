@@ -447,7 +447,7 @@ const cheapSky = f => f.replace('#include <lights_fragment_maps>', 'irradiance +
 /** wash: trunks along the streets of Almaty are whitewashed up to the chest */
 function barkMaterial(tex, uniforms, band, far, wash) {
   const m = far ? new THREE.MeshLambertMaterial({ map: tex.map, vertexColors: true, alphaToCoverage: true })
-    : new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.normal, roughness: .95, vertexColors: true, alphaToCoverage: true });
+    : new THREE.MeshStandardMaterial({ map: tex.map, normalMap: small.on ? null : tex.normal, roughness: .95, vertexColors: true, alphaToCoverage: true });
   if (far) m.defines = { ONE_TAP_SHADOW: 1 };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms, { uBand: { value: band } });
@@ -586,7 +586,7 @@ export async function createTrees(list, opts = {}) {
   const { base = './tex/', near = 42, mid = 150, far = 290, band = 14, sun = sunDir } = opts;
   const shadowFar = CASCADES[1][1] + 45; // past the shadow range of the light, so nothing pops
   const load = async (n, srgb) => { if (small.on) return surface(base + n + '.avif', !!srgb); const t = new THREE.Texture(await picture(base + n + '.avif')); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const [atlas, m1, n1, m7, n7] = await Promise.all([makeAtlas(base), load('Bark001_Color', 1), load('Bark001_NormalGL'), load('Bark007_Color', 1), load('Bark007_NormalGL')]);
+  const [atlas, m1, n1, m7, n7] = await Promise.all([makeAtlas(base), load('Bark001_Color', 1), small.on ? null : load('Bark001_NormalGL'), load('Bark007_Color', 1), small.on ? null : load('Bark007_NormalGL')]);
   const barks = [{ map: m1, normal: n1 }, { map: m7, normal: n7 }];
   const B0 = [0, 0, near, near + band, mid, mid + band * 2, far, far + band * 4, 1e6, 2e6];
   const vec = B => [0, 1, 2, 3].map(i => new THREE.Vector4(B[2 * i], B[2 * i + 1], B[2 * i + 2], B[2 * i + 3])), bands = vec(B0);
