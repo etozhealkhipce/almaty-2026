@@ -2,9 +2,9 @@
 // createTrees() is built once and its meshes are taken apart; here only the choice of who is drawn where is made anew every other frame.
 // Trees have two levels, near and middle; from MID on they are pictures (src/tree-pictures.js), all shapes in one draw. The pictures also throw every shadow of the
 // far cascade. Bushes keep their four levels.
-import * as THREE from 'three';import {createTrees,shrubs} from '../trees.js';import {createPictures} from '../tree-pictures.js';import {CASCADES,sunDir,sunShadow} from '../light.js';import {rng} from '../util.js';import {TREE} from './treelist.js';import {HAND} from './view.js';
+import * as THREE from 'three';import {createTrees,shrubs} from '../trees.js';import {createPictures} from '../tree-pictures.js';import {CASCADES,sunDir,sunShadow} from '../light.js';import {rng} from '../util.js';import {TREE,TALL} from './treelist.js';import {HAND} from './view.js';
 import {treeBatches} from './tree-batches.js';
-const KINDS=['broad','poplar','pine','spruce','shrub'],SEEDS=[4,2,3,2,2];
+const KINDS=['broad','poplar','pine','spruce','shrub'],SEEDS=[4,2,3,2,3];
 /** NEAR, MID and FARL, the end of the third level, by the picture (src/level.js). A phone has no pictures of trees: there the third level fills the way to the simple crowns */
 const LOD={auto:[34,96,290],low:[28,72,290],phone:[22,56,180]},BAND=14,B1=[0,0,16,22,48,60,95,110,150,175],bands=B=>[0,1,2,3].map(i=>[B[2*i],B[2*i+3]]);
 export async function createCityTrees({renderer,base='./tex/',level='auto',hand=HAND}){
@@ -37,7 +37,7 @@ export async function createCityTrees({renderer,base='./tex/',level='auto',hand=
   for(let k=0;k<t.length;k+=TREE){const key=Math.floor(t[k]/64)*65536+Math.floor(t[k+2]/64);let a=cells.get(key);if(!a)cells.set(key,a=[]);a.push(k)}
   return Array.from(cells.values(),a=>prepareCell(t,X,Z,a))}
  function prepareCell(t,X,Z,indices){const n=indices.length,o={n,X,Z,m:new Float32Array(n*16),c:new Float32Array(n*4),h:new Float32Array(n),p:new Uint8Array(n),t:new Float32Array(n*12)/* the same for the pictures */,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9,y0:1e9,y1:-1e9};
-  for(let i=0;i<n;i++){const k=indices[i],R=rng((t[k]*73+t[k+2]*179|0)+3),L=of[t[k+4]|0]||of[0],p=L[Math.min(L.length-1,t[k+9]*L.length|0)],h=t[k+3],s=h/p.H,old=!t[k+4],w=s*(old?.78+R()*.38:.9+R()*.22),bend=old&&R()<.3?.15:.05/* street trees: narrow and wide crowns, every third trunk leans, up to four degrees either way */;if(!old)R();E.set((R()-.5)*bend,R()*6.283,(R()-.5)*bend);const e=M.elements;
+  for(let i=0;i<n;i++){const k=indices[i],R=rng((t[k]*73+t[k+2]*179|0)+3),L=of[t[k+4]|0]||of[0],h=t[k+3],bush=t[k+4]===4,p=bush?L[h<TALL?t[k+9]*2|0:2]/* a tall bush is another plant, not a large low one */:L[Math.min(L.length-1,t[k+9]*L.length|0)],s=h/p.H,old=!t[k+4],w=s*(old?.78+R()*.38:bush?.86+R()*.42:.9+R()*.22),bend=old&&R()<.3?.15:.05/* street trees: narrow and wide crowns, every third trunk leans, up to four degrees either way */;if(!old)R();E.set((R()-.5)*bend,R()*6.283,(R()-.5)*bend);const e=M.elements;
    const x=t[k]+X,z=t[k+2]+Z;M.compose(P.set(x,t[k+1],z),Q.setFromEuler(E),S.set(w,s,w));o.m.set(M.elements,i*16);o.c[i*4]=t[k+5];o.c[i*4+1]=t[k+6];o.c[i*4+2]=t[k+7];o.c[i*4+3]=t[k+8];o.h[i]=h;o.p[i]=p.id;o.t.set([x,t[k+1],z,s,t[k+5],t[k+6],t[k+7],p.id+Math.min(.999,Math.max(0,t[k+8])),w,E.y,e[4],e[6]],i*12);o.y0=Math.min(o.y0,t[k+1]);o.y1=Math.max(o.y1,t[k+1]+h);o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x);o.z0=Math.min(o.z0,z);o.z1=Math.max(o.z1,z)}return o}
  const tiles=new Set(),PV=new THREE.Matrix4(),fr=new THREE.Frustum(),sph=new THREE.Sphere(),box=new THREE.Box3(),eye=new THREE.Vector3(),lastE=new Float32Array(16);let half=0,changed=true;const stat={drawn:0,ms:0},late={n:0,a:[]},seenBy=[0,1,2].map(()=>({n:0,a:[]}));
  // the lists keep their room from frame to frame; one cell at a time, so that the hot loop is a small function that stays compiled
@@ -71,6 +71,4 @@ export async function createCityTrees({renderer,base='./tex/',level='auto',hand=
   batch?.send();
   for(const s of instances){if(!s.mat)continue;for(const a of[s.mat,s.tin]){a.clearUpdateRanges();if(s.n){a.addUpdateRange(0,s.n*a.itemSize);a.needsUpdate=true}}for(const m of s.out){m.count=s.ns?0:s.n;m.visible=s.n>0}}
   stat.drawn=drawn;stat.ms=performance.now()-t0}
- /** other bushes (src/plants.js): forms = [[geometry of each level] for each of the two], height 1. Places, distances and shadows stay; the twigs are in the picture, so their meshes go */
- function dress(forms,map){const{mats,depth}=src.leaves(map,'shrub');of[4].forEach((p,i)=>{const F=forms[i%forms.length].map(g=>g.scale(p.H,p.H,p.H));p.sets.forEach((s,L)=>{const m=(g,k,more)=>({geometry:F[k],material:mats[k],customDepthMaterial:depth,...more});s.A.src=[m(0,L,{renderOrder:-4+L,castShadow:false,receiveShadow:true})];if(s.S.src.length)s.S.src=[m(0,Math.max(1,L),{renderOrder:9,castShadow:true,receiveShadow:false})];for(const c of[s.A,s.S])if(c.src.length)grow(c,c.cap)})});changed=true}
- return{group,update,prepare,dress,pics,far,dark,leaves:src.leaves,redo(){changed=true},add:o=>{tiles.add(o);changed=true},remove:o=>{tiles.delete(o);changed=true;late.a.length=0;for(const l of seenBy)l.a.length=0/* let go of its arrays */},stat,protos,shrubs:mine}}
+ return{group,update,prepare,pics,far,dark,leaves:src.leaves,redo(){changed=true},add:o=>{tiles.add(o);changed=true},remove:o=>{tiles.delete(o);changed=true;late.a.length=0;for(const l of seenBy)l.a.length=0/* let go of its arrays */},stat,protos,shrubs:mine}}

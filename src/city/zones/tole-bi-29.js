@@ -116,8 +116,8 @@ export function draw(kit){
  const pipe=(a,b0,b1,h,c)=>{const p=place(a,b0),q=place(a,b1),m=place(a,(b0+b1)/2);for(const e of[p,q])if(e){e.rod(S.met,[0,0,-.2],[0,0,h+.35],.13,c);e.post(0,0,.2)}if(m)m.rod(S.met,[0,(b0-b1)/2,h],[0,(b1-b0)/2,h],.06,STEEL);return m};
  {const q=pipe(85.4,15.6,29.9,6.5,PALE);if(q){q.B(S.met,0,4.3,6.3,.08,.95,2.3,STEEL,true);q.B(S.met,-.05,4.3,6.3,.05,.88,2.22,WHITE,true);for(const[v,h,w]of[[4.4,6.56,1.7],[4.6,6.3,1.3],[4.3,6.06,1.5]])q.B(S.met,-.085,v,h,.02,.09,w,C('#3b5f86'),true);
    for(const v of[-4.6,-1.4,1.4])q.B(S.met,-.1,v,6.72,.34,.16,.16,DARK,true)}}
- {const q=pipe(367.2,16.2,29.8,6.7,PALE);if(q){const head=(v,h,on)=>{q.B(S.met,-.06,v,h,.26,.96,.34,DARK,true);for(let k=0;k<3;k++)q.B(S.met,-.2,v,h+.3-k*.3,.05,.19,.19,k===on?[[.5,.03,.02],[.6,.33,.03],[.02,.5,.2]][k]:[.05,.05,.045],true)};
-   head(1.2,6.25,2);head(-6.4,2.9,2);head(6.4,2.9,2);
+ {const q=pipe(367.2,16.2,29.8,6.7,PALE);if(q){const head=(v,h)=>{q.B(S.met,-.06,v,h,.26,.96,.34,DARK,true);q.lens(-.2,v,h)};
+   head(1.2,6.25);head(-6.4,2.9);head(6.4,2.9);
    q.B(S.met,-.05,.2,6.3,.05,.78,.78,C('#d9d6cc'),true);{const e=.29,P=(u,v)=>[-.085,.2+u,6.3+v];q.Q(S.met,[P(-e,0),P(0,-e),P(e,0),P(0,e)],[-1,0],C('#e0a712'))}
    q.B(S.met,-.05,-1.2,6.3,.05,.78,1.7,BOARD,true);for(const v of[-.55,0,.55]){q.B(S.met,-.09,-1.2+v,6.2,.03,.4,.08,WHITE,true);q.Q(S.met,[[-.11,-1.36+v,6.4],[-.11,-1.04+v,6.4],[-.11,-1.2+v,6.6],[-.11,-1.2+v,6.6]],[-1,0],WHITE)}
    q.B(S.met,-.05,-3.2,6.3,.05,.78,2,BOARD,true);for(const[h,w]of[[6.47,1.5],[6.14,1.2]])q.B(S.met,-.09,-3.1,h,.03,.1,w,WHITE,true)}}

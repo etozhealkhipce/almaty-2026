@@ -1,9 +1,8 @@
-// Bushes, clipped hedges, flower beds and boulders out of ready-made models. Made by tools/props/plants.mjs, authors in public/props/LICENSES-plants.md. Fetched when the game runs, never before.
-//  bushes    the trees of kind 4 keep their places, levels and shadows (city/trees.js); only their leaves are exchanged
+// Clipped hedges, flower beds and boulders out of ready-made models. Made by tools/props/plants.mjs, authors in public/props/LICENSES-plants.md. Fetched when the game runs, never before.
 //  hedges    fences of kind 2: leaves round the box that city/ground.js draws, which stays as the dark inside, as the shadow and as all there is from 95 m on
 //  beds      flower beds of OpenStreetMap (in plants.bin), a metre at a time, only on lawn and earth
 //  boulders  the things named stone… of city/furniture.js; solid there already
-// The last three are one BatchedMesh: one draw, and one more for the shadow of the boulders. If the files do not come, the old bushes and boxes stay.
+// All three are one BatchedMesh: one draw, and one more for the shadow of the boulders. If the files do not come, the plain boxes stay. Bushes are trees of kind 4: src/trees.js.
 import * as THREE from 'three'; import { print } from './print.js'; import { readPlants } from './plants-read.js'; import { sunShadow } from './light.js'; import { seat } from './city/height.js'; import FEET from './plants-feet.json' with { type: 'json' };
 const CAP = 1900, STONES = 260/* the first places are the boulders': the shadow pass draws these and stops */, SOFT = new Set([0, 10, 11]), REACH = 230;
 const hash = (a, b, k) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(k, 974634777); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -60,10 +59,10 @@ export function build(P, map, { trees, q, hg }) {
   const contact = put => { for (const b of tiles.values()) if (b.on) for (const r of b.rocks) put(...r, .6); };
   return { mesh, update, contact, tiles, get stones() { return stones; }, get drawn() { return drawn; } }; }
 
-/** fetches the files, makes texture and shaders beside the game, then exchanges the bushes and shows the rest */
+/** fetches the files, makes texture and shaders beside the game, then shows it all */
 export async function createPlants({ renderer, scene, cam, group, trees, q, hg }) {
   const r = await fetch(print('./props/plants.bin')); if (!r.ok) throw new Error('plants.bin ' + r.status); const P = await readPlants(await r.arrayBuffer()), b = await fetch('./props/' + P.picture); if (!b.ok) throw new Error(P.picture + ' ' + b.status);
   // straight into a bitmap: the browser must not multiply the colours with the clear parts
   const map = new THREE.Texture(await createImageBitmap(await b.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true; const p = build(P, map, { trees, q, hg });
   try { renderer.initTexture(map); await scene.userData.warmModels(cam, p.mesh); } catch (e) { console.warn('plants', e?.message); }
-  trees.dress(['privet', 'spirea'].map(n => P.kinds.find(k => k.name === n).lods.map(l => geometry(l))), map); group.add(p.mesh); return p; }
+  group.add(p.mesh); return p; }

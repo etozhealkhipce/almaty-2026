@@ -146,8 +146,8 @@ export function draw(kit){
  // ---- the complex and its block of glass with a dark screen
  for(const[a,b,h]of[[221,-93,51.5],[206,-126,45.2],[312,-94,51.5],[328,-126,45.2]])living(kit,a,b,h);
  {const W=wall('glass');if(W){W.B(M.met,16.4,8.4,.2,15.6,8.6,.32,[.035,.036,.042]);for(let i=1;i<6;i++)W.B(M.met,16.4,4.1+i*1.43,.37,15.6,.04,.02,[.075,.078,.085]);for(let i=1;i<10;i++)W.B(M.met,8.6+i*1.56,8.4,.37,.04,8.6,.02,[.075,.078,.085]);W.B(M.met,W.L/2,13.5,.12,W.L+.2,.4,.24,INK);W.B(M.trim,W.L/2,.35,.12,W.L,1.1,.24,STONE);sign(kit,W,34,7,4.4,{text:'СУПЕРМАРКЕТ',color:RED,height:1})}}
- // ---- frames with signs and lights before both crossings, the grey one on Gagarin
- roadFrame(kit,at(21.4,-8.9),at(21.4,6.9));roadFrame(kit,at(343.9,28.6),at(343.9,45.4));roadFrame(kit,at(354.4,-19.6),at(367.4,-19.6),{legs:PALE,foot:PALE,bays:11});
+ // ---- frames with signs and lights before both crossings; the masts on Gagarin are in elif-gagarin.js
+ roadFrame(kit,at(21.4,-8.9),at(21.4,6.9));roadFrame(kit,at(343.9,28.6),at(343.9,45.4));
  for(const[b,n]of[[3.4,2],[-1.4,2],[-5.4,1]])plate(place(21.4,b),1,n);hungSignal(place(21.4,1),6.4,1);for(const[b,n]of[[32.6,2],[39.4,2]])plate(place(343.9,b),-1,n);hungSignal(place(343.9,36),6.4,-1);
  // ---- wires of the trolley buses on the lamp posts of both sides
  for(const[L,g]of[[SOUTHERN,1],[NORTHERN,-1]])trolley(kit,L.map(([a,b])=>[...at(a,b),g,g>0?1-b:b-38]),g*N[0],g*N[1],{band:.2});

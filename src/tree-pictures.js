@@ -113,7 +113,7 @@ export function createPictures({ renderer, forms, atlas, light, uTime }) {
   const swap = (s, list) => { for (const [a, b] of list) { const r = s.replaceAll(a, b); if (r === s) console.warn('tree pictures: the shader has changed:', String(a).slice(0, 60)); s = r; } return s; };
   const wash = forms.map(f => f.wash.toFixed(1)).join(', '), thin = forms.map(f => f.thin.toFixed(2)).join(', '), turn = forms.map(f => f.turn.toFixed(1)).join(', ');
   const on = light.onBeforeCompile;
-  light.alphaTest = 0; light.side = THREE.DoubleSide;
+  light.alphaTest = 0; light.side = THREE.DoubleSide; light.defines.SCATTER = '0.0'; // the pictures are light enough: small leaves have already mixed with the gaps between them
   light.onBeforeCompile = s => {
     on(s); Object.assign(s.uniforms, uni);
     s.vertexShader = swap(s.vertexShader, [

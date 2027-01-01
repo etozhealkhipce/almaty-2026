@@ -1,7 +1,6 @@
-import * as THREE from 'three';import {small,surface,list,corners,Floats} from './small.js';
-const tl=new THREE.TextureLoader();
+import * as THREE from 'three';import {small,surface,list,corners,Floats} from './small.js';import {picture} from './ask.js';
 const kept=new Map();
-export function tex(name,srgb=true,rep=1){if(small.on){const t=surface('./tex/'+name+'.avif',srgb);t.repeat.set(rep,rep);return t}if(name==='Grass004_Color'){/* also asked for by the landmarks and the zones: one copy on the card; only the ground asks for a repeat, the others count in metres themselves */const o=kept.get(name);if(o){if(rep!==1)o.repeat.set(rep,rep);return o}}const t=tl.load('./tex/'+name+'.avif');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(rep,rep);kept.set(name,t);return t}
+export function tex(name,srgb=true,rep=1){if(small.on){const t=surface('./tex/'+name+'.avif',srgb);t.repeat.set(rep,rep);return t}if(name==='Grass004_Color'){/* also asked for by the landmarks and the zones: one copy on the card; only the ground asks for a repeat, the others count in metres themselves */const o=kept.get(name);if(o){if(rep!==1)o.repeat.set(rep,rep);return o}}const t=new THREE.Texture();if(typeof Image==='function')/* the thread of the tiles has no pictures */picture('./tex/'+name+'.avif').then(i=>{t.image=i;t.needsUpdate=true}).catch(e=>console.warn('picture',name,e));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(rep,rep);kept.set(name,t);return t}
 export const rng=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 /** a list → attribute, the numbers of the corners → what setIndex takes */
 export const floats=(a,k)=>a instanceof Floats?new THREE.BufferAttribute(a.take(),k):new THREE.Float32BufferAttribute(a,k);
