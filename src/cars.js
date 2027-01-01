@@ -144,13 +144,14 @@ export function createFleet(cars, n, { near = small.on ? [12, 32] : [17, 50], fa
   const paint = mesh[0], geoOf = (k, l, p) => mesh[p].ids[p > 2 ? k : k * 3 + l]; for (const K of kinds) K.lods = null;// the batches have their own copy
   /** the full level: fetched once the cars are drawn, one kind at a time between frames */
   let asked = false; const full = async () => { const r = await fetch(print(detail)); if (!r.ok) throw new Error(detail + ' ' + r.status); const next = readNear(await unpack(await r.blob()), cars); for (let k = 0; k < kinds.length; k++) { await new Promise(f => setTimeout(f, 30)); const g = next(k); PARTS.slice(0, 3).forEach((p, q) => mesh[q].setGeometryAt(geoOf(k, 0, q), g[p])); } };
+  let gf = 0; const gY = gy ? new Float32Array(n).fill(NaN) : null, dirty = new Uint8Array(n).fill(1);
   return { group: G, mesh, n, kind, full,
-    set(i, M) { m.set(M.elements, i * 16); }, color(i, c) { paint.setColorAt(i, c); }, look(i, k) { if (kind[i] !== k) { kind[i] = k; lod[i] = -1; } },
+    set(i, M) { m.set(M.elements, i * 16); dirty[i] = 1; }, color(i, c) { paint.setColorAt(i, c); }, look(i, k) { if (kind[i] !== k) { kind[i] = k; lod[i] = -1; } },
     extra(i, a, b, c, d) { X[i * 4] = a; X[i * 4 + 1] = b; X[i * 4 + 2] = c; X[i * 4 + 3] = d; },
-    update(cam) { if (!asked && detail) { asked = true; full().catch(e => console.warn('cars: the near level did not load', e.message)); } cam.getWorldPosition(cp); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let any = false;
-      for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - cp.x, dz = z - cp.z, d = Math.sqrt(dx * dx + dz * dz); let l = d > far ? -1 : d < near[0] ? 0 : d < near[1] ? 1 : 2; if (l >= 0 && d > 28) { sp.center.set(x, m[o + 13] + (gy ? gy(x, z) : slope[0] * x + slope[1] * z) + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) l = -1; }
-        const was = lod[i]; if (l < 0) { if (was !== -2) { for (const B of mesh) B.setVisibleAt(i, false); lod[i] = -2; } continue; } any = true;
-        if (was !== l) { mesh.forEach((B, p) => { B.setGeometryIdAt(i, geoOf(kind[i], l, p)); if (was < 0) B.setVisibleAt(i, p < 3 || l < 2 || p === 4); else if (p === 3) B.setVisibleAt(i, l < 2); }); lod[i] = l; }
-        M4.fromArray(m, o); if (seat) { seat(M4.elements, 0); } for (let k = 0; k < mesh.length; k++) mesh[k].setMatrixAt(i, M4); }
-      tex.needsUpdate = true; for (const B of mesh) B.visible = any; } };
+    update(cam) { if (!asked && detail) { asked = true; full().catch(e => console.warn('cars: the near level did not load', e.message)); } cam.getWorldPosition(cp); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let any = false; gf++;
+      for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - cp.x, dz = z - cp.z, d = Math.sqrt(dx * dx + dz * dz); let l = d > far ? -1 : d < near[0] ? 0 : d < near[1] ? 1 : 2; if (l >= 0 && d > 28) { let y = m[o + 13]; if (gY) { let g = gY[i]; if (g !== g || ((gf + i) & 7) === 0) g = gY[i] = gy(x, z); y += g; } else y += slope[0] * x + slope[1] * z; sp.center.set(x, y + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) l = -1; }
+        const was = lod[i]; if (l < 0) { if (was !== -2) { for (let p = 0; p < mesh.length; p++) mesh[p].setVisibleAt(i, false); lod[i] = -2; } continue; } any = true;
+        if (was !== l) { for (let p = 0; p < mesh.length; p++) { const B = mesh[p]; B.setGeometryIdAt(i, geoOf(kind[i], l, p)); if (was < 0) B.setVisibleAt(i, p < 3 || l < 2 || p === 4); else if (p === 3) B.setVisibleAt(i, l < 2); } lod[i] = l; }
+        if (dirty[i] || was < 0) { M4.fromArray(m, o); if (seat) { seat(M4.elements, 0); } for (let p = 0; p < mesh.length; p++) mesh[p].setMatrixAt(i, M4); dirty[i] = 0; } }
+      tex.needsUpdate = true; for (let p = 0; p < mesh.length; p++) mesh[p].visible = any; } };
 }
