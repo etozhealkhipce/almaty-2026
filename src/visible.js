@@ -27,52 +27,54 @@ export function blocks(bs,planes){const o=[];for(const b of bs){if(b.gone||b.m||
 
 const BINS=1024,Q=BINS/4,R0=6,STEP=1.22,RINGS=28,RAD=new Float32Array(RINGS).map((_,i)=>R0*STEP**i),LOW=-1e9;
 /** the last ring that ends before d (-1: nothing is so near), by whole metres. who asks rounds down, a wall rounds up: both on the safe side */
-const RING=new Int8Array(2048);for(let d=0,r=-1;d<2048;d++){while(r+1<RINGS&&RAD[r+1]<=d)r++;RING[d]=r}const ring=d=>RING[d<2047?d|0:2047];
-/** direction as a number of bins, 0 … BINS, from +z over +x: not the angle but the way round a square that stands on its corner. It only has to grow with the angle, and it costs one division */
-const turn=(x,z)=>x>=0?z>=0?(x+z>0?x/(x+z)*Q:0):Q-z/(x-z)*Q:z<0?2*Q+x/(x+z)*Q:3*Q+z/(z-x)*Q;
+const RING=new Int8Array(2048);for(let d=0,r=-1;d<2048;d++){while(r+1<RINGS&&RAD[r+1]<=d)r++;RING[d]=r}
 /** the ray between two bins */
 const DX=new Float64Array(BINS),DZ=new Float64Array(BINS);for(let i=0;i<BINS;i++){const q=i/Q|0,f=i/Q-q,v=[[f,1-f],[1-f,-f],[-f,f-1],[f-1,f]][q];DX[i]=v[0];DZ[i]=v[1]}
 export function createHorizon({reach=450}={}){
- const H=new Float32Array(RINGS*BINS),far=new Float32Array(BINS),
-  // a bin where a house begins or ends: what part of it is filled from the right and from the left, how far off and how high. Two houses wall to wall fill it together
-  up=new Float32Array(BINS),upT=new Float32Array(BINS),upD=new Float32Array(BINS),dn=new Float32Array(BINS),dnT=new Float32Array(BINS),dnD=new Float32Array(BINS),sets=new Map(),one=new Float64Array(6),E={x:1e9,y:0,z:0,near:0};let ver=0,ms=0,used=0,dirty=true,U=new Float64Array(64);
- const put=(b,d,t)=>{const r=ring(d+1)+1;if(r<RINGS&&H[r*BINS+b]<t)H[r*BINS+b]=t};
- function house(A,o,n,ex,ez,h,D0){let a=turn(A[o]-ex,A[o+1]-ez),lo=a,hi=a,last=a;if(U.length<n+1)U=new Float64Array(n*2);U[0]=a;
+  const H=new Float32Array(RINGS*BINS),far=new Float32Array(BINS),
+   up=new Float32Array(BINS),upT=new Float32Array(BINS),upD=new Float32Array(BINS),dn=new Float32Array(BINS),dnT=new Float32Array(BINS),dnD=new Float32Array(BINS),sets=new Map(),one=new Float64Array(6),X8=new Float64Array(8),E=new Float64Array([1e9,0,0,0]);Object.defineProperties(E,{x:{get:()=>E[0],set:v=>{E[0]=v},enumerable:true},y:{get:()=>E[1],set:v=>{E[1]=v},enumerable:true},z:{get:()=>E[2],set:v=>{E[2]=v},enumerable:true},near:{get:()=>E[3],set:v=>{E[3]=v},enumerable:true}});let ver=0,ms=0,used=0,dirty=true,slack=0,U=new Float64Array(256);
+  function house(A,o,n){const ex=X8[0],ez=X8[1],h=X8[3],D0=X8[4],x0=A[o]-ex,z0=A[o+1]-ez;let a=x0>=0?z0>=0?(x0+z0>0?x0/(x0+z0)*Q:0):Q-z0/(x0-z0)*Q:z0<0?2*Q+x0/(x0+z0)*Q:3*Q+z0/(z0-x0)*Q,lo=a,hi=a,last=a;if(U.length<n+1)U=new Float64Array((n+1)*2);U[0]=a;
   // unrolled round the eye: a house takes one closed interval of directions
-  for(let i=1;i<=n;i++){const k=(i===n?0:i)*2+o,b=turn(A[k]-ex,A[k+1]-ez);let d=b-last;if(d>BINS/2)d-=BINS;else if(d<-BINS/2)d+=BINS;a+=d;last=b;U[i]=a;if(a<lo)lo=a;if(a>hi)hi=a}
+  for(let i=1;i<=n;i++){const k=(i===n?0:i)*2+o,x=A[k]-ex,z=A[k+1]-ez,b=x>=0?z>=0?(x+z>0?x/(x+z)*Q:0):Q-z/(x-z)*Q:z<0?2*Q+x/(x+z)*Q:3*Q+z/(z-x)*Q;let d=b-last;if(d>BINS/2)d-=BINS;else if(d<-BINS/2)d+=BINS;a+=d;last=b;U[i]=a;if(a<lo)lo=a;if(a>hi)hi=a}
   if(hi-lo<.02||hi-lo>BINS*.6)return;const b0=Math.floor(lo),b1=Math.floor(hi);for(let b=b0;b<=b1;b++)far[b&BINS-1]=0;
   for(let i=0;i<n;i++){const u=U[i],w=U[i+1];if(u>=w)continue;/* a wall that looks away: whoever comes to it has come through a front one before */
    const k=(i+1===n?0:i+1)*2+o,ax=A[o+i*2]-ex,az=A[o+i*2+1]-ez,bx=A[k]-ex,bz=A[k+1]-ez,da=Math.sqrt(ax*ax+az*az),db=Math.sqrt(bx*bx+bz*bz),q0=Math.floor(u),q1=Math.floor(w),top=da>db?da:db;if(q0===q1){const b=q0&BINS-1;if(top>far[b])far[b]=top;continue}
    // where the rays between the bins meet the wall
    const vz=bz-az,vx=bx-ax,c=ax*bz-az*bx;let p=da;for(let q=q0;q<=q1;q++){let d;if(q===q1)d=db;else{const g=q+1&BINS-1,gx=DX[g],gz=DZ[g],D=gx*vz-gz*vx;d=D!==0?Math.abs(c/D)*Math.sqrt(gx*gx+gz*gz):top;if(!(d<top))d=top}const b=q&BINS-1,e=d>p?d:p;if(e>far[b])far[b]=e;p=d}}
   // over a bin the farthest of the front walls in it counts
-  for(let q=b0;q<=b1;q++){const b=q&BINS-1;if(!far[b])continue;const d=far[b]+.05,t=h>0?h/d:h/D0,s=lo-q,e=hi-q;if(s<=0&&e>=1){put(b,d,t);continue}
+  for(let q=b0;q<=b1;q++){const b=q&BINS-1;if(!far[b])continue;const d=far[b]+.05,t=h>0?h/d:h/D0,s=lo-q,e=hi-q;if(s<=0&&e>=1){const di=d+1,r=RING[di<2047?di|0:2047]+1;if(r<RINGS&&H[r*BINS+b]<t)H[r*BINS+b]=t;continue}
    if(s<=0){if(dn[b]<e-1e-4||dn[b]<e+1e-4&&t>dnT[b]){dn[b]=e;dnT[b]=t;dnD[b]=d}}else if(e>=1&&(up[b]>s+1e-4||up[b]>s-1e-4&&t>upT[b])){up[b]=s;upT[b]=t;upD[b]=d}}}
  /** distance of the outline, 0 inside */
- function gap(A,o,n,ex,ez){let m=1e18,inside=false;for(let i=0,j=n-1;i<n;j=i++){const ax=A[o+j*2]-ex,az=A[o+j*2+1]-ez,bx=A[o+i*2]-ex,bz=A[o+i*2+1]-ez,dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,-(ax*dx+az*dz)/l)):0,q=(ax+dx*t)**2+(az+dz*t)**2;if(q<m)m=q;if((az>0)!==(bz>0)&&0<dx*-az/dz+ax)inside=!inside}return inside?0:Math.sqrt(m)}
- function build(){const t0=performance.now();H.fill(LOW);up.fill(2);dn.fill(-1);used=0;const slack=E.near*1.8+.7;
-  for(const s of sets.values()){const{A,I}=s,ex=E.x-s.X,ez=E.z-s.Z,dx=Math.max(s.x0-ex,0,ex-s.x1),dz=Math.max(s.z0-ez,0,ez-s.z1);if(dx*dx+dz*dz>reach*reach)continue;
+ function gap(A,o,n){const ex=X8[0],ez=X8[1];let m=1e18,inside=false;for(let i=0,j=n-1;i<n;j=i++){const ax=A[o+j*2]-ex,az=A[o+j*2+1]-ez,bx=A[o+i*2]-ex,bz=A[o+i*2+1]-ez,dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,-(ax*dx+az*dz)/l)):0,q=(ax+dx*t)**2+(az+dz*t)**2;if(q<m)m=q;if((az>0)!==(bz>0)&&0<dx*-az/dz+ax)inside=!inside}X8[2]=inside?0:Math.sqrt(m)}
+  const visit=s=>{const A=s[0],I=s[1],ex=E[0]-s[2],ez=E[2]-s[3],dx=Math.max(s[4]-ex,0,ex-s[5]),dz=Math.max(s[6]-ez,0,ez-s[7]);if(dx*dx+dz*dz>reach*reach)return;X8[0]=ex;X8[1]=ez;
    for(let k=0;k<I.length;k+=5){const x=I[k+1]-ex,z=I[k+2]-ez,r=I[k+3],l=x*x+z*z,w=reach+r;if(l>w*w)continue;const o=I[k],n=A[o];let d=Math.sqrt(l)-r;
-    // the lens may cut into a wall that is very near, and from inside walls are not drawn at all
-    if(d<slack+4&&(d=gap(A,o+2,n,ex,ez))<slack)continue;used++;house(A,o+2,n,ex,ez,A[o+1]-E.y,d)}}
-  for(let b=0;b<BINS;b++)if(up[b]<=dn[b]+.004)put(b,Math.max(upD[b],dnD[b]),Math.min(upT[b],dnT[b]));
+    if(d<slack+4){gap(A,o+2,n);d=X8[2];if(d<slack)continue}used++;X8[3]=A[o+1]-E[1];X8[4]=d;house(A,o+2,n)}};
+  function build(){const t0=performance.now();H.fill(LOW);up.fill(2);dn.fill(-1);used=0;slack=E[3]*1.8+.7;
+   sets.forEach(visit);
+  for(let b=0;b<BINS;b++)if(up[b]<=dn[b]+.004){const d=Math.max(upD[b],dnD[b]),t=Math.min(upT[b],dnT[b]),di=d+1,r=RING[di<2047?di|0:2047]+1;if(r<RINGS&&H[r*BINS+b]<t)H[r*BINS+b]=t}
   for(let o=BINS;o<RINGS*BINS;o++){const v=H[o-BINS];if(v>H[o])H[o]=v}
   ver++;dirty=false;ms+=(performance.now()-t0-ms)*.1}
- const scan=(o,u,v,t)=>{const a=u|0;let n=(v|0)-a;if(n<0)n+=BINS;for(let k=0;k<=n;k++)if(H[o+(a+k&BINS-1)]<t)return false;return true};
- const api={sets,get ver(){return ver},get ms(){return ms},get houses(){return used},eye:E,
+  const api={sets,get ver(){return ver},get ms(){return ms},get houses(){return used},eye:E,
   /** A = blocks() of a tile that starts at X,Z */
-  add(key,A,X,Z){const I=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let o=0;o<A.length;o+=2+A[o]*2){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=o+2;i<o+2+A[o]*2;i+=2){a=Math.min(a,A[i]);b=Math.max(b,A[i]);c=Math.min(c,A[i+1]);d=Math.max(d,A[i+1])}I.push(o,(a+b)/2,(c+d)/2,Math.hypot(b-a,d-c)/2,0);x0=Math.min(x0,a);x1=Math.max(x1,b);z0=Math.min(z0,c);z1=Math.max(z1,d)}sets.set(key,{A,I:Float64Array.from(I),X,Z,x0,x1,z0,z1});dirty=true},
-  remove(key){if(sets.delete(key))dirty=true},
+  add(key,A,X,Z){const I=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let o=0;o<A.length;o+=2+A[o]*2){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=o+2;i<o+2+A[o]*2;i+=2){a=Math.min(a,A[i]);b=Math.max(b,A[i]);c=Math.min(c,A[i+1]);d=Math.max(d,A[i+1])}I.push(o,(a+b)/2,(c+d)/2,Math.hypot(b-a,d-c)/2,0);x0=Math.min(x0,a);x1=Math.max(x1,b);z0=Math.min(z0,c);z1=Math.max(z1,d)}const entry=[A,Float64Array.from(I),X,Z,x0,x1,z0,z1],old=sets.get(key);if(old){old[0]=A;old[1]=entry[1];old[2]=X;old[3]=Z;old[4]=x0;old[5]=x1;old[6]=z0;old[7]=z1;old.A=A;old.I=entry[1];old.X=X;old.Z=Z;old.x0=x0;old.x1=x1;old.z0=z0;old.z1=z1}else{entry.A=A;entry.I=entry[1];entry.X=X;entry.Z=Z;entry.x0=x0;entry.x1=x1;entry.z0=z0;entry.z1=z1;sets.set(key,entry)}dirty=true},
+  remove(key){if(!sets.delete(key))return;dirty=true},
   /** the eye is here now; near = near plane of the lens */
-  look(x,y,z,near=.1){if(dirty||Math.abs(x-E.x)+Math.abs(y-E.y)+Math.abs(z-E.z)>1e-4||near>E.near+.01||near<E.near-.5){E.x=x;E.y=y;E.z=z;E.near=near;build()}},
+   look(x,y,z,near=.1){if(dirty||Math.abs(x-E[0])+Math.abs(y-E[1])+Math.abs(z-E[2])>1e-4||near>E[3]+.01||near<E[3]-.5){E[0]=x;E[1]=y;E[2]=z;E[3]=near;build()}},
   /** true: nothing of the box can be seen */
   hidden(x0,y0,z0,x1,y1,z1){one[0]=x0;one[1]=y0;one[2]=z0;one[3]=x1;one[4]=y1;one[5]=z1;return api.box(one,0)},
   /** the same for the six numbers of B from k on: numbers handed over one by one would each be an object on the heap, thousands a frame */
-  box(B,k){const x0=B[k],z0=B[k+2],x1=B[k+3],y1=B[k+4],z1=B[k+5],ax=x0-E.x,bx=x1-E.x,az=z0-E.z,bz=z1-E.z,nx=ax>0?ax:bx<0?bx:0,nz=az>0?az:bz<0?bz:0,d2=nx*nx+nz*nz;if(d2<R0*R0)return false;const d=Math.sqrt(d2),o=ring(d)*BINS;if(o<0)return false;const h=y1-E.y,mx=-ax>bx?-ax:bx,mz=-az>bz?-az:bz,t=h>0?h/d:h/Math.sqrt(mx*mx+mz*mz);
-   // from the one to the other of the two corners that stand out to the sides
-   return nx>0?nz>0?scan(o,turn(ax,bz),turn(bx,az),t):nz<0?scan(o,turn(bx,bz),turn(ax,az),t):scan(o,turn(ax,bz),turn(ax,az),t):nx<0?nz>0?scan(o,turn(ax,az),turn(bx,bz),t):nz<0?scan(o,turn(bx,az),turn(ax,bz),t):scan(o,turn(bx,az),turn(bx,bz),t):nz>0?scan(o,turn(ax,az),turn(bx,az),t):scan(o,turn(bx,bz),turn(ax,bz),t)},
+   box(B,k){const x0=B[k],z0=B[k+2],x1=B[k+3],y1=B[k+4],z1=B[k+5],ax=x0-E[0],bx=x1-E[0],az=z0-E[2],bz=z1-E[2],nx=ax>0?ax:bx<0?bx:0,nz=az>0?az:bz<0?bz:0,d2=nx*nx+nz*nz;if(d2<R0*R0)return false;const d=Math.sqrt(d2),o=RING[d<2047?d|0:2047]*BINS;if(o<0)return false;const h=y1-E[1],mx=-ax>bx?-ax:bx,mz=-az>bz?-az:bz,t=h>0?h/d:h/Math.sqrt(mx*mx+mz*mz),
+    t00=ax>=0?az>=0?(ax+az>0?(ax/(ax+az)*Q)|0:0):(Q-az/(ax-az)*Q)|0:az<0?((2*Q+ax/(ax+az)*Q)|0):((3*Q+az/(az-ax)*Q)|0),
+    t10=bx>=0?az>=0?(bx+az>0?(bx/(bx+az)*Q)|0:0):(Q-az/(bx-az)*Q)|0:az<0?((2*Q+bx/(bx+az)*Q)|0):((3*Q+az/(az-bx)*Q)|0),
+    t01=ax>=0?bz>=0?(ax+bz>0?(ax/(ax+bz)*Q)|0:0):(Q-bz/(ax-bz)*Q)|0:bz<0?((2*Q+ax/(ax+bz)*Q)|0):((3*Q+bz/(bz-ax)*Q)|0),
+    t11=bx>=0?bz>=0?(bx+bz>0?(bx/(bx+bz)*Q)|0:0):(Q-bz/(bx-bz)*Q)|0:bz<0?((2*Q+bx/(bx+bz)*Q)|0):((3*Q+bz/(bz-bx)*Q)|0);
+    // from the one to the other of the two corners that stand out to the sides
+    let a,b;if(nx>0){if(nz>0){a=t01;b=t10}else if(nz<0){a=t11;b=t00}else{a=t01;b=t00}}
+    else if(nx<0){if(nz>0){a=t00;b=t11}else if(nz<0){a=t10;b=t01}else{a=t10;b=t11}}
+    else if(nz>0){a=t00;b=t10}else{a=t11;b=t01}
+    const aa=a|0;let n=(b|0)-aa;if(n<0)n+=BINS;for(let i=0;i<=n;i++)if(H[o+(aa+i&BINS-1)]<t)return false;return true},
   /** the same for something that stands at x,z: half its width, its top */
-  behind:(x,z,w,top)=>api.hidden(x-w,0,z-w,x+w,top,z+w),H,RAD,BINS};return api}
+  behind(x,z,w,top){one[0]=x-w;one[1]=0;one[2]=z-w;one[3]=x+w;one[4]=top;one[5]=z+w;return api.box(one,0)},H,RAD,BINS};return api}
 
 /** six planes (24 numbers, inside is positive) and the box of B from k on: 0 it is outside, 1 cut, 2 inside. m = metres of slack */
 const side=(F,n,m,B,k)=>{const x0=B[k],y0=B[k+1],z0=B[k+2],x1=B[k+3],y1=B[k+4],z1=B[k+5];let r=2;for(let i=0;i<n;i+=4){const a=F[i],b=F[i+1],c=F[i+2],w=F[i+3]+m;if((a>0?a*x1:a*x0)+(b>0?b*y1:b*y0)+(c>0?c*z1:c*z0)+w<0)return 0;if((a>0?a*x0:a*x1)+(b>0?b*y0:b*y1)+(c>0?c*z0:c*z1)+w<0)r=1}return r};
