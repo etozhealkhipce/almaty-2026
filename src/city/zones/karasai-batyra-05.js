@@ -53,7 +53,7 @@ export const inlay=[
 
 // Keep the established canopy; clear only the checked entry gaps and trunk on the new walk.
 export const clear=[box(59.7,60.9,.38,1.45),box(113.35,115.05,3.8,14.72),box(147.65,149.35,3.55,13.61)];
-const POSTS=[[31.2,6.65],[38,.66],[57.5,6.02],[65.5,5.76],[75.4,-.78],[83,5.4],[94,-.66],
+const POSTS=[[31.2,6.65],[38,.66],[55.2,6.02],[65.5,5.76],[75.4,-.78],[83,5.4],[94,-.66],
  [108,5.18],[119,-.76],[126,5.23],[136,-.7],[145,5.27],[155,4.23],[164,-2.1],
  [199,4.45],[207.5,-3.5],[217,-3.66],[227,4.04],[238,3.76],[249,-4.23],[262,3.32],[274,-4.65],[284,3.08],[293,-5.08],
  [306,10.38],[351,9.86],[376,-17.35],[389,9.6],[415,-16.2],[429,9.35],[449,-15.47],[457,9.15]];
@@ -69,18 +69,20 @@ export const things=SEATS.flatMap(([a,b,g],i)=>{
 // Low shrubs in groups, leaving gaps for desire lines and benches. The new small trees stand
 // in the north bed of 500 Seifullin; the shared broadleaf is a proxy for the 2026 planting.
 const beds=[[68,88,a=>5.9-(a-68)*.02],[93,103,a=>5.51-(a-93)*.018],
- [117.5,122,()=>5.05],[131,142,()=>5.5],[155.4,161.4,()=>4.6],
+ [117.5,122,()=>5.05],[131,142,()=>5.5],[155.4,158.5,()=>4.6],
  [206,221,a=>4.65-(a-206)*.012],[231,243,a=>4.43-(a-231)*.019],
  [253,263,a=>4.13-(a-253)*.022],[278,289,a=>3.55-(a-278)*.022],
  [227,241,a=>-4.3-(a-227)*.013],[256,266,a=>-4.74-(a-256)*.014]];
+const YOUNG=[[104,7.3,6.4],[112,7,5.8],[119,6.7,6.9],[127,6.1,5.5],
+ [134,5.8,6.6],[141,5.5,5.9],[153,5.2,5.4],[166,4.5,5.7]];
+const close=(P,a,b,d)=>P.some(([x,z])=>Math.hypot(a-x,b-z)<d);
 const shrubs=([a0,a1,edge])=>{
  const out=[];
  for(let a=a0;a<a1;a+=1.75+1.25*hash(a,a0,42)){
   const r=hash(a,a1,41),b=edge(a)+(r-.5)*.24;
-  if(POSTS.some(([x,z])=>Math.hypot(a-x,b-z)<1.25)||SEATS.some(([x,z])=>Math.hypot(a-x,b-z)<2.5))continue;
+  if(close(POSTS,a,b,1.25)||close(SEATS,a,b,2.5)||close(YOUNG,a,b,1.5))continue;
   out.push([...at(a,b),.62+.3*r,4]);
  }
  return out;
 };
-export const trees=[...beds.flatMap(shrubs),...[[104,7.3,6.4],[112,7,5.8],[119,6.7,6.9],[127,6.1,5.5],
- [134,5.8,6.6],[141,5.5,5.9],[153,5.2,5.4],[166,4.5,5.7]].map(([a,b,h])=>[...at(a,b),h,'elm'])];
+export const trees=[...beds.flatMap(shrubs),...YOUNG.map(([a,b,h])=>[...at(a,b),h,'elm'])];
