@@ -6,7 +6,24 @@ import {small} from './small.js';import * as THREE from 'three';
 import {print} from './print.js';
 import {createBaked} from './landmarks/baked.js';
 const BASE='./models/cathedral/',SHOW=230,LOAD=290,SEAM=22,MOST=150000;
-const wait=()=>new Promise(f=>setTimeout(f)),aniso={};
+const frame=()=>new Promise(f=>requestAnimationFrame(f)),bitmap={premultiplyAlpha:'none',colorSpaceConversion:'none'},aniso=[4,2,1];
+// Allocate once, upload at most 1 MiB per frame and build the original mip chain only after the base level is complete.
+async function upload(r,t){const image=t.image,{width:w,height:h,depth=1,data}=image,rows=Math.max(1,1048576/(w*4)|0),src=data?new THREE.DataTexture():new THREE.Texture(),at=new THREE.Vector3();
+ t.source.dataReady=false;t.mipmapsAutoUpdate=false;t.needsUpdate=true;await frame();r.initTexture(t);
+ const strip=async(y,z,n,width,mips=false)=>{const a=(z*h+y)*w*4;
+  src.image=data?{width,height:n,data:data.subarray(a,a+width*n*4)}:await createImageBitmap(image,0,y,width,n,bitmap);
+  try{await frame();t.mipmapsAutoUpdate=mips;r.copyTextureToTexture(src,t,null,at.set(0,y,z))}finally{if(!data)src.image.close()}
+ };
+ for(let z=0;z<depth;z++)for(let y=0;y<h;y+=rows)await strip(y,z,Math.min(rows,h-y),w);
+ await strip(0,0,1,1,true);t.source.dataReady=true; // keep the original pixels for WebGL context restoration
+}
+// Three has no initGeometry: a zero-count draw makes it allocate both the vertex and index buffers.
+async function uploadMeshes(r,meshes){const stage=new THREE.Scene(),cam=new THREE.OrthographicCamera(),target=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false}),mat=new THREE.MeshBasicMaterial(),probe=new THREE.Mesh(meshes[0].geometry,mat);probe.frustumCulled=false;stage.add(probe);
+ try{await frame();let ready;const old=r.getRenderTarget();try{r.setRenderTarget(target);ready=r.compileAsync(stage,cam)}finally{r.setRenderTarget(old)}await ready;
+  for(const m of meshes){await frame();const g=probe.geometry=m.geometry,{start,count}=g.drawRange,old=r.getRenderTarget();g.setDrawRange(0,0);
+   try{r.setRenderTarget(target);r.render(stage,cam)}finally{g.setDrawRange(start,count);r.setRenderTarget(old)}}
+ }finally{target.dispose();mat.dispose()}
+}
 function readModel(){const urls=['mid.bin','near.bin'].map(name=>new URL(print(BASE+name),document.baseURI).href);return new Promise((resolve,reject)=>{
  const w=new Worker(new URL('./cathedral-worker.js',import.meta.url),{type:'module'});
  const fail=error=>{w.terminate();reject(error)};
@@ -22,9 +39,10 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
  // the ground of the centre is one sheared plane; walls stand upright in it, on the height of the west plinth
  const stand=()=>{const e=(old.parent?old.parent.matrixWorld:new THREE.Matrix4()).elements,sx=e[1],sz=e[9];old.updateMatrix();const local=old.matrix.clone(),un=new THREE.Matrix4().set(1,0,0,0,-sx,1,-sz,.031,0,0,1,0,0,0,0,1);top.matrix.copy(local.clone().invert().multiply(un).multiply(local)).multiply(new THREE.Matrix4().makeScale(scale,scale,scale));top.matrixWorldNeedsUpdate=true;top.updateMatrixWorld(true);inv.copy(top.matrixWorld).invert()};
  const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;top.add(m);return m};
- const t=new THREE.Texture(),trim=materials();
+ const t=new THREE.Texture(),trim=materials(),trimDepth=new THREE.MeshDepthMaterial({map:t,side:trim.side,alphaTest:.5}),wallDepth=new THREE.MeshDepthMaterial({side:THREE.BackSide});
+ let renderer,warmMesh;st.prepare=(r,warm)=>{renderer=r;warmMesh=warm};
  function materials(){
-   const base=kit.mat.onBeforeCompile;kit.mat.customProgramCacheKey=()=>'baked1-cathedral';for(const[k,a]of[['bC',4],['bN',2],['bH',1]])aniso[k]=a;kit.mat.onBeforeCompile=(s,r)=>{base(s,r);for(const k in aniso){const t=s.uniforms[k].value;if(t.anisotropy!==aniso[k]){t.anisotropy=aniso[k];t.needsUpdate=true}}s.vertexShader=s.vertexShader.replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('bL=aL.xy;','bL=aL.xy;bF=aL.z/255.;');s.fragmentShader=s.fragmentShader.replace(/if\(l<2\.5\)\{vec3 w=[^}]*\}/,'').replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.84)*bF*bF*(.4+.6*bAO)*.42*uWx[1].y;')};
+   const base=kit.mat.onBeforeCompile;kit.mat.customProgramCacheKey=()=>'baked1-cathedral';kit.mat.onBeforeCompile=(s,r)=>{base(s,r);s.vertexShader=s.vertexShader.replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('bL=aL.xy;','bL=aL.xy;bF=aL.z/255.;');s.fragmentShader=s.fragmentShader.replace(/if\(l<2\.5\)\{vec3 w=[^}]*\}/,'').replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.84)*bF*bF*(.4+.6*bAO)*.42*uWx[1].y;')};
    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.flipY=false;
    // one mesh for everything that glitters or has holes: crosses and chains, gold, panes with a dim sky or a curtain in them, crestings, lamps
    const trim=new THREE.MeshStandardMaterial({map:t,alphaTest:.4,alphaToCoverage:true,side:THREE.DoubleSide,vertexColors:true,metalness:1,roughness:1});trim.customProgramCacheKey=()=>'cathedral-trim';
@@ -43,15 +61,22 @@ export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked
   if(st.state<0||Math.hypot(x+4,z-1.5)>=LOAD)return;
   group.add(new THREE.Mesh(sample,kit.mat),new THREE.Mesh(sample,trim));
   // WebGLShadowMap uses a fixed cutoff for alpha-to-coverage.
-  return new THREE.Mesh(sample,new THREE.MeshDepthMaterial({map:t,side:trim.side,alphaTest:.5}));
+  const shadow=new THREE.Group();shadow.add(new THREE.Mesh(sample,trimDepth),new THREE.Mesh(sample,wallDepth));return shadow;
  };
- async function load(){st.state=1;try{kit.load();const[model,lace]=await Promise.all([readModel(),new THREE.ImageBitmapLoader().setOptions({premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}).loadAsync(print(BASE+'lace.webp'))]);while(kit.state===1)await new Promise(f=>setTimeout(f,60));if(kit.state<0)throw new Error('no sheets');
-   scale=model.q;t.image=lace;t.needsUpdate=true;
-   stand();for(const g of model.parts){await wait();const m=add(geometry(g,scale),g.name==='trim'?trim:kit.mat,g.name);if(!g.near)continue;const p={min:g.near.min,max:g.near.max,more:g.more,on:false},u=g.ranges,G=m.geometry,set=k=>G.setDrawRange(k[0],k[1]);set(u.mid);parts.push(p);
+ async function load(){st.state=1;let sheets;try{
+   const[model,textures,lace]=await Promise.all([readModel(),kit.load(frame),new THREE.ImageBitmapLoader().setOptions({...bitmap,imageOrientation:'flipY'}).loadAsync(print(BASE+'lace.webp'))]);
+   t.image=lace;if(!textures)throw new Error('no sheets');sheets=textures;
+   scale=model.q;stand();let walls,metal;
+   for(const g of model.parts){await frame();const isTrim=g.name==='trim',m=add(geometry(g,scale),isTrim?trim:kit.mat,g.name);m.customDepthMaterial=isTrim?trimDepth:wallDepth;if(isTrim)metal=m;else walls=m;if(!g.near)continue;const p={min:g.near.min,max:g.near.max,more:g.more,on:false},u=g.ranges,G=m.geometry,set=k=>G.setDrawRange(k[0],k[1]);set(u.mid);parts.push(p);
     p.m=m;m.onBeforeRender=()=>set(p.on?u.near:u.mid);m.onBeforeShadow=(r,o,c,s)=>set(p.on&&s.right<100?u.near:u.mid)}
-   st.tris=model.tris;st.state=2}catch(e){console.warn('cathedral: the simple model stays,',e.message);st.state=-1;top.clear();parts=[]}}
+   for(const m of [walls,metal]){await frame();await warmMesh(new THREE.Mesh(m.geometry,m.material));
+    if(renderer.shadowMap.enabled){await frame();await warmMesh(new THREE.Mesh(m.geometry,m.customDepthMaterial),true)}}
+   await uploadMeshes(renderer,top.children);
+   for(const[i,sheet]of sheets.entries()){sheet.anisotropy=aniso[i];await upload(renderer,sheet)}await upload(renderer,t);
+   st.tris=model.tris;st.state=2}catch(e){console.warn('cathedral: the simple model stays,',e.message);st.state=-1;for(const m of top.children)m.geometry.dispose();top.clear();parts=[];
+    for(const sheet of sheets||[]){sheet.dispose();sheet.image.data=null}t.dispose();t.image?.close();t.image=null}}
  /** every picture: which level stands there */
- st.update=cam=>{if(st.state<0)return;cam.getWorldPosition(eye);const d=Math.hypot(eye.x+4,eye.z-1.5);if(!st.state){if(d<LOAD){first||=performance.now();if(performance.now()-first>2500)load()}return}if(st.state<2)return;const on=d<(top.visible?SHOW+12:SHOW)&&Math.abs(eye.y)<260;if(on!==top.visible){top.visible=on;for(const o of old.children)if(o.userData.old)o.visible=!on}if(!on)return;
+ st.update=cam=>{if(st.state<0||!renderer)return;cam.getWorldPosition(eye);const d=Math.hypot(eye.x+4,eye.z-1.5);if(!st.state){if(d<LOAD){first||=performance.now();if(performance.now()-first>2500)load()}return}if(st.state<2)return;const on=d<(top.visible?SHOW+12:SHOW)&&Math.abs(eye.y)<260;if(on!==top.visible){top.visible=on;for(const o of old.children)if(o.userData.old)o.visible=!on}if(!on)return;
   eye.applyMatrix4(inv).multiplyScalar(scale);for(const p of parts)p.d=Math.hypot(Math.max(p.min[0]-eye.x,0,eye.x-p.max[0]),Math.max(p.min[1]-eye.y,0,eye.y-p.max[1]),Math.max(p.min[2]-eye.z,0,eye.z-p.max[2]))-(p.on?2:0);
   parts.sort((a,b)=>a.d-b.d);parts.forEach((p,i)=>p.m.renderOrder=-3+i*.01);/* nearest part first, for the same reason */let n=0,sum=st.tris;for(const p of parts){const near=p.d<SEAM&&sum+p.more<=MOST;if(near)sum+=p.more;p.on=near;n+=near}st.drawn=sum;st.near=n};
  st.group=top;return st}

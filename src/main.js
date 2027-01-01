@@ -119,6 +119,11 @@ scene.userData.warmModels=(camera,...meshes)=>{
   return Promise.race([Promise.all(jobs),new Promise(f=>setTimeout(f,6000))]).then(()=>console.info('[programs] background models: '+n0+' -> '+(r.info.programs?.length||0)));
  }finally{r.setRenderTarget(old)} // Restore before waiting, as in warmScene.
 };
+cath.userData.near?.prepare(r,(mesh,shadow)=>{
+ const old=r.getRenderTarget(),fog=scene.fog;
+ try{r.setRenderTarget(shadow?comp.renderTarget1:sceneTarget());if(shadow)scene.fog=null;return r.compileAsync(mesh,cam,scene)}
+ finally{scene.fog=fog;r.setRenderTarget(old)}
+});
 // which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
 ctx.garage=createGarage({ctx,r,scene,cam,target:sceneTarget,use:(k,u,p)=>{player.upgrades=u;setModel(k,u,p);show(0)},bones:36,view:(x,z)=>solids.view(x,z),solid:(x,z)=>!!solids.hit(x,z)});
 ctx.ui=createUI(ctx);

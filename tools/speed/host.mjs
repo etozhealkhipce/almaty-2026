@@ -84,7 +84,7 @@ export function install(search) {
   const node = tag => tag === 'img' ? new Image() : new Element(), events = new EventTarget();
   Object.assign(globalThis, { window: globalThis, self: globalThis, Worker: LocalWorker, location: { search, href: 'http://x/' + search },
     innerWidth: w, innerHeight: h, devicePixelRatio: 1, Image, OffscreenCanvas: Element, Path2D: class {},
-    createImageBitmap: async blob => ({ ...image(Buffer.from(await blob.arrayBuffer())), close: noop }),
+    createImageBitmap: async (blob, x, y, width, height) => ({ ...(width===undefined ? image(Buffer.from(await blob.arrayBuffer())) : { width, height }), close: noop }),
     document: Object.assign(new EventTarget(), { baseURI: base.href, body: node(), documentElement: node(),
       getElementById: () => null, createElement: node, createElementNS: (_, tag) => node(tag), hasFocus: () => true }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }), localStorage: { getItem: () => null, setItem: noop }, sessionStorage: { getItem: () => null, setItem: noop, removeItem: noop },
