@@ -16,39 +16,43 @@ const EYE=`uniform sampler2D tPic,tOld;uniform float uK;varying vec2 vU;void mai
  float o=texelFetch(tOld,ivec2(0),0).r;s/=n;gl_FragColor=vec4(uK>=1.?s:mix(o,s,uK),0.,0.,1.);}`;
 const SHADE=DEPTH+PACK+`uniform vec2 uTan,uRes;varying vec2 vU;
  vec3 at(ivec2 p){p=clamp(p,ivec2(0),ivec2(uRes)-1);float z=dist(texelFetch(tDepth,p,0).r);return vec3(((vec2(p)+.5)/uRes*2.-1.)*uTan*z,-z);}
- void main(){ivec2 p=ivec2(gl_FragCoord.xy)*2;vec3 P=at(p);float z=-P.z;if(z>190.){gl_FragColor=vec4(1.,packZ(z),1.);return;}
+ void main(){ivec2 p=ivec2(gl_FragCoord.xy)*2;vec3 P=at(p);float z=-P.z;if(z>=185.){gl_FragColor=vec4(1.,packZ(z),1.);return;}
+  float R0=1.25+.022*z,p0=min(R0/(z*uTan.y)*.5*uRes.y,.17*uRes.y),o=0.;if(p0<=2.){gl_FragColor=vec4(1.,packZ(z),1.);return;}
   // the flatter of the two neighbours on each axis: no dark rims round things
   ivec2 e=ivec2(uRes)-2;vec3 a=at(p+ivec2(1,0))-P,b=P-at(p-ivec2(1,0)),c=at(p+ivec2(0,1))-P,d=P-at(p-ivec2(0,1));vec3 N=normalize(cross(p.x<1||p.x<e.x&&abs(a.z)<abs(b.z)?a:b,p.y<1||p.y<e.y&&abs(c.z)<abs(d.z)?c:d));
-  // the reach grows with the distance: near the lens tyres and shoes, down the street the foot of a house
-  // every other tap looks close by (a third of it): the dark line under a sole, a tyre, a kerb
-  float R0=1.25+.022*z,p0=min(R0/(z*uTan.y)*.5*uRes.y,.17*uRes.y),o=0.;ivec2 q=ivec2(gl_FragCoord.xy)&3;float r=float((q.x*5+q.y*7+(q.x^q.y)*3)&15)/16.;
-  if(p0>2.)for(int i=0;i<TAPS;i++){float g=(i&1)==0?1.:.3,R=R0*g,k=(float(i)+r+.3)/float(TAPS),t=(float(i)*2.39996+r*6.2832);vec3 v=at(p+ivec2(vec2(cos(t),sin(t))*max(p0*g*k*sqrt(k),1.5+float(i)*.25)))-P;
-   float l=dot(v,v),f=max(0.,1.-l/(R*R));o+=f*max(0.,dot(v,N)-.01-.0014*z)/(sqrt(l)+.02);}
-  float s=clamp(1.-o*3.4/float(TAPS),0.,1.);s*=mix(s,1.,.35);gl_FragColor=vec4(mix(s,1.,smoothstep(70.,185.,z)),packZ(z),1.);}`;
+  // Rotate once per tap instead of evaluating a new sine and cosine; the spiral and its 16 phases stay the same.
+  ivec2 q=ivec2(gl_FragCoord.xy)&3;float r=float((q.x*5+q.y*7+(q.x^q.y)*3)&15)/16.,t=r*6.2832;
+  vec2 dir=vec2(cos(t),sin(t));const float C=cos(2.39996),S=sin(2.39996);const mat2 turn=mat2(C,S,-S,C);
+  float keep=1.-smoothstep(80.,120.,z),weight=0.;
+  for(int i=0;i<TAPS;i++){vec2 axis=dir;dir=turn*dir;float w=(i&2)==0?1.:keep;if(w<=0.)continue;
+   float g=(i&1)==0?1.:.3,R=R0*g,k=(float(i)+r+.3)/float(TAPS);vec3 v=at(p+ivec2(axis*max(p0*g*k*sqrt(k),1.5+float(i)*.25)))-P;
+   float l=dot(v,v),f=max(0.,1.-l/(R*R));o+=w*f*max(0.,dot(v,N)-.01-.0014*z)/(sqrt(l)+.02);weight+=w;}
+  float s=clamp(1.-o*3.4/weight,0.,1.);s*=mix(s,1.,.35);gl_FragColor=vec4(mix(s,1.,smoothstep(70.,185.,z)),packZ(z),1.);}`;
 const BLUR=PACK+`uniform sampler2D tShade;varying vec2 vU;void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(tShade,0)-1;vec4 c=texelFetch(tShade,p,0);float z=unpackZ(c.gb),s=0.,n=0.;
  for(int j=-2;j<2;j++)for(int i=-2;i<2;i++){vec4 t=texelFetch(tShade,clamp(p+ivec2(i,j),ivec2(0),m),0);float w=1./(1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.);s+=t.r*w;n+=w;}gl_FragColor=vec4(s/n,c.gb,1.);}`;
 /** the curve: a straight middle, a soft shoulder (a pale sky keeps its blue) and a toe that keeps the depth of the leaves. After Uchimura's curve (2017) */
 const CURVE=`uniform vec4 uC,uD;vec3 curve(vec3 x){const float L=.30;float M=uC.x,C=uC.y,l0=(1.-M)*L,S0=M+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,M,x),w2=step(S0,x);
  return M*pow(max(x,1e-6)/M,vec3(C))*w0+x*(1.-w0-w2)+(1.-(1.-S0)*exp(-C2*(x-S0)))*w2;}\n`;
 const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float uGlow,uShade;uniform vec3 uLow,uHigh,uSky;uniform vec4 uL,uUp;uniform vec2 uTan;varying vec2 vU;flat varying float vE;
- void main(){vec3 c=max(texture2D(tPic,vU).rgb,0.);if(uD.x>0.)c=mix(c,min(max(texture2D(tPic,vU+.5/vec2(textureSize(tPic,0))).rgb,0.),c*2.+.05),uD.x);/* half a pixel of softness, never over a wet or a glowing edge */
+ void main(){vec4 pic=texture2D(tPic,vU);vec3 c=max(pic.rgb,0.);if(uD.x>0.)c=mix(c,min(max(texture2D(tPic,vU+.5/vec2(textureSize(tPic,0))).rgb,0.),c*2.+.05),uD.x);/* half a pixel of softness, never over a wet or a glowing edge */
   #ifdef SHADE
-   {float z=dist(texture2D(tDepth,vU).r);if(z<188.){ivec2 m=textureSize(tShade,0)-1;vec2 f=vU*vec2(m+1)-.5;ivec2 i=ivec2(floor(f));f=fract(f);float s=0.,n=0.;
+   float z=dist(texture2D(tDepth,vU).r);if(z<188.){ivec2 m=textureSize(tShade,0)-1;vec2 f=vU*vec2(m+1)-.5;ivec2 i=ivec2(floor(f));f=fract(f);float s=0.,n=0.;
     for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1);vec4 t=texelFetch(tShade,clamp(i+o,ivec2(0),m),0);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;w/=1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.;s+=t.r*w;n+=w;}
     // what the sun hits or what glows keeps most of its light, the light of the sky is what is missing in a corner; brown rather than black, the ground throws some back
     if(uShade>1.5){gl_FragColor=vec4(vec3(s/n),1.);return;}/* __g.grade.show=true: the contact shade alone */
-    float l=dot(c,vec3(.2126,.7152,.0722))*vE,q=(1.-s/n)*uShade*mix(1.,.35,smoothstep(.25,1.1,l));c*=1.-q*vec3(.94,.97,1.);}}
+    float l=dot(c,vec3(.2126,.7152,.0722))*vE,q=(1.-s/n)*uShade*mix(1.,.35,smoothstep(.25,1.1,l));c*=1.-q*vec3(.94,.97,1.);}
   #endif
   #ifdef SHADE
    // wet ground: what stands behind it in this very picture, turned upside down. The ray goes in 16 growing steps over the depth and stops at the first thing; colours smeared upwards, as a rough wet road does
-   if(uUp.w>.01){float m=min(1.,-texture2D(tPic,vU).a);if(m>.003){float z=dist(texture2D(tDepth,vU).r);vec3 P=vec3((vU*2.-1.)*uTan*z,-z),R=reflect(normalize(P),uUp.xyz);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=.36,t0=0.,known=1.;vec2 g=vU;
+   if(uUp.w>.01){float m=min(1.,-pic.a);if(m>.003){vec3 P=vec3((vU*2.-1.)*uTan*z,-z),R=reflect(normalize(P),uUp.xyz);float t=.36,t0=0.,known=1.;vec2 g=vU;
     for(int i=0;i<16;i++){vec3 q=P+R*t;vec2 n=q.xy/(max(.1,-q.z)*uTan)*.5+.5;if(q.z>-.1||n.x<0.||n.x>1.||n.y>1.){known=0.;break;}g=n;float b=-q.z-dist(texture2D(tDepth,n).r);
      if(b>.02+.01*t&&b<.5+.5*t){float lo=t0,hi=t;for(int k=0;k<3;k++){float h=(lo+hi)*.5;q=P+R*h;n=q.xy/(-q.z*uTan)*.5+.5;if(-q.z>dist(texture2D(tDepth,n).r))hi=h;else lo=h;}q=P+R*hi;g=q.xy/(-q.z*uTan)*.5+.5;t=hi;break;}t0=t;t*=1.47;}
-    float w=.003+.012*min(1.,t/z);vec3 s=vec3(0.);for(int k=0;k<9;k++)s+=min(texture2D(tPic,vec2(g.x,min(.998,g.y+(float(k)-4.+(j-.5)*.6)*w))).rgb,vec3(4.))*(5.-abs(float(k)-4.));s/=25.;
-    // Limit saturated stop lights in the reflection only, not amber lamps or the signal itself.
-    s.r-=uD.w*max(0.,s.r-2.*max(s.g,s.b)-.10);
-    // over the edge of the picture nothing is known: half the sky, because trees and houses stand there too
-    float e=known*smoothstep(0.,.05,g.x)*smoothstep(1.,.95,g.x)*smoothstep(1.,.88,g.y);c=mix(c,mix(uSky*.5,s,e),m);}}
+    // Over the edge only the sky fallback contributes; do not read nine colours just to multiply them by zero.
+    float e=known*smoothstep(0.,.05,g.x)*smoothstep(1.,.95,g.x)*smoothstep(1.,.88,g.y);vec3 sky=uSky*.5;
+    if(e>0.){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),w=.003+.012*min(1.,t/z);vec3 s=vec3(0.);
+     for(int k=0;k<9;k++)s+=min(texture2D(tPic,vec2(g.x,min(.998,g.y+(float(k)-4.+(j-.5)*.6)*w))).rgb,vec3(4.))*(5.-abs(float(k)-4.));s/=25.;
+     // Limit saturated stop lights in the reflection only, not amber lamps or the signal itself.
+     s.r-=uD.w*max(0.,s.r-2.*max(s.g,s.b)-.10);sky=mix(sky,s,e);}c=mix(c,sky,m);}}
   #endif
   #ifdef GLOW
    c+=texture2D(tGlow,vU).rgb*uGlow;
