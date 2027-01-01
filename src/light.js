@@ -162,8 +162,10 @@ function swap(S){const K=S.store,r=S.r,w=S.mapSize.x,h=S.mapSize.y,v=S._viewport
  r.state.setScissorTest(false);
  if(S.fresh){tile.min.set(w,0);tile.max.set(2*w,h);r.copyTextureToTexture(S.map.depthTexture,K.depthTexture,tile,spot.set(0,0))}else{tile.min.set(0,0);tile.max.set(w,h);r.copyTextureToTexture(K.depthTexture,S.map.depthTexture,tile,spot.set(w,0))}
  S.map.scissorTest=false;r.setRenderTarget(S.map);r.state.viewport(port.set(w*v.x,h*v.y,w*v.z,h*v.w))}
+// Layer 1 is for off-screen casters; 2 and 3 never reach the main camera.
+export const CASCADE_LAYER=[2,3];
 /** faces of the pass: 0 near, 1 far (what stands still), last = far, what moves */
-function face(i){const S=this;S.part='';if(i&&S.store){const all=S.r_.children;if(i===1&&S.fresh){S.part='still';S.ask?.(1);for(const o of all)if(!o.userData.still)hide(o);for(const o of S.flit)hide(o)}
+function face(i){const S=this;S.camera.layers.disable(CASCADE_LAYER[i?0:1]);S.camera.layers.enable(CASCADE_LAYER[i?1:0]);S.part='';if(i&&S.store){const all=S.r_.children;if(i===1&&S.fresh){S.part='still';S.ask?.(1);for(const o of all)if(!o.userData.still)hide(o);for(const o of S.flit)hide(o)}
   else{show();swap(S);for(const o of all)if(o.userData.still)hide(o);const e=S.view.matrixWorld.elements;for(const o of S.close.of)if(farMisses(Math.hypot(o.position.x-e[12],o.position.y-e[13],o.position.z-e[14])+1.5,2.2+Math.max(0,S.close.up())))hide(o)}}else S.ask?.(i);return S._frustums[Math.min(i,1)]}
 /** r draws, close = {of: the rider and his bike, up(): metres over the ground}, flit = small things that move inside a still root: the far cascade leaves them out */
 export function keepStill(scene,r,close,flit=[]){const S=sunShadow.s,K=new THREE.WebGLRenderTarget(1,1,{format:THREE.RedFormat});K.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);Object.assign(S,{store:K,r,r_:scene,close,flit})}

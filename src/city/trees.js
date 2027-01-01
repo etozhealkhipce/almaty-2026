@@ -2,7 +2,7 @@
 // createTrees() is built once and its meshes are taken apart; here only the choice of who is drawn where is made anew every other frame.
 // Trees have two levels, near and middle; from MID on they are pictures (src/tree-pictures.js), all shapes in one draw. The pictures also throw every shadow of the
 // far cascade. Bushes keep their four levels.
-import * as THREE from 'three';import {createTrees,shrubs} from '../trees.js';import {createPictures} from '../tree-pictures.js';import {CASCADES,sunDir,sunShadow} from '../light.js';import {rng} from '../util.js';import {TREE,TALL} from './treelist.js';import {HAND} from './view.js';
+import * as THREE from 'three';import {createTrees,shrubs} from '../trees.js';import {createPictures} from '../tree-pictures.js';import {CASCADES,CASCADE_LAYER,sunDir,sunShadow} from '../light.js';import {rng} from '../util.js';import {TREE,TALL} from './treelist.js';import {HAND} from './view.js';
 import {treeBatches} from './tree-batches.js';
 const KINDS=['broad','poplar','pine','spruce','shrub'],SEEDS=[4,2,3,2,3];
 /** NEAR, MID and FARL, the end of the third level, by the picture (src/level.js). A phone has no pictures of trees: there the third level fills the way to the simple crowns */
@@ -23,12 +23,12 @@ export async function createCityTrees({renderer,base='./tex/',level='auto',hand=
  const instances=protos.flatMap(p=>p.near?multi?[]:[p.near,...p.sets.map(c=>c.A)]:p.sets.flatMap(c=>[c.A,c.S]));
  const none={n:0,put(){},send(){}},pics=flat?createPictures({renderer,...pictures}):null,far=flat?pics.list(false):none,dark=flat?pics.list(true):none;if(flat){far.m.renderOrder=-2;dark.m.renderOrder=9;group.add(far.m,dark.m);
  // only the far cascade asks for them
- dark.m.onBeforeShadow=(r,_,c,sc)=>{dark.m.geometry.instanceCount=sc===sunShadow.s?._cameras[1]?dark.n:0};dark.m.onAfterShadow=()=>{dark.m.geometry.instanceCount=0}}
+ dark.m.layers.set(CASCADE_LAYER[1]);dark.m.onBeforeShadow=(r,_,c,sc)=>{dark.m.geometry.instanceCount=sc===sunShadow.s?._cameras[1]?dark.n:0};dark.m.onAfterShadow=()=>{dark.m.geometry.instanceCount=0}}
  const of=KINDS.map((_,k)=>protos.filter(p=>p.kind===k));
  function grow(set,cap){const mat=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16).setUsage(THREE.DynamicDrawUsage),tin=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(THREE.DynamicDrawUsage);if(set.mat){mat.array.set(set.mat.array);tin.array.set(set.tin.array)}
   const old=set.out;set.out=[];set.src.forEach((m,i)=>{const g=new THREE.BufferGeometry();g.index=m.geometry.index;for(const n in m.geometry.attributes)g.attributes[n]=m.geometry.attributes[n];g.setAttribute('iTint',tin);
    const o=new THREE.InstancedMesh(g,m.material,0);o.instanceMatrix=mat;o.frustumCulled=o.matrixAutoUpdate=false;o.customDepthMaterial=m.customDepthMaterial;o.renderOrder=m.renderOrder;o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;
-   if(set.ns){o.onBeforeShadow=(r,_,c,sc)=>{o.count=sc===sunShadow.s?._cameras[0]?set.ns[0]:0};o.onAfterShadow=()=>{o.count=0}}set.out.push(o);group.add(o)});
+   if(set.ns){o.layers.set(CASCADE_LAYER[0]);o.onBeforeShadow=(r,_,c,sc)=>{o.count=sc===sunShadow.s?._cameras[0]?set.ns[0]:0};o.onAfterShadow=()=>{o.count=0}}set.out.push(o);group.add(o)});
   for(const o of old){group.remove(o);o.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(16),16);o.dispose()}set.mat=mat;set.tin=tin;set.cap=cap}
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),E=new THREE.Euler();
  /** trees of a tile as jobs.treesOf makes them → what update() reads. X,Z = where the tile starts */
