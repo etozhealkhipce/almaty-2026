@@ -23,7 +23,7 @@ const WALL={pav:[-4390,4034,-4396,4039.6,-4383,4038.5],grey:[-4402,4037,-4405,40
 
 const TEAL=C('#4f8f86'),GREY=C('#8d9092'),STONE=C('#55524f'),PILLAR=C('#7d5a4a');
 /** what stands along the pavement: grey sheets, teal sheds, the tall brown frame, the dark stone wall */
-const SHEETS=[[136,149.5,12,2.4,GREY],[150,170,12.5,2.8,TEAL]],FRAME=[175,196,12],STONES=[238,259,13];
+const SHEETS=[[136,149.5,12,2.4,GREY],[150,170,12.5,2.8,TEAL]],FRAME=[175,190.5,12],STONES=[238,259,13];
 
 export const draw=kit=>{
  const{wall}=walls(kit,WALL),S=kit.S,place=streetObjects(kit,A,[-1,.1]);
@@ -40,7 +40,7 @@ export const draw=kit=>{
  for(const[a,b,d,h,color]of SHEETS)tinFence(place,a,b,d,{h,color,side:-1,seed:a});
  // the rusty frame: dark sheets set back in the openings, posts and a deep ribbed beam in front of them
  const[fa,fb,fd]=FRAME,m=Math.round((fb-fa)/4.2),w=(fb-fa)/m,RUSTY=C('#6a473a'),DARK=C('#3d3f40');
- for(let i=0;i<m;i++){const q=place(fa+(i+.5)*w,fd);q?.B(S.trim,0,0,1.8,w,3.6,.1,DARK,false);q?.B(S.trim,0,0,4.5,w,1.8,.4,RUSTY,false);for(let u=-w/2+.35;u<w/2;u+=.5)q?.B(S.trim,u,-.23,4.5,.12,1.8,.08,C('#543a31'),false);q?.B(S.trim,0,-.15,.25,w,.5,.35,RUSTY,false)}
+ for(let i=0;i<m;i++){const q=place(fa+(i+.5)*w,fd);q?.B(S.trim,0,.12,1.8,w-.34,3.6,.06,DARK,false);q?.B(S.trim,0,0,4.5,w,1.8,.4,RUSTY,false);for(let u=-w/2+.35;u<w/2;u+=.5)q?.B(S.trim,u,-.23,4.5,.12,1.8,.08,C('#543a31'),false);q?.B(S.trim,0,-.15,.25,w,.5,.35,RUSTY,false)}
  for(let i=0;i<=m;i++)place(fa+i*w,fd)?.B(S.trim,0,-.15,1.85,.3,3.7,.35,RUSTY,false);
  const[a,b,d]=STONES,n=Math.round((b-a)/3),l=(b-a)/n;
  for(let i=0;i<n;i++){const q=place(a+(i+.5)*l,d),p=place(a+i*l,d);q?.B(S.trim,0,0,1.3,l,2.8,.3,STONE,false);p?.B(S.trim,0,0,1.45,.45,3.1,.45,PILLAR,false)}
