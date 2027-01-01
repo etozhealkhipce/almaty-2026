@@ -54,7 +54,7 @@ function pack(name,a){const A=a.array;if(!(A instanceof Float32Array))return a;l
 /** everything under `root` that stands still and is never read again: packed, and out of the page once it is on the card */
 export function thin(root){if(!small.drop||!root)return;root.traverse(o=>{const g=o.geometry;if(!g||g.isInstancedBufferGeometry||g.userData.thin||o.isBatchedMesh&&o.userData.later)return;g.userData.thin=true;if(!g.boundingSphere&&!o.isBatchedMesh&&g.attributes.position)g.computeBoundingSphere();
  for(const k in g.attributes){const a=g.attributes[k];if(!a.isBufferAttribute||a.isInstancedBufferAttribute||a.usage!==StaticDrawUsage)continue;let b=packed.get(a);if(!b){b=pack(k,a);packed.set(a,b);packed.set(b,b);(b.data||b).onUpload(gone)}if(b!==a)g.setAttribute(k,b)}
- if(g.index&&!packed.has(g.index)){packed.set(g.index,g.index);g.index.onUpload(gone)}})}
+ if(g.index?.usage===StaticDrawUsage&&!packed.has(g.index)){packed.set(g.index,g.index);g.index.onUpload(gone)}})}
 /** Map of number → list of whole numbers, for good: one array instead of tens of thousands */
 export function dense(m){if(!small.drop)return m;let n=0;for(const l of m.values())n+=l.length;const A=new Uint32Array(n),at=new Map();n=0;for(const[k,l]of m){A.set(l,n);at.set(k,n*1024+l.length);n+=l.length;if(l.length>1023)return m}return{get(k){const v=at.get(k);return v===undefined?undefined:A.subarray(Math.floor(v/1024),Math.floor(v/1024)+v%1024)}}}
 /** a list of numbers that grows in place: a plain array takes twice as much and leaves its old copies behind. Only push and length, for the houses of the centre while they are built */

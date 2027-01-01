@@ -15,3 +15,12 @@ export function settle(o, all = true) {
   if (all) for (const c of o.children) settle(c);
   return o;
 }
+
+// Only for finished subtrees with no moving or newly attached descendants.
+// A forced update from the parent (including first placement) still reaches every child.
+export function pruneSettled(o) {
+ const update = o.updateMatrixWorld;
+ o.updateMatrixWorld = function(force) {
+  if (force || this.matrixWorldNeedsUpdate) update.call(this, force);
+ };
+}

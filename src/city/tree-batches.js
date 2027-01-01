@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {sunShadow} from '../light.js';
+import {CASCADE_LAYER,sunShadow} from '../light.js';
 
 // The affine matrix's last row is constant. Carry the original tint and wind seed
 // there instead of fetching a second texture. Restore it before Three uses it.
@@ -42,7 +42,7 @@ export function treeBatches(group,protos,forms){
   B.boundingSphere=new THREE.Sphere(new THREE.Vector3(),Infinity);
   B.castShadow=shadow;B.receiveShadow=!shadow;B.renderOrder=m.renderOrder;
   if(shadow){
-   B.customDepthMaterial=material(m.customDepthMaterial);
+   B.layers.set(CASCADE_LAYER[0]);B.customDepthMaterial=material(m.customDepthMaterial);
    // Three caches the draw count across frames. Park it outside the near pass.
    const before=B.onBeforeShadow;let count=0;
    B.onBeforeShadow=function(r,o,c,sc,g,d){if(sc!==sunShadow.s?._cameras[0])return;this._multiDrawCount=count;before.call(this,r,o,c,sc,g,d);count=this._multiDrawCount};
