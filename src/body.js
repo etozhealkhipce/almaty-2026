@@ -2,11 +2,11 @@
 // feet and toes come from the recording and nothing is solved anew. On top: the soles stand on their place in the world and on the real ground (slopes, kerbs, steps), a lean into bends, a look round.
 // Which recording runs, and where in it he is, is told by src/stride.js through state.pace. Any change of recording dies away like a spring (part, fade), it is never cross-faded.
 // Plain numbers, no allocations after createBody(). Space: that of the group, x right, y up, -z ahead; every bone is at rest without a turn.
-import { print } from './print.js'; import { gait, LOOPS } from './stride.js';
+import { print } from './print.js'; import { ask } from './ask.js'; import { gait, LOOPS } from './stride.js';
 export const BODY = { ready: false, by: { __proto__: null }, names: [], W: 0, data: null };
 let asked = null;
 export const loadBody = (url = './anim/body.bin') => asked ??= (async () => { try {
-  const r = await fetch(print(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let at = 0; BODY.W = 4 + h.bones.length * 4;
+  const b = await (await ask(print(url))).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let at = 0; BODY.W = 4 + h.bones.length * 4;
   for (const c of h.clips) { BODY.by[c.name] = { ...c, at }; at += c.n * BODY.W; } BODY.data = new Int16Array(b, 4 + n); BODY.hands = at; if (BODY.data.length < at + 120) throw new Error(url + ' is cut short'); BODY.names = h.bones; BODY.ready = true;
 } catch (e) { console.warn('body', e.message); } })();                                 // the older motion stays in use
 
