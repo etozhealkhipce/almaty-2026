@@ -15,7 +15,7 @@ export const LEGS=[
  {id:'crossroads',name:'Перекрёсток',hour:15,sky:'clear',way:[-1300,1897.4,-1262.5,1894.1,-1242.9,1892.3,-1203,1888.4]},
  {id:'sunset',name:'Закат',hour:19.3,sky:'clear',way:[-4839.7,3285.3,-4858.9,3302.2,-4931,3366.2,-4959.5,3390.5]},
  {id:'night',name:'Дождь ночью',hour:22.5,sky:'rain',way:[-1009.5,470.2,-967.6,466,-946,465.2,-927,462.8,-887.4,458.7]}];
-const SETTLE=3,SECONDS=10,PACE=7,GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']],GOAL=10;
+const SETTLE=3,SECONDS=10,PACE=7,GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']],GOAL=60;
 const heading=(w,i=0)=>Math.atan2(-(w[i+2]-w[i]),-(w[i+3]-w[i+1])),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const START={x:LEGS[0].way[0],z:LEGS[0].way[1],a:heading(LEGS[0].way)};
 
@@ -31,7 +31,7 @@ import {steerFor} from './bike.js';
 import {bikeOf} from './bikes.js';
 export {hertz};
 const fresh=()=>({frame:[],cpu:[],gpu:[],game:[],city:[],draw:[],calls:[],tris:[],programs:0,saves:0,by:null});
-export function sum(d){return{frame:mean(d.frame),frame1:worst(d.frame),cpu:mean(d.cpu),cpu1:worst(d.cpu),gpu:mean(d.gpu),gpu1:worst(d.gpu),jerks:jerks(d.frame),calls:mean(d.calls),tris:mean(d.tris),game:mean(d.game),city:mean(d.city),draw:mean(d.draw),frames:d.frame.length,programs:d.programs,saves:d.saves,by:d.by}}
+export function sum(d){const frame=mean(d.frame),frame1=worst(d.frame);return{frame,frame1,fps:frame?1000/frame:null,fps1:frame1?1000/frame1:null,cpu:mean(d.cpu),cpu1:worst(d.cpu),gpu:mean(d.gpu),gpu1:worst(d.gpu),jerks:jerks(d.frame),calls:mean(d.calls),tris:mean(d.tris),game:mean(d.game),city:mean(d.city),draw:mean(d.draw),frames:d.frame.length,programs:d.programs,saves:d.saves,by:d.by}}
 const together=L=>{const o=fresh();for(const d of L)for(const k in o)if(Array.isArray(o[k]))o[k]=o[k].concat(d[k]);else if(typeof o[k]==='number')o[k]+=d[k];const s=sum(o);s.jerks=L.reduce((n,d)=>n+jerks(d.frame),0);return s};
 
 /** o: {ctx, r = the renderer, busy() = a jump to another place is on its way, census(), pause(on)} */
@@ -76,9 +76,9 @@ export function createBench(o){
   const R=api.result={gfx:app.state.set.gfx,screen:hertz(beats),...res(),card:card(),timer:!!X,all,legs};console.info('bench',JSON.stringify(R));
   const box=h('section','bench-box',root),top=h('header','',box);h('h2','',top,t('Замер скорости'));
   const L=h('div','seg',top);for(const[k,n]of LANGS){const b=btn(lang()===k?'on':'',L,n,()=>window.setLang(k));b.lang=k;b.setAttribute('aria-pressed',lang()===k)}
-  const T=copy(R),work=all.cpu+(all.gpu||0);h('p','bench-sum',box,T.verdict).classList.toggle('bad',work>GOAL||all.gpu===null);
+  const T=copy(R);h('p','bench-sum',box,T.verdict).classList.toggle('bad',Math.round(all.fps1*10)<GOAL*10);
   const wrap_=h('div','bench-tab',box),tb=h('table','',wrap_),hd=h('tr','',h('thead','',tb)),bd=h('tbody','',tb);for(const c of T.head)h('th','',hd,c).scope='col';
-  T.rows.forEach((row,i)=>{const e=h('tr',i===T.rows.length-1?'all':'',bd),s=i<legs.length?legs[i]:all;row.forEach((v,k)=>{const c=h(k?'td':'th','',e,v);if(!k)c.scope='row';if(k===3&&s.cpu>GOAL||k===5&&s.gpu>GOAL||k===7&&s.jerks)c.className='bad'})});
+  T.rows.forEach((row,i)=>{const e=h('tr',i===T.rows.length-1?'all':'',bd),s=i<legs.length?legs[i]:all;row.forEach((v,k)=>{const c=h(k?'td':'th','',e,v);if(!k)c.scope='row';if(k===2&&Math.round(s.fps1*10)<GOAL*10||k===7&&s.jerks)c.className='bad'})});
   for(const s of T.notes)h('p','bench-note',box,s);
   const a=h('div','bench-acts',box),done=btn('main',a,t('Скопировать'),async()=>{let ok=true;try{await navigator.clipboard.writeText(T.text)}catch{const f=h('textarea','',box);f.value=T.text;f.select();ok=document.execCommand('copy');f.remove()}done.textContent=t(ok?'Скопировано':'Не получилось скопировать')});
   btn('',a,t('Играть'),()=>{const u=new URL(location.href);u.searchParams.delete('bench');location.href=u.href});

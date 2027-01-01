@@ -8,7 +8,7 @@
 // Walls and balconies of the other houses are a modest guess from the map colours, the storeys and the usual houses of the quarter.
 // The park between Kunaev and Tulebaeva, its fountain and benches are on the map; the benches come from public/props/places.bin. Format: README.md here.
 import {C} from './tall-kit.js';
-import {five,stalin,walls} from './street-kit.js';
+import {five,stalin,walls,conditioner,wallStain} from './street-kit.js';
 
 // ---------------------------------------------------------------- houses
 const low=(o)=>({lv:2,kind:3,k:8,sd:.4,shape:1,balconies:false,...o});
@@ -112,14 +112,17 @@ export const fences=[
 const GRAN=[.055,.055,.058],BRONZE=[.34,.27,.16],GOLD=[.5,.4,.16],BLUE=[.05,.13,.3],STONE=[.27,.265,.255],STONE2=[.3,.29,.28];
 export function draw(kit){
  const{S,X,Z,here,y,box}=kit;
- const W=walls(kit,{
+ const {wall}=walls(kit,{
   // house 130 west end, looking at Tulebaeva: five memorial plaques from the map
   p130:[-300,760,-333,759.6,-331.8,772.3],
   // house 119 Tulebaeva east wall: the plaque to D. Kunaev and a small museum board
   p119:[-385,755,-374.3,770.3,-376.9,737.1],
   // house 125 Tulebaeva east wall: the red-brown belt over the dark plinth and the museum plaques
-  p125:[-365,858,-357,885.9,-361.6,831.5]
- });
+  p125:[-365,858,-357,885.9,-361.6,831.5],
+  // 122 Nazarbayev, the two-storey press club: four walls for seams, wear and air conditioners
+  w122:[-445.3,798.9,-455.9,793.7,-454.8,806.0],n122:[-445.3,798.9,-435.9,792.0,-455.9,793.7],
+  s122:[-445.3,798.9,-454.8,806.0,-434.8,804.2],e122:[-445.3,798.9,-434.8,804.2,-435.9,792.0]
+ }),W={p130:wall('p130'),p119:wall('p119'),p125:wall('p125'),w122:wall('w122'),n122:wall('n122'),s122:wall('s122'),e122:wall('e122')};
  if(W.p130){const w=W.p130;for(const u of[1.4,3.4,6.4,8.4,11.4]){
   w.B(S.trim,u,1.72,.04,.58,.76,.08,GRAN);
   w.B(S.met,u,1.72,.085,.44,.6,.03,BRONZE);
@@ -140,6 +143,14 @@ export function draw(kit){
   w.B(S.trim,25.6,1.55,.04,.44,.6,.08,BLUE);
   w.B(S.trim,25.6,1.76,.085,.34,.11,.02,[.55,.55,.52]);
  }
+ // 122 Nazarbayev: a plaster seam between the storeys, rain streaks and damp on the clean walls, air conditioners in the gaps between windows
+ {const c=C('#ccc4a7'),cl=c.map(v=>v*.8);
+  for(const n of['w122','n122','s122','e122']){const V=W[n];if(!V)continue;const L=V.L;
+   V.B(S.trim,L/2,3.62,.02,L-.7,.055,.035,cl);
+   [[.12,.75],[.34,.45],[.61,.6],[.86,.5]].forEach(([f,w],i)=>wallStain(kit,V,L*f,4.6+((i*7)%3)*.5,6.9+((i*5)%3)*.15,w,c,70,15,.016));
+   [[.26,1.2],[.7,1.5]].forEach(([f,w])=>wallStain(kit,V,L*f,.08,1.35,w,c,15,85,.014))}
+  if(W.w122){conditioner(S,W.w122,4.27,5.5);conditioner(S,W.w122,4.27,2.15)}
+  if(W.n122)conditioner(S,W.n122,8.6,5.45)}
  // the fountain at Tulebaeva: a low granite rim round the water of the map and three small jets
  if(here(-348.65,789.0)){const cx=-348.65,cz=789.0,Y=y(cx,cz)-.2,L=10.6,D=8.9;
   box(S.trim,cx-X,Y,784.82-Z,1,0,L,1.45,.36,STONE,true);
