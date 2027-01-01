@@ -1,7 +1,7 @@
 // Nazarbaev from Snegina to the south side of the Al-Farabi interchange.
 // Keep the mapped walks, service entries and the neighbouring museum forecourt.
 import {O} from './kit.js';
-import {five,modern} from './street-kit.js';
+import {five,modern,stalin} from './street-kit.js';
 
 const office=(lv,h,wall,k=5)=>({lv,h,wall,k,kind:4,sd:.48,shape:0,bare:true});
 
@@ -11,6 +11,8 @@ export const houses=[
  [-295.4,3157.6,O('#d1a342',{h:7.1,roof:'#585952'})],
  [-329.8,3158.8,O('#ac8070',{h:7.2,sd:.71,roof:'#605b54'})],
  [-331.8,3214,five('plaster',{h:16.9,sd:.45,wall:'#a89d8b',shape:1,roof:'#62615c'})],
+ // No. 245 after the August 2026 replastering: two storeys, moulded window surrounds and a dark hip roof.
+ [-280.5,3296,stalin({lv:2,h:7.3,sd:.55,wall:'#e5e0d4',plinth:'#686358',roof:'#485058',balconies:false})],
  // Retain the mapped entrances and ground-floor use of the long slab.
  [-230,3197,five('panel',{h:17,sd:.8,wall:'#c0b9a6',shape:1,roof:'#77756d'})],
  // Sand-coloured residential wings behind the offices, seen from Al-Farabi (2025/26).
