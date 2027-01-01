@@ -3,17 +3,32 @@ import * as THREE from 'three';import {SunLight} from 'three/addons/lights/SunLi
 // The normal offset follows the texel of each cascade (cascade.w), so fine cornices keep their shadow and far ground stays clean.
 {const K='shadowmap_pars_fragment';let c=THREE.ShaderChunk[K];const cut=(a,b,n)=>{const i=c.indexOf(a),j=c.indexOf(b,i);if(i<0||j<0){console.warn('shadow chunk changed:',a);return}c=c.slice(0,i)+n+c.slice(j)};
  const p=c.indexOf('float getShadow( sampler2DShadow shadowMap');const head=c.slice(0,p);c=c.slice(p);
- cut('float phi = interleavedGradientNoise','return mix( 1.0, shadow, shadowIntensity )',`
+ c=c.replace('float shadowRadius, vec4 shadowCoord )','float shadowRadius, float outerWeight, vec4 shadowCoord )');
+ cut('float phi = interleavedGradientNoise','#elif defined( SHADOWMAP_TYPE_VSM )',`
   #ifdef ONE_TAP_SHADOW
    shadow=texture(shadowMap,shadowCoord.xyz);
   #else
-   shadow=.28*texture(shadowMap,shadowCoord.xyz)+.18*(texture(shadowMap,vec3(shadowCoord.xy+vec2(.42,.9)*radius,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+vec2(-.9,.42)*radius,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+vec2(-.42,-.9)*radius,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+vec2(.9,-.42)*radius,shadowCoord.z)));
+   float center=texture(shadowMap,shadowCoord.xyz);
+   float axial=texture(shadowMap,vec3(shadowCoord.xy+vec2(.42,.9)*radius,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+vec2(-.42,-.9)*radius,shadowCoord.z));
+   if(outerWeight>0.){
+    float crossPair=texture(shadowMap,vec3(shadowCoord.xy+vec2(-.9,.42)*radius,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+vec2(.9,-.42)*radius,shadowCoord.z));
+    shadow=.28*center+(.36-outerWeight)*axial+outerWeight*crossPair;
+   }else shadow=.28*center+.36*axial;
   #endif
   }
-  `);c=head+c;
+  return mix(1.,shadow,shadowIntensity);
+ }
+ float getShadow(sampler2DShadow shadowMap,vec2 size,float intensity,float bias,float radius,vec4 coord){
+  return getShadow(shadowMap,size,intensity,bias,radius,.18,coord);
+ }
+ `);c=head+c;
  cut('vec4 shadowWorldPosition = vec4( vSunShadowWorldPosition','float viewDepth = vSunShadowWorldPosition.w','');
  c=c.replace('sunShadowMatrix[ cascadeOffset + i ] * shadowWorldPosition','sunShadowMatrix[ cascadeOffset + i ] * vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * cascade.w * sunLightShadow.shadowNormalBias, 1.0 )');
- c=c.replace('sunLightShadow.shadowRadius,','sunLightShadow.shadowRadius*wxSoft,');THREE.ShaderChunk[K]=c}
+ c=c.replace('sunLightShadow.shadowRadius,',`sunLightShadow.shadowRadius*wxSoft,
+  #if defined( SHADOWMAP_TYPE_PCF )
+   .18*(1.-smoothstep(70.,100.,viewDepth)),
+  #endif
+ `);THREE.ShaderChunk[K]=c}
 // ---- the weather in every standard material: wet, puddles, ripples, snow, ice, lamp light, the headlight. One block of shader for all, so no
 // module has to know about it. It costs one comparison while it is dry and light. The uniforms are shared by reference (a typed array, and a
 // texture that hides its type): three copies vectors and textures for every material, and then nobody could change them all at once.
@@ -127,7 +142,12 @@ const BODY=`
   totalEmissiveRadiance+=material.diffuseContribution*add;}
 #endif
 `;
-{const S=THREE.ShaderChunk;S.common+=UNI+`\n#define BOUNCE vec3(${BOUNCE})\n`+SEASON;S.lights_physical_pars_fragment=PARS()+S.lights_physical_pars_fragment;S.lights_fragment_begin=BODY+S.lights_fragment_begin;
+{const S=THREE.ShaderChunk;S.common+=UNI+`\n#define BOUNCE vec3(${BOUNCE})\n`+SEASON; const sunLit=S.lights_fragment_begin.replace('directLight.visible && receiveShadow ) ? getSunShadow',`directLight.visible && receiveShadow
+ #if defined( STANDARD ) && ! defined( USE_CLEARCOAT )
+  && dot(geometryNormal,directLight.direction)>0.
+ #endif
+ ) ? getSunShadow`);
+ S.lights_physical_pars_fragment=PARS()+S.lights_physical_pars_fragment;S.lights_fragment_begin=BODY+sunLit;
  S.lights_fragment_maps+=`\n#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nirradiance*=uWx[2].rgb;if(abs(uWx[6].w)>.001){vec3 bN=inverseTransformDirection(normal,viewMatrix);float bS=dot(bN,uWx[9].xyz);irradiance+=abs(uWx[6].w)*BOUNCE*(uWx[6].w>0.?.62-.38*bS:.5+.5*bS)*(1.-.5*max(0.,bN.y));}radiance*=uWx[2].rgb*uWx[8].w*(1.-wxOn);\n#endif\n${ANSWER}`;
  // alpha of the picture: 1 and less = as ever, below 0 = wet ground that mirrors so much (grade.js). Only solid materials, so nothing is blended with it
  S.opaque_fragment+=`
@@ -143,15 +163,13 @@ export const CASCADES=[[0,36,30],[30,160,144]];
 /** 'low': only the near shadows are drawn, what lies beyond CASCADES[0] throws none */
 let oneMap=false;export const setNearShadows=v=>{oneMap=v};
 // Tightest stable sphere around each slice of the view; the stock fit wastes half of the near map
-/** The far cascade in two parts, as large open worlds do it: what stands still (houses, trees, lamps) is drawn once and kept, until the eye has moved three metres or turned
- *  two degrees, or 40 pictures have passed (a new tile, the sun); every other picture the kept half is copied back and only what moves is drawn over it.
- *  A frame of lag cannot be seen beyond 30 m. Roots of the scene that stand still say so: userData.still. Everything else counts as moving. */
+/** Refit the static far shadow when the view changes. In between, leave the atlas tile intact except for periodic refreshes of its moving casters. */
 // three asks for the count twice: in the shadow pass (right after reading autoUpdate) and when it uploads the matrices, which always needs both
 const lensOf=v=>Math.tan((v.fov>50&&v.fov<WIDEST?WIDEST:v.fov)*Math.PI/360)*Math.hypot(1,v.aspect);
 function countCascades(){const S=this,K=S.store;if(!S.pass)return 2;S.pass=false;S.fresh=true;if(oneMap){S.nearOnly=false;return 1}
  if(S.view&&S.map){const e=S.view.matrixWorld.elements,s=S.seen,turn=Math.abs(e[8]-s[8])+Math.abs(e[9]-s[9])+Math.abs(e[10]-s[10]),move=Math.abs(e[12]-s[12])+Math.abs(e[13]-s[13])+Math.abs(e[14]-s[14]),l=lensOf(S.view)/S.lens;
   S.age++;S.fresh=K?turn>=.04||move>=3||S.age>=40||K.width!==S.mapSize.x||l>1.02||l<.6||fitCascades.grid[1].dir.distanceToSquared(sunDir)>1e-7:turn>=.03||move>=1.2||S.nearOnly}
- S.nearOnly=!S.fresh&&!S.nearOnly;return S.nearOnly?1:K&&S.fresh?3:2}
+ S.nearOnly=!S.fresh&&(K?S.age%S.farEvery!==0:!S.nearOnly);return S.nearOnly?1:K&&S.fresh?3:2}
 const hidden=[],hide=o=>{if(o.visible){o.visible=false;hidden.push(o)}},show=()=>{for(const o of hidden)o.visible=true;hidden.length=0};
 /** true: something d metres from the eye and `top` metres high throws no shadow into the far cascade, wherever he looks */
 export const farMisses=(d,top)=>oneMap||d+top*1.3*Math.hypot(sunDir.x,sunDir.z)/sunDir.y+4<CASCADES[1][0];
@@ -166,7 +184,7 @@ function swap(S){const K=S.store,r=S.r,w=S.mapSize.x,h=S.mapSize.y,v=S._viewport
 function face(i){const S=this;S.part='';if(i&&S.store){const all=S.r_.children;if(i===1&&S.fresh){S.part='still';S.ask?.(1);for(const o of all)if(!o.userData.still)hide(o);for(const o of S.flit)hide(o)}
   else{show();swap(S);for(const o of all)if(o.userData.still)hide(o);const e=S.view.matrixWorld.elements;for(const o of S.close.of)if(farMisses(Math.hypot(o.position.x-e[12],o.position.y-e[13],o.position.z-e[14])+1.5,2.2+Math.max(0,S.close.up())))hide(o)}}else S.ask?.(i);return S._frustums[Math.min(i,1)]}
 /** r draws, close = {of: the rider and his bike, up(): metres over the ground}, flit = small things that move inside a still root: the far cascade leaves them out */
-export function keepStill(scene,r,close,flit=[]){const S=sunShadow.s,K=new THREE.WebGLRenderTarget(1,1,{format:THREE.RedFormat});K.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);Object.assign(S,{store:K,r,r_:scene,close,flit})}
+export function keepStill(scene,r,close,flit=[]){const S=sunShadow.s,K=new THREE.WebGLRenderTarget(1,1,{format:THREE.RedFormat});K.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);Object.assign(S,{store:K,r,r_:scene,close,flit,farEvery:4})}
 function fitCascades(light,view){const S=this,ix=3/S.mapSize.x,D=fitCascades,e=(S.view=view).matrixWorld.elements,ty=Math.tan((view.fov>50&&view.fov<WIDEST?WIDEST:view.fov)*Math.PI/360)/* one layout for every speed: the picture opens and closes, the shadows stay as they are */,k2=ty*ty*(1+view.aspect*view.aspect);
  D.dir.setFromMatrixPosition(light.matrixWorld).normalize();D.rot.lookAt(D.dir,D.o.set(0,0,0),D.up.set(0,1,0));D.inv.copy(D.rot).transpose();
  if(S.map){S.map.scissorTest=!S.fresh;S.map.scissor.set(0,0,S.mapSize.x,S.mapSize.y)}if(S.fresh){S.seen.set(e);if(S.age<99)S.rest+=(Math.max(1,S.age)-S.rest)*.1;S.age=0;S.lens=lensOf(view)}

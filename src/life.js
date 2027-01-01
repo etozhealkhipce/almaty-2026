@@ -38,9 +38,23 @@ function sheetFence(g,ax,az,bx,bz,L){const tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=t
 function busSign(g,x,z,ry){const C=Math.cos(ry),S=Math.sin(ry),B=(o,y,w,sx,sy,sz,c)=>g.box(x+o*C+w*S,y,z-o*S+w*C,sx,sy,sz,ry,c),blue=[.012,.07,.3],white=[.72,.72,.7],ink=[.015,.015,.018];
  for(let k=0;k<4;k++)B(0,1.1+k*2.2,0,.27-k*.03,2.2,.27-k*.03,[.3,.29,.27]);for(const y of[2.95,3.4])B(0,y,0,.31,.05,.31,[.12,.12,.12]);
  B(.17,3.2,.12,.03,.92,.66,blue);B(.19,3.24,.12,.012,.5,.54,white);B(.2,3.27,.12,.012,.2,.42,ink);B(.2,3.15,.12,.012,.06,.44,ink);for(let k=0;k<4;k++)B(.208,3.31,-.03+k*.1,.01,.08,.075,white);for(const w of[-.01,.25])B(.206,3.12,w,.014,.09,.09,ink)}
-export function createFences(W){const g=new Geo();for(const f of W.fences){for(let i=0;i+3<f.length;i+=2){const ax=f[i],az=f[i+1],bx=f[i+2],bz=f[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;if(sheeted(W,ax,az,bx,bz)){sheetFence(g,ax,az,bx,bz,L);continue}const ry=Math.atan2(-(bz-az),bx-ax),mx=(ax+bx)/2,mz=(az+bz)/2,c=[.06,.09,.075];for(const y of[.35,1.5])g.box(mx,y,mz,L,.05,.04,ry,c);const n=Math.max(1,Math.round(L/2.4));for(let k=0;k<=n;k++)g.box(ax+(bx-ax)*k/n,.95,az+(bz-az)*k/n,.07,1.7,.07,ry,c);}}
- for(const[x,z,a]of W.busSigns||[])busSign(g,x,z,a);
- const G=new THREE.Group(),m=new THREE.Mesh(g.build(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.4}));m.castShadow=true;G.add(m);
+export function createFences(W){const g=new Geo(),sf=new Geo(),R=[];
+ const simple=(ax,az,bx,bz,L,sheet)=>{const ry=Math.atan2(-(bz-az),bx-ax),mx=(ax+bx)/2,mz=(az+bz)/2;if(sheet){sf.box(mx,1.48,mz,L,2.06,.08,ry,[.032,.04,.05]);return}const c=[.06,.09,.075];for(const y of[.35,1.5])sf.box(mx,y,mz,L,.05,.04,ry,c)};
+ for(const f of W.fences){for(let i=0;i+3<f.length;i+=2){const ax=f[i],az=f[i+1],bx=f[i+2],bz=f[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;const s0=g.i.length,f0=sf.i.length,sheet=sheeted(W,ax,az,bx,bz);
+   if(sheet)sheetFence(g,ax,az,bx,bz,L);else{const ry=Math.atan2(-(bz-az),bx-ax),mx=(ax+bx)/2,mz=(az+bz)/2,c=[.06,.09,.075];for(const y of[.35,1.5])g.box(mx,y,mz,L,.05,.04,ry,c);const n=Math.max(1,Math.round(L/2.4));for(let k=0;k<=n;k++)g.box(ax+(bx-ax)*k/n,.95,az+(bz-az)*k/n,.07,1.7,.07,ry,c)}
+   simple(ax,az,bx,bz,L,sheet);R.push({s0,s1:g.i.length,f0,f1:sf.i.length,ax,az,bx,bz})}}
+ const b0=g.i.length;for(const[x,z,a]of W.busSigns||[])busSign(g,x,z,a);const b1=g.i.length;
+ const G=new THREE.Group(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.4}),gd=g.build(),gf=sf.build();
+ const dAll=Uint32Array.from(gd.index.array),fAll=Uint32Array.from(gf.index.array),di=new Uint32Array(dAll.length),fi=new Uint32Array(fAll.length),dA=new THREE.BufferAttribute(di,1).setUsage(THREE.DynamicDrawUsage),fA=new THREE.BufferAttribute(fi,1).setUsage(THREE.DynamicDrawUsage);
+ di.set(dAll);gd.setIndex(dA);gf.setIndex(fA);gf.setDrawRange(0,0);
+ const m=new THREE.Mesh(gd,mat),fm=new THREE.Mesh(gf,mat);m.castShadow=true;fm.castShadow=false;G.add(m,fm);
+ const near=new Uint8Array(R.length);let lx=1e9,lz=1e9,ready=false;
+ const apply=()=>{let nd=0,nf=0;for(let i=0;i<R.length;i++){const r=R[i];if(near[i]){di.set(dAll.subarray(r.s0,r.s1),nd);nd+=r.s1-r.s0}else{fi.set(fAll.subarray(r.f0,r.f1),nf);nf+=r.f1-r.f0}}
+  if(b1>b0){di.set(dAll.subarray(b0,b1),nd);nd+=b1-b0}gd.setDrawRange(0,nd);gf.setDrawRange(0,nf);if(nd){dA.clearUpdateRanges();dA.addUpdateRange(0,nd);dA.needsUpdate=true}if(nf){fA.clearUpdateRanges();fA.addUpdateRange(0,nf);fA.needsUpdate=true}};
+ const update=eye=>{const ex=eye.x,ez=eye.z;if(ready&&Math.abs(ex-lx)+Math.abs(ez-lz)<1.5)return;lx=ex;lz=ez;let ch=!ready;ready=true;
+  for(let i=0;i<R.length;i++){const r=R[i],dx=r.bx-r.ax,dz=r.bz-r.az,L2=dx*dx+dz*dz,t=L2?Math.max(0,Math.min(1,((ex-r.ax)*dx+(ez-r.az)*dz)/L2)):0,px=ex-r.ax-dx*t,pz=ez-r.az-dz*t,n=px*px+pz*pz<=3600?1:0;if(near[i]!==n){near[i]=n;ch=true}}
+  if(ch)apply()};
+ m.onBeforeRender=(r,s,cam)=>{if(cam.isPerspectiveCamera)update(cam.position)};fm.onBeforeRender=m.onBeforeRender;
  const b=new Geo();for(const f of W.fences)for(let i=0;i+3<f.length;i+=2){const ax=f[i],az=f[i+1],bx=f[i+2],bz=f[i+3],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;const n=[-(bz-az)/L,0,(bx-ax)/L];const[lo,hi]=sheeted(W,ax,az,bx,bz)?[2.02,2.5]:[.33,1.62];b.quad([ax,lo,az],[bx,lo,bz],[bx,hi,bz],[ax,hi,az],n,[0,0,L,0,L,1,0,1])}
  const bm=new THREE.MeshStandardMaterial({color:0x101813,roughness:.6,side:2,transparent:true,depthWrite:false,forceSinglePass:true/* flat */});bm.onBeforeCompile=s=>{bm.defines={...bm.defines};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=uv;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <map_fragment>','{float x=vB.x/.13,a=fwidth(x);float d=abs(fract(x)-.5);diffuseColor.a*=mix(1.-smoothstep(.09-a*.5,.09+a*.5,d),.18,smoothstep(.3,.9,a));}')};G.add(new THREE.Mesh(b.build(),bm));return G}
 // the eternal flame; stones, walls and figures of the memorial are a landmark (src/landmarks/models/park.js)
@@ -68,12 +82,17 @@ function pigeonParts(){const lathe=(p,n)=>new THREE.LatheGeometry(p.map(q=>new T
  return{groundB,flyB,hd,wing:tint(w,(x,y,z)=>x>.25?dark:(z>.035&&z<.052)?dark:[.33,.345,.38])}}
 export function createPigeons(cx,cz,n=74){const R=rng(12),G=new THREE.Group(),P=pigeonParts(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),wm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide});
  const mk=(g,m,k)=>{const i=new THREE.InstancedMesh(g,m,k);i.castShadow=true;i.receiveShadow=true;i.frustumCulled=false;i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(k*3).fill(1),3);G.add(i);return castAs(i)};const gb=mk(P.groundB,mat,n),fb=mk(P.flyB,mat,n),hd=mk(P.hd,mat,n),wg=mk(P.wing,wm,n*2);
+ const fl=(p,k)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(...q)),k).rotateX(-Math.PI/2),farGeo=mergeGeometries([
+  tint(fl([[.001,-.12],[.05,-.065],[.062,.02],[.038,.095],[.001,.12]],5).scale(1,.92,1).rotateX(.22),(x,y,z)=>z>.07?[.09,.1,.12]:[.31,.33,.36]),
+  tint(new THREE.SphereGeometry(.03,5,3).scale(.9,1.1,1.2).translate(0,.06,-.06),()=>[.17,.19,.22]),
+  tint(new THREE.PlaneGeometry(.46,.14).rotateX(-Math.PI/2).translate(0,.035,-.01),()=>[.31,.33,.37])]);
+ const fm=new THREE.InstancedMesh(farGeo,wm,n);fm.castShadow=false;fm.receiveShadow=true;fm.frustumCulled=false;fm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);fm.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);fm.count=0;fm.visible=false;G.add(fm);
  const TI=[[1,1,1],[1,1,1],[.8,.8,.82],[.45,.45,.48],[1.3,1.3,1.28],[1.25,1,.82],[2.3,2.25,2.2]];
  const B=Array.from({length:n},(_,i)=>{const a=R()*6.283,r=Math.sqrt(R())*7.5;return{hx:cx+Math.cos(a)*r,hz:cz+Math.sin(a)*r,x:cx+Math.cos(a)*r,y:0,z:cz+Math.sin(a)*r,a:R()*6.283,ta:0,st:'idle',t:R()*3,ph:R()*6,pk:0,v:0,vy:0,roll:0,orb:9+R()*9,hy:7+R()*6,dir:R()<.86?1:-1,fl:0,c:TI[R()*TI.length|0],s:.94+R()*.14}});
  const M=new THREE.Matrix4(),X=new THREE.Matrix4(),L=new THREE.Matrix4(),E=new THREE.Euler(0,0,0,'YXZ'),flip=new THREE.Matrix4().makeScale(-1,1,1),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let T=0;
  const size=new THREE.Vector3(),put=(m,i,Q,c)=>{const A=m.instanceMatrix.array,C=m.instanceColor.array,e=Q.elements,o=i*16;for(let k=0;k<16;k++)A[o+k]=e[k];C[i*3]=c[0];C[i*3+1]=c[1];C[i*3+2]=c[2]},show=(m,k)=>{m.count=k;m.visible=k>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true};
  const go=b=>{b.st='fly';b.t=6+R()*6;b.vy=2.6+R();b.v=2.5};
- return{group:G,birds:B,update(dt,me){T+=dt;let ng=0,nf=0,nh=0,nw=0;const mv=Math.abs(me.v||0),rad=3+Math.min(4,mv*.7);
+ return{group:G,birds:B,update(dt,me,eye){T+=dt;const ex=eye?.position?.x??me.x,ez=eye?.position?.z??me.z;let ng=0,nf=0,nh=0,nw=0,nfar=0;const mv=Math.abs(me.v||0),rad=3+Math.min(4,mv*.7);
   for(const b of B){const dx=b.x-me.x,dz=b.z-me.z,d=Math.hypot(dx,dz);b.t-=dt;
    if(b.st!=='fly'&&b.st!=='land'&&d<rad){if(mv>.6||d<1.3){go(b);b.a=Math.atan2(-dx,-dz)+(R()-.5)}else if(b.st!=='walk'||b.t<.2){b.st='walk';b.ta=Math.atan2(-dx,-dz);b.t=1.2}}
    // one bird that takes off startles its neighbours
@@ -90,6 +109,7 @@ export function createPigeons(cx,cz,n=74){const R=rng(12),G=new THREE.Group(),P=
     const f=b.ph/6.283%1;bob=f<.65?.017-f/.65*.034:-.017+(f-.65)/.35*.034}
    if(b.st==='peck'){const f=(T*1.55+b.s*40)%1,k=smooth(0,.22,f)*(1-smooth(.5,.8,f));b.pk+=(k-b.pk)*(1-Math.exp(-dt*28))}else b.pk*=Math.exp(-dt*9);
    E.set(pitch-b.pk*.62,b.a,b.roll);M.makeRotationFromEuler(E).scale(size.set(b.s,b.s,b.s)).setPosition(b.x,b.y+.14+.121*b.s,b.z);
+   const dist=Math.hypot(b.x-ex,b.z-ez);if(dist>220)continue;if(dist>60){put(fm,nfar++,M,b.c);continue}
    put(air?fb:gb,air?nf++:ng++,M,b.c);const look=b.st==='idle'?Math.sin(T*.9+b.s*90)*.8:0;E.set(air?-.75:-b.pk*1.25,look,0);L.makeRotationFromEuler(E).setPosition(0,.028,-.082-bob);X.multiplyMatrices(M,L);put(hd,nh++,X,b.c);
    if(air){const an=.18+Math.sin(b.fl)*1.02*b.am;for(let s=0;s<2;s++){L.makeRotationZ(an).setPosition(.035,.03,.0);if(s)L.premultiply(flip);X.multiplyMatrices(M,L);put(wg,nw++,X,b.c)}}}
-  show(gb,ng);show(fb,nf);show(hd,nh);show(wg,nw)}}}
+  show(fm,nfar);show(gb,ng);show(fb,nf);show(hd,nh);show(wg,nw)}}}
