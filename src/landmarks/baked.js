@@ -4,14 +4,17 @@
 // `state` becomes -1 and the landmarks build the house out of code as before.
 import * as THREE from 'three';import {print} from '../print.js';import {small,once} from '../small.js';
 const N=5;
-async function pixels(url,w,h,tw=w,th=h){const r=await fetch(print(url));if(!r.ok)throw new Error(url+' '+r.status);const im=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});if(im.width!==w||im.height!==h)throw new Error(url+' is '+im.width+'x'+im.height);const S=Math.min(1024,tw),out=new Uint8Array(tw*th*4),cv=new OffscreenCanvas(tw,Math.min(th,S)),g=cv.getContext('2d',{willReadFrequently:true});for(let y=0;y<th;y+=S){const n=Math.min(S,th-y);g.drawImage(im,0,y*h/th,w,n*h/th,0,0,tw,n);out.set(g.getImageData(0,0,tw,n).data,y*tw*4);await new Promise(f=>setTimeout(f))}im.close();return out}
+async function pixels(url,w,h,tw=w,th=h,frame){const r=await fetch(print(url));if(!r.ok)throw new Error(url+' '+r.status);const im=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});try{if(im.width!==w||im.height!==h)throw new Error(url+' is '+im.width+'x'+im.height);const S=frame?Math.max(1,1048576/(tw*4)|0):Math.min(1024,tw),out=new Uint8Array(tw*th*4),cv=new OffscreenCanvas(tw,Math.min(th,S)),g=cv.getContext('2d',{willReadFrequently:true});for(let y=0;y<th;y+=S){const n=Math.min(S,th-y);if(frame)await frame();g.drawImage(im,0,y*h/th,w,n*h/th,0,0,tw,n);out.set(g.getImageData(0,0,tw,n).data,y*tw*4);if(!frame)await new Promise(f=>setTimeout(f))}return out}finally{im.close()}}
 export function createBaked(base='./models/nomad2/'){
  // Keep the sampler objects stable so the material can compile before the pixels arrive.
  const S=small.baked||(!small.sheet?1024:small.sheet*2),H=S*2,colour=new THREE.DataArrayTexture(null,S,S,N),normal=new THREE.DataArrayTexture(null,S,S,N),house=new THREE.DataTexture(null,H,H);
  const api={state:small.on?-1:0/* a phone keeps the simple houses: these pictures take 130 MB */,mat:material(colour,normal,house),load,mesh};
  const tune=(t,srgb)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.generateMipmaps=true;if(srgb)t.colorSpace=THREE.SRGBColorSpace};
- tune(colour,true);tune(normal);tune(house);once(colour);once(normal);once(house);
- function load(){if(api.state)return;api.state=1;Promise.all([pixels(base+'sheets-c.avif',1024,1024*N,S,S*N),pixels(base+'sheets-n.avif',1024,1024*N,S,S*N),pixels(base+'house.avif',2048,2048,H,H)]).then(([c,n,h])=>{colour.image.data=c;normal.image.data=n;house.image.data=h;colour.needsUpdate=normal.needsUpdate=house.needsUpdate=true;api.state=2}).catch(e=>{console.warn('baked houses: the simple model stays,',e.message);api.state=-1})}
+ tune(colour,true);tune(normal);tune(house);
+ async function load(frame){if(api.state)return;api.state=1;try{
+  const sheets=[[colour,'sheets-c.avif',1024,1024*N],[normal,'sheets-n.avif',1024,1024*N],[house,'house.avif',2048,2048]],read=async([t,name,w,h])=>{const{width,height,depth=1}=t.image;t.image.data=await pixels(base+name,w,h,width,height*depth,frame);if(!frame)t.needsUpdate=true};
+  if(frame){for(const sheet of sheets)await read(sheet)}else{for(const t of [colour,normal,house])once(t);await Promise.all(sheets.map(read))}api.state=2;return [colour,normal,house];
+ }catch(e){console.warn('baked houses: the simple model stays,',e.message);api.state=-1}}
  function mesh(p){const g=new THREE.BufferGeometry(),A=(n,a,k,f)=>g.setAttribute(n,new THREE.BufferAttribute(a,k,f));A('position',p.pos,3);A('normal',p.nor,4,true);A('aUv',p.uv,2);A('aL',p.ax,4);A('aT',p.tint,4,true);A('aH',p.hm,2,true);g.setIndex(new THREE.BufferAttribute(p.index,1));const s=p.sphere;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(s[0],s[1],s[2]),s[3]);return new THREE.Mesh(g,api.mat)}
  return api}
 function material(c,n,h){const m=new THREE.MeshStandardMaterial({roughness:.85});m.customProgramCacheKey=()=>'baked1';
