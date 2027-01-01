@@ -40,8 +40,8 @@ export const draw=kit=>{
  for(const[a,b,d,h,color]of SHEETS)tinFence(place,a,b,d,{h,color,side:-1,seed:a});
  // the rusty frame: dark sheets set back in the openings, posts and a deep ribbed beam in front of them
  const[fa,fb,fd]=FRAME,m=Math.round((fb-fa)/4.2),w=(fb-fa)/m,RUSTY=C('#6a473a'),DARK=C('#3d3f40');
- for(let i=0;i<m;i++){const q=place(fa+(i+.5)*w,fd);q?.B(S.trim,0,0,1.8,w,3.6,.1,DARK,false);q?.B(S.trim,0,0,4.5,w,1.8,.4,RUSTY,false);for(let u=-w/2+.35;u<w/2;u+=.5)q?.B(S.trim,u,.23,4.5,.12,1.8,.08,C('#543a31'),false);q?.B(S.trim,0,.15,.25,w,.5,.35,RUSTY,false)}
- for(let i=0;i<=m;i++)place(fa+i*w,fd)?.B(S.trim,0,.15,1.85,.3,3.7,.35,RUSTY,false);
+ for(let i=0;i<m;i++){const q=place(fa+(i+.5)*w,fd);q?.B(S.trim,0,0,1.8,w,3.6,.1,DARK,false);q?.B(S.trim,0,0,4.5,w,1.8,.4,RUSTY,false);for(let u=-w/2+.35;u<w/2;u+=.5)q?.B(S.trim,u,-.23,4.5,.12,1.8,.08,C('#543a31'),false);q?.B(S.trim,0,-.15,.25,w,.5,.35,RUSTY,false)}
+ for(let i=0;i<=m;i++)place(fa+i*w,fd)?.B(S.trim,0,-.15,1.85,.3,3.7,.35,RUSTY,false);
  const[a,b,d]=STONES,n=Math.round((b-a)/3),l=(b-a)/n;
  for(let i=0;i<n;i++){const q=place(a+(i+.5)*l,d),p=place(a+i*l,d);q?.B(S.trim,0,0,1.3,l,2.8,.3,STONE,false);p?.B(S.trim,0,0,1.45,.45,3.1,.45,PILLAR,false)}
 };
