@@ -51,11 +51,13 @@ export const noDrive=(x,z)=>SHUT.some(q=>(x-q[0])**2+(z-q[1])**2<q[2]*q[2]);
 /** does the tile with the corner X,Z touch such an area */
 export const nearArea=(X,Z)=>AREAS.some(q=>{const dx=Math.max(X-q[0],0,q[0]-X-TILE),dz=Math.max(Z-q[1],0,q[1]-Z-TILE);return dx*dx+dz*dz<q[2]*q[2]});
 /** streets whose last row on one side is a cycle lane: a straight line, the lane lies on the right of the way from its first point to its second */
-export const CYCLE=ZONES.flatMap(z=>z.cycle||[]).map(([x,z,x1,z1,near=9])=>{const L=Math.hypot(x1-x,z1-z),ux=(x1-x)/L,uz=(z1-z)/L,C={x,z,L,ux,uz,on:(a,b)=>{const p=a-x,q=b-z,s=p*ux+q*uz;return s>-2&&s<L+2&&Math.abs(q*ux-p*uz)<near}};C.has=(P,X,Z)=>C.on((P[0]+P.at(-2))/2+X,(P[1]+P.at(-1))/2+Z)&&Math.abs((P.at(-2)-P[0])*uz-(P.at(-1)-P[1])*ux)<.2*Math.hypot(P.at(-2)-P[0],P.at(-1)-P[1]);return C});
+export const CYCLE=ZONES.flatMap(z=>z.cycle||[]).map(([x,z,x1,z1,near=9,park=0])=>{const L=Math.hypot(x1-x,z1-z),ux=(x1-x)/L,uz=(z1-z)/L,C={x,z,L,ux,uz,park,on:(a,b)=>{const p=a-x,q=b-z,s=p*ux+q*uz;return s>-2&&s<L+2&&Math.abs(q*ux-p*uz)<near}};C.has=(P,X,Z)=>C.on((P[0]+P.at(-2))/2+X,(P[1]+P.at(-1))/2+Z)&&Math.abs((P.at(-2)-P[0])*uz-(P.at(-1)-P[1])*ux)<.2*Math.hypot(P.at(-2)-P[0],P.at(-1)-P[1]);return C});
 /** all rows of a street w metres wide, both ways together: the one rule for the cars (street.js), the lane (cycle.js) and its marks */
 export const rows=(w,one)=>one?Math.max(1,Math.round(w/3.35)):2*Math.max(1,Math.round(w/6.7));
 /** 1 = cycle lane on the right of the way (ux,uz) at (x,z), -1 on the left, 0 none */
 export const cycleAt=(x,z,ux,uz)=>{for(const C of CYCLE){const d=C.ux*ux+C.uz*uz;if(Math.abs(d)>.96&&C.on(x,z))return Math.sign(d)}return 0};
+/** the cars parked at the other kerb of such a street stay */
+export const cyclePark=(x,z)=>CYCLE.some(C=>C.park&&C.on(x,z));
 /** streets paved with grey pavers in three tones with a pale band in the middle (src/ground.js draws them): o = a point, u = direction, a, b = metres along and across, band = the pale part of b */
 export const PAVING=ZONES.flatMap(z=>z.paving||[]);
 const got=new Map(),get=z=>{let p=got.get(z.id);if(!p)got.set(z.id,p=z.load().catch(e=>{got.delete(z.id);console.warn('zone '+z.id+' did not load, the tile gets the general look',e);return null}));return p};
