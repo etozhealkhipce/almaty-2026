@@ -136,7 +136,7 @@ export const pickLook = (cars, ty, r) => { const l = cars.looks[ty]?.length ? ca
 
 const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sp = new THREE.Sphere(), cp = new THREE.Vector3(), M4 = new THREE.Matrix4();
 /** n instances; same calls as Lod: set(i, matrix), color, extra(i,x,y,z,w), look(i, kind), update(camera) */
-export function createFleet(cars, n, { near = small.on ? [12, 32] : [17, 50], far = small.on ? 200 : 330, detail = './cars/near.bin', slope = [0, 0], seat = null, gy = null } = {}) {
+export function createFleet(cars, n, { mid = .22, low = .09, cut = .021, far = small.on ? 200 : 330, detail = './cars/near.bin', slope = [0, 0], seat = null, gy = null } = {}) {
   const { kinds, M, shared } = cars, G = new THREE.Group(), X = new Float32Array(64 * Math.ceil(n / 64) * 4), tex = shared.tX.value = new THREE.DataTexture(X, 64, Math.ceil(n / 64), THREE.RGBAFormat, THREE.FloatType), m = new Float32Array(n * 16), kind = new Int16Array(n), lod = new Int8Array(n).fill(-1), PARTS = ['paint', 'glass', 'detail', 'plate', 'contact'];
   const mesh = PARTS.map((p, k) => { const geos = kinds.flatMap(K => p === 'plate' ? [K.plateG] : p === 'contact' ? [K.contactG] : [K.lods[1][p], K.lods[1][p], K.lods[2][p]]),
       // the near level gets its room now and its triangles later; until then the middle one lies there
@@ -145,13 +145,37 @@ export function createFleet(cars, n, { near = small.on ? [12, 32] : [17, 50], fa
   /** the full level: fetched once the cars are drawn, one kind at a time between frames */
   let asked = false; const full = async () => { const r = await fetch(print(detail)); if (!r.ok) throw new Error(detail + ' ' + r.status); const next = readNear(await unpack(await r.blob()), cars); for (let k = 0; k < kinds.length; k++) { await new Promise(f => setTimeout(f, 30)); const g = next(k); PARTS.slice(0, 3).forEach((p, q) => mesh[q].setGeometryAt(geoOf(k, 0, q), g[p])); } };
   let gf = 0; const gY = gy ? new Float32Array(n).fill(NaN) : null, dirty = new Uint8Array(n).fill(1);
+  // how big a car looks on the screen decides the level: mid, low and cut are heights in half-screen units (1 = the whole half height)
+  // a small dip of the dither fade hides the change of the model; a car that becomes too small fades out and is left out
+  const baseB = new Float32Array(n).fill(1), vis = new Float32Array(n).fill(1), tgt = new Uint8Array(n).fill(1), HY = .06, FADE = .12; let lastT = performance.now();
   return { group: G, mesh, n, kind, full,
     set(i, M) { m.set(M.elements, i * 16); dirty[i] = 1; }, color(i, c) { paint.setColorAt(i, c); }, look(i, k) { if (kind[i] !== k) { kind[i] = k; lod[i] = -1; } },
-    extra(i, a, b, c, d) { X[i * 4] = a; X[i * 4 + 1] = b; X[i * 4 + 2] = c; X[i * 4 + 3] = d; },
+    extra(i, a, b, c, d) { X[i * 4] = a; X[i * 4 + 1] = b; X[i * 4 + 2] = c; X[i * 4 + 3] = d; baseB[i] = b; },
     update(cam) { if (!asked && detail) { asked = true; full().catch(e => console.warn('cars: the near level did not load', e.message)); } cam.getWorldPosition(cp); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let any = false; gf++;
-      for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - cp.x, dz = z - cp.z, d = Math.sqrt(dx * dx + dz * dz); let l = d > far ? -1 : d < near[0] ? 0 : d < near[1] ? 1 : 2; if (l >= 0 && d > 28) { let y = m[o + 13]; if (gY) { let g = gY[i]; if (g !== g || ((gf + i) & 7) === 0) g = gY[i] = gy(x, z); y += g; } else y += slope[0] * x + slope[1] * z; sp.center.set(x, y + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) l = -1; }
-        const was = lod[i]; if (l < 0) { if (was !== -2) { for (let p = 0; p < mesh.length; p++) mesh[p].setVisibleAt(i, false); lod[i] = -2; } continue; } any = true;
-        if (was !== l) { for (let p = 0; p < mesh.length; p++) { const B = mesh[p]; B.setGeometryIdAt(i, geoOf(kind[i], l, p)); if (was < 0) B.setVisibleAt(i, p < 3 || l < 2 || p === 4); else if (p === 3) B.setVisibleAt(i, l < 2); } lod[i] = l; }
+      const now = performance.now(), dt = Math.min(.05, Math.max(0, (now - lastT) / 1000)); lastT = now; const p5 = cam.projectionMatrix.elements[5];
+      for (let i = 0; i < n; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - cp.x, dz = z - cp.z, d = Math.sqrt(dx * dx + dz * dz); const was = lod[i];
+        let w;
+        if (d > far) w = -1;
+        else { const s = d > 1e-3 ? kinds[kind[i]].H * p5 / d : 1e9;
+          if (was === 0) w = s < mid * (1 - HY) ? 1 : 0;
+          else if (was === 1) w = s > mid * (1 + HY) ? 0 : s < low * (1 - HY) ? 2 : 1;
+          else if (was === 2) w = s > low * (1 + HY) ? 1 : s < cut * (1 - HY) ? -1 : 2;
+          else w = s < cut ? -1 : s < low ? 2 : s < mid ? 1 : 0; }
+        if (w >= 0 && d > 28) { let y = m[o + 13]; if (gY) { let g = gY[i]; if (g !== g || ((gf + i) & 7) === 0) g = gY[i] = gy(x, z); y += g; } else y += slope[0] * x + slope[1] * z; sp.center.set(x, y + 1.5, z); sp.radius = kinds[kind[i]].L * .6 + .5; if (!fr.intersectsSphere(sp)) w = -1; }
+        if (w >= 0) {
+          any = true;
+          if (was >= 0 && was !== w) { // another model of the same car: dither the change over
+            for (let p = 0; p < mesh.length; p++) { const B = mesh[p]; B.setGeometryIdAt(i, geoOf(kind[i], w, p)); if (p === 3) B.setVisibleAt(i, w < 2); }
+            lod[i] = w; tgt[i] = 1; if (vis[i] > .35) vis[i] = .35;
+          } else if (was < 0 || was !== w) {
+            for (let p = 0; p < mesh.length; p++) { const B = mesh[p]; B.setGeometryIdAt(i, geoOf(kind[i], w, p)); B.setVisibleAt(i, p < 3 || w < 2 || p === 4); }
+            lod[i] = w; tgt[i] = 1; if (was === -2) vis[i] = 0;
+          } else tgt[i] = 1;
+        } else if (was >= 0) { tgt[i] = 0; any = true; }
+        else { if (was !== -2) { for (let p = 0; p < mesh.length; p++) mesh[p].setVisibleAt(i, false); lod[i] = -2; } continue; }
+        if (tgt[i]) { if (vis[i] < 1) vis[i] = Math.min(1, vis[i] + dt / FADE); }
+        else { vis[i] = Math.max(0, vis[i] - dt / FADE); if (vis[i] <= 0) { for (let p = 0; p < mesh.length; p++) mesh[p].setVisibleAt(i, false); lod[i] = -2; continue; } }
+        const b = baseB[i], sl = Math.floor(b * .5) * 2; X[i * 4 + 1] = sl + (b - sl) * vis[i];
         if (dirty[i] || was < 0) { M4.fromArray(m, o); if (seat) { seat(M4.elements, 0); } for (let p = 0; p < mesh.length; p++) mesh[p].setMatrixAt(i, M4); dirty[i] = 0; } }
       tex.needsUpdate = true; for (let p = 0; p < mesh.length; p++) mesh[p].visible = any; } };
 }
