@@ -42,18 +42,29 @@ export function build(P, map, { trees, q, hg }) {
     for (const b of (sim.beds ? squares(sim.beds) : beds.get(t.k)) || []) { const c = Math.cos(b.a), s = Math.sin(b.a); let ok = true; for (const [u, v] of [[0, 0], [-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) if (!SOFT.has(q.at(b.x + u * b.l * c - v * b.w * s, b.z + u * b.l * s + v * b.w * c))) ok = false; if (!ok) continue; hg.slope(b.x, b.z, S); const turn = hash(Math.round(b.x), Math.round(b.z), 82) < .5 ? 1 : -1, l = b.l * turn, w = b.w * turn; put(b.kind, [c * l, (S[0] * c + S[1] * s) * l, s * l, 0, 0, .9 + .2 * hash(Math.round(b.x), Math.round(b.z), 83), 0, 0, -s * w, (S[1] * c - S[0] * s) * w, c * w, 0, b.x, up(b.x, b.z), b.z, 1]); }
     const B = { L, rocks, sim, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }; for (const o of L) { B.x0 = Math.min(B.x0, o.x - o.r); B.x1 = Math.max(B.x1, o.x + o.r); B.z0 = Math.min(B.z0, o.z - o.r); B.z1 = Math.max(B.z1, o.z + o.r); } return B; }
   const hide = (o, l) => { const id = o.at[l]; if (id < 0) return; o.at[l] = -1; mesh.setVisibleAt(id, false); free[o.k.stone ? 0 : 1].push(id); if (o.k.stone) stones--; drawn--; }, clear = o => { for (let l = 0; l < 3; l++) hide(o, l); };
+  const clearAll = L => { for (let i = 0; i < L.length; i++) clear(L[i]); };
   const show = (o, l) => { if (o.at[l] >= 0) return; const id = free[o.k.stone ? 0 : 1].pop(); if (id === undefined) { if (!o.k.stone) short = true; return; } o.at[l] = id; mesh.setGeometryIdAt(id, o.k.ids[l]); mesh.setMatrixAt(id, M.fromArray(o.m)); mesh.setVisibleAt(id, true); if (o.k.stone) stones++; drawn++; };
-  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), eye = new THREE.Vector3(); let n = 0, owed = false;
+  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), eye = new THREE.Vector3(); let n = 0, owed = false, lx = 1e9, lz = 1e9, l8 = 0, l9 = 0, l10 = 0;
   /** town = tiles of city/index.js, V = horizon of the houses (visible.js) or null */
-  function update(town, cam, V) { if (n++ % 15 === 0 || owed) { for (const [k, b] of tiles) if (town.get(k)?.sim !== b.sim) { b.L.forEach(clear); tiles.delete(k); } 
+  function update(town, cam, V) { const E = cam.matrixWorld.elements, cx = E[12], cz = E[14]; let force = false;
+    if (n++ % 15 === 0 || owed) { for (const [k, b] of tiles) if (town.get(k)?.sim !== b.sim) { clearAll(b.L); tiles.delete(k); force = true; }
       // one tile at a time, the one he is in first
-      let next = null, dn = 1e9; for (const t of town.values()) if (t.sim && !tiles.has(t.k)) { const d = Math.hypot((t.mid ? t.mid[0] : t.X + 256) - cam.matrixWorld.elements[12], (t.mid ? t.mid[1] : t.Z + 256) - cam.matrixWorld.elements[14]); if (d < dn) { dn = d; next = t; } } if (next) tiles.set(next.k, read(next)); owed = !!next && dn < 400/* what stands round him comes in the next frames, not a quarter of a second apart */; }
+      let next = null, dn = 1e9; for (const t of town.values()) if (t.sim && !tiles.has(t.k)) { const dx = (t.mid ? t.mid[0] : t.X + 256) - cx, dz = (t.mid ? t.mid[1] : t.Z + 256) - cz, d = Math.sqrt(dx * dx + dz * dz); if (d < dn) { dn = d; next = t; } } if (next) { tiles.set(next.k, read(next)); force = true; } owed = !!next && dn < 400/* what stands round him comes in the next frames, not a quarter of a second apart */; }
+    // only when he has moved a metre, turned, or every sixth frame: what is near him is far beyond the reach of one frame late
+    const mx = cx - lx, mz = cz - lz;
+    if (!force && n % 6 !== 0 && mx * mx + mz * mz < 1 && Math.abs(E[8] - l8) + Math.abs(E[9] - l9) + Math.abs(E[10] - l10) < .025) return;
+    lx = cx; lz = cz; l8 = E[8]; l9 = E[9]; l10 = E[10];
     eye.setFromMatrixPosition(cam.matrixWorld); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     // a park with thousands of squares of flowers: the far ones go first, never those before the rider
     if (short) near = Math.max(.3, near * .93); else if (free[1].length > CAP * .3) near = Math.min(1, near * 1.004); short = false;
-    for (const b of tiles.values()) { const far = !b.L.length || Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) > REACH; if (far) { if (b.on) { b.on = false; b.L.forEach(clear); } continue; } b.on = true;
-      for (const o of b.L) { const d = Math.hypot(o.x - eye.x, o.z - eye.z); let ok = d < o.k.end * (o.k.stone ? 1 : near); if (ok && d > 6) { sp.center.set(o.x, o.y + o.h / 2, o.z); sp.radius = o.r + (o.k.stone ? 1.5 : .3); ok = fr.intersectsSphere(sp) && !(V && d > 12 && V.behind(o.x, o.z, o.r * 2, o.y + o.h + .3)); }
-        for (let l = 0; l < 3; l++) { const B = o.k.bands[l]; if (ok && d > B[0] - .5 && d < B[3] + .5) show(o, l); else hide(o, l); } } }
+    const ex = eye.x, ez = eye.z, nearK = near;
+    for (const b of tiles.values()) { const fx = b.x0 > ex ? b.x0 - ex : ex > b.x1 ? ex - b.x1 : 0, fz = b.z0 > ez ? b.z0 - ez : ez > b.z1 ? ez - b.z1 : 0, far = !b.L.length || fx * fx + fz * fz > REACH * REACH; if (far) { if (b.on) { b.on = false; clearAll(b.L); } continue; } b.on = true;
+      const L = b.L;
+      for (let i = 0; i < L.length; i++) { const o = L[i], ox = o.x - ex, oz = o.z - ez, d2 = ox * ox + oz * oz, lim = o.k.end * (o.k.stone ? 1 : nearK);
+        if (d2 < lim * lim) { const d = Math.sqrt(d2); let ok = true; if (d > 6) { sp.center.set(o.x, o.y + o.h / 2, o.z); sp.radius = o.r + (o.k.stone ? 1.5 : .3); ok = fr.intersectsSphere(sp) && !(V && d > 12 && V.behind(o.x, o.z, o.r * 2, o.y + o.h + .3)); }
+          const bands = o.k.bands; for (let l = 0; l < 3; l++) { const B = bands[l]; if (ok && d > B[0] - .5 && d < B[3] + .5) show(o, l); else hide(o, l); } }
+        else for (let l = 0; l < 3; l++) hide(o, l); }
+    }
     mesh.visible = drawn > 0; }
   /** the dark patch under every boulder, as under the cars (src/contact.js) */
   const contact = put => { for (const b of tiles.values()) if (b.on) for (const r of b.rocks) put(...r, .6); };

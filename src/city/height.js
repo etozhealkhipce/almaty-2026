@@ -14,4 +14,4 @@ export function planeGrid(slope,half=16384,cell=512){const n=2*half/cell+1,h=new
 /** Tangent plane at (x,z) as a shear for something small that stands there: matrix elements e (column major) are changed in place
  *  from "flat world, y above the road" to world space. */
 const G=[0,0],W3=[0,0,0];
-export function seat(hg,e,k=1,o=0){const x=e[o+12],z=e[o+14],l=Math.hypot(e[o+8],e[o+10])||1,w=hg.way?hg.way(x,z,e[o+8]/l,e[o+10]/l,W3):null,y=w??(hg.gy||hg.y)(x,z);if(w!==null&&W3[0]===W3[0]){G[0]=W3[0];G[1]=W3[1]}else hg.slope(x,z,G);const a=G[0]*k,b=G[1]*k;e[o+1]+=a*e[o]+b*e[o+2];e[o+5]+=a*e[o+4]+b*e[o+6];e[o+9]+=a*e[o+8]+b*e[o+10];e[o+13]+=y;return e}
+export function seat(hg,e,k=1,o=0){const x=e[o+12],z=e[o+14],l=Math.sqrt(e[o+8]*e[o+8]+e[o+10]*e[o+10])||1,w=hg.way?hg.way(x,z,e[o+8]/l,e[o+10]/l,W3):null,y=w??(hg.gy||hg.y)(x,z);if(w!==null&&W3[0]===W3[0]){G[0]=W3[0];G[1]=W3[1]}else hg.slope(x,z,G);const a=G[0]*k,b=G[1]*k;e[o+1]+=a*e[o]+b*e[o+2];e[o+5]+=a*e[o+4]+b*e[o+6];e[o+9]+=a*e[o+8]+b*e[o+10];e[o+13]+=y;return e}
