@@ -1287,3 +1287,51 @@ export function marketTent(q,{w=3.4,h=2.35,rise=.75,cloth=C('#c9b48c')}={}){
  if(!q)return;const S=q.S,r=w/2,P=[[-r,-r],[r,-r],[r,r],[-r,r]];q.rod(S.met,[0,0,0],[0,0,h+rise],.04,[.3,.29,.27]);q.B(S.trim,0,0,.06,.6,.12,.6,[.3,.3,.29]);q.post(0,0,.2);
  P.forEach((a,i)=>{const b=P[(i+1)%4],n=[(a[0]+b[0])/w,(a[1]+b[1])/w],c=cloth.map(v=>v*[.86,1,.94,1.05][i]);q.Q(S.trim,[[...a,h],[...b,h],[0,0,h+rise],[0,0,h+rise]],[n[0]*.4,n[1]*.4,.9],c);q.Q(S.trim,[[...b,h-.01],[...a,h-.01],[0,0,h+rise-.02],[0,0,h+rise-.02]],[0,0,-1],c.map(v=>v*.55));q.Q(S.trim,[[...a,h-.22],[...b,h-.22],[...b,h],[...a,h]],n,c)});
 }
+
+/** A metro stair under a pitched glass plane on steel triangles. U points to the open, high end. */
+export function metroStair(p,U,l,w,{low=1.65,high=4.2,stone=C('#956b51'),glass=C('#7aa59b')}={}){
+ const a=l/2,b=w/2,at=(u,v)=>r2([p[0]+U[0]*u-U[1]*v,p[1]+U[1]*u+U[0]*v]);
+ const rect=(du,dv)=>[at(-a-du,-b-dv),at(a+du,-b-dv),at(a+du,b+dv),at(-a-du,b+dv)];
+ const pit=rect(0,0),apron=rect(.65,.65),rim=fence([at(a,-b-.14),at(-a-.14,-b-.14),at(-a-.14,b+.14),at(a,b+.14)],5,.85);
+ return{pit,apron,rim,draw(kit){
+  const q=streetObjects(kit,at,U)(0,0);if(!q)return;
+  const {S}=q,Y=kit.y(...p),ground=(u,v)=>kit.y(...at(u,v))-Y+.01;
+  const slope=(high-low)/l,H=u=>ground(u,0)+low+(u+a)*slope;
+  const top=ground(a,0),cross=(ground(a,b)-ground(a,-b))/w,step=(h,v)=>h+v*cross;
+  const n=17,run=Math.min(.34,(l-.8)/n),rise=.16,end=a-n*run,foot=top-n*rise;
+  const tread=C('#a29682'),rail=C('#525d5b'),cap=stone.map(c=>c*1.22);
+  for(let i=0;i<n;i++){
+   const u=a-i*run,h=top-i*rise,k=i%2?.83:.91;
+   q.Q(S.trim,[[u,-b,step(h,-b)],[u,b,step(h,b)],[u,b,step(h-rise,b)],[u,-b,step(h-rise,-b)]],[1,0,0],tread.map(c=>c*k*.75));
+   q.Q(S.trim,[[u,-b,step(h-rise,-b)],[u-run,-b,step(h-rise,-b)],[u-run,b,step(h-rise,b)],[u,b,step(h-rise,b)]],[0,-cross,1],tread.map(c=>c*k));
+  }
+  q.Q(S.trim,[[end,-b,step(foot,-b)],[-a,-b,step(foot,-b)],[-a,b,step(foot,b)],[end,b,step(foot,b)]],[0,-cross,1],tread.map(c=>c*.6));
+  for(const s of[-1,1]){
+   const v=s*b,edge=s*(b+.27),head=u=>ground(u,v)+.75;
+   // Both faces and the coping follow the terrain, with the inner face extending to the floor.
+   for(const [x,k] of [[v,-s],[edge,s]])q.Q(S.trim,[[-a,x,k===s?ground(-a,x)-.16:foot-.25],[a,x,k===s?ground(a,x)-.16:foot-.25],[a,x,head(a)],[-a,x,head(-a)]],[0,k,0],stone);
+   q.Q(S.trim,[[-a,v,head(-a)],[a,v,head(a)],[a,edge,head(a)],[-a,edge,head(-a)]],[0,0,1],cap);
+   q.Q(S.trim,[[a,v,ground(a,v)-.16],[a,edge,ground(a,edge)-.16],[a,edge,head(a)],[a,v,head(a)]],[1,0,0],stone);
+   for(const t of[-1,1])q.rod(S.met,[t*a*.58,edge,head(t*a*.58)],[t*a,edge,H(t*a)],.065,rail);
+   q.rod(S.met,[-a,edge,H(-a)],[a,edge,H(a)],.065,rail);
+  }
+  const back=ground(-a,0);
+  q.Q(S.trim,[[-a,-b-.27,foot],[-a,b+.27,foot],[-a,b+.27,back+.75],[-a,-b-.27,back+.75]],[1,0,0],stone.map(c=>c*.67));
+  q.Q(S.trim,[[-a-.27,-b-.27,back-.28],[-a-.27,b+.27,back-.28],[-a-.27,b+.27,back+.75],[-a-.27,-b-.27,back+.75]],[-1,0,0],stone);
+  q.Q(S.trim,[[-a-.27,-b-.27,back+.75],[-a,-b-.27,back+.75],[-a,b+.27,back+.75],[-a-.27,b+.27,back+.75]],[0,0,1],cap);
+  for(const s of[-1,1])q.Q(S.trim,[[-a,s*(b+.27),back-.28],[-a-.27,s*(b+.27),back-.28],[-a-.27,s*(b+.27),back+.75],[-a,s*(b+.27),back+.75]],[0,s,0],stone);
+  const m=Math.ceil(l/2.3),edge=b+.27,N=[-slope,0,1],P=(u,v,d=0)=>[u,v,H(u)+d];
+  for(let i=0;i<m;i++){
+   const x=-a+i*l/m,y=-a+(i+1)*l/m;
+   for(const [v,z] of [[-edge,0],[0,edge]]){
+    const shade=glass.map(c=>c*(i%2?.84:.91));
+    q.Q(S.gl,[P(x,v),P(y,v),P(y,z),P(x,z)],N,shade);
+    q.Q(S.gl,[P(x,v,-.035),P(y,v,-.035),P(y,z,-.035),P(x,z,-.035)],N.map(c=>-c),shade.map(c=>c*.75));
+   }
+   q.rod(S.met,P(x,-edge,.025),P(x,edge,.025),.035,rail);
+   q.rod(S.met,P(x,(i%2?1:-1)*edge,-.08),P(y,(i%2?-1:1)*edge,-.08),.035,rail);
+  }
+  q.rod(S.met,P(a,-edge,.025),P(a,edge,.025),.05,rail);
+  q.rod(S.met,P(-a,0,.025),P(a,0,.025),.032,rail);
+ }};
+}
