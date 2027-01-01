@@ -773,19 +773,37 @@ export function bentLoggias(kit,h,P,{floors=11,h0=3.9,fh=3.16,out=.85,rail=1.05,
   if(j===floors-1)runs.forEach(([a,b])=>face(S.trim,a,b,y+fh-.2,y+fh+.12,side(a,b),null,c));
   for(let i=0;i+1<n;i++){S.trim.quad(at(P[i],y-.2),at(P[i+1],y-.2),at(O[i+1],y-.2),at(O[i],y-.2),[0,-1,0],null,c.map(v=>v*.6));if(j===floors-1)S.trim.quad(at(O[i],y+fh+.12),at(O[i+1],y+fh+.12),at(P[i+1],y+fh+.12),at(P[i],y+fh+.12),[0,1,0],null,c)}}
 }
+/** a soft run of dirt or damp on a wall, on the slab sheet: u centre, heights h0..h1, w wide, c wall colour (linear), dirt 0..255 at the top and at the foot; uv stay in one slab, so there are no joints */
+export function wallStain({S},W,u,h0,h1,w,c,dTop=20,dBot=120,o=.012){
+ if(!S.slab)return;
+ const k=c.map(v=>v*255),P=[W.at(u-w/2,h0,o),W.at(u+w/2,h0,o),W.at(u+w/2,h1,o),W.at(u-w/2,h1,o)];
+ S.slab.face(P,[W.nx,0,W.nz],[[...k,dBot],[...k,dBot],[...k,dTop],[...k,dTop]],[[.3,.1],[.3,.1],[.3,.1],[.3,.1]]);
+}
 /** the box of a guard beside a barrier: walls, a window to every side, a roof of four slopes. Solid only with a fence of kind 5 */
 export function guardBooth(q,{size=2,h=2.45,wall=C('#94645a'),roof=C('#9a4030')}={}){
- if(!q)return;const S=q.S,r=size/2,e=r+.38,t=h+size*.42,s=1/Math.hypot(e,t-h);
- q.B(S.trim,0,0,h/2-.1,size,h+.2,size,wall,false);q.B(S.trim,0,0,h+.02,e*2,.14,e*2,roof.map(v=>v*.6),true);
+ if(!q)return;const S=q.S,r=size/2,e=r+.38,t=h+size*.42,s=1/Math.hypot(e,t-h),W=typeof wall==='string'?C(wall):wall,Rf=typeof roof==='string'?C(roof):roof;
+ const pl=W.map(v=>v*.5+.02);q.B(S.trim,0,0,.18,size+.06,.44,size+.06,pl,false);
+ // the walls are slabs: seams, speck and dirt come with the material; the fourth colour is the dirt, heavier at the foot
+ if(S.slab)for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const p=(k,o,y)=>[u*o-v*k,v*o+u*k,y],at=(k,o,y)=>{const a=p(k,o,y);return q.p(a[0],a[1],a[2])},g=.9+.16*hash(u*3+size,v*5+h,81),c=W.map(x=>Math.round(Math.min(1,x*g)*255));
+  S.slab.face([at(-r,r,.05),at(r,r,.05),at(r,r,h),at(-r,r,h)],q.dir(u,v),[[...c,150],[...c,150],[...c,30],[...c,30]],[[r*2*v+1,.02],[r*2*v+1+r*2,.02],[r*2*v+1+r*2,.02+h],[r*2*v+1,.02+h]])}
+ else q.B(S.trim,0,0,h/2+.02,size,h+.04,size,W,false);
+ q.B(S.trim,0,0,h+.02,e*2,.14,e*2,Rf.map(v=>v*.6),true);
  for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const w=r*.62,p=(k,o,y)=>[u*o-v*k,v*o+u*k,y];
   q.Q(S.met,[p(-w-.07,r+.012,1),p(w+.07,r+.012,1),p(w+.07,r+.012,2.05),p(-w-.07,r+.012,2.05)],[u,v],WHITE);q.Q(S.gl,[p(-w,r+.024,1.07),p(w,r+.024,1.07),p(w,r+.024,1.98),p(-w,r+.024,1.98)],[u,v],[.05,.065,.07]);
-  q.Q(S.trim,[p(-e,e,h+.08),p(e,e,h+.08),p(0,0,t),p(0,0,t)],[u*(t-h)*s,v*(t-h)*s,e*s],roof.map(c=>c*(u?1:.9)))}
+  q.Q(S.trim,[p(-e,e,h+.08),p(e,e,h+.08),p(0,0,t),p(0,0,t)],[u*(t-h)*s,v*(t-h)*s,e*s],Rf.map(c=>c*(u?1:.9)))}
 }
 /** a fence of stone pillars with iron bars between them on a low foot, from a to b in the city; every second pillar carries a white ball of light. Solid only with a fence of kind 5 on the same line */
 export function pillarFence(kit,a,b,{step=3.3,h=1.7,w=.52,foot=.35,iron=1.25,stone=C('#c2b390'),base=C('#94645a'),balls=true}={}){
- const L=Math.hypot(b[0]-a[0],b[1]-a[1]),U=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=Math.max(1,Math.round(L/step)),d=L/n,place=streetObjects(kit,t=>[a[0]+U[0]*t,a[1]+U[1]*t],U),K=[.025,.027,.03];
+ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),U=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=Math.max(1,Math.round(L/step)),d=L/n,place=streetObjects(kit,t=>[a[0]+U[0]*t,a[1]+U[1]*t],U),K=[.025,.027,.03],bc=Array.isArray(base)?base:C(base),S=kit.S,hw=.17;
  for(let i=0;i<=n;i++){const q=place(i*d,0);if(!q)continue;const m=q.S.trim,t=stone.map(v=>v*(.9+.2*hash(i,a[0],73)));q.B(m,0,0,h/2-.1,w,h+.2,w,t,false);q.B(m,0,0,h+.05,w+.14,.1,w+.14,stone,true);if(balls&&i%2)globe(q,h+.32,.2);
-  if(i===n)continue;q.B(m,d/2,0,foot/2-.1,d-w,foot+.2,.34,base,false);const g=q.S.met;for(const y of[foot+.1,iron-.06])q.rod(g,[w/2,0,y],[d-w/2,0,y],.022,K);
+  if(i===n)continue;
+  // the foot is a low stone kerb: slabs with joints and dirt instead of a flat red board
+  const u0=w/2,u1=d-w/2,uu=a[0]+i*d;
+  if(S.slab){for(const g of[1,-1]){const s0=g>0?u0:u1,s1=g>0?u1:u0,cf=bc.map((v,j)=>Math.round(v*255*(.92+.14*hash(i*d,a[j],78)))),bD=125+Math.round(40*hash(i*d,a[0],76)),tD=30+Math.round(20*hash(i*d,a[1],77));
+   S.slab.face([q.p(s0,g*hw,-.05),q.p(s1,g*hw,-.05),q.p(s1,g*hw,foot),q.p(s0,g*hw,foot)],q.dir(0,g),[[...cf,bD],[...cf,bD],[...cf,tD],[...cf,tD]],[[uu+g*4,.12],[uu+g*4+s1-s0,.12],[uu+g*4+s1-s0,.12+foot],[uu+g*4,.12+foot]])}
+   const ct=bc.map((v,j)=>Math.round(v*255*(1+.06*hash(i,a[j],79))));S.slab.face([q.p(u0,hw,foot),q.p(u1,hw,foot),q.p(u1,-hw,foot),q.p(u0,-hw,foot)],[0,1,0],[[...ct,55],[...ct,55],[...ct,55],[...ct,55]],[[uu,0],[uu+u1-u0,0],[uu+u1-u0,.34],[uu,.34]])}
+  else q.B(m,d/2,0,foot/2-.1,d-w,foot+.2,.34,base,false);
+  const g=q.S.met;for(const y of[foot+.1,iron-.06])q.rod(g,[w/2,0,y],[d-w/2,0,y],.022,K);
   kit.bars.quad(q.p(w/2,0,foot+.1),q.p(d-w/2,0,foot+.1),q.p(d-w/2,0,iron-.06),q.p(w/2,0,iron-.06),q.dir(0,1),[0,0,d-w,0,d-w,1,0,1],K)}
 }
 /** joints between the panels of an old block of flats, mended by hand: no two of one width, some missing, drips under them. They lie where the shader has its floors and the piers between the windows.
