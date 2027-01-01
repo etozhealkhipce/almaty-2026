@@ -2,7 +2,7 @@
 // its README). Loaded after the start and only when somebody is near; until then, far away and when a file is missing the model out of code (cathedral.js) stands there.
 //   mid.bin   middle level of all parts, gold, panes, openwork and lamps in full as one mesh (trim); near.bin   full detail of the walls, drawn part by part within a few metres
 //   sheets-c, sheets-n   five surfaces; house   occlusion, dirt and tone of every wall: format and material of the baked houses (landmarks/baked.js); lace   openwork
-import {small} from './small.js';import * as THREE from 'three';
+import {small,thin} from './small.js';import * as THREE from 'three';
 import {print} from './print.js';
 import {createBaked} from './landmarks/baked.js';
 const BASE='./models/cathedral/',TILE=[1.6,2.4,3.2,1,1.6],SHOW=230,LOAD=290,SEAM=22,MOST=150000,lin=v=>v<.04045?v/12.92:((v+.055)/1.055)**2.4;
@@ -35,7 +35,7 @@ function both(a,b){const G=new THREE.BufferGeometry(),n=a.attributes.position.co
 export function createNear(old,mats){const top=new THREE.Group(),kit=createBaked(BASE),st={state:small.on?-1:0/* 100 MB: not on a phone */,near:0};top.matrixAutoUpdate=false;top.visible=false;top.name='cathedral-near';let H=null,parts=[],first=0;const eye=new THREE.Vector3(),inv=new THREE.Matrix4();
  // the ground of the centre is one sheared plane; walls stand upright in it, on the height of the west plinth
  const stand=()=>{const e=(old.parent?old.parent.matrixWorld:new THREE.Matrix4()).elements,sx=e[1],sz=e[9];old.updateMatrix();const local=old.matrix.clone(),un=new THREE.Matrix4().set(1,0,0,0,-sx,1,-sz,.031,0,0,1,0,0,0,0,1);top.matrix.copy(local.clone().invert().multiply(un).multiply(local)).multiply(new THREE.Matrix4().makeScale(H.q,H.q,H.q));top.matrixWorldNeedsUpdate=true;top.updateMatrixWorld(true);inv.copy(top.matrixWorld).invert()};
- const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;top.add(m);return m};
+ const add=(g,mat,name,shadow=true)=>{const m=new THREE.Mesh(g,mat);m.name='cathedral-'+name;m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;thin(m);top.add(m);return m};
  const t=new THREE.Texture(),trim=materials();
  function materials(){
    const base=kit.mat.onBeforeCompile;kit.mat.customProgramCacheKey=()=>'baked1-cathedral';for(const[k,a]of[['bC',4],['bN',2],['bH',1]])aniso[k]=a;kit.mat.onBeforeCompile=(s,r)=>{base(s,r);for(const k in aniso){const t=s.uniforms[k].value;if(t.anisotropy!==aniso[k]){t.anisotropy=aniso[k];t.needsUpdate=true}}s.vertexShader=s.vertexShader.replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('bL=aL.xy;','bL=aL.xy;bF=aL.z/255.;');s.fragmentShader=s.fragmentShader.replace(/if\(l<2\.5\)\{vec3 w=[^}]*\}/,'').replace('varying vec2 bU,bM;','varying vec2 bU,bM;varying float bF;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.84)*bF*bF*(.4+.6*bAO)*.42*uWx[1].y;')};
