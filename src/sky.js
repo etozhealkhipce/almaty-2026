@@ -1,8 +1,8 @@
 // The photographed sky from two small files, put together again as the float picture light.js wants. Format and why: tools/sky/pack.py.
-import * as THREE from 'three';import {small,once} from './small.js';
+import * as THREE from 'three';import {small,once} from './small.js';import {ask} from './ask.js';
 const STRIP=16,{fromHalfFloat:from,toHalfFloat:to}=THREE.DataUtils;
 /** the steps as bytes, or null when the browser cannot or will not hand out true pixels: then the sky is only softer */
-async function steps(url,W){try{const r=await fetch(url);if(!r.ok)return null;const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),H=b.height-STRIP,c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,b.height):Object.assign(document.createElement('canvas'),{width:W,height:b.height}),g=c.getContext('2d',{willReadFrequently:true});
+async function steps(url,W){try{const b=await createImageBitmap(await ask(url),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),H=b.height-STRIP,c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,b.height):Object.assign(document.createElement('canvas'),{width:W,height:b.height}),g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(b,0,0);const d=g.getImageData(0,0,W,b.height).data,n=W/128;for(let k=0;k<n;k++){const o=((H+STRIP/2)*W+k*128+64)*4,v=k*255/(n-1);for(let e=0;e<3;e++)if(Math.abs(d[o+e]-v)>5)return null}return{d,H}}catch(e){console.warn('sky',e);return null}}
 /** get(url) → Promise of a Blob, so that the page can count what is loaded */
 export async function loadSky(base,get){const[bin,big]=await Promise.all([get(base+'sky.bin').then(b=>b.arrayBuffer()),small.on?null/* a phone: the softer sky, made small */:steps(base+'sky.avif',2048)]);

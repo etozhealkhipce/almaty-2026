@@ -1,4 +1,4 @@
-import {nearCuts} from './crossings.js';
+import {nearCuts} from './crossings.js';import {createPhase} from './phase.js';
 // The second implementation of `source` (src/street/source.js): lanes, pavements, parked cars, bus stops and lights of the whole city, round the player.
 // Lanes come from the baked street graph, so they exist everywhere at once; pavements, zebras and parked cars from the tiles that are loaded.
 // source = createCitySource({city, W, still}); call source.update(x,z) once a frame. source.hit(x,z) answers for the parked cars (they move from place to place).
@@ -46,7 +46,7 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
   for(const a of c.lanes)for(const b of c.lanes)if(a.dir===b.dir&&b.l===a.l+1){a.right=b;b.left=a}return c.lanes}
  function crossings(c,L){const n=c.pts.length,o=[];for(const[node,k]of c.nodes){const seen=new Set([c.id]);for(const v of inc(node)){const id=chainOf[v>>1];if(id<0||seen.has(id))continue;seen.add(id);const t=line(chains[id]),kt=t.nodes.filter(q=>q[0]===node)[0]?.[1];if(kt===undefined||t.pts.length<12)continue;const d=L.dir>0?k:n-1-k,p=L.pts[Math.min(n-1,d)],u=t.pts[kt],cr=p[2]*u[3]-p[3]*u[2];if(Math.abs(cr)<.5)continue;const x=c.pts[k][0],z=c.pts[k][1];
     const turn=left=>{let b=null,bs=-1e9;for(const T of lanesOf(t)){const j=T.dir>0?kt:t.pts.length-1-kt,m=T.pts[j],q=p[2]*m[3]-p[3]*m[2];if(left?q>-.5:q<.5)continue;if(T.pts.length-j<40)continue;const s=(T.outer?1:0)*(left?-1:1);if(s>bs){bs=s;b={lane:T,k:j}}}return b};
-    o.push({d,x,z,half:t.w/2,get lit(){return lit(x,z,12)},ew:Math.abs(p[2])>Math.abs(p[3]),right:turn(false),left:turn(true)})}}return o.sort((a,b)=>a.d-b.d)}
+    o.push({d,x,z,half:t.w/2,get lit(){return lit(x,z,12)},get ew(){return phase.first(x,z,p[2],p[3])},right:turn(false),left:turn(true)})}}return o.sort((a,b)=>a.d-b.d)}
  /** where a lane goes on past its last point: the straightest other line at that crossing, the lane with the nearest first point */
  function onward(c,L){const node=L.dir>0?c.nodes.at(-1)[0]:c.nodes[0][0],e=L.pts.at(-1);let b,bs=1e9;const seen=new Set([c.id]);for(const v of inc(node)){const id=chainOf[v>>1];if(id<0||seen.has(id))continue;seen.add(id);const t=line(chains[id]),kt=t.nodes.find(q=>q[0]===node)?.[1];if(kt===undefined)continue;for(const T of lanesOf(t)){const k=T.dir>0?kt:t.pts.length-1-kt,m=T.pts[k];if(T.pts.length-k<20||e[2]*m[2]+e[3]*m[3]<.72)continue;const s=Math.hypot(m[0]-e[0],m[1]-e[1])+(k>8?6:0);if(s<bs){bs=s;b={lane:T,k:Math.min(k+1,T.pts.length-1)}}}}return bs<14?b:undefined}
  const todo=[],asked=new Set();let lookT=0;
@@ -59,7 +59,7 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
  // ---------------------------------------------------------------- lights and stops of the loaded tiles, and those of the centre
  let J=[];const busStops=[],zebra=[];const centre={J:(W?.signals||[]).map(p=>[p[0],p[1],9,1]),stops:W?.busStops||[],zebra:W?.zebra||[]};
  function collect(){J=centre.J.slice();busStops.length=zebra.length=0;busStops.push(...centre.stops);zebra.push(...centre.zebra);for(const t of city.loaded()){for(const j of t.junctions)if(j[3])J.push([j[0]+t.X,j[1]+t.Z,j[2],1]);for(const s of t.stops)busStops.push([s[0]+t.X,s[1]+t.Z,Math.cos(s[2]),Math.sin(s[2])]);for(const s of t.zebras)zebra.push([s[0]+t.X,s[1]+t.Z,Math.cos(s[2]),Math.sin(s[2]),s[3]])}}
- const lit=(x,z,r=32)=>{for(const j of J)if((j[0]-x)**2+(j[1]-z)**2<(r+j[2]*.5)**2)return true;return false};
+ const phase=createPhase(city,()=>J),lit=(x,z,r=32)=>{for(const j of J)if((j[0]-x)**2+(j[1]-z)**2<(r+j[2]*.5)**2)return true;return false};
  const signals=(x,z,r,out=[])=>{out.length=0;for(const j of J)if(Math.hypot(j[0]-x,j[1]-z)<r&&!out.some(o=>Math.hypot(o.x-j[0],o.z-j[1])<30))out.push({x:j[0],z:j[1],half:Math.max(4,j[2]*.7),w:j[2]*2});return out.sort((a,b)=>b.w-a.w||Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))};
  // ---------------------------------------------------------------- parked cars: a fixed number of slots, moved out of sight from behind to in front
  const parked=Array.from({length:slots},(_,i)=>({x:1e6,z:1e6,ux:1,uz:0,ty:i%5===4?2:i%3?0:1,pit:0,pv:0,rol:0,rv:0,st:0,v:0,y:0,yard:false,spot:null})),places=new Map();let cells=new Map();
@@ -85,7 +85,7 @@ export function createCitySource({city,W=null,start=null,yard=[],slots=170,windo
   yield;
   const E2=new Set(G.around(Math.floor((x0-20)/64),Math.floor((x0+w+20)/64),Math.floor((z0-20)/64),Math.floor((z0+h+20)/64)));let n=0;
   for(const pass of[2,.6])for(const i of E2){const e=E[i];if(!car[i])continue;const P=e.P,r=e.w/2+pass,R=Math.ceil(r);for(let k=0;k+3<P.length;k+=2){const L=Math.hypot(P[k+2]-P[k],P[k+3]-P[k+1]);for(let d=0;d<=L;d+=1){const x=P[k]+(P[k+2]-P[k])*d/(L||1),z=P[k+1]+(P[k+3]-P[k+1])*d/(L||1);if(x<x0-R||z<z0-R||x>x0+w+R||z>z0+h+R)continue;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)if(a*a+b*b<=r*r){const c=cell(x+a,z+b);if(c<0)continue;if(pass===2)yard[c]=0;else if(cost[c]===4)cost[c]=open[c]=yard[c]=0}if(++n%20===0)yield}}}
-  const Zb=zebra.filter(s=>s[0]>x0-20&&s[1]>z0-20&&s[0]<x0+w+20&&s[1]<z0+h+20),zebras=Zb.map(s=>({x:s[0],z:s[1],ew:Math.abs(s[2])>Math.abs(s[3]),lit:lit(s[0],s[1]),w:s[4]}));
+  const Zb=zebra.filter(s=>s[0]>x0-20&&s[1]>z0-20&&s[0]<x0+w+20&&s[1]<z0+h+20),zebras=Zb.map(s=>({x:s[0],z:s[1],ew:phase.first(s[0],s[1],s[2],s[3],45),lit:lit(s[0],s[1]),w:s[4]}));
   // Wait on level pavement, not on the ramp. Include the wings in the light's area,
   // but do not open new routes across a wall or a road outside the markings.
   for(let k=0;k<Zb.length;k++){

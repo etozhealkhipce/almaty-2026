@@ -63,19 +63,28 @@ function merge(T,X,Z){const J=joinRoad;
  const here=(s,q)=>{for(let k=0;k<s.P.length;k+=3)if(Math.abs(s.P[k]+X-q[0])<.5&&Math.abs(s.P[k+1]+Z-q[1])<.5)return true;return false};
  if(!J.tiles.some(t=>t[0]===X&&t[1]===Z)||!T.strips.some(s=>s.cls<6&&s.w===J.w&&J.P.slice(2,5).some(q=>here(s,q))))return;
  const ring=outline(J.P,J.w/2);
- inlay(T,X,Z,[[1,ring]]);joined(T,X,Z,ring)}
-/** new asphalt lies in the ring: the kerbs that are now between two pieces of asphalt go. Only edges inside the ring can have changed */
-function joined(T,X,Z,ring){
- const x0=Math.min(...ring.map(p=>p[0]))-X-1,x1=Math.max(...ring.map(p=>p[0]))-X+1,z0=Math.min(...ring.map(p=>p[1]))-Z-1,z1=Math.max(...ring.map(p=>p[1]))-Z+1;
- const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),on=(u,v)=>road.reduce((c,p)=>c||p.reduce((s,f)=>s!==pip(u,v,pairs(f)),false),false),K=new Set(T.noKerb),inner=T.inner=new Set(T.inner);let k=0;/* inner: both sides are asphalt, seams.js lays no stone there */
+ inlay(T,X,Z,[[1,ring]]);joined(T,around([ring],X,Z))}
+/** the squares a metre round the rings, in the metres of the tile */
+const around=(R,X,Z)=>R.map(r=>{const x=r.map(p=>p[0]-X),z=r.map(p=>p[1]-Z);return[Math.min(...x)-1,Math.max(...x)+1,Math.min(...z)-1,Math.max(...z)+1]});
+/** the edges of the asphalt round the rings get a point wherever another piece of asphalt begins or ends along them: a kerb goes or stays for a whole edge, and a ring may begin in the middle of a long one */
+function split(T,B){const K=new Set(),I=new Set(),C=new Map(),cell=v=>Math.max(0,Math.min(31,v>>4));let k=0,m=0;
+ // the points of the asphalt near a ring, by squares of 16 m
+ for(const l of T.surfaces)if(l.code===1)for(const p of l.polys)for(const r of p)for(let i=0;i<r.length;i+=2){const x=r[i],z=r[i+1];if(!B.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]))continue;const q=cell(x)*32+cell(z);(C.get(q)||C.set(q,[]).get(q)).push(x,z)}
+ const cuts=(ax,az,bx,bz)=>{const ex=bx-ax,ez=bz-az,l=Math.hypot(ex,ez),S=[0],x0=Math.min(ax,bx),x1=Math.max(ax,bx),z0=Math.min(az,bz),z1=Math.max(az,bz);if(l<.1||!B.some(b=>x1>b[0]&&x0<b[1]&&z1>b[2]&&z0<b[3]))return S;
+  for(let i=cell(x0-.01);i<=cell(x1+.01);i++)for(let j=cell(z0-.01);j<=cell(z1+.01);j++){const V=C.get(i*32+j);if(V)for(let v=0;v<V.length;v+=2){const x=V[v]-ax,z=V[v+1]-az,u=(x*ex+z*ez)/l;if(u>.03&&u<l-.03&&Math.abs(x*ez-z*ex)<.004*l)S.push(u/l)}}
+  return S.sort((u,v)=>u-v).filter((t,i,L)=>!i||(t-L[i-1])*l>.03)};
+ T.surfaces=T.surfaces.map(l=>l.code!==1?l:{...l,polys:l.polys.map(p=>keep(p,p.map(r=>{const o=[];for(let i=0,n=r.length;i<n;i+=2,k++){const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],no=T.noKerb.has(k),both=T.inner?.has(k);for(const t of cuts(ax,az,bx,bz)){o.push(ax+(bx-ax)*t,az+(bz-az)*t);if(no)K.add(m);if(both)I.add(m);m++}}return o})))});T.noKerb=K;T.inner=I}
+/** new asphalt lies in the rings (B: the squares round them): the kerbs that are now between two pieces of asphalt go. Only edges inside a ring can have changed */
+function joined(T,B){
+ const road=T.surfaces.filter(l=>l.code===1).flatMap(l=>l.polys),P=road.map(p=>{const f=p[0],b=[1e9,-1e9,1e9,-1e9];for(let i=0;i<f.length;i+=2){b[0]=Math.min(b[0],f[i]);b[1]=Math.max(b[1],f[i]);b[2]=Math.min(b[2],f[i+1]);b[3]=Math.max(b[3],f[i+1])}return[b,null,p]}),on=(u,v)=>P.some(q=>{const b=q[0];return u>=b[0]&&u<=b[1]&&v>=b[2]&&v<=b[3]&&(q[1]??=q[2].map(pairs)).reduce((s,f)=>s!==pip(u,v,f),false)}),K=new Set(T.noKerb),inner=T.inner=new Set(T.inner);let k=0;/* inner: both sides are asphalt, seams.js lays no stone there */
  for(const p of road)for(const r of p)for(let i=0,n=r.length;i<n;i+=2,k++){
   const ax=r[i],az=r[i+1],bx=r[(i+2)%n],bz=r[(i+3)%n],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*.12,oz=(bx-ax)/l*.12,u=(ax+bx)/2,v=(az+bz)/2;
-  if(u<x0||v<z0||u>x1||v>z1)continue;
+  if(!B.some(b=>u>=b[0]&&v>=b[2]&&u<=b[1]&&v<=b[3]))continue;
   // the border of the tile is no edge: the asphalt goes on in the next one
   if(on(u+ox,v+oz)&&on(u-ox,v-oz)||[ax+bx,az+bz].some(q=>q<.02||q>TILE*2-.02)){K.add(k);inner.add(k)}}
  T.noKerb=K}
 /** D: the data of the zones that reach into the tile with the corner X,Z. All rings and points in city metres */
-export function level(T,X,Z,D){if(T.strips?.length)for(const d of D)d.ways?.(T,X,Z);for(const d of D)for(const[a,b,c,e]of d.noPaint||[])T.lines=T.lines.map(l=>{const n=l.P.length,x=(l.P[0]+l.P[n-2])/2+X,z=(l.P[1]+l.P[n-1])/2+Z;return l.cls<4&&x>a&&x<c&&z>b&&z<e?{...l,cls:4,w:Math.min(l.w,7.2)}:l});redrawTile(T,X,Z);const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
+export function level(T,X,Z,D){if(T.strips?.length)for(const d of D)d.ways?.(T,X,Z);for(const d of D)for(const[a,b,c,e,own]of d.noPaint||[])T.lines=T.lines.map(l=>{const n=l.P.length,x=(l.P[0]+l.P[n-2])/2+X,z=(l.P[1]+l.P[n-1])/2+Z;return l.cls<4&&x>a&&x<c&&z>b&&z<e?own?{...l,own}:{...l,cls:4,w:Math.min(l.w,7.2)}:l});redrawTile(T,X,Z);const all=k=>D.flatMap(d=>d[k]||[]),N=all('nudge').filter(n=>n[0]>X-9&&n[1]>Z-9&&n[0]<X+521&&n[1]<Z+521);
  if(T.strips?.length) for(const [x,z,y,ground] of landings){
   const a=x-X,b=z-Z;if(a<0||a>TILE||b<0||b>TILE)continue;
   for(const {kind,cls,P} of T.strips)if(kind===0&&cls===7)for(const k of [0,P.length-3]){
@@ -84,7 +93,7 @@ export function level(T,X,Z,D){if(T.strips?.length)for(const d of D)d.ways?.(T,X
  }
  if(T.strips?.length){regrade(T,X,Z);merge(T,X,Z)}
  if(N.length)T.surfaces=T.surfaces.map(l=>({...l,polys:l.polys.map(p=>p.map(r=>{let o=r;for(let i=0;i<r.length;i+=2)for(const[x,z,dx,dz,d]of N)if(Math.hypot(r[i]+X-x,r[i+1]+Z-z)<d){if(o===r)o=Array.from(r);o[i]+=dx;o[i+1]+=dz;break}return o}))}));
- turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);for(const r of all('wide'))if(clip(r.map(p=>[p[0]-X,p[1]-Z])).length>2){inlay(T,X,Z,[[1,r,null,true]]);joined(T,X,Z,r)}pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
+ turn(T,X,Z,all('lawn'),0);turn(T,X,Z,all('asphalt'),1);const W=all('wide').filter(r=>clip(r.map(p=>[p[0]-X,p[1]-Z])).length>2);if(W.length){inlay(T,X,Z,W.map(r=>[1,r,null,true]));const B=around(W,X,Z);split(T,B);joined(T,B)}pave(T,X,Z,all('pave'));inlay(T,X,Z,all('inlay'));for(const c of all('cuts'))cutting(T,X,Z,c)}
 /** a ring cut to the square of the tile (Sutherland and Hodgman) */
 export function clip(P){for(const[k,v,s]of[[0,0,1],[0,TILE,-1],[1,0,1],[1,TILE,-1]]){const o=[],d=p=>(p[k]-v)*s;P.forEach((b,i)=>{const a=P.at(i-1),p=d(a),q=d(b);if(p*q<0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}if(q>=0)o.push(b)});P=o;if(!P.length)break}return P}
 /** convex pieces of the convex polygon P outside of the triangle t; null when they do not touch */
