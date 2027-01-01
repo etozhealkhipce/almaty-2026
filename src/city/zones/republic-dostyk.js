@@ -12,7 +12,7 @@ export const houses=[
  // ---- the west side: slabs of nine storeys with ochre loggias under arches, the mall in three parts, the long house with shops
  [310.1,2454,SLAB],[313,2471,{...SLAB,pass:true}],[317,2517,SLAB],[334,2552,SLAB],[352,2571,SLAB],[356,2592,{...SLAB,pass:true}],[358,2633,SLAB],[346,2547,SHOP(1,'#b9ab98',{h:4.2})],
  [401,2751,{lv:3,kind:1,k:4,sd:.5,wall:'#77726d',h:14.4,shape:0}],[412,2790,{lv:3,kind:1,k:4,sd:.5,wall:'#77726d',h:14.4,shape:0}],[412,2790,{gone:true,pass:true}],[398,2844.5,{lv:4,kind:1,k:4,sd:.5,wall:'#cfae80',h:14.8,shape:0}],
- [452,2937,{lv:5,kind:3,k:0,sd:.8,wall:'#a89a84',h:17,shape:0,shops:2}],[470.4,2998.8,M(9,'#c6c8ca',.55,{h:31})],[519.4,3192,M(17,'#cbb89f',.55,{h:54.6})],[478.4,3201,M(14,'#cbb89f',.55,{h:45.2})],
+ [470.4,2998.8,M(9,'#c6c8ca',.55,{h:31})],[519.4,3192,M(17,'#cbb89f',.55,{h:54.6})],[478.4,3201,M(14,'#cbb89f',.55,{h:45.2})],
  [596.8,3452.3,{lv:1,kind:0,k:15,sd:.6,wall:'#8f9296',h:5.2,shape:0,pass:true}],[637.6,3622.5,{lv:3,kind:1,k:12,sd:.6,wall:'#7d675b',h:11.4,shape:0}],[622,3675,{lv:10,kind:4,k:0,sd:.8,wall:'#8d7567',h:31,shape:0}],[640,3697.5,{gone:true,pass:true}],[704,3799,{lv:5,kind:3,k:0,sd:.8,wall:'#a68f7b',h:17,shape:0,shops:1}],
  // ---- the east side: a rosy ensemble behind the round pavilion, blue glass, three pairs of towers with turquoise corners
  [480,2459.5,M(7,ROSE,.55,{h:24})],[470,2497.5,M(8,ROSE,.55,{h:26.3})],[446,2529,M(9,ROSE,.55,{h:29.4})],[437.6,2567,M(9,ROSE,.55,{h:29.4})],[448.4,2633,{lv:5,kind:4,k:5,sd:.4,wall:'#5f93b8',h:19,shape:0}],
@@ -42,9 +42,6 @@ export const fences=[...STONE.map(([a,b,c,d,h])=>line(a,b,c,d,h)),...RAMP.map(([
  // the parapets of the underpass
  ...[[-1,3664.5,3677],[1,3664.5,3677],[-1,3692,3704]].flatMap(([g,a,b])=>[line(a,b,12.9*g,12.9*g,1),line(a,b,16.7*g,16.7*g,1)])];
 export const clear=[strip(2706,2800,-32,-7.6),strip(2801,2873,-36,-7.6),strip(2856,2946,7.6,13),strip(3080,3250,7.6,25.5),strip(3252,3400,7.6,11),strip(3264,3300,-11.5,-7.6),strip(3396,3436,-24,-7.6),strip(3462,3532,-18.4,-14.6),strip(3598,3658,-15,-12),strip(3662,3706,-18.4,-11.6),strip(3662,3706,11.6,18.4),strip(3710,3726,-28.5,-19),strip(3734,3784,-28.5,-22.5),strip(3426,3438,15,24.5),strip(3568,3600,10.5,15)];
-/** the forecourt of the mall is paved up to the kerb, so is the parking before the brick flower */
-export const ground=[[2,strip(2716,2812,-22,-9.6)],[2,strip(2862,2944,14.4,25)]];
-
 /** planted by the pictures and tried on the ground of the tiles: x, z, height, kind */
 const e='elm',o='oak',s='street',w='birch';
 export const trees=[
@@ -70,7 +67,7 @@ const BROWN=C('#8a6455'),CAP=C('#a98672'),ROCK=C('#6d564f'),BRICK=C('#9c6450'),T
 /** gantries with signs and lights over the whole avenue; the first two hang on a rope between concrete posts */
 const GANTRY=[[2672,1],[2707,1],[3541.5,0],[3582,0]];
 /** yellow warnings on two legs, screens on a dark foot: z, distance; the last number is the height */
-const WARN=[2752,2788,2890,2926,3788,3818].map(z=>[z,-9.9]),SCREEN=[[2717,-11.4,7.4,[.55,.09,.02],[.03,.03,.04]],[3599.3,-13.5,7.6,[.02,.12,.42],[.03,.3,.07]],[3429,-12.9,8.4,[.6,.61,.63],[.04,.05,.1]]];
+const WARN=[3788,3818].map(z=>[z,-9.9]),SCREEN=[[2717,-11.4,7.4,[.55,.09,.02],[.03,.03,.04]],[3599.3,-13.5,7.6,[.02,.12,.42],[.03,.3,.07]],[3429,-12.9,8.4,[.6,.61,.63],[.04,.05,.1]]];
 /** marigolds in the islands of the crossing */
 const BEDS=[[3277,3285,-21,-13],[3302,3307,-19,-15.6],[3331,3342,-19.6,-14.6]];
 export function draw(kit){const{S,X,Z,T,here,y,box:B,rod,hash}=kit,{post,loc,quad,house,ring,wall,drum,gantry}=tools(kit);
