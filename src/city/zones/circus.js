@@ -14,4 +14,7 @@ export default {id:'circus',box:[-3600,620,-1700,3000],
  nofar:[[-3025,1066,12]],
  // posts and lane at the north kerb on pictures of June 2023, still on the map in November 2026
  cycle:[[-1909.76,943.85,-2186.69,968.23,5]],
+ // Abai, Baitursynov to Adi Sharipov (abaya-08.js): pavers with a pale band along the south footway and the inner north path
+ paving:[{o:[-2094,1972],u:[-.99575,.09214],a:[10,284],b:[-26,-9],band:[-18.2,-15.2]},
+  {o:[-2094,1972],u:[-.99575,.09214],a:[13,280],b:[22.8,30.2],band:[27.1,29.7]}],
  load:()=>import('./circus.data.js')};
