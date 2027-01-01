@@ -69,7 +69,7 @@ const FACADE=`
   float ty=c.y-hs.y-.24;float ped=mod(id.x+id.y,2.)<.5?(.36*(1.-abs(c.x)/(hs.x+.32))):.13;float sa=ok*up*step(1.5,st0-id.y)*LN(max(max(-ty,ty-ped),abs(c.x)-hs.x-.3))*step(sd,.7);wall=mix(wall,pale,sa);wall*=1.-.35*ok*up*step(sd,.7)*LN(max(abs(ty+.035)-.04,abs(c.x)-hs.x-.28));
   float ks=ok*(1.-up)*LN(max(abs(c.x)-.13-.05*(c.y-hs.y),abs(c.y-hs.y-.14)-.2));wall=mix(wall,pale,ks);
   float dn=step(abs(H-vF.y-.78),.1)*step(fract(vF.x/.34),.55)*step(2.5,st0);wall=mix(wall,pale,dn*fade);wall*=1.-.25*step(abs(H-vF.y-.64),.04)*fade;
- }else if(k==5){wall=vec3(.12,.15,.17)*(.9+.2*st);sl=0.;}
+ }else if(k==5){float wl=dot(base,vec3(.3,.6,.1));wall=base*clamp(.145/max(wl,.02),.25,2.2)*(.9+.2*st);sl=0.;}
  else if(k==6){
   float p=vF.y/.17;wall*=1.-.42*LN(abs(fract(p)-.05)*.17-.012)*fade;wall*=.9+.2*h21(vec2(floor(p),sd*9.))*fade;
   vec3 wt=vec3(.74,.73,.68)*(.85+.25*st);float n0=ok*LN(BX(c-vec2(0.,.03),hs+vec2(.15,.17)));
