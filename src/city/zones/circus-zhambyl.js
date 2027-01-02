@@ -14,7 +14,7 @@ const plain=(lv,h,wall,roof,o={})=>modern({lv,h,wall,roof,kind:3,shape:0,bare:tr
 const hip={shape:1};
 const flats=(wall,o={})=>five('plaster',{wall,roof:'#77736e',h:16.9,lv:5,balconies:true,shops:0,bare:true,plinth:'#77736b',...o});
 export const houses=[
- [-1830,1335,plain(4,13.6,'#d6b468','#77706a',{balconies:true,plinth:'#4b4744'})],
+ [-1830,1335,flats('#d6b468',{h:13.6,lv:4,balconies:false,plinth:'#4b4744'})],
  [-1768.89,1274.06,plain(3,10.5,'#d8bb74','#77706a',hip)],
  [-1827.21,1251.82,plain(2,7.4,'#d9c28c','#6b4a38',hip)],
  [-1902.99,1342.02,plain(3,10.5,'#b9bcba','#5f6062',{kind:1})],
@@ -76,7 +76,7 @@ export function draw(kit){
  W=wall('stone186');
  if(W){const L=W.L;for(let u=1.9;u<L-1;u+=2.7)archWindow(kit,W,u,4,7.8,.85,{stone:CREAM,band:.2});W.B(S.trim,L/2,10.4,.3,L+.4,.45,.6,CREAM,true);W.B(S.gl,L/2,1.7,.14,L-2,2.4,.1,GLASS);}
  W=wall('blue211');
- if(W){const L=W.L;for(let u=2.5;u<L-2;u+=3.6)archWindow(kit,W,u,4.2,5.9,.75,{stone:WHITE,band:.18});W.B(S.met,L/2,8.5,-.6,L+.5,2.2,1.6,C('#3d6f9f'),true);}
+ if(W){const L=W.L;for(let u=2.5;u<L-2;u+=3.6)archWindow(kit,W,u,4.2,5.9,.75,{stone:WHITE,band:.18});W.B(S.met,L/2,8.1,-.4,L+.4,1.5,1,C('#3d6f9f'),true);}
  W=wall('amber');
  if(W){const L=W.L;archWindow(kit,W,L/2,.4,5.6,2,{stone:CREAM,band:.4,bars:3});}
  W=wall('pharm153');
