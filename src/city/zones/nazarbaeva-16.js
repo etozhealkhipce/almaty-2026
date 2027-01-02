@@ -22,11 +22,11 @@ export const houses=[
 // Keep their alignment, walking strips and physics. `rail` changes the concrete cap only.
 const SOUTH=31090,NORTH=31226,KERB=.17;
 const bridge=s=>s.kind===1&&(s.edge===NORTH||s.edge===SOUTH);
-const EAST_SERVICE=new Set([33562,31252,31249,31231,31227]);
+const SERVICE_EDGES=new Set([33562,31252,31249,31231,31227,33548,31242,31238,31236,31222]);
 export function ways(T){
  T.strips=T.strips.map(s=>bridge(s)?{...s,rail:KERB}:s);
- // The service road is one lane in the photographs. Suppress the generic centre dashes only.
- T.lines=T.lines.map(l=>EAST_SERVICE.has(l.edge)?{...l,own:1}:l);
+ // Neither lower road has centre dashes in the 2022 drives.
+ T.lines=T.lines.map(l=>SERVICE_EDGES.has(l.edge)?{...l,own:1}:l);
 }
 
 // Grade-level approach, not the parallel deck. Axis from the tile; kerb paint from KartaView
@@ -50,18 +50,51 @@ function edgePaint(o,runs){
   });
  });
 }
-// Leave the existing crosswalk and the mouths of the loop and the market drives unpainted.
+// The narrow return loop doubles back beside the wider southbound road. Keep separate
+// offsets even at the two halves of the crossing (5948025 north, 4926377 south).
+const WEST=[[-702.8,-1564],[-705.6,-1581],[-708.1,-1592.3],[-711.3,-1602.7],
+ [-712.1,-1605],[-714.7,-1612.4],[-722.9,-1633.3],[-726.3,-1642.8],[-728.5,-1651.1],
+ [-730,-1659.3],[-731.1,-1668.3],[-731.7,-1675.5],[-731.8,-1685.3],[-731,-1692.9],
+ [-728.8,-1702.7],[-726.2,-1711.2],[-722.9,-1719.4],[-720.4,-1725.1],[-715.7,-1735.2],
+ [-710.4,-1745],[-704.6,-1754.5],[-690.5,-1776]];
+const LOOP=[[-691.4,-1651.8],[-694.3,-1651],[-697.8,-1651],[-701.6,-1651.6],
+ [-705.2,-1653.2],[-708.3,-1655.7],[-710.3,-1658.5],[-712.3,-1662.3],[-714.4,-1668.4],
+ [-715.2,-1673.3],[-716.7,-1683.7],[-717.4,-1691.1],[-717.3,-1697.5],[-716.6,-1703.5],
+ [-715.3,-1708.2],[-713.7,-1712],[-711,-1717.7],[-710.4,-1718.9],[-707.2,-1724.3],
+ [-705.9,-1726.1],[-703,-1729.4],[-696.1,-1734.8],[-669,-1755]];
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const unit=(x,z)=>{const l=Math.hypot(x,z);return[x/l,z/l]};
+function margin(P,o){
+ const U=P.slice(1).map(([x,z],i)=>unit(x-P[i][0],z-P[i][1]));
+ return P.map(([x,z],i)=>{
+  const [u,v]=U[i-1]||U[i],[a,b]=U[i]||U[i-1],r=o/(1+u*a+v*b);
+  return [x-r*(v+b),z+r*(u+a)];
+ });
+}
+const yellow=roadPaint((x,z)=>[x,z]);
+function rimPaint(P,o,gaps){
+ const E=margin(P,o);
+ return E.slice(1).flatMap((q,i)=>{
+  if(gaps.includes(i))return [];
+  const p=E[i],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/3);
+  return Array.from({length:n},(_,j)=>yellow.line(mix(p,q,j/n),mix(p,q,(j+1)/n),.14,1));
+ });
+}
+// Skip the fork, warehouse drives, crossings and the service lane alongside the channel.
 export const marks=[
+ ...rimPaint(WEST,-4.43,[4,10,16,17,19,20]),...rimPaint(WEST,4.43,[0,16]),
+ ...rimPaint(LOOP,-1.7,[17]),...rimPaint(LOOP,1.7,[17]),
  ...edgePaint(-3.02,[[1580,1704.6],[1709.5,1783],[1797,1800]]),
  ...edgePaint(3.02,[[1580,1654],[1662,1704.6],[1709.5,1735],[1749,1750],[1756,1767],[1774,1800]]),
 ];
 // Replace the grass at the wall-side kerb with a narrow walk. Inlay clips to the existing
 // carriageway and meets the mapped stair approach without a second kerb or raised layer.
 const WALK=[1580,1596.4,1688.1,1707];
-export const inlay=[[2,[...WALK.map(a=>serviceAt(a,-3.22)),...WALK.slice().reverse().map(a=>serviceAt(a,-4.88))]]];
+// Join the mapped outer pavement to the kerb, stopping at each yard mouth.
+const apron=(a,b)=>[2,[...margin(WEST,-4.9).slice(a,b),...margin(WEST,-7).slice(a,b).reverse()]];
+export const inlay=[apron(1,5),apron(5,11),apron(11,17),
+ [2,[...WALK.map(a=>serviceAt(a,-3.22)),...WALK.slice().reverse().map(a=>serviceAt(a,-4.88))]]];
 
-const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-const unit=(x,z)=>{const l=Math.hypot(x,z);return[x/l,z/l]};
 // Positions run along the deck's real curves; z is only a station locator on the monotone spans.
 function atZ(P,z){
  for(let i=0;i+1<P.length;i++){
@@ -76,6 +109,11 @@ const EAST_LAMPS=[-1759,-1793,-1827,-1861,-1895,-1929,-1962];
 
 export function draw(kit){
  const {T,X,Z,here}=kit;if(!T.strips.some(bridge))return;
+ const outer=margin(LOOP,-3.05);
+ for(const i of [2,5,8]){
+  const [x,z]=LOOP[i-1],[u,v]=LOOP[i];
+  bendSign(streetObjects(kit,()=>outer[i],unit(u-x,v-z))(0,0));
+ }
  const free=deckForks(T.strips),world=p=>[p[0]+X,p[2]+Z];
  for(const [j,s] of T.strips.entries()){
   if(bridge(s)){
