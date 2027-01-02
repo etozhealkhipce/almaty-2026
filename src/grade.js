@@ -6,7 +6,7 @@
 //   shade   w/2 x h/2      12 taps (high 20): how much of the sky the things within a metre or two hide; blur: 16 taps. Not in 'low'
 //   final   w x h          5 taps, with shade 10. It takes the glow (bloom) in as well, which saves the pass that blended it into the 4x MSAA picture.
 //                          In the rain, on wet ground only: about 17 taps of depth and 9 of the picture for its reflection (not in 'low', there the painted sky stays)
-import * as THREE from 'three';import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';import {look,wx,sunDir} from './light.js';
+import * as THREE from 'three';import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';import {look,wx,sunDir} from './light.js';import {LENS_HEAD,LENS_PIC,LENS_TONE} from './lens.js';
 const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
 /** metres in front of the lens; uZ = two numbers of the projection matrix, taken together before the subtraction so that nothing is lost far away */
 const DEPTH='uniform highp sampler2D tDepth;uniform vec4 uZ;float dist(float d){return uZ.x/(d-uZ.y);}\n';
@@ -36,8 +36,7 @@ const CURVE=`uniform vec4 uC,uD;vec3 curve(vec3 x){const float L=.30;float M=uC.
 const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float uGlow,uShade;uniform vec3 uLow,uHigh,uSky;uniform vec4 uL,uUp;uniform vec2 uTan;varying vec2 vU;flat varying float vE;
 
  #ifdef LENS
-  // the action camera (camera.js, key B): uLens = how much it bends, width by height, strength, a number that changes with every picture
-  uniform vec4 uLens;vec2 bend(vec2 u){vec2 p=(u*2.-1.)*vec2(uLens.y,1.);float k=uLens.x;return(u-.5)*(1.+k*dot(p,p))/(1.+k*(uLens.y*uLens.y+1.))+.5;}
+${LENS_HEAD}
  #endif
  void main(){vec2 U=vU;
   #ifdef LENS
@@ -45,9 +44,7 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
   #endif
   vec4 pic=texture2D(tPic,U);vec3 c=max(pic.rgb,0.);
   #ifdef LENS
-   // colours part towards the corners (4 pixels at 2560), edges are drawn too sharp, as the small computer in such a camera does
-   {vec2 d=vU-.5,f=d*dot(d,d)*.005*uLens.z,o=1.3/vec2(textureSize(tPic,0));c.r=max(texture2D(tPic,U+f).r,0.);c.b=max(texture2D(tPic,U-f).b,0.);
-    vec3 n=(texture2D(tPic,U+vec2(o.x,0.)).rgb+texture2D(tPic,U-vec2(o.x,0.)).rgb+texture2D(tPic,U+vec2(0.,o.y)).rgb+texture2D(tPic,U-vec2(0.,o.y)).rgb)*.25;c+=clamp((c-max(n,0.))*.65*uLens.z,-c*.35,c*.35+.01);}
+${LENS_PIC}
   #endif
   if(uD.x>0.)c=mix(c,min(max(texture2D(tPic,U+.5/vec2(textureSize(tPic,0))).rgb,0.),c*2.+.05),uD.x);/* half a pixel of softness, never over a wet or a glowing edge */
   #ifdef SHADE
@@ -74,16 +71,14 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
   #endif
   c=curve(c*vE);{float nt=uD.w;/* night tone: a soft shoulder squeezes white peaks and keeps the hue, a gentle contrast keeps the deepest shade anchored and opens the dark middle; the curve toe in uC.y lifts the shadows */if(nt>0.){float q=dot(c,vec3(.2126,.7152,.0722));c/=1.+nt*.26*smoothstep(.32,.92,q);q=dot(c,vec3(.2126,.7152,.0722));c*=1.+nt*.10*(smoothstep(.015,.32,q)-.5);}}c+=uD.z*vec3(1.42,.90,.80)*max(0.,1.-6.*dot(c,vec3(.3333)));float l=dot(c,vec3(.2126,.7152,.0722));{float hi=max(c.r,max(c.g,c.b)),pure=hi>0.?1.-min(c.r,min(c.g,c.b))/hi:0.;c=mix(vec3(l),c,uL.y*mix(uC.z,uC.w,smoothstep(.45,.80,pure)));}c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
   #ifdef LENS
-   // its picture: dark places close, a bright sky burns out, colours are strong, the dark is full of noise
-   {vec3 k=clamp(c,0.,1.);k=min(mix(k,k*k*(3.-2.*k),.28)*1.22,1.);float m=dot(k,vec3(.2126,.7152,.0722));k=max(mix(vec3(m),k,1.14),0.);
-    k+=(fract(sin(dot(mod(gl_FragCoord.xy,512.)+uLens.w,vec2(12.9898,78.233)))*43758.5453)-.5)*(.004+.018*uD.w)*(1.-.8*m);c=mix(c,k,uLens.z);}
+${LENS_TONE}
   #endif
   vec2 e=vU-.5;c*=1.-uL.z*dot(e,e)*dot(e,e)*4.;c=clamp(c,0.,1.);c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
   // half a step of noise: no bands in the sky and in the haze
   gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uD.y/255.,1.);}`;
 export class Grade extends Pass{
  constructor(cam,bloom){super();this.needsSwap=false;/* so the composer keeps to one of its two 4x MSAA pictures */this.cam=cam;this.bloom=bloom;this.taps=12;this.at=0;this.fresh=true;/** the action camera, 0 … 1 */this.lens=0;this.tick=0;
-  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)},uC:{value:new THREE.Vector4(.24,1.5,1,1)},uD:{value:new THREE.Vector4(0,1,0,0)},uSky:{value:new THREE.Vector3()},uUp:{value:new THREE.Vector4(0,1,0,0)},uLens:{value:new THREE.Vector4(.1,1.78,1,0)}};this.up=new THREE.Vector3();
+  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)},uC:{value:new THREE.Vector4(.24,1.5,1,1)},uD:{value:new THREE.Vector4(0,1,0,0)},uSky:{value:new THREE.Vector3()},uUp:{value:new THREE.Vector4(0,1,0,0)},uLens:{value:new THREE.Vector4(.3,1.78,1,0)},uWas:{value:new THREE.Matrix4()},uShut:{value:0}};this.up=new THREE.Vector3();
   const mat=(fragmentShader,vertexShader=VS,defines={})=>new THREE.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,defines,depthTest:false,depthWrite:false,toneMapped:false});
   this.m={eye:mat(EYE),shade:mat(SHADE,VS,{TAPS:12}),blur:mat(BLUR),final:mat(FINAL,`uniform sampler2D tEye;uniform vec4 uL;varying vec2 vU;flat varying float vE;void main(){vU=uv;vE=uL.x*clamp(pow(.13/exp2(texelFetch(tEye,ivec2(0),0).r),uL.w),.55,2.4);gl_Position=vec4(position.xy,0.,1.);}`,{SHADE:'',GLOW:''})};
   const rt=(w,type,format=THREE.RGBAFormat)=>new THREE.WebGLRenderTarget(w,w,{type,format,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
@@ -97,12 +92,15 @@ export class Grade extends Pass{
  render(r,_,pic){const u=this.u,L=look,e=this.cam.projectionMatrix.elements,now=performance.now(),dt=Math.min(5,(now-this.at)/1000),auto=r.autoClear;this.at=now;r.autoClear=false;
   u.tPic.value=pic.texture;u.tDepth.value=pic.depthTexture;u.uZ.value.set(e[14]/2,(1-e[10])/2,0,0);u.uTan.value.set(1/e[0],1/e[5]);u.uRes.value.set(pic.width,pic.height);
   // to a brighter place in half a second, into the dark in one and a half; a jump over the map or a new hour of a picture tool: at once
-  u.uK.value=this.fresh?1:1-Math.exp(-dt*1.4);this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
+  u.uK.value=this.fresh?1:1-Math.exp(-dt*(this.lens?2.6:1.4));this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
   if(this.taps){this.draw(r,this.m.shade,this.half[0]);u.tShade.value=this.half[0].texture;this.draw(r,this.m.blur,this.half[1]);u.tShade.value=this.half[1].texture}
   const glow=this.own&&this.bloom.enabled,f=this.m.final;if(glow!=='GLOW'in f.defines){if(glow)f.defines.GLOW='';else delete f.defines.GLOW;f.needsUpdate=true}if(glow)u.tGlow.value=this.bloom.renderTargetsHorizontal[0].texture;
-  if(this.lens>0!=='LENS'in f.defines){if(this.lens>0)f.defines.LENS='';else delete f.defines.LENS;f.needsUpdate=true}if(this.lens>0)u.uLens.value.set(.1*this.lens,pic.width/pic.height,this.lens,this.tick=(this.tick+37.7)%311);
-  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;const n0=Math.max(0,(wx[6]-1)/.75),d=Math.min(1,Math.max(0,(sunDir.y-.03)/.11)),nt=Math.min(1,Math.max(n0,.8*(1-d*d*(3-2*d))));/* night tone, also at a low sun in the evening: a gentler toe opens the lower part of the curve without touching the exposure or the day */u.uC.value.set(L.mid,L.toe*(1-.14*nt),L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,nt);
+  if(this.lens>0!=='LENS'in f.defines){if(this.lens>0)f.defines.LENS='';else delete f.defines.LENS;f.needsUpdate=true}
+  // the action camera (lens.js): how far everything has moved in the picture since the last one. After a pause or a jump nothing smears
+  if(this.lens>0){const c=this.cam,P=this.was||=new THREE.Matrix4(),far=!this.wasAt||this.wasAt.distanceToSquared(c.position)>9;u.uLens.value.set(.3*this.lens,pic.width/pic.height,this.lens,this.tick=(this.tick+37.7)%311);
+   if(far)P.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);u.uWas.value.multiplyMatrices(P,c.matrixWorld);u.uShut.value=this.shut??(dt>.2?0:Math.min(3.5,.02/Math.max(dt,.001)));P.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);(this.wasAt||=new THREE.Vector3()).copy(c.position)}else this.wasAt=null;
+  u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,this.lens?.55:.3);u.uShade.value=this.show?2:L.shade;const n0=Math.max(0,(wx[6]-1)/.75),d=Math.min(1,Math.max(0,(sunDir.y-.03)/.11)),nt=Math.min(1,Math.max(n0,.8*(1-d*d*(3-2*d))));/* night tone, also at a low sun in the evening: a gentler toe opens the lower part of the curve without touching the exposure or the day */u.uC.value.set(L.mid,L.toe*(1-.14*nt),L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,nt);
   // the plane of the street as the lens sees it, and whether it is wet at all: dry, the mirror costs one comparison
   {const p=this.up.set(-wx[28],1,-wx[29]).normalize().transformDirection(this.cam.matrixWorldInverse);u.uUp.value.set(p.x,p.y,p.z,wx[40]*wx[0]);u.uSky.value.fromArray(L.sky)}
-  this.draw(r,f,this.renderToScreen?null:pic);r.autoClear=auto;if(this.bloom){this.bloom.threshold=3.3/L.exposure;this.bloom.strength=L.glow}}
+  this.draw(r,f,this.renderToScreen?null:pic);r.autoClear=auto;if(this.bloom){this.bloom.threshold=3.3/L.exposure;this.bloom.strength=L.glow*(this.lens?2.6:1)}}
  dispose(){for(const t of[...this.eyes,...this.half])t.dispose();for(const k in this.m)this.m[k].dispose();this.quad.dispose()}}

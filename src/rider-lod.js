@@ -73,6 +73,9 @@ function light(g, ratio, err, skin, minArea = 0, minTris = 24) {
 const RIDER_RATIO = .025, RIDER_ERR = .02, RIDER_MIN = 260;        // the outline of a man: about 2 000 triangles from body, helmet and shoes
 const BIKE_RATIO = .06, BIKE_ERR = .04, BIKE_ISLAND = .008, BIKE_MIN = 32;   // the outline of a machine: about 1 600 triangles; islands under 80 cm² drop out
 
+/** the action camera leaves parts of him out of the picture (film.js), his shadow keeps them */
+const whole = o => o.geometry.userData.full || o.geometry;
+
 /** one shadow-only skinned copy of all the rider's clothes and body; follows his bones exactly */
 export function shadowRider(group) {
   if (!group?.isObject3D || group.userData.shadowRider) return;
@@ -85,13 +88,13 @@ export function shadowRider(group) {
     });
     return list;
   };
-  const keyOf = () => active().map(o => o.geometry.uuid).join('|');
+  const keyOf = () => active().map(o => whole(o).uuid).join('|');
   function build() {
     const list = active(), parts = [];
     let vc = 0, ic = 0;
     group.traverse(o => { if (o.isSkinnedMesh && !o.userData.shadowProxy) o.castShadow = false; });
     for (const o of list) {
-      const s = light(o.geometry, RIDER_RATIO, RIDER_ERR, true, 0, RIDER_MIN);
+      const s = light(whole(o), RIDER_RATIO, RIDER_ERR, true, 0, RIDER_MIN);
       if (!s.idx.length || !s.si) continue;
       parts.push(s); vc += s.pos.length / 3; ic += s.idx.length;
     }

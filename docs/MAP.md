@@ -40,7 +40,7 @@ z = −(широта − 43.2588) × 110574
 | горы на горизонте | `src/mountains.js`, высоты `tools/mountains.py` → `public/mountains.bin`: скрипт сам сверяет контур хребта с рельефом |
 | свет, небо, воздух, тени, погода | `src/light.js` (час и погода одним правилом на весь город, `look` для камеры), `src/weather.js`, `src/weather-fx.js` |
 | выдержка, кривая, цвет, тень в углах; пятна под машинами и людьми | `src/grade.js`, `src/contact.js` |
-| экшн-камера (клавиша B, или `?action` в адресе): крепление, тряска; изгиб, резкость и цвет картинки | `action()` в `src/camera.js`; `LENS` в `src/grade.js` |
+| экшн-камера (клавиша B, или `?action` в адресе): крепление и тряска; картинка; руки в кадре и отметка записи | `action()` в `src/camera.js`, `src/lens.js`, `src/film.js` |
 | машины и трафик | `tools/cars/` → `public/cars/`, `src/cars.js`, `src/traffic.js`, как добавить модель: [docs/CARS.md](CARS.md) |
 | предметы на улицах: скамейки, урны, баки, остановки, площадки | `tools/props/` → `public/props/`, `src/props.js`, места в `src/city/furniture.js` и `src/city/yards.js`, как добавить: [tools/props/README.md](../tools/props/README.md); вблизи `src/props-near.js`, `tools/props/close/`, таблица [docs/THINGS.md](THINGS.md); закоулки `src/city/corners.js` |
 | прохожие | `src/people.js` (кто куда идёт), `src/people-steps.js` (начал идти, встал, повернул: ведёт запись из `src/crowd-moves.js`), `src/crowd-pose.js` (позы вблизи), `src/figure.js` (вдали). После правок: `node tools/people/slip.mjs` (ступни), `node tools/people/manner.mjs` (рывки, повороты, темп, где ходят), `node tools/people/react.mjs` (как отвечают на велосипед, звонок, тормоз), `node tools/people/film.mjs <папка>` (короткий фильм без браузера) |
