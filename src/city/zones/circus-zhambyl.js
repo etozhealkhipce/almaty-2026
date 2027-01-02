@@ -63,7 +63,7 @@ export function draw(kit){
  const DARK=C('#3f3d3d'),CREAM=C('#e4d9bc'),TEAL=C('#3f8f8a'),BROWN=C('#7a4f3c'),RED=C('#8f4038'),WHITE=C('#e6e4dd'),GLASS=[.045,.075,.095],BLUEGL=[.05,.17,.17];
  let W=wall('yellow');
  // two tall arches near the western end in dark grey surrounds over a dark plinth
- if(W){const L=W.L;W.B(S.trim,L/2,.6,.14,L,1.2,.2,DARK,true);for(const u of[L-12,L-5])archWindow(kit,W,u,.5,3.3,1.7,{stone:DARK,band:.45});W.B(S.trim,L/2,13.5,.3,L+.4,.35,.6,CREAM,true);}
+ if(W){const L=W.L;const V={...W,at:(u,y,o=0)=>W.at(u,y,o+.35),B:(s,u,y,o,...r)=>W.B(s,u,y,o+.35,...r)};for(const u of[L-12,L-5]){W.B(S.trim,u,3.4,.22,5.2,6.8,.24,DARK,true);archWindow(kit,V,u,.9,4.2,1.7,{stone:CREAM,band:.3});}W.B(S.trim,L/2,13.5,.3,L+.4,.35,.6,CREAM,true);}
  // the tower: teal glazing in upright bands, a brown podium of two storeys with a canopy
  const tower=(W,h,cols)=>{if(!W)return;const L=W.L;for(const f of cols){W.B(S.gl,L*f,(h+7)/2,.2,2.4,h-8,.25,BLUEGL);for(let y=7;y<h-1;y+=3.15)W.B(S.trim,L*f,y,.36,2.5,.28,.14,TEAL);}W.B(S.trim,L/2,3.4,.35,L+.3,6.8,.6,BROWN,true);for(let u=2;u<L-1;u+=3.4){W.B(S.gl,u,1.7,.68,2.4,2.8,.04,GLASS);W.B(S.gl,u,5.1,.68,2.4,1.8,.04,GLASS);}W.B(S.met,L/2,3.6,1.1,L+.2,.28,1,DARK,true);};
  tower(wall('tower'),38.9,[.14,.5,.86]);tower(wall('towerMid'),29.4,[.5]);tower(wall('towerWest'),38.9,[.5]);
@@ -74,7 +74,7 @@ export function draw(kit){
  W=wall('shop124');
  if(W){const L=W.L;W.B(S.met,L/2,3.3,.35,L*.8,.8,.3,C('#a32f2a'),true);W.B(S.gl,L/2,1.4,.12,L*.7,2.6,.1,GLASS);}
  W=wall('stone186');
- if(W){const L=W.L;for(let u=1.9;u<L-1;u+=2.7)archWindow(kit,W,u,4,7.8,.85,{stone:CREAM,band:.2});W.B(S.trim,L/2,10.4,.3,L+.4,.45,.6,CREAM,true);W.B(S.gl,L/2,1.7,.14,L-2,2.4,.1,GLASS);}
+ if(W){const L=W.L;for(let u=1.9;u<L-1;u+=2.7)archWindow(kit,W,u,4,7.8,.85,{stone:CREAM,band:.2});W.B(S.trim,L/2,10.4,.3,L+.4,.45,.6,CREAM,true);}
  W=wall('blue211');
  if(W){const L=W.L;for(let u=2.5;u<L-2;u+=3.6)archWindow(kit,W,u,4.2,5.9,.75,{stone:WHITE,band:.18});W.B(S.met,L/2,8.1,-.4,L+.4,1.5,1,C('#3d6f9f'),true);}
  W=wall('amber');
