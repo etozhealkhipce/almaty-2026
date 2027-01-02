@@ -1368,3 +1368,24 @@ export function crashNose(q,{fork=false,w=1.1}={}){
   q.Q(m,[[-.57,0,h],[-.57,v,t],[-.57,v,t+.09],[-.57,0,h+.09]],[-1,0],DARK);
  }
 }
+
+/** Galvanized W-beam on a bridge kerb. Points are tile-local [x, y, z] at kerb top;
+ *  the two inward normals keep adjacent runs mitred at bends. */
+export function beamRail(kit,a,b,inA,inB){
+ const {S,box}=kit,{quad}=tools(kit),dx=b[0]-a[0],dz=b[2]-a[2],L=Math.hypot(dx,dz);
+ if(L<.01)return;
+ const base=[.43,.46,.48],profile=[[0,.38],[.045,.44],[0,.51],[.045,.58],[0,.65]],N=[inA[0]+inB[0],0,inA[1]+inB[1]],l=Math.hypot(N[0],N[2]);
+ N[0]/=l;N[2]/=l;
+ const pt=(p,n,d,h)=>[p[0]+n[0]*(d-.15),p[1]+h,p[2]+n[1]*(d-.15)];
+ for(let i=1;i<profile.length;i++){
+  const lo=profile[i-1],hi=profile[i],p=pt(a,inA,...lo),q=pt(b,inB,...lo),r=pt(b,inB,...hi),s=pt(a,inA,...hi),slope=(lo[0]-hi[0])/(hi[1]-lo[1]),m=1/Math.hypot(1,slope),n=[N[0]*m,slope*m,N[2]*m];
+  quad(S.met,p,q,r,s,n,base);
+ }
+ const [lo,hi]=[profile[0],profile.at(-1)];
+ quad(S.met,pt(a,inA,...lo),pt(b,inB,...lo),pt(b,inB,...hi),pt(a,inA,...hi),N.map(v=>-v),base.map(v=>v*.82));
+ const n=Math.max(1,Math.ceil(L/4));
+ for(let i=0;i<n;i++)if(L>=.6){
+  const t=(i+.5)/n,u=pt(a,inA,-.025,.28),v=pt(b,inB,-.025,.28),p=u.map((q,k)=>q+(v[k]-q)*t);
+  box(S.met,...p,dx/L,dz/L,.09,.58,.105,base);
+ }
+}
