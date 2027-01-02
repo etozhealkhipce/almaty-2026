@@ -32,12 +32,12 @@ export const clear=[
 const lampAngle = Math.atan2(ux, -vx);
 export const lamps=[
   ...[40, 80, 120, 160, 200, 240, 280, 320, 360].map(a => streetLamp(at(a, -12), lampAngle + Math.PI)),
-  ...[60, 100, 140, 180, 220, 260, 300, 340, 380].map(a => streetLamp(at(a, 12), lampAngle)),
+  ...[60, 100, 140, 180, 220, 260, 300, 340, 380].filter(a => a !== 340).map(a => streetLamp(at(a, 12), lampAngle)),
 ];
 
 export const trees=[
-  ...[20, 50, 80, 110, 140, 170, 200, 230, 260, 290, 320, 350, 380].map(a => [...at(a, -16), 4.5, 'elm']),
-  ...[35, 65, 95, 125, 155, 185, 215, 245, 275, 305, 335, 365].map(a => [...at(a, 16), 4.2, 'elm']),
+  ...[20, 50, 80, 110, 140, 170, 200, 230, 260, 290, 320, 350, 380].filter(a => ![110, 260].includes(a)).map(a => [...at(a, -16), 4.5, 'elm']),
+  ...[35, 65, 95, 125, 155, 185, 215, 245, 275, 305, 335, 365].filter(a => ![275, 335].includes(a)).map(a => [...at(a, 16), 4.2, 'elm']),
 ];
 
 export const fences=[
