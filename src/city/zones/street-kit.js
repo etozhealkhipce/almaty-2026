@@ -1336,6 +1336,31 @@ export function metroStair(p,U,l,w,{low=1.65,high=4.2,stone=C('#956b51'),glass=C
  }};
 }
 
+/** Corrugated steel traffic barrier. Nodes [x,y,z,ux,uz] are tile-local, with y at the foot of the posts. */
+export function wBeam(kit,nodes,posts,{side=1,reflectors=false}={}){
+ const {S,box}=kit,{quad}=tools(kit),steel=C('#a6aeb0'),dark=C('#858f94');
+ const profile=[[0,.38],[-.074,.44],[0,.51],[-.074,.59],[0,.67]];
+ const p=([x,y,z,ux,uz],o,h)=>[x-uz*side*o,y+h,z+ux*side*o];
+ for(let i=1;i<nodes.length;i++){
+  const a=nodes[i-1],b=nodes[i];
+  for(let k=1;k<profile.length;k++){
+   const f=profile[k-1],g=profile[k],dh=g[1]-f[1],d=g[0]-f[0],l=Math.hypot(dh,d);
+   const n=[a[4]*side*dh/l,d/l,-a[3]*side*dh/l];
+   const A=p(a,...f),B=p(b,...f),C=p(b,...g),D=p(a,...g);
+   quad(S.met,A,B,C,D,n,k%2?steel:dark);
+   quad(S.met,A,B,C,D,n.map(v=>-v),dark);
+  }
+ }
+ for(const a of posts){
+  const [x,y,z,ux,uz]=a;
+  box(S.met,x-uz*.065*side,y+.27,z+ux*.065*side,ux,uz,.085,.58,.13,dark);
+  if(reflectors){
+   const q=(d,h)=>p([x+ux*d,y,z+uz*d,ux,uz],-.078,h);
+   quad(S.met,q(-.04,.55),q(.04,.55),q(.04,.60),q(-.04,.60),[uz*side,0,-ux*side],[.38,.032,.021]);
+  }
+ }
+}
+
 /** Rounded striped end cap on a median or a fork, approached along +u. */
 export function crashNose(q,{fork=false,w=1.1}={}){
  if(!q)return;
