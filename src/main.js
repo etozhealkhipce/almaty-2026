@@ -55,7 +55,8 @@ const leaves=createLeaves(W,at0);{const c=document.createElement('canvas');c.wid
  leaves.list.forEach((p,i)=>{o.position.set(p[0],(at0(p[0],p[1])===1?.006:.146),p[1]);o.rotation.y=p[3];o.scale.setScalar(p[2]);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.receiveShadow=true;m.computeBoundingSphere();m.frustumCulled=false;world.add(m);leaves.mesh=m}
 await tick(.82);
 // ---- post: colour + depth AO in one pass, then bloom and output
-const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:lite&&!q.has('post')?0:4});rt.depthTexture=new THREE.DepthTexture(4,4,THREE.FloatType);
+// Low keeps colour grading without allocating multisampled HDR colour and depth buffers.
+const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:LOW||lite&&!q.has('post')?0:4});rt.depthTexture=new THREE.DepthTexture(4,4,THREE.FloatType);
 const comp=new EffectComposer(r,rt),scenePass=new RenderPass(scene,cam);comp.addPass(scenePass);const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.045,.4,2.2);comp.addPass(bloom);bloom.enabled=!lite||q.has('post');const grade=new Grade(cam,bloom);comp.addPass(grade);
 const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);comp.setPixelRatio(r.getPixelRatio());comp.setSize(innerWidth,innerHeight)};addEventListener('resize',size);size();
 
@@ -109,7 +110,9 @@ const putAt=async to=>{if(!to)return;const n=++moving_;if([[0,0],[90,0],[-90,0],
  const c=r.domElement;c.style.transition='opacity .18s';c.style.opacity=0;there(to);/* at once, so that a save in this second has the new place; again when the ground is there */try{await city.ready(to.x,to.z,{r:260});if(n===moving_)there(to)}finally{if(n===moving_){moving_=0;c.style.opacity=''}}};bus.on('game:place',putAt);
 addEventListener('pagehide',()=>{if(on)safe('save',()=>app.save())});
 // Background models need the same output colour space as the city pass.
-const sceneTarget=()=>SMALL||lite&&!q.has('post')?null:comp.renderTarget1;
+// Warm the buffer Low actually renders into, rather than allocating the unused second one.
+const postTarget=()=>LOW?comp.readBuffer:comp.renderTarget1;
+const sceneTarget=()=>SMALL||lite&&!q.has('post')?null:postTarget();
 scene.userData.warmModels=(camera,...meshes)=>{
  const old=r.getRenderTarget();
  try{
@@ -121,7 +124,7 @@ scene.userData.warmModels=(camera,...meshes)=>{
 };
 cath.userData.near?.prepare(r,(mesh,shadow)=>{
  const old=r.getRenderTarget(),fog=scene.fog;
- try{r.setRenderTarget(shadow?comp.renderTarget1:sceneTarget());if(shadow)scene.fog=null;return r.compileAsync(mesh,cam,scene)}
+ try{r.setRenderTarget(shadow?postTarget():sceneTarget());if(shadow)scene.fog=null;return r.compileAsync(mesh,cam,scene)}
  finally{scene.fog=fog;r.setRenderTarget(old)}
 });
 // which bicycle, which kit: src/garage. A saved choice comes in behind the start screen
