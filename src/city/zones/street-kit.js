@@ -1335,3 +1335,36 @@ export function metroStair(p,U,l,w,{low=1.65,high=4.2,stone=C('#956b51'),glass=C
   q.rod(S.met,P(-a,0,.025),P(a,0,.025),.032,rail);
  }};
 }
+
+/** Rounded striped end cap on a median or a fork, approached along +u. */
+export function crashNose(q,{fork=false,w=1.1}={}){
+ if(!q)return;
+ const m=q.S.met,yellow=C('#dfa823'),r=w/2;
+ if(fork){
+  // The fork arrows point down and apart, not towards the post.
+  const h=2.34;
+  noseSign({...q,Q:(s,P,n,c)=>q.Q(s,P.map(([u,v,y])=>[u,v,y>h-.3&&u<-.07?2*h-y:y]),n,c)},{h});
+  for(const g of [-1,1])q.Q(m,[[-.08,g*.08,h-.18],[-.08,g*.24,h-.21],[-.08,g*.24,h-.05],[-.08,g*.08,h-.18]],[-1,0],ivory);
+ }else {
+  // In streetObjects positive v is the rider's right. Mirror the disc artwork only.
+  passSign({...q,Q:(s,P,n,c)=>{
+   const face=P.map(([u,v,h])=>[u,-v,h]);
+   q.Q(s,face,n,c);
+   q.Q(s,face.map(([u,v,h])=>[u+.02,v,h]),[1,0],STEEL);
+  }});
+  q.Q(m,[[-.095,.06,1.77],[-.095,.2,1.75],[-.095,.18,1.89],[-.095,.06,1.77]],[-1,0],ivory);
+ }
+ // Extrude a low arch, with a continuous diagonal or paired chevrons across the face.
+ const rim=[[-r,-.15],[r,-.15]];
+ for(let i=0;i<=8;i++)rim.push([r*Math.cos(i*Math.PI/8),.54+.5*Math.sin(i*Math.PI/8)]);
+ for(let i=0;i<rim.length;i++){
+  const [v,h]=rim[i],[b,t]=rim[(i+1)%rim.length],l=Math.hypot(b-v,t-h);
+  q.Q(m,[[-.56,v,h],[.24,v,h],[.24,b,t],[-.56,b,t]],[0,(t-h)/l,(v-b)/l],yellow);
+  for(const u of [-.56,.24])q.Q(m,[[u,0,.42],[u,v,h],[u,b,t],[u,0,.42]],[Math.sign(u),0],yellow);
+ }
+ for(const g of [-1,1])for(let i=0;i<3;i++){
+  const h=(fork?.29:.18)+i*.21,t=h-(fork?1:g)*.18;
+  const v=g*r*(fork?.87:.7);
+  q.Q(m,[[-.57,0,h],[-.57,v,t],[-.57,v,t+.09],[-.57,0,h+.09]],[-1,0],DARK);
+ }
+}
