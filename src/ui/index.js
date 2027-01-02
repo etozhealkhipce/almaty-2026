@@ -1,5 +1,5 @@
 /* createUI(ctx) -> {update(dt), blocking, paused}. The round map, speed and street, the big map with the jumps, the menu. Nothing else lies on the picture.
- * Bus in: app:seen, app:note. Bus out: ui:settings{gfx}. */
+ * Bus in: app:seen, app:note. Bus out: ui:settings{gfx} or {film}. */
 import './ui.css';
 import {h,btn,txt,show,cls,clamp,dist,dec,clock,icon,ICON} from './dom.js';
 import {createMap} from './map.js';
@@ -10,7 +10,9 @@ import {CREDITS} from '../credits.js';
 import {buildGarage} from './garage.js';
 import {createTouch} from './touch.js';
 /** the key, a press or a hold, what it does (a condition stands before the colon) */
-const KEYS=[['W A S D','держать','ехать и рулить'],['Shift + W','держать','ехать стоя, быстрее'],['Пробел','нажать','прыгнуть'],['Пробел','держать','тормозить'],['Q + W','держать','вилли: крутить педали на заднем колесе'],['Q','держать','мэнуал: катиться на заднем колесе'],['Q + Пробел','нажать','баннихоп: прыжок выше, на ходу'],['A / D','держать','вместе с прыжком: разворот на 180°'],['A / D','держать','с баннихопом из поворота: на 360°'],['A / D','нажать','если катишься задом: развернуться'],['M','нажать','открыть карту, перенестись'],['F','нажать','слезть с велосипеда или сесть'],['R','нажать','упал или застрял: снова на велосипед'],['C','нажать','камера дальше или ближе'],['V','нажать','вид из глаз: включить или выключить'],['B','нажать','экшн-камера: на груди или на шлеме (C)'],['H','нажать','звонок'],['G','держать','смотреть назад'],['Esc','нажать','пауза и меню']];
+const KEYS=[['W A S D','держать','ехать и рулить'],['Shift + W','держать','ехать стоя, быстрее'],['Пробел','нажать','прыгнуть'],['Пробел','держать','тормозить'],['Q + W','держать','вилли: крутить педали на заднем колесе'],['Q','держать','мэнуал: катиться на заднем колесе'],['Q + Пробел','нажать','баннихоп: прыжок выше, на ходу'],['A / D','держать','вместе с прыжком: разворот на 180°'],['A / D','держать','с баннихопом из поворота: на 360°'],['A / D','нажать','если катишься задом: развернуться'],['M','нажать','открыть карту, перенестись'],['F','нажать','слезть с велосипеда или сесть'],['R','нажать','упал или застрял: снова на велосипед'],['C','нажать','камера дальше или ближе'],['H','нажать','звонок'],['G','держать','смотреть назад'],['Esc','нажать','пауза и меню']];
+/** what the picture is filmed with (grade.js, film) */
+const FILMS=[['','Без фильтра'],['phone','Камера телефона']];
 const GFX=[['low','Быстрее'],['auto','Сама'],['high','Красивее']];
 const PHONE=document.documentElement.classList.contains('is-phone');// fingers: no keys to explain, and one picture that a phone can carry
 /** the language changes: the whole interface is built again, the menu stays open */
@@ -88,7 +90,7 @@ function make(ctx,map){
   const acts=h('div','acts big',a);btn('main',acts,t('Ехать дальше'),()=>setOpen(''));btn('',acts,t('Открыть карту'),()=>setOpen('map'));if(ctx.garage)btn('',acts,t('Велосипед и форма'),()=>setOpen('garage'));
   range(a,'Время',0,1435,5,()=>Math.round(S.clock/5)*5%1440,v=>{S.clock=v},clock);
   seg(a,'Время идёт само',[[true,'Да'],[false,'Нет']],()=>S.flow,v=>{S.flow=v},'set line');list_(a,'Погода',SKIES,()=>S.sky,v=>app.sky(v));
-  seg(a,'Язык',LANGS,lang,v=>window.setLang(v));if(!PHONE)seg(a,'Графика',GFX,()=>S.set.gfx,v=>{S.set.gfx=v;S.set.guess=false;bus.emit('ui:settings',{gfx:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
+  seg(a,'Язык',LANGS,lang,v=>window.setLang(v));if(!PHONE)seg(a,'Графика',GFX,()=>S.set.gfx,v=>{S.set.gfx=v;S.set.guess=false;bus.emit('ui:settings',{gfx:v})});if(!PHONE)seg(a,'Фильтр',FILMS,()=>S.set.film||'',v=>{S.set.film=v;bus.emit('ui:settings',{film:v})});range(a,'Громкость',0,1,.05,()=>S.set.volume,v=>{S.set.volume=v;ctx.audio?.setVolume?.(v)},v=>Math.round(v*100)+' %');
   if(!PHONE)h('h3','',c,t('Управление'));const dl=PHONE?null:h('dl','keys',c);if(dl)for(const[k,m,w]of KEYS){h('dt','',dl,t(k));h('dd','how',dl,t(m));h('dd','',dl,t(w))}
   h('p','sum',c,say3(`Проехал ${dec(S.km)} км, нашёл мест: ${S.seen.length} из ${PLACES.length}`,`Жүрген жол: ${dec(S.km)} км, табылған орындар: ${S.seen.length}/${PLACES.length}`,`Ridden ${dec(S.km)} km, places found: ${S.seen.length} of ${PLACES.length}`));
   const d=h('details','',c);h('summary','',d,t('Авторы и источники'));const box=h('div','cred',d);h('p','',box,say3('Карта: участники OpenStreetMap (ODbL). Рельеф: Terrain Tiles. Текстуры и небо: ambientCG, Poly Haven (CC0). Шрифт Golos Text (OFL).','Карта: OpenStreetMap қатысушылары (ODbL). Рельеф: Terrain Tiles. Текстуралар мен аспан: ambientCG, Poly Haven (CC0). Golos Text қарпі (OFL).','Map: OpenStreetMap contributors (ODbL). Relief: Terrain Tiles. Textures and sky: ambientCG, Poly Haven (CC0). Typeface Golos Text (OFL).'));for(const q of CREDITS){const [what,changes]=say3([q.what,q.changes],q.kk,q.en),p=h('p','',box,`${what}: `);const l=h('a','',p,q.title);l.href=q.url;l.target='_blank';l.rel='noopener';p.append(`, ${q.by}, ${q.licence}. ${changes}`)}}
@@ -98,7 +100,7 @@ function make(ctx,map){
  function paintSeen(){if(seenN===S.seen.length)return;seenN=S.seen.length;count.textContent=say3(`Нажми на место или на любую точку карты. Найдено ${seenN} из ${PLACES.length}.`,`Орынды немесе картадағы кез келген нүктені бас. Табылғаны: ${seenN}/${PLACES.length}.`,`Click a place or any point of the map. Found ${seenN} of ${PLACES.length}.`);for(const[id,b]of rows)cls(b,'seen',S.seen.includes(id))}
  const key=e=>{if(!e.down||!started())return;if(e.code==='Escape')setOpen(open==='garage'?'menu':open?'':'menu');else if(e.code==='KeyM'||e.code==='Tab'&&(!open||open==='map'))setOpen(open==='map'?'':'map')};
  let first=true;function update(dt){T+=dt;const p=ctx.player;if(!started()){map.warm(p);return}
-  if(first){first=false;ctx.audio?.setVolume?.(S.set.volume);if(S.set.gfx!=='auto')bus.emit('ui:settings',{gfx:S.set.gfx})}
+  if(first){first=false;ctx.audio?.setVolume?.(S.set.volume);if(S.set.gfx!=='auto')bus.emit('ui:settings',{gfx:S.set.gfx});if(S.set.film)bus.emit('ui:settings',{film:S.set.film})}
   if(noteT>0&&!open&&(noteT-=dt)<=0)show(note,false);if(open==='map'){drawMap(dt);return}if(open)return;
   cls(hint,'off',S.km>.6||T>90);txt(sv,String(Math.round((p.base==='ragdoll'?0:Math.abs(p.v))*3.6)));altLine(dt);
   if((streetT-=dt)<=0){streetT=.5;txt(street,streetName(map.street(p.x,p.z)||ctx.atlas.district?.(p.x,p.z)||''));txt(time,clock(S.clock));const r=app.route;sayTurn(r.pts.length?r.turn:null);show(way,!!r.pts.length);if(r.pts.length)txt(way,t('По маршруту')+' '+dist(r.dist))}
