@@ -1,4 +1,4 @@
-// Third-person spring camera, over the right shoulder. C: distance, V: first person, B: action camera (on the chest; C puts it on the helmet), G or the right mouse button: look behind (back = true), frame(a,b,seconds): a two-shot for a dialogue.
+// Third-person spring camera, over the right shoulder. C: distance, G or the right mouse button: look behind (back = true), frame(a,b,seconds): a two-shot for a dialogue.
 // The camera object must be a direct child of the scene: position and rotation are written in world space.
 const DIST=[2.7,3.5,5.2],HIGH=[.12,.22,.55],SHOULDER=[.34,.38,.3];
 // where to look for room when something is right behind him: straight, then to the sides
@@ -10,9 +10,6 @@ const glide=(s,to,w,dt)=>{const x=s[0]-to,j=s[1]+x*w,e=Math.exp(-w*dt);s[0]=to+e
 const RIDE={turn:11,high:12,pull:3.4,fov:2.6,gaze:6,slope:2.6,home:2.6};
 /** the widest picture, degrees. The shadows are laid out for it once (light.js), so opening the picture with the speed never moves them. Above KNEE it opens ever more slowly */
 export const WIDEST=76;const KNEE=70,open=f=>f<KNEE?f:KNEE+(WIDEST-KNEE)*(1-Math.exp((KNEE-f)/(WIDEST-KNEE)));
-/** the action camera: degrees from top to bottom before lens.js bends the picture, and where it is fixed. On the chest the place is counted from his hands on the bars [metres back, up, radians down],
- *  so that bars and hands stand in the lower third in every posture, and film.js takes his trunk out of the way; on the helmet [ahead, up, down] from the head */
-const ACTION=96,CHEST=[.42,.35,.21],HELMET=[.2,.1,.2];
 // Probe parallel paths for the lens, not the whole boom: a passing post must never shorten it.
 // Heights include the visible backs of benches and the tops of gates, not just wheel collision.
 const EDGE={lamp:7,post:4,fence:2.3,gate:2.5,bench:1.1};
@@ -47,34 +44,11 @@ function lensPath(itemsIn,view,gy){
   pos.y+=glide(lift,up===Infinity?0:up,up?21:8,dt)}
  return{reset,move}}
 /** view(x,z): something tall stands there, canopy(x,y,z): leaves y metres above the ground (solids.js), cars(x,z): a driving car is there, gy: ground height of the sheared world */
-export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,gy,player,bus,bone=null}){
+export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,gy,player,bus}){
  const path=itemsIn&&lensPath(itemsIn,view,gy);
- let yaw=player.a,orbit=0,pitch=0,idle=9,level=1,fp=false,dist=DIST[1],fov=60,T=0,shot=null,blend=0,kick=0,y=null,dodge=0,side=0,wantD=0,think=0,near=cam.near,hidden=0,shoulder=0,roll=0,lever=.45,ahead=1,pull=0,vWas=0,fast=0,fly=0,slipW=.6,free_=1,lurch=0,glance=0,auto=0,seated=1,tall=null,was=null,ox=0,oz=0,ovx=0,ovz=0,rx0=0,rz0=0,yawV=0;const hs=[0,0],fs=[60,0],ps=[0,0],gs=[0,0]/* gaze into the bend, + left */,ss=[0,0]/* slope of the way, + up */,os=[0,0],ts=[0,0]/* the way home after the mouse */;
+ let yaw=player.a,orbit=0,pitch=0,idle=9,level=1,dist=DIST[1],fov=60,T=0,shot=null,blend=0,kick=0,y=null,dodge=0,side=0,wantD=0,think=0,near=cam.near,hidden=0,shoulder=0,roll=0,lever=.45,ahead=1,pull=0,vWas=0,fast=0,fly=0,slipW=.6,free_=1,lurch=0,glance=0,auto=0,seated=1,tall=null,was=null,ox=0,oz=0,ovx=0,ovz=0,rx0=0,rz0=0,yawV=0;const hs=[0,0],fs=[60,0],ps=[0,0],gs=[0,0]/* gaze into the bend, + left */,ss=[0,0]/* slope of the way, + up */,os=[0,0],ts=[0,0]/* the way home after the mouse */;
  const pos={x:0,y:0,z:0},look={x:0,y:0,z:0};
  let reverseT=0,reverseOrbit=false;
- const tune={back:CHEST[0],up:CHEST[1],down:CHEST[2],fov:ACTION,late:13,roll:.93,sway:.6,shake:1,pedal:1,knock:.5};
- let act=0/* 1 chest, 2 helmet */,wasY=null,wasV=0;const as=[0,0],ap=[0,0],ar=[0,0],aj=[0,0],at={x:0,y:0,z:0},a2={x:0,y:0,z:0},bar=[0,0,0],bob=[0,0,0];let barOn=false;
- /** the lens hangs on a man who works: it comes late into bends, rocks with his legs, trembles on rough ground, a kerb is a knock */
- function action(dt,ya,sp,rag){
-  const p=player,ride=p.base==='ride',onChest=act===1&&ride&&!api.back,A=tune,b=bone(onChest?'chest':'head',at);if(!b||rag){barOn=false;return false}
-  const M=b.m,turn_=onChest?clamp(orbit,-.9,.9):orbit+(api.back?Math.PI:0),body=ride?p.a-(p.slip||0)*.6:yaw,go=ride?clamp(sp/5,0,1):clamp(sp/3,0,1)*.6,r=Math.min(1,p.rough||0);
-  as[0]=body-wrap(body-as[0]);glide(as,body,ride?A.late:40,dt);as[0]=wrap(as[0]);
-  glide(ap,ride?clamp(Math.asin(clamp(b.fy,-1,1)),-.9,1.1):0,11,dt);glide(ar,ride?clamp(b.roll,-.9,.9)*(onChest?tune.roll:.4):0,onChest?14:8,dt);
-  const a=ride?as[0]+turn_:ya,hx=-Math.sin(a),hz=-Math.cos(a);
-  if(onChest){
-   const l=bone('handL',a2),lx=l.sx,ly=l.up,lz=l.ah,q=bone('handR',a2),hands=[(lx+q.sx)/2,Math.max(ly,q.up),Math.max(lz,q.ah)],own=[at.sx,at.up,at.ah];
-   // the bars change slowly (another bicycle, another grip), his trunk quickly: of that a part comes through
-   for(let i=0;i<3;i++){if(!barOn){bar[i]=hands[i];bob[i]=own[i]}bar[i]+=(hands[i]-bar[i])*ease(1.2,dt);bob[i]+=(own[i]-bob[i])*ease(1.6,dt)}barOn=true;
-   const part=i=>clamp((own[i]-bob[i])*A.sway,-.035,.035),s=part(0),u=bar[1]+A.up+part(1),h=bar[2]-A.back+part(2);
-   pos.x=M[12]+M[0]*s+M[4]*u-M[8]*h;pos.y=M[13]+M[1]*s+M[5]*u-M[9]*h;pos.z=M[14]+M[2]*s+M[6]*u-M[10]*h}
-  else{barOn=false;pos.x=b.x+hx*HELMET[0];pos.z=b.z+hz*HELMET[0];pos.y=b.y+HELMET[1]}
-  // what the wheels meet: the change of his speed up and down gives the lens a push, which swings out in a quarter of a second
-  if(dt>0){const v=wasY===null||Math.abs(pos.y-wasY)>.6?0:(pos.y-wasY)/dt,k=clamp(v-wasV,-1.2,1.2);wasV=v;wasY=pos.y;aj[1]+=k*A.knock;const n=Math.ceil(dt*120),h=dt/n;for(let i=0;i<n;i++){aj[1]+=(-420*aj[0]-15*aj[1])*h;aj[0]+=aj[1]*h}aj[0]=clamp(aj[0],-.09,.09)}
-  const w=go*(.0022+.009*r)*A.shake,slow=go*.011*A.shake+.0025,push=ride?clamp(p.throttle||0,0,1):0,leg=push*.022*A.pedal,cr=p.crank||0;
-  const t=pitch+(onChest?A.down:HELMET[2])-ap[0]+aj[0]+w*(Math.sin(T*61)+.7*Math.sin(T*97+1))+slow*(Math.sin(T*5.3)+.6*Math.sin(T*11.9+2)+.35*Math.sin(T*23.1))+leg*.5*Math.cos(cr*2);
-  const c=Math.cos(t),s=a+w*.7*Math.sin(T*53+2)+slow*(Math.sin(T*4.1+1)+.5*Math.sin(T*9.7))+leg*.6*Math.sin(cr);look.x=pos.x-Math.sin(s)*c*5;look.z=pos.z-Math.cos(s)*c*5;look.y=pos.y-Math.sin(t)*5;
-  if(view(pos.x,pos.z)){pos.x-=hx*.25;pos.z-=hz*.25}
-  ar[2]=ar[0]*Math.cos(turn_)+leg*1.3*Math.sin(cr)+slow*Math.sin(T*3.7+.5)+w*.8*Math.sin(T*71+4);return true}
  function releaseReverse(){reverseT=0;if(reverseOrbit){orbit=os[1]=0;reverseOrbit=false}}
  /** how far back along yaw a the camera can go before a wall. A trunk or a post is thin: it only counts when thinToo is set,
   *  otherwise every tree he rides past would throw the camera forward */
@@ -86,12 +60,10 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    let lo=Math.max(.12,d-.18),hi=d;for(let k=0;k<5;k++){const m=(lo+hi)/2;if(shut(m))hi=m;else lo=m}// to the centimetre: no steps as he rolls along a wall
    return Math.max(.25,lo-.3)}
   return max}
- const api={/** true while he looks behind himself */back:false,get yaw(){return yaw+(player.base==='foot'?0:orbit)},get fp(){return fp},/** the action camera is on him: 0 no, 1 chest, 2 helmet */get act(){return act},/** the numbers of the action camera, to try others in the console */tune,/** how much grade.js bends the picture, 0 … 1 */lens:0,get level(){return level},
+ const api={/** true while he looks behind himself */back:false,get yaw(){return yaw+(player.base==='foot'?0:orbit)},get level(){return level},
   /** mouse or finger movement in pixels */
   look(dx,dy){reverseOrbit=false;reverseT=0;if(player.base==='foot')yaw-=dx*.0032;else orbit=wrap(orbit-dx*.0032);pitch=clamp(pitch+dy*.0026,-.45,1.05);idle=0},
-  /** the action camera on or off */action(){act=act?0:1;fp=!!act;orbit=0;pitch=0;wasY=null;as[0]=player.a;as[1]=ap[1]=ar[1]=aj[0]=aj[1]=0;if(!act){fs[0]=60;fs[1]=0}bus?.emit('toast',{text:act?'Экшн-камера на груди. C: на шлем, B: выключить':'Обычная камера'})},
-  cycle(){if(act){act=3-act;orbit=0;wasY=null}else if(fp){fp=false}else level=(level+1)%DIST.length},
-  first(){if(act){act=0;fs[0]=60;fs[1]=0}else fp=!fp;orbit=0},
+  cycle(){level=(level+1)%DIST.length},
   /** a, b: {x,z} of the two talking. No arguments: back to the normal camera. */
   frame(a,b,seconds=3){if(!a||!b){if(shot)shot.t=0;return}
    const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;let dx=b.x-a.x,dz=b.z-a.z;const l=Math.hypot(dx,dz);if(l<.1){dx=1;dz=0}else{dx/=l;dz/=l}
@@ -101,14 +73,14 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
   shake(k){kick=Math.min(1,kick+k)},
   /** a short glance to the side something is coming at: 1 right, -1 left */
   nudge(s){lurch=s},
-  reset(){releaseReverse();wasY=null;as[0]=player.a;as[1]=0;path?.reset();yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;free_=1;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=yawV=0;ps[0]=ps[1]=fs[1]=hs[1]=gs[0]=gs[1]=ss[0]=ss[1]=os[1]=ts[1]=0},
+  reset(){releaseReverse();path?.reset();yaw=player.a;orbit=0;pitch=0;y=null;shot=null;blend=0;free_=1;dodge=wantD=side=hidden=roll=pull=fast=fly=0;vWas=player.v;was=tall=null;seated=1;ox=oz=ovx=ovz=auto=yawV=0;ps[0]=ps[1]=fs[1]=hs[1]=gs[0]=gs[1]=ss[0]=ss[1]=os[1]=ts[1]=0},
   update(dt){
    seated=player.base==='foot'?0:player.base==='ride'?Math.min(1,seated+dt*(.3+seated*2.2)):1;// on the way into the saddle it turns behind him slowly
    T+=dt;idle+=dt;const p=player,base=p.base,sp=base==='ragdoll'?0:Math.abs(p.v),folder=base==='ride',rag=base==='ragdoll';
-   if(!folder||fp||api.back||shot)releaseReverse();
+   if(!folder||api.back||shot)releaseReverse();
    if(base==='ride'){
     // S rolls along the negative bike axis. A fakie already follows its velocity through slip below.
-    reverseT=p.v<-.6&&!fp&&!api.back&&!shot&&!p.air&&!p.fakie&&!p.spun?reverseT+dt:0;
+    reverseT=p.v<-.6&&!api.back&&!shot&&!p.air&&!p.fakie&&!p.spun?reverseT+dt:0;
     const home=idle>1.3&&sp>.6,backing=home&&reverseT>.18;
     if(backing)reverseOrbit=true;
     if(home||reverseOrbit){
@@ -129,7 +101,7 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    if(dt>0){const acc=clamp((p.v-vWas)/dt,-8,10);vWas=p.v;pull=glide(ps,base==='ride'?acc*(acc>0?.055:.03):0,RIDE.pull,dt)}
    lever+=((base==='ride'?.45:0)-lever)*ease(6,dt);let tx=p.x-Math.sin(p.a)*lever,tz=p.z-Math.cos(p.a)*lever;
    // on foot it comes after him a little late and comes to rest a little late; when he gets on or off, the place it looks at glides over instead of jumping. In the saddle it keeps up with him
-   if(was!==null&&Math.hypot(tx-rx0,tz-rz0)<4&&!fp){const hold=was!==base||base==='foot'?1:rag?0:1-lever/.45;ox-=(tx-rx0)*hold;oz-=(tz-rz0)*hold}else ox=oz=ovx=ovz=0;was=base;rx0=tx;rz0=tz;
+   if(was!==null&&Math.hypot(tx-rx0,tz-rz0)<4){const hold=was!==base||base==='foot'?1:rag?0:1-lever/.45;ox-=(tx-rx0)*hold;oz-=(tz-rz0)*hold}else ox=oz=ovx=ovz=0;was=base;rx0=tx;rz0=tz;
    if(ox||oz){const y=base==='foot'?11:6.5,e=Math.exp(-y*dt),jx=ovx+ox*y,jz=ovz+oz*y;ox=e*(ox+jx*dt);oz=e*(oz+jz*dt);ovx=e*(ovx-jx*y*dt);ovz=e*(ovz-jz*y*dt);for(let k=0;k<3&&view(tx+ox,tz+oz);k++){ox*=.5;oz*=.5}tx+=ox;tz+=oz}
    const lift=base==='ride'?1.3+p.air*(1-.12*fly):rag?.45+p.rag.y*.75:1.45+p.air*.6;
    const flat=base==='ride'?1.3:1.45;tall=tall===null||rag?flat:tall+(flat-tall)*ease(7,dt);const gyt=gy(tx,tz)+p.y+lift+(rag?0:tall-flat);if(y===null||Math.abs(gyt-y)>4){y=hs[0]=gyt;hs[1]=0}else if(base==='ride')y=glide(hs,gyt,RIDE.high,dt);else{y+=(gyt-y)*ease(rag?14:8,dt);hs[0]=y;hs[1]=0}
@@ -144,17 +116,12 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    const ramp=ss[0]<-.05?Math.min((-ss[0]-.05)*6.5,.75)*Math.max(0,Math.cos(ya-yaw)):0;
    const max=(rag?3.4:DIST[level]+fast*.9+fly*1.5+pull)*Math.cos(ph),rise=Math.tan(ph),high=HIGH[level]-.16*fast+ss[0]*1.3+ramp;
    // ---- where is there room? a wall right behind sends the camera round to his side
-   if(!fp&&(think-=dt)<=0){think=.08;const need=Math.min(2.1,max*.8);let best=-1,bd=0;
+   if((think-=dt)<=0){think=.08;const need=Math.min(2.1,max*.8);let best=-1,bd=0;
     for(let i=0;i<DODGE.length&&best<need;i++){const f=room(tx,tz,ya+DODGE[i],max,hidden>.6)+(Math.abs(DODGE[i]-wantD)<.01?.3:0);if(f>best){best=f;bd=DODGE[i]}}
     wantD=bd}
    dodge+=(wantD-dodge)*ease(Math.abs(wantD)>Math.abs(dodge)?7:2.2,dt);
    const a=ya+dodge,fx=-Math.sin(a),fz=-Math.cos(a),rx=-fz,rz=fx;
-   const live=act&&!shot&&bone?action(dt,ya,sp,rag):false;api.lens=live?1:0;if(live)fov=fs[0]=tune.fov;else if(act&&fov>WIDEST)fov=fs[0]=WIDEST;
-   if(live);else if(fp&&!rag){
-    const hx=-Math.sin(ya),hz=-Math.cos(ya);pos.x=tx+hx*.12;pos.z=tz+hz*.12;pos.y=gy(pos.x,pos.z)+p.y+p.air+(base==='ride'?1.52:1.66);
-    const t=pitch+.06;look.x=pos.x+hx*Math.cos(t)*5;look.z=pos.z+hz*Math.cos(t)*5;look.y=pos.y-Math.sin(t)*5;
-    if(view(pos.x,pos.z)){pos.x-=hx*.35;pos.z-=hz*.35}}
-   else{
+   {
     // a wall counts at once; a trunk only when it has been in the way for a while and he is slow, then the camera glides past it
     const wall=room(tx,tz,a,max),all=room(tx,tz,a,max,true);hidden=all<wall-.05&&sp<2?Math.min(1,hidden+dt):Math.max(0,hidden-dt*2);
     const free=hidden>.6?all:wall;dist+=(free-dist)*ease(free<dist?9:2.2,dt);const d=Math.min(dist,room(tx,tz,a,Math.max(max,dist),false,false)+.15);// the corner of a house beside the line of sight is approached gently, only a wall right behind stops the lens dead
@@ -167,17 +134,17 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
     // squeezed against a wall or a rail end the lens would sit inside the rider: past 1.3 m it climbs above him instead and looks down over his head
     {const q=1-Math.min(1,Math.hypot(pos.x-tx,pos.z-tz)/1.3);if(q>0)pos.y+=q*q*1.25}
     ahead+=((rag?0:Math.min(1.5,d*.45))-ahead)*ease(8,dt);look.x=tx+fx*ahead+rx*sh*.8;look.z=tz+fz*ahead+rz*sh*.8;look.y=y+(rag?0:.04)}
-   if(fp||shot)path?.reset();else path?.move(pos,rx,rz,dt);
+   if(shot)path?.reset();else path?.move(pos,rx,rz,dt);
    pos.y=Math.max(pos.y,gy(pos.x,pos.z)+(rag?.55:.45));
    // the gaze turns the picture, never the place of the lens: it cannot push it into a wall. Looking aside or behind it fades
-   if(!live){const c=Math.max(0,Math.cos(orbit+(api.back?Math.PI:0))),g=gs[0]*c*c,t=Math.atan(ss[0])*1.4*Math.cos(orbit+(api.back?Math.PI:0));
+   {const c=Math.max(0,Math.cos(orbit+(api.back?Math.PI:0))),g=gs[0]*c*c,t=Math.atan(ss[0])*1.4*Math.cos(orbit+(api.back?Math.PI:0));
     if(g||t){const dx=look.x-pos.x,dz=look.z-pos.z,l=Math.hypot(dx,dz)||1e-6,e=clamp(Math.atan2(look.y-pos.y,l)+t,-1.4,1.4),C=Math.cos(g),S=Math.sin(g);look.x=pos.x+dx*C+dz*S;look.z=pos.z+dz*C-dx*S;look.y=pos.y+Math.tan(e)*l}}
    if(shot){shot.t-=dt;blend+=((shot.t>0?1:0)-blend)*ease(5,dt);
     if(shot.t<=0&&blend<.02){shot=null;blend=0}
     else{const k=blend*blend*(3-2*blend);pos.x+=(shot.x-pos.x)*k;pos.z+=(shot.z-pos.z)*k;pos.y+=(gy(shot.x,shot.z)+1.75-pos.y)*k;look.x+=(shot.mx-look.x)*k;look.z+=(shot.mz-look.z)*k;look.y+=(gy(shot.mx,shot.mz)+1.2-look.y)*k}}
    // leaves between the lens and him are sliced away: the near plane moves up to just behind him
    const gx=pos.x,gz=pos.z,dx=tx-gx,dz=tz-gz,D=Math.hypot(dx,dz),hc=pos.y-gy(gx,gz),ht=y-gy(tx,tz);let cut=false;
-   if(!shot&&!fp)for(let k=0;k<.75&&!cut;k+=.09)cut=canopy(gx+dx*k,hc+(ht-hc)*k,gz+dz*k);
+   if(!shot)for(let k=0;k<.75&&!cut;k+=.09)cut=canopy(gx+dx*k,hc+(ht-hc)*k,gz+dz*k);
    let nr=cut?clamp(Math.hypot(D,hc-ht)-.8,.08,4):.08;
    // but never into the ground: on a slope the lower corners of the picture reach it first, and one would see the sky through the lawn
    if(nr>.08){let fx=look.x-pos.x,fy=look.y-pos.y,fz=look.z-pos.z;const l=Math.hypot(fx,fy,fz)||1,h=Math.hypot(fx,fz)||1e-6;fx/=l;fy/=l;fz/=l;const rx=-fz*l/h,rz=fx*l/h,t=Math.tan(fov*Math.PI/360)*1.06,w=t*cam.aspect,ux=-fx*fy*l/h,uy=h/l,uz=-fz*fy*l/h;
@@ -186,7 +153,7 @@ export function createCamera({cam,view,itemsIn,cars=()=>false,canopy=()=>false,g
    cam.position.set(pos.x,pos.y,pos.z);cam.up.set(0,1,0);cam.lookAt(look.x,look.y,look.z);
    kick=Math.max(0,kick-2*dt);const tr=Math.max(0,Math.max(p.trauma,kick)-.35),s=tr*tr*.035;// only a real crash is felt, brushing past people is not
    if(s){cam.rotateX(s*Math.sin(T*23));cam.rotateY(s*Math.sin(T*19+2))}
-   if(live)roll=ar[2];else roll+=((base==='ride'&&!shot?(p.bank??p.lean)/* not the rocking of the bicycle under him, not the shaking bars */*(fp?.35:.06):0)-roll)*ease(5,dt);cam.rotateZ(roll);
+   roll+=((base==='ride'&&!shot?(p.bank??p.lean)/* not the rocking of the bicycle under him, not the shaking bars */*.06:0)-roll)*ease(5,dt);cam.rotateZ(roll);
    lurch*=Math.exp(-3.2*dt);glance+=(lurch-glance)*ease(16,dt);if(Math.abs(glance)>.01){cam.rotateY(-glance*.09);cam.rotateZ(-glance*.05)}
    if(Math.abs(cam.fov-fov)>.003||Math.abs(cam.near-near)>.02){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}}};
  bus?.on('crash',e=>api.shake(Math.min(.6,(e.speed||0)*.07)));
