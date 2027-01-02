@@ -35,8 +35,14 @@ export const inlay=[
  ...stairs.map(s=>[null,s.pit,null,true])
 ];
 export const shut=stairs.map(s=>s.pit);
-// The hedge is added separately by republic-abai; remove the coincident baked tree.
-export const clear=[...stairs.map(s=>s.apron),[[-41.7,1785.9],[-40.95,1785.9],[-40.95,1786.55],[-41.7,1786.55]]];
+export const clear=[...stairs.map(s=>s.apron),
+ // The hedge is added separately by republic-abai; remove the coincident baked tree.
+ [[-41.7,1785.9],[-40.95,1785.9],[-40.95,1786.55],[-41.7,1786.55]],
+ // Match the trunk after ditch clearance has pushed it onto the kerb.
+ [[-365.03,1786.14],[-364.53,1786.14],[-364.53,1786.64],[-365.03,1786.64]]
+];
+// Keep the mature oak on the grass between the ditch and the north footway.
+export const trees=[[-364.78,1784.4,13.8,'oak']];
 export const fences=stairs.map(s=>s.rim);
 
 // The westbound shelter is already in the tile. The eastbound glass shelter is visible in 6315961.
