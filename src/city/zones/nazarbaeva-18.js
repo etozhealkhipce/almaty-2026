@@ -11,7 +11,8 @@ const east=[
   [-2243.5,-1014.62,-1014.62],
   [-2237,-1012.8,-1011.82],
   [-2230,-1009.64,-1007.67],
-  [-2220,-1005.28,-1003.06],
+  // Stop where the baked asphalt splits; the photographed nose is farther down.
+  [-2226,-1007.90,-1005.83],
 ];
 
 function stripe(ax,az,bx,bz,w){
@@ -40,7 +41,7 @@ for(let z=-2276;z<-2218;z+=2.35){
   marks.push(stripe(edge(west,z,1)+.09,z,edge(west,end,2)-.09,end,.23));
 }
 outline(east);
-for(let z=-2240;z<-2221;z+=2.25){
+for(let z=-2240;z<-2227;z+=2.25){
   const l=edge(east,z,1),r=edge(east,z,2),end=z+(r-l)*.4,mid=(l+r)/2;
   marks.push(stripe(edge(east,end,1)+.09,end,mid,z,.19),
     stripe(mid,z,edge(east,end,2)-.09,end,.19));
