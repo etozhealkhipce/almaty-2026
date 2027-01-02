@@ -1,7 +1,7 @@
 // Nazarbayev flyover at the Almaty-2 rail throat. Tile alignments and footprints;
 // steel edges, lamps and blue office glazing from KartaView 5948025, 6002969, 6046249 and 6204857 (2022).
 import {deckForks,rims,spans} from '../deck-forks.js';
-import {beamRail,bendSign,streetMast,streetObjects} from './street-kit.js';
+import {beamRail,bendSign,roadPaint,streetMast,streetObjects} from './street-kit.js';
 import {B,HALL} from './kit.js';
 
 // Keep the roofs read from above modest where no street view shows the walls.
@@ -22,7 +22,43 @@ export const houses=[
 // Keep their alignment, walking strips and physics. `rail` changes the concrete cap only.
 const SOUTH=31090,NORTH=31226,KERB=.17;
 const bridge=s=>s.kind===1&&(s.edge===NORTH||s.edge===SOUTH);
-export function ways(T){T.strips=T.strips.map(s=>bridge(s)?{...s,rail:KERB}:s)}
+const EAST_SERVICE=new Set([33562,31252,31249,31231,31227]);
+export function ways(T){
+ T.strips=T.strips.map(s=>bridge(s)?{...s,rail:KERB}:s);
+ // The service road is one lane in the photographs. Suppress the generic centre dashes only.
+ T.lines=T.lines.map(l=>EAST_SERVICE.has(l.edge)?{...l,own:1}:l);
+}
+
+// Grade-level approach, not the parallel deck. Axis from the tile; kerb paint from KartaView
+// 6002969 and 6046249. Stations here are northings (-z), not distances along the chord.
+const SERVICE=[[-679.6,1555.7],[-673.8,1579.7],[-668.8,1596.4],[-649.6,1657.8],
+ [-640,1688.1],[-636,1701.9],[-634.6,1707],[-632.1,1716.7],[-629.3,1728.1],
+ [-627.8,1734.5],[-626.7,1740.4],[-625.5,1748.1],[-625.1,1751.7],[-624.4,1757.3],
+ [-623.5,1771.8],[-623.3,1784.5],[-623.2,1803.2]];
+const serviceAt=(a,o)=>{
+ const i=SERVICE.findIndex(([,s])=>s>=a),[x,s]=SERVICE[i-1],[u,v]=SERVICE[i];
+ return [x+(u-x)*(a-s)/(v-s)+o,-a];
+};
+const stations=(a,b)=>[a,...SERVICE.map(p=>p[1]).filter(s=>s>a&&s<b),b];
+const stripe=roadPaint(serviceAt);
+function edgePaint(o,runs){
+ return runs.flatMap(([a,b])=>{
+  const P=stations(a,b);
+  return P.slice(1).flatMap((q,i)=>{
+   const p=P[i],n=Math.ceil((q-p)/3);
+   return Array.from({length:n},(_,j)=>stripe.line([p+(q-p)*j/n,o],[p+(q-p)*(j+1)/n,o],.14,1));
+  });
+ });
+}
+// Leave the existing crosswalk and the mouths of the loop and the market drives unpainted.
+export const marks=[
+ ...edgePaint(-3.02,[[1580,1704.6],[1709.5,1783],[1797,1800]]),
+ ...edgePaint(3.02,[[1580,1654],[1662,1704.6],[1709.5,1735],[1749,1750],[1756,1767],[1774,1800]]),
+];
+// Replace the grass at the wall-side kerb with a narrow walk. Inlay clips to the existing
+// carriageway and meets the mapped stair approach without a second kerb or raised layer.
+const WALK=[1580,1596.4,1688.1,1707];
+export const inlay=[[2,[...WALK.map(a=>serviceAt(a,-3.22)),...WALK.slice().reverse().map(a=>serviceAt(a,-4.88))]]];
 
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const unit=(x,z)=>{const l=Math.hypot(x,z);return[x/l,z/l]};
