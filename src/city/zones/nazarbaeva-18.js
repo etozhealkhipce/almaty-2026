@@ -1,11 +1,17 @@
-// Radishcheva / Zhansugurova: the painted splitter on the approach to the flyover.
-// Its taper starts north of the two Radishcheva mouths and ends at the ramp nose.
-const rim=[
-  // z, west edge, east edge (satellite; the diagonal bars are visible in KartaView 6204857)
+// Radishcheva / Zhansugurova: two painted splitters on the flyover approach.
+// z, west edge, east edge, traced from satellite and checked against KartaView.
+const west=[
   [-2282,-1040.65,-1040.65],
   [-2272,-1037.48,-1036.88],
   [-2259,-1032.57,-1031.24],
   [-2217,-1015.75,-1014.23],
+];
+// The shorter taper divides the ramp from the east-side service road.
+const east=[
+  [-2243.5,-1014.62,-1014.62],
+  [-2237,-1012.8,-1011.82],
+  [-2230,-1009.64,-1007.67],
+  [-2220,-1005.28,-1003.06],
 ];
 
 function stripe(ax,az,bx,bz,w){
@@ -14,19 +20,28 @@ function stripe(ax,az,bx,bz,w){
 }
 
 export const marks=[];
-for(let i=1;i<rim.length;i++){
-  const [az,aw,ae]=rim[i-1],[bz,bw,be]=rim[i];
-  const n=Math.ceil(Math.hypot(be-ae,bz-az)/2.5);
-  for(const [a,b] of [[aw,bw],[ae,be]])for(let j=0;j<n;j++){
-    const p=j/n,q=(j+1)/n;
-    marks.push(stripe(a+(b-a)*p,az+(bz-az)*p,a+(b-a)*q,az+(bz-az)*q,.12));
+function outline(rim){
+  for(let i=1;i<rim.length;i++){
+    const [az,aw,ae]=rim[i-1],[bz,bw,be]=rim[i];
+    const n=Math.ceil(Math.hypot(be-ae,bz-az)/2.5);
+    for(const [a,b] of [[aw,bw],[ae,be]])for(let j=0;j<n;j++){
+      const p=j/n,q=(j+1)/n;
+      marks.push(stripe(a+(b-a)*p,az+(bz-az)*p,a+(b-a)*q,az+(bz-az)*q,.12));
+    }
   }
 }
-function edge(z,side){
+function edge(rim,z,side){
   const i=rim.findIndex(row=>row[0]>=z),a=rim[i-1],b=rim[i];
   return a[side]+(b[side]-a[side])*(z-a[0])/(b[0]-a[0]);
 }
+outline(west);
 for(let z=-2276;z<-2218;z+=2.35){
-  const w=edge(z,2)-edge(z,1),end=z+w*.55;
-  marks.push(stripe(edge(z,1)+.09,z,edge(end,2)-.09,end,.23));
+  const w=edge(west,z,2)-edge(west,z,1),end=z+w*.55;
+  marks.push(stripe(edge(west,z,1)+.09,z,edge(west,end,2)-.09,end,.23));
+}
+outline(east);
+for(let z=-2240;z<-2221;z+=2.25){
+  const l=edge(east,z,1),r=edge(east,z,2),end=z+(r-l)*.4,mid=(l+r)/2;
+  marks.push(stripe(edge(east,end,1)+.09,end,mid,z,.19),
+    stripe(mid,z,edge(east,end,2)-.09,end,.19));
 }
