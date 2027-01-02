@@ -9,10 +9,33 @@ const main=s=>WEST.has(s.edge)||EAST.has(s.edge);
 const station=(x,z)=>(x+781)*U[0]+(z+1964)*U[1];
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 
+// The 2.6 m walks overlap the 10 m carriageways, putting the outside beams
+// across the east landing. Keep the ground exits and join each upper landing
+// to the same point as its walk. Offsets along the outward bridge normal.
+const WALK=[
+ [-781.5,1.08],[-808.2,.83],[-831.5,1.23],[-843.3,1.58],[-853.45,1.87],[-872.9,2.12],
+ [-810.8,-.84],[-819.5,-.83],[-828.8,-1.06],[-838.65,-1.04],[-845.7,-1.03],
+ [-853.75,-.98],[-861.45,-.93],[-869.8,-.64],[-879.9,-.58],[-887.6,-.31]
+];
+function walk(s,X,Z){
+ if(X!==-1024||Z!==-2048||s.edge!==-1||s.w!==2.6)return s;
+ const P=Array.from(s.P);let moved=false;
+ for(let i=0;i<P.length;i+=3){
+  const d=WALK.find(([x])=>Math.abs(P[i]+X-x)<.01)?.[1];
+  if(!d)continue;
+  const t=(P[i]+X+781)/-106,angle=.54+.19*t;
+  P[i]+=d*Math.sin(angle);P[i+1]-=d*Math.cos(angle);moved=true;
+ }
+ if(!moved)return s;
+ // The first short turn on the east descent is now part of the upper walk.
+ if(!s.kind&&Math.abs(P[3]+X+871.5)<.01)for(let k=0;k<3;k++)P[3+k]=P[k]+(P[6+k]-P[k])*.35;
+ return {...s,P};
+}
+
 // Keep the baked deck and its approaches. Split only the concrete cap at the section boundary.
 export function ways(T,X,Z){
  T.strips=T.strips.flatMap(s=>{
-  if(!main(s)||s.kind>1)return [s];
+  if(!main(s)||s.kind>1)return [walk(s,X,Z)];
   const P=Array.from({length:s.P.length/3},(_,i)=>Array.from(s.P.slice(i*3,i*3+3)));
   const A=P.map(([x,z])=>station(x+X,z+Z));
   if(A.every(a=>a<=0))return [s];
@@ -85,7 +108,7 @@ export function draw(kit){
   const world=(a,o)=>{const [x,,z]=at(a,o);return [x+X,z+Z];};
   for(const a of LAMPS[west?0:1])if(inside(a)){
    const b=outer*(half+.22),p=at(a,b,raised?KERB:.13);
-   if(here(p[0]+X,p[2]+Z))streetMast(kit,world,a,b,p[1],{h:9.2,arms:[-outer],color:[.27,.28,.28]});
+   if(here(p[0]+X,p[2]+Z))streetMast(kit,world,a,b,p[1],{h:9.2,arms:west&&a===327?[-outer,outer]:[-outer],color:[.27,.28,.28]});
   }
   const sign=(a,g,fn)=>{
    const o=g*(half+.22),[x,h,z,ux,uz]=at(a,o,raised?KERB:.13),p=[x+X,z+Z];
