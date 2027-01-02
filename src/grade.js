@@ -34,9 +34,24 @@ const BLUR=PACK+`uniform sampler2D tShade;varying vec2 vU;void main(){ivec2 p=iv
 const CURVE=`uniform vec4 uC,uD;vec3 curve(vec3 x){const float L=.30;float M=uC.x,C=uC.y,l0=(1.-M)*L,S0=M+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,M,x),w2=step(S0,x);
  return M*pow(max(x,1e-6)/M,vec3(C))*w0+x*(1.-w0-w2)+(1.-(1.-S0)*exp(-C2*(x-S0)))*w2;}\n`;
 const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float uGlow,uShade;uniform vec3 uLow,uHigh,uSky;uniform vec4 uL,uUp;uniform vec2 uTan;varying vec2 vU;flat varying float vE;
- void main(){vec4 pic=texture2D(tPic,vU);vec3 c=max(pic.rgb,0.);if(uD.x>0.)c=mix(c,min(max(texture2D(tPic,vU+.5/vec2(textureSize(tPic,0))).rgb,0.),c*2.+.05),uD.x);/* half a pixel of softness, never over a wet or a glowing edge */
+
+ #ifdef LENS
+  // the action camera (camera.js, key B): uLens = how much it bends, width by height, strength, a number that changes with every picture
+  uniform vec4 uLens;vec2 bend(vec2 u){vec2 p=(u*2.-1.)*vec2(uLens.y,1.);float k=uLens.x;return(u-.5)*(1.+k*dot(p,p))/(1.+k*(uLens.y*uLens.y+1.))+.5;}
+ #endif
+ void main(){vec2 U=vU;
+  #ifdef LENS
+   U=bend(vU);
+  #endif
+  vec4 pic=texture2D(tPic,U);vec3 c=max(pic.rgb,0.);
+  #ifdef LENS
+   // colours part towards the corners (4 pixels at 2560), edges are drawn too sharp, as the small computer in such a camera does
+   {vec2 d=vU-.5,f=d*dot(d,d)*.005*uLens.z,o=1.3/vec2(textureSize(tPic,0));c.r=max(texture2D(tPic,U+f).r,0.);c.b=max(texture2D(tPic,U-f).b,0.);
+    vec3 n=(texture2D(tPic,U+vec2(o.x,0.)).rgb+texture2D(tPic,U-vec2(o.x,0.)).rgb+texture2D(tPic,U+vec2(0.,o.y)).rgb+texture2D(tPic,U-vec2(0.,o.y)).rgb)*.25;c+=clamp((c-max(n,0.))*.65*uLens.z,-c*.35,c*.35+.01);}
+  #endif
+  if(uD.x>0.)c=mix(c,min(max(texture2D(tPic,U+.5/vec2(textureSize(tPic,0))).rgb,0.),c*2.+.05),uD.x);/* half a pixel of softness, never over a wet or a glowing edge */
   #ifdef SHADE
-   float z=dist(texture2D(tDepth,vU).r);if(z<188.){ivec2 m=textureSize(tShade,0)-1;vec2 f=vU*vec2(m+1)-.5;ivec2 i=ivec2(floor(f));f=fract(f);float s=0.,n=0.;
+   float z=dist(texture2D(tDepth,U).r);if(z<188.){ivec2 m=textureSize(tShade,0)-1;vec2 f=U*vec2(m+1)-.5;ivec2 i=ivec2(floor(f));f=fract(f);float s=0.,n=0.;
     for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1);vec4 t=texelFetch(tShade,clamp(i+o,ivec2(0),m),0);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;w/=1.+pow(abs(unpackZ(t.gb)-z)/(.05+.02*z),2.)*6.;s+=t.r*w;n+=w;}
     // what the sun hits or what glows keeps most of its light, the light of the sky is what is missing in a corner; brown rather than black, the ground throws some back
     if(uShade>1.5){gl_FragColor=vec4(vec3(s/n),1.);return;}/* __g.grade.show=true: the contact shade alone */
@@ -44,7 +59,7 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
   #endif
   #ifdef SHADE
    // wet ground: what stands behind it in this very picture, turned upside down. The ray goes in 16 growing steps over the depth and stops at the first thing; colours smeared upwards, as a rough wet road does
-   if(uUp.w>.01){float m=min(1.,-pic.a);if(m>.003){vec3 P=vec3((vU*2.-1.)*uTan*z,-z),R=reflect(normalize(P),uUp.xyz);float t=.36,t0=0.,known=1.;vec2 g=vU;
+   if(uUp.w>.01){float m=min(1.,-pic.a);if(m>.003){vec3 P=vec3((U*2.-1.)*uTan*z,-z),R=reflect(normalize(P),uUp.xyz);float t=.36,t0=0.,known=1.;vec2 g=U;
     for(int i=0;i<16;i++){vec3 q=P+R*t;vec2 n=q.xy/(max(.1,-q.z)*uTan)*.5+.5;if(q.z>-.1||n.x<0.||n.x>1.||n.y>1.){known=0.;break;}g=n;float b=-q.z-dist(texture2D(tDepth,n).r);
      if(b>.02+.01*t&&b<.5+.5*t){float lo=t0,hi=t;for(int k=0;k<3;k++){float h=(lo+hi)*.5;q=P+R*h;n=q.xy/(-q.z*uTan)*.5+.5;if(-q.z>dist(texture2D(tDepth,n).r))hi=h;else lo=h;}q=P+R*hi;g=q.xy/(-q.z*uTan)*.5+.5;t=hi;break;}t0=t;t*=1.47;}
     // Over the edge only the sky fallback contributes; do not read nine colours just to multiply them by zero.
@@ -55,15 +70,20 @@ const FINAL=DEPTH+PACK+CURVE+`uniform sampler2D tPic,tShade,tGlow;uniform float 
      s.r-=uD.w*max(0.,s.r-2.*max(s.g,s.b)-.10);sky=mix(sky,s,e);}c=mix(c,sky,m);}}
   #endif
   #ifdef GLOW
-   c+=texture2D(tGlow,vU).rgb*uGlow;
+   c+=texture2D(tGlow,U).rgb*uGlow;
   #endif
   c=curve(c*vE);{float nt=uD.w;/* night tone: a soft shoulder squeezes white peaks and keeps the hue, a gentle contrast keeps the deepest shade anchored and opens the dark middle; the curve toe in uC.y lifts the shadows */if(nt>0.){float q=dot(c,vec3(.2126,.7152,.0722));c/=1.+nt*.26*smoothstep(.32,.92,q);q=dot(c,vec3(.2126,.7152,.0722));c*=1.+nt*.10*(smoothstep(.015,.32,q)-.5);}}c+=uD.z*vec3(1.42,.90,.80)*max(0.,1.-6.*dot(c,vec3(.3333)));float l=dot(c,vec3(.2126,.7152,.0722));{float hi=max(c.r,max(c.g,c.b)),pure=hi>0.?1.-min(c.r,min(c.g,c.b))/hi:0.;c=mix(vec3(l),c,uL.y*mix(uC.z,uC.w,smoothstep(.45,.80,pure)));}c*=mix(uLow,uHigh,smoothstep(.02,.62,l));
+  #ifdef LENS
+   // its picture: dark places close, a bright sky burns out, colours are strong, the dark is full of noise
+   {vec3 k=clamp(c,0.,1.);k=min(mix(k,k*k*(3.-2.*k),.28)*1.22,1.);float m=dot(k,vec3(.2126,.7152,.0722));k=max(mix(vec3(m),k,1.14),0.);
+    k+=(fract(sin(dot(mod(gl_FragCoord.xy,512.)+uLens.w,vec2(12.9898,78.233)))*43758.5453)-.5)*(.004+.018*uD.w)*(1.-.8*m);c=mix(c,k,uLens.z);}
+  #endif
   vec2 e=vU-.5;c*=1.-uL.z*dot(e,e)*dot(e,e)*4.;c=clamp(c,0.,1.);c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
   // half a step of noise: no bands in the sky and in the haze
   gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uD.y/255.,1.);}`;
 export class Grade extends Pass{
- constructor(cam,bloom){super();this.needsSwap=false;/* so the composer keeps to one of its two 4x MSAA pictures */this.cam=cam;this.bloom=bloom;this.taps=12;this.at=0;this.fresh=true;
-  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)},uC:{value:new THREE.Vector4(.24,1.5,1,1)},uD:{value:new THREE.Vector4(0,1,0,0)},uSky:{value:new THREE.Vector3()},uUp:{value:new THREE.Vector4(0,1,0,0)}};this.up=new THREE.Vector3();
+ constructor(cam,bloom){super();this.needsSwap=false;/* so the composer keeps to one of its two 4x MSAA pictures */this.cam=cam;this.bloom=bloom;this.taps=12;this.at=0;this.fresh=true;/** the action camera, 0 … 1 */this.lens=0;this.tick=0;
+  const u=this.u={tPic:{value:null},tOld:{value:null},tEye:{value:null},tDepth:{value:null},tShade:{value:null},tGlow:{value:null},uK:{value:1},uZ:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2()},uGlow:{value:1},uShade:{value:.85},uLow:{value:new THREE.Vector3(1,1,1)},uHigh:{value:new THREE.Vector3(1,1,1)},uL:{value:new THREE.Vector4(1.5,1,.35,.3)},uC:{value:new THREE.Vector4(.24,1.5,1,1)},uD:{value:new THREE.Vector4(0,1,0,0)},uSky:{value:new THREE.Vector3()},uUp:{value:new THREE.Vector4(0,1,0,0)},uLens:{value:new THREE.Vector4(.1,1.78,1,0)}};this.up=new THREE.Vector3();
   const mat=(fragmentShader,vertexShader=VS,defines={})=>new THREE.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,defines,depthTest:false,depthWrite:false,toneMapped:false});
   this.m={eye:mat(EYE),shade:mat(SHADE,VS,{TAPS:12}),blur:mat(BLUR),final:mat(FINAL,`uniform sampler2D tEye;uniform vec4 uL;varying vec2 vU;flat varying float vE;void main(){vU=uv;vE=uL.x*clamp(pow(.13/exp2(texelFetch(tEye,ivec2(0),0).r),uL.w),.55,2.4);gl_Position=vec4(position.xy,0.,1.);}`,{SHADE:'',GLOW:''})};
   const rt=(w,type,format=THREE.RGBAFormat)=>new THREE.WebGLRenderTarget(w,w,{type,format,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
@@ -80,6 +100,7 @@ export class Grade extends Pass{
   u.uK.value=this.fresh?1:1-Math.exp(-dt*1.4);this.fresh=false;const[a,b]=this.eyes;u.tOld.value=a.texture;this.draw(r,this.m.eye,b);this.eyes.reverse();u.tEye.value=b.texture;
   if(this.taps){this.draw(r,this.m.shade,this.half[0]);u.tShade.value=this.half[0].texture;this.draw(r,this.m.blur,this.half[1]);u.tShade.value=this.half[1].texture}
   const glow=this.own&&this.bloom.enabled,f=this.m.final;if(glow!=='GLOW'in f.defines){if(glow)f.defines.GLOW='';else delete f.defines.GLOW;f.needsUpdate=true}if(glow)u.tGlow.value=this.bloom.renderTargetsHorizontal[0].texture;
+  if(this.lens>0!=='LENS'in f.defines){if(this.lens>0)f.defines.LENS='';else delete f.defines.LENS;f.needsUpdate=true}if(this.lens>0)u.uLens.value.set(.1*this.lens,pic.width/pic.height,this.lens,this.tick=(this.tick+37.7)%311);
   u.uLow.value.fromArray(L.low);u.uHigh.value.fromArray(L.high);u.uL.value.set(L.exposure,L.sat,.35,.3);u.uShade.value=this.show?2:L.shade;const n0=Math.max(0,(wx[6]-1)/.75),d=Math.min(1,Math.max(0,(sunDir.y-.03)/.11)),nt=Math.min(1,Math.max(n0,.8*(1-d*d*(3-2*d))));/* night tone, also at a low sun in the evening: a gentler toe opens the lower part of the curve without touching the exposure or the day */u.uC.value.set(L.mid,L.toe*(1-.14*nt),L.quiet,L.clean);u.uD.value.set(this.taps?L.soft:0,L.grain,L.lift||0,nt);
   // the plane of the street as the lens sees it, and whether it is wet at all: dry, the mirror costs one comparison
   {const p=this.up.set(-wx[28],1,-wx[29]).normalize().transformDirection(this.cam.matrixWorldInverse);u.uUp.value.set(p.x,p.y,p.z,wx[40]*wx[0]);u.uSky.value.fromArray(L.sky)}

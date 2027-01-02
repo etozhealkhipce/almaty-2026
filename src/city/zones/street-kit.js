@@ -1336,6 +1336,64 @@ export function metroStair(p,U,l,w,{low=1.65,high=4.2,stone=C('#956b51'),glass=C
  }};
 }
 
+/** Corrugated steel traffic barrier. Nodes [x,y,z,ux,uz] are tile-local, with y at the foot of the posts. */
+export function wBeam(kit,nodes,posts,{side=1,reflectors=false}={}){
+ const {S,box}=kit,{quad}=tools(kit),steel=C('#a6aeb0'),dark=C('#858f94');
+ const profile=[[0,.38],[-.074,.44],[0,.51],[-.074,.59],[0,.67]];
+ const p=([x,y,z,ux,uz],o,h)=>[x-uz*side*o,y+h,z+ux*side*o];
+ for(let i=1;i<nodes.length;i++){
+  const a=nodes[i-1],b=nodes[i];
+  for(let k=1;k<profile.length;k++){
+   const f=profile[k-1],g=profile[k],dh=g[1]-f[1],d=g[0]-f[0],l=Math.hypot(dh,d);
+   const n=[a[4]*side*dh/l,d/l,-a[3]*side*dh/l];
+   const A=p(a,...f),B=p(b,...f),C=p(b,...g),D=p(a,...g);
+   quad(S.met,A,B,C,D,n,k%2?steel:dark);
+   quad(S.met,A,B,C,D,n.map(v=>-v),dark);
+  }
+ }
+ for(const a of posts){
+  const [x,y,z,ux,uz]=a;
+  box(S.met,x-uz*.065*side,y+.27,z+ux*.065*side,ux,uz,.085,.58,.13,dark);
+  if(reflectors){
+   const q=(d,h)=>p([x+ux*d,y,z+uz*d,ux,uz],-.078,h);
+   quad(S.met,q(-.04,.55),q(.04,.55),q(.04,.60),q(-.04,.60),[uz*side,0,-ux*side],[.38,.032,.021]);
+  }
+ }
+}
+
+/** Rounded striped end cap on a median or a fork, approached along +u. */
+export function crashNose(q,{fork=false,w=1.1}={}){
+ if(!q)return;
+ const m=q.S.met,yellow=C('#dfa823'),r=w/2;
+ if(fork){
+  // The fork arrows point down and apart, not towards the post.
+  const h=2.34;
+  noseSign({...q,Q:(s,P,n,c)=>q.Q(s,P.map(([u,v,y])=>[u,v,y>h-.3&&u<-.07?2*h-y:y]),n,c)},{h});
+  for(const g of [-1,1])q.Q(m,[[-.08,g*.08,h-.18],[-.08,g*.24,h-.21],[-.08,g*.24,h-.05],[-.08,g*.08,h-.18]],[-1,0],ivory);
+ }else {
+  // In streetObjects positive v is the rider's right. Mirror the disc artwork only.
+  passSign({...q,Q:(s,P,n,c)=>{
+   const face=P.map(([u,v,h])=>[u,-v,h]);
+   q.Q(s,face,n,c);
+   q.Q(s,face.map(([u,v,h])=>[u+.02,v,h]),[1,0],STEEL);
+  }});
+  q.Q(m,[[-.095,.06,1.77],[-.095,.2,1.75],[-.095,.18,1.89],[-.095,.06,1.77]],[-1,0],ivory);
+ }
+ // Extrude a low arch, with a continuous diagonal or paired chevrons across the face.
+ const rim=[[-r,-.15],[r,-.15]];
+ for(let i=0;i<=8;i++)rim.push([r*Math.cos(i*Math.PI/8),.54+.5*Math.sin(i*Math.PI/8)]);
+ for(let i=0;i<rim.length;i++){
+  const [v,h]=rim[i],[b,t]=rim[(i+1)%rim.length],l=Math.hypot(b-v,t-h);
+  q.Q(m,[[-.56,v,h],[.24,v,h],[.24,b,t],[-.56,b,t]],[0,(t-h)/l,(v-b)/l],yellow);
+  for(const u of [-.56,.24])q.Q(m,[[u,0,.42],[u,v,h],[u,b,t],[u,0,.42]],[Math.sign(u),0],yellow);
+ }
+ for(const g of [-1,1])for(let i=0;i<3;i++){
+  const h=(fork?.29:.18)+i*.21,t=h-(fork?1:g)*.18;
+  const v=g*r*(fork?.87:.7);
+  q.Q(m,[[-.57,0,h],[-.57,v,t],[-.57,v,t+.09],[-.57,0,h+.09]],[-1,0],DARK);
+ }
+}
+
 /** Galvanized W-beam on a bridge kerb. Points are tile-local [x, y, z] at kerb top;
  *  the two inward normals keep adjacent runs mitred at bends. */
 export function beamRail(kit,a,b,inA,inB){
