@@ -1360,3 +1360,57 @@ export function wBeam(kit,nodes,posts,{side=1,reflectors=false}={}){
   }
  }
 }
+
+/** Rounded striped end cap on a median or a fork, approached along +u. */
+export function crashNose(q,{fork=false,w=1.1}={}){
+ if(!q)return;
+ const m=q.S.met,yellow=C('#dfa823'),r=w/2;
+ if(fork){
+  // The fork arrows point down and apart, not towards the post.
+  const h=2.34;
+  noseSign({...q,Q:(s,P,n,c)=>q.Q(s,P.map(([u,v,y])=>[u,v,y>h-.3&&u<-.07?2*h-y:y]),n,c)},{h});
+  for(const g of [-1,1])q.Q(m,[[-.08,g*.08,h-.18],[-.08,g*.24,h-.21],[-.08,g*.24,h-.05],[-.08,g*.08,h-.18]],[-1,0],ivory);
+ }else {
+  // In streetObjects positive v is the rider's right. Mirror the disc artwork only.
+  passSign({...q,Q:(s,P,n,c)=>{
+   const face=P.map(([u,v,h])=>[u,-v,h]);
+   q.Q(s,face,n,c);
+   q.Q(s,face.map(([u,v,h])=>[u+.02,v,h]),[1,0],STEEL);
+  }});
+  q.Q(m,[[-.095,.06,1.77],[-.095,.2,1.75],[-.095,.18,1.89],[-.095,.06,1.77]],[-1,0],ivory);
+ }
+ // Extrude a low arch, with a continuous diagonal or paired chevrons across the face.
+ const rim=[[-r,-.15],[r,-.15]];
+ for(let i=0;i<=8;i++)rim.push([r*Math.cos(i*Math.PI/8),.54+.5*Math.sin(i*Math.PI/8)]);
+ for(let i=0;i<rim.length;i++){
+  const [v,h]=rim[i],[b,t]=rim[(i+1)%rim.length],l=Math.hypot(b-v,t-h);
+  q.Q(m,[[-.56,v,h],[.24,v,h],[.24,b,t],[-.56,b,t]],[0,(t-h)/l,(v-b)/l],yellow);
+  for(const u of [-.56,.24])q.Q(m,[[u,0,.42],[u,v,h],[u,b,t],[u,0,.42]],[Math.sign(u),0],yellow);
+ }
+ for(const g of [-1,1])for(let i=0;i<3;i++){
+  const h=(fork?.29:.18)+i*.21,t=h-(fork?1:g)*.18;
+  const v=g*r*(fork?.87:.7);
+  q.Q(m,[[-.57,0,h],[-.57,v,t],[-.57,v,t+.09],[-.57,0,h+.09]],[-1,0],DARK);
+ }
+}
+
+/** Galvanized W-beam on a bridge kerb. Points are tile-local [x, y, z] at kerb top;
+ *  the two inward normals keep adjacent runs mitred at bends. */
+export function beamRail(kit,a,b,inA,inB){
+ const {S,box}=kit,{quad}=tools(kit),dx=b[0]-a[0],dz=b[2]-a[2],L=Math.hypot(dx,dz);
+ if(L<.01)return;
+ const base=[.43,.46,.48],profile=[[0,.38],[.045,.44],[0,.51],[.045,.58],[0,.65]],N=[inA[0]+inB[0],0,inA[1]+inB[1]],l=Math.hypot(N[0],N[2]);
+ N[0]/=l;N[2]/=l;
+ const pt=(p,n,d,h)=>[p[0]+n[0]*(d-.15),p[1]+h,p[2]+n[1]*(d-.15)];
+ for(let i=1;i<profile.length;i++){
+  const lo=profile[i-1],hi=profile[i],p=pt(a,inA,...lo),q=pt(b,inB,...lo),r=pt(b,inB,...hi),s=pt(a,inA,...hi),slope=(lo[0]-hi[0])/(hi[1]-lo[1]),m=1/Math.hypot(1,slope),n=[N[0]*m,slope*m,N[2]*m];
+  quad(S.met,p,q,r,s,n,base);
+ }
+ const [lo,hi]=[profile[0],profile.at(-1)];
+ quad(S.met,pt(a,inA,...lo),pt(b,inB,...lo),pt(b,inB,...hi),pt(a,inA,...hi),N.map(v=>-v),base.map(v=>v*.82));
+ const n=Math.max(1,Math.ceil(L/4));
+ for(let i=0;i<n;i++)if(L>=.6){
+  const t=(i+.5)/n,u=pt(a,inA,-.025,.28),v=pt(b,inB,-.025,.28),p=u.map((q,k)=>q+(v[k]-q)*t);
+  box(S.met,...p,dx/L,dz/L,.09,.58,.105,base);
+ }
+}
