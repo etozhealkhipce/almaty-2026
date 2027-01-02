@@ -3,7 +3,7 @@
 import {P,O} from './kit.js';
 import {C} from './republic-parts.js';
 import {renewed} from './opera-kit.js';
-import {fence,nine,priceStele,ribbonFront,stalin,streetObjects,walls} from './street-kit.js';
+import {castFence,fence,kiosk,nine,noStopSign,priceStele,ribbonFront,stalin,streetObjects,walls} from './street-kit.js';
 
 const HYDRO=[-1553,1959],SLAB=[-1460,2208],SLAB_H=29.4;
 export const houses=[
@@ -20,13 +20,18 @@ export const houses=[
 // Behind the existing walk, not at the traffic kerb. Leave the stair gap and the apron of 597A open.
 const old=[[-1532.7,2040],[-1531.4,2062],[-1529.6,2086],[-1529.1,2093]];
 const north=[[-1538,2101],[-1533.8,2102],[-1533.9,2113.9],[-1537.8,2114]];
-const south=[[-1536.4,2127.4],[-1533.9,2127.4],[-1532.5,2145],[-1530.6,2166],[-1534,2167]];
+const south=[[-1536.4,2127.4],[-1533.9,2127.4],[-1532.4,2145],[-1530.6,2166],[-1534,2167]];
 export const fences=[fence(old,1,1.35),fence(north,1,3.55),fence(south,1,3.15)];
 const narrow=(P,w)=>[...P.map(([x,z])=>[x-w,z]),...P.slice().reverse().map(([x,z])=>[x+w,z])];
 export const clear=[narrow(old,.8),narrow(south.slice(1,-1),.8),
  // A tree at the foot of the wall and the small paved apron would cut the access.
  [[-1534,2114.2],[-1528.6,2114.2],[-1527.6,2127],[-1534.4,2127]]];
-export const inlay=[[2,[[-1534.4,2115],[-1522.8,2115],[-1522.2,2126.5],[-1534.4,2126.5]],null,true]];
+// Set back from the through walk at the south lip of the driveway (October 2022).
+export const things=[kiosk([-1534,2010.5],86)];
+export const inlay=[
+ [2,[[-1536.8,2006],[-1529.6,2006],[-1528.9,2016],[-1536,2016]]],
+ [2,[[-1534.4,2115],[-1522.8,2115],[-1522.2,2126.5],[-1534.4,2126.5]],null,true]
+];
 
 // The west facade advances in three sections. Each strip runs from north to south as seen from the road.
 const W={slabN:[...SLAB,-1473.1,2185.2,-1469.2,2223.3],slabM:[...SLAB,-1465.8,2223,-1462.2,2257.7],
@@ -44,7 +49,12 @@ export function draw(kit){
   const w=wall(name);if(!w)continue;
   for(let i=0;i<=bays;i++)w.B(S.trim,.34+(w.L-.68)*i/bays,8.35,.04,.48,9,.16,STONE);
  }
+ // Straight iron panels on the concrete caps, following the slope on either side of the opening.
+ for(const [a,b,h] of [[north[1],north[2],3.55],[south[1],south[3],3.15]]){
+  castFence({...kit,y:(x,z)=>kit.y(x,z)+h+.07},a,b,{arc:false,h:.95,step:2.8,color:C('#514e49')});
+ }
  // The filling station's tall blue pylon, without a logo or invented prices. Set back from both approaches.
  const place=streetObjects(kit,(x,z)=>[x,z],[.2,.98]);
+ noStopSign(place(-1526,2106,7.5),{plate:false});
  priceStele(place(-1514,2221),{h:7,w:1.75,color:C('#2c69a1'),rows:5});
 }
