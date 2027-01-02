@@ -1,7 +1,7 @@
 // Nazarbaev, Nogaybaev to Radishchev. KartaView 5948025 and 6204857 (2022), OSM deck and house outlines.
 import {O} from './kit.js';
 import {C,tools} from './republic-parts.js';
-import {streetMast,streetObjects,bendSign,noseSign,wBeam} from './street-kit.js';
+import {streetMast,streetObjects,bendSign,noseSign,wBeam,fence} from './street-kit.js';
 
 const L=Math.hypot(251,295),U=[-251/L,-295/L],KERB=.17;
 const WEST=new Set([31009,31090]),EAST=new Set([31091,31226]);
@@ -28,6 +28,12 @@ export function ways(T,X,Z){
 
 // The ochre gable above the concrete fence at the Radishchev approach (October, frame near 392 m).
 export const houses=[[-1041.6,-2223.9,O('#a88969',{kind:5,shape:2,roof:'#42494c',plinth:C('#554b43'),balconies:false,shops:0})]];
+
+// Concrete yard panels in the same frame, behind the service-road shoulder. Leave the driveway open.
+export const fences=[
+ fence([[-1033.5,-2211],[-1034,-2214.3]],1,1.8),
+ fence([[-1034.65,-2217.8],[-1034.9,-2219.2]],1,1.9)
+];
 
 // Interpolate the actual two curves, not the chord between the intersections.
 function axis(kit,s,raised){
