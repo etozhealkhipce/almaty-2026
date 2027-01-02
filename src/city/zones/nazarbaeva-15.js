@@ -21,6 +21,8 @@ const portal=SHOP(1,'#886452',{
  kind:2,k:7,shops:0,h:3.05,shape:2,roof:'#777b78',entrances:[],balconies:false,
 });
 export const build=portals.map(P=>({...portal,ring:P.flat()}));
+// Roof-only footprints did not reserve ground space for walls or prevent trees.
+export const clear=portals;
 
 const salon=[-737.6,-1331.2];
 export const houses=[
